@@ -6,6 +6,7 @@ import { Bell, ChevronDown, MapPin, X } from "lucide-react"
 import type { CatalogMachine } from "@/components/home/machines/use-machines-catalog"
 import { MachineFilterSheet } from "./machine-filter-sheet"
 import { CityFilterSheet } from "./city-filter-sheet"
+import { NotificationsDropdown } from "@/components/notifications/notifications-dropdown"
 import { getToken } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
@@ -82,8 +83,11 @@ export function FeedRetractableHeader({
 
   const bellActive = unread > 0
   const bellColor = bellActive ? accent : "#ffffff"
+  const [dropdownOpen, setDropdownOpen] = useState(false)
+  const bellRef = useRef<HTMLButtonElement | null>(null)
 
   return (
+    <>
     <div
       className={cn(
         "pointer-events-none fixed inset-x-0 top-0 z-40 transition-transform duration-300 will-change-transform md:left-[80px]",
@@ -144,9 +148,12 @@ export function FeedRetractableHeader({
             )}
           </div>
 
-          <Link
-            href="/notificacoes"
+          <button
+            type="button"
+            ref={bellRef}
+            onClick={() => setDropdownOpen((v) => !v)}
             aria-label={bellActive ? `Notificações (${unread} não lidas)` : "Notificações"}
+            aria-expanded={dropdownOpen}
             className={cn(
               "relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/35 backdrop-blur transition hover:bg-black/55 active:scale-95"
             )}
@@ -166,10 +173,17 @@ export function FeedRetractableHeader({
                 {unread > 9 ? "9+" : unread}
               </span>
             )}
-          </Link>
+          </button>
         </div>
       </div>
     </div>
+    <NotificationsDropdown
+      open={dropdownOpen}
+      anchorRef={bellRef}
+      onClose={() => setDropdownOpen(false)}
+      onUnreadCountChange={setUnread}
+    />
+    </>
   )
 }
 
