@@ -29,6 +29,7 @@ import { AvatarLibrary, AvatarRig, makeNameTag, makeShadow, newHolder, type Boxe
 import { lerpAngle, step, type Body, type Intent, type MotionProfile, type MoveState } from "./motion"
 import type { BodyId } from "../types"
 import { bodyHeight, myHeight, onMyHeight } from "../heights"
+import { WalkReconciler } from "./walk-sync"
 
 /** Nome 30 cm acima da cabeça; balão de fala 82 cm (era 2,1 e 2,62 com 1,8 m). */
 const TAG_ABOVE = 0.3
@@ -449,7 +450,11 @@ export class LocalPlayer {
   readonly char: Character
   move: MoveState = 0
   private visualFacing: number
-  private server: { x: number; z: number } | null = null
+  /** Última posição da sala ainda não comparada (walk-sync.ts). */
+  private server: { x: number; z: number; facing: number } | null = null
+  private readonly recon = new WalkReconciler()
+  /** Relógio próprio (s) — o passado guardado anda por ele. */
+  private clock = 0
 
   constructor(char: Character, x: number, z: number, facing: number) {
     this.char = char
@@ -481,16 +486,22 @@ export class LocalPlayer {
     // personagem de volta para dentro do carro, onde ficava preso (mm3d-24).
     this.staleServer = this.lastServer
     this.server = null
+    this.recon.reset()
     this.char.place(x, z, facing)
   }
 
+  /** Distância entre o previsto e a sala no último estado comparado (m). */
+  get serverError() {
+    return this.recon.err
+  }
+
   /** Posição confirmada pelo servidor (chega ~10×/s). Ignora a de antes do último teleporte. */
-  setServer(x: number, z: number) {
+  setServer(x: number, z: number, facing = this.body.facing) {
     const old = this.staleServer
     if (old && old.x === x && old.z === z) return
     this.staleServer = null
     this.lastServer = { x, z }
-    this.server = { x, z }
+    this.server = { x, z, facing }
   }
 
   update(
@@ -502,23 +513,18 @@ export class LocalPlayer {
     shape: MotionProfile | null = null,
   ) {
     this.move = step(this.body, intent, dt, boxes, limit, speeds, shape)
-    const moving = intent.x !== 0 || intent.z !== 0
+    this.clock += dt
+    // A sala está no NOSSO passado (atraso da rede): compara com o ponto do
+    // passado mais parecido e corrige só a diferença real, aos poucos
+    // (walk-sync.ts). Antes comparava com a posição de agora e puxava para
+    // trás quem corria com a rede oscilando.
     if (this.server) {
-      const ex = this.server.x - this.body.x
-      const ez = this.server.z - this.body.z
-      const err = Math.hypot(ex, ez)
-      // Andando, o servidor está ~meia latência atrás: só corrige erro grande
-      // (colisão divergente). Parado, converge de vez, sem tranco.
-      const tolerance = moving ? speeds.run * 0.6 + 0.6 : 0.02
-      if (err > 6) {
-        this.body.x = this.server.x
-        this.body.z = this.server.z
-      } else if (err > tolerance) {
-        const k = 1 - Math.exp(-(moving ? 2.5 : 6) * dt)
-        this.body.x += ex * k
-        this.body.z += ez * k
-      }
+      const s = this.server
+      this.server = null
+      this.recon.observe(this.body, s.x, s.z, s.facing)
     }
+    this.recon.apply(this.body, dt)
+    this.recon.record(this.body, this.clock * 1000)
     this.visualFacing = lerpAngle(this.visualFacing, this.body.facing, 1 - Math.exp(-12 * dt))
     this.char.place(this.body.x, this.body.z, this.visualFacing)
     this.char.animate(dt, this.move, Math.hypot(this.body.vx, this.body.vz))

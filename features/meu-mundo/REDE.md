@@ -44,6 +44,16 @@ O navegador para `requestAnimationFrame`; a sala continua. Regras:
    `remote-vehicle.ts`) recomeçam depois de 0,6 s sem estado, sem "percorrer" o
    intervalo vazio.
 
+## Eu a pé: reconciliação pelo passado (`walk-sync.ts`)
+
+A posição da sala chega atrasada (meia latência + patch + passo). Nunca comparar
+com a posição de AGORA (era o "puxado para trás correndo pelo centro"): cada
+posição nova da sala é comparada com o ponto do nosso passado (2 s) mais
+parecido; só a diferença real é corrigida, a no máximo 2 m/s; acima de 6 m
+assume a sala. A sala ainda aplica a intenção quando ela chega (sem passo
+marcado), então num pico de rede a curva diverge de verdade e é corrigida
+deslizando. Teste: `meuMundoWalkSync.test.js`.
+
 ## Jogadores remotos
 
 Desenhados 150 ms no passado, entre dois estados da sala, sem extrapolar além do

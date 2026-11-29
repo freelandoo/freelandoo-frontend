@@ -623,7 +623,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     const seen = new Set<string>()
     players.forEach((p, sid) => {
       if (sid === me) {
-        local.setServer(p.x, p.z)
+        local.setServer(p.x, p.z, p.facing)
         // Tipo físico: vem da vida (a sala aplica); ninguém escolhe.
         if (isBody(p.body) && p.body !== myBody) {
           myBody = p.body
