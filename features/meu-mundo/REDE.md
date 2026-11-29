@@ -58,11 +58,12 @@ deslizando. Teste: `meuMundoWalkSync.test.js`.
 
 Desenhados no passado, entre dois estados da sala, sem extrapolar além do
 último (parado, a sala não manda estado novo). Teleporte (> 8 m a pé, > 12 m de
-veículo) não interpola. Veículo: folga fixa de 150 ms. A pé (`remote-walker.ts`,
+veículo) não interpola. A pé (`remote-walker.ts`) e veículo (`remote-vehicle.ts`,
 2026-11-29): cada estado ganha o horário em que SAIU da sala (ritmo de 100 ms,
 não a chegada — rajada não comprime o trajeto) e a folga se adapta à fila da
 rede (150–600 ms); faltando ponto, o relógio espera no último e alcança a
-≤ 15 %. Teste: `meuMundoRemoteWalker.test.js`.
+≤ 15 % (veículo segue pela velocidade até 0,25 s antes de esperar). Testes:
+`meuMundoRemoteWalker.test.js`, `meuMundoRemoteVehicle.test.js`.
 
 ## Jetpack: pose pelo estado, não por evento
 
