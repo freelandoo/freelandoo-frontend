@@ -344,7 +344,10 @@ export class PaintMatch {
       o,
       dir,
     )
-    let to: Vec3 = { x: o.x + dir.x * 6, y: o.y + dir.y * 6, z: o.z + dir.z * 6 }
+    // errou tudo: o rastro vai até o fim do alcance da cor (a mira não é unitária)
+    const dl = Math.hypot(dir.x, dir.y, dir.z) || 1
+    const reach = TUNING.range[c]
+    let to: Vec3 = { x: o.x + (dir.x / dl) * reach, y: o.y + (dir.y / dl) * reach, z: o.z + (dir.z / dl) * reach }
     if (res.kind === "blob" || res.kind === "shove") {
       const id = this.blobSeq++
       const solid = blobSolid(res.blob, id, p.team)

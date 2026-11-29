@@ -22,7 +22,8 @@ const SHOULDER = 0.62
 const PIVOT_H = 1.62
 const MIN_PITCH = -0.75 // olhando para cima
 const MAX_PITCH = 1.38 // quase o pé
-const AIM_FAR = 70
+// além do alcance da preta (340 m, TUNING.range) e bem dentro do maxZ da câmera
+const AIM_FAR = 360
 // A mira do PC (Alex, 2026-11-21: "a mira tem que ficar na linha da arma"): um
 // ponto FIXO no espaço da câmera — à esquerda do eixo (a arma fica do lado
 // esquerdo do corpo e a câmera no ombro direito), na altura do ombro, ~2 m à

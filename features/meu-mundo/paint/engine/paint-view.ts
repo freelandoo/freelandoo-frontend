@@ -66,7 +66,7 @@ export class PaintView {
   private readonly dropMats: StandardMaterial[] = []
   private readonly drops: { p: Vector3; v: Vector3; life: number; c: number; s: number }[] = []
   private readonly dropMeshes: Mesh[] = []
-  private readonly bolts: { from: Vector3; to: Vector3; t: number; c: PaintColor }[] = []
+  private readonly bolts: { from: Vector3; to: Vector3; t: number; dur: number; c: PaintColor }[] = []
   private readonly boltMeshes: Mesh[] = []
   private clock = 0
   private dirty = [false, false, false, false]
@@ -294,10 +294,13 @@ export class PaintView {
     }
   }
 
-  /** Rastro do tiro: bolinha da boca até o alvo (0,12 s). */
+  /**
+   * Rastro do tiro: bolinha da boca até o alvo. No mínimo 0,12 s; tiro longo
+   * (a preta vai a 340 m) anda a BOLT_SPEED para dar para ver até onde chegou.
+   */
   bolt(from: Vec3, to: Vec3, c: PaintColor) {
     if (this.bolts.length >= this.boltMeshes.length) this.bolts.shift()
-    this.bolts.push({ from: new Vector3(from.x, from.y, from.z), to: new Vector3(to.x, to.y, to.z), t: 0, c })
+    this.bolts.push({ from: new Vector3(from.x, from.y, from.z), to: new Vector3(to.x, to.y, to.z), t: 0, dur: Math.max(0.12, Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) / BOLT_SPEED), c })
   }
 
   /** O que a GlowLayer da cena acende (mm3d-62: nada — o muro virou gelatina). */
@@ -361,7 +364,7 @@ export class PaintView {
     })
     // rastros
     for (let i = this.bolts.length - 1; i >= 0; i--) {
-      this.bolts[i].t += dt / 0.12
+      this.bolts[i].t += dt / this.bolts[i].dur
       if (this.bolts[i].t >= 1) this.bolts.splice(i, 1)
     }
     this.boltMeshes.forEach((m, i) => {
@@ -396,6 +399,9 @@ export class PaintView {
     this.splatTex.dispose()
   }
 }
+
+/** Velocidade do rastro (m/s): 340 m em ~1,1 s. */
+const BOLT_SPEED = 300
 
 const TMP = new Matrix()
 const TMPQ = new Quaternion()

@@ -61,8 +61,15 @@ export const TUNING = {
   fireRate: [7, 6, 3.5, 4] as readonly number[],
   /** Custo em munição de cada tiro (índice = cor). */
   cost: [1, 1, 2, 1] as readonly number[],
-  /** Alcance (m) do raio de cada cor. */
-  range: [48, 24, 48, 48] as readonly number[], // mm3d-63: ponte e cama elástica vão longe como o muro
+  /**
+   * Alcance (m) do raio de cada cor. mm3d-63: ponte, cama elástica e muro vão
+   * longe (48 m). Pedido do Alex (29/11): a PRETA é a de MAIOR alcance — 340 m
+   * cobre de uma borda à outra de todos os mapas (o mais largo, a Cidade, tem
+   * 328 m). Antes eram 24 m e o rastro ia até a mira: a bolinha "chegava" no
+   * adversário e não acertava. A troca é a pontaria: o raio é instantâneo e o
+   * alvo (cápsula de 1,1 m) fica pequeno de longe; dano e cadência ficaram.
+   */
+  range: [48, 340, 48, 48] as readonly number[],
 
   /**
    * Ponte (laranja): placa QUADRADA (mm3d-62c, pedido do Alex: laranja,

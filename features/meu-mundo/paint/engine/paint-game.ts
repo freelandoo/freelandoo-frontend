@@ -161,6 +161,18 @@ const STEP = TUNING.step
 /** Depois de atirar, o corpo continua virado para a mira por este tempo (s). */
 const AIM_HOLD = 0.9
 
+/** O ponto `at` puxado para dentro do alcance da cor `c` (a partir da boca `o`). */
+function clampReach(o: { x: number; y: number; z: number }, at: { x: number; y: number; z: number }, c: PaintColor) {
+  const dx = at.x - o.x
+  const dy = at.y - o.y
+  const dz = at.z - o.z
+  const l = Math.hypot(dx, dy, dz)
+  const R = TUNING.range[c]
+  if (l <= R || l < 1e-6) return at
+  const k = R / l
+  return { x: o.x + dx * k, y: o.y + dy * k, z: o.z + dz * k }
+}
+
 export function createPaintGame(opts: PaintGameOptions): PaintGameHandle {
   const { canvas, port } = opts
   const engine = new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false, powerPreference: "high-performance" }, false)
@@ -522,7 +534,7 @@ export function createPaintGame(opts: PaintGameOptions): PaintGameHandle {
     // mm3d-63: ponte e cama elástica (no chão) seguem a mesma regra do muro
     if (c !== PAINT.HARM) {
       // mm3d-62d (Alex: "olha onde a mira está e onde surgiu a parede"): o muro
-      // nasce no ponto da MIRA. Mirando o céu o ponto fica a 70 m — além do
+      // nasce no ponto da MIRA. Mirando o céu o ponto fica a 360 m — além do
       // alcance; recua ao longo do raio da CÂMERA (não da arma) até caber,
       // para continuar embaixo da mira na tela.
       const R = TUNING.wallReach - 0.5
@@ -552,7 +564,8 @@ export function createPaintGame(opts: PaintGameOptions): PaintGameHandle {
     const dir = { x: at.x - o.x, y: at.y - o.y, z: at.z - o.z }
     if (Math.hypot(dir.x, dir.y, dir.z) < 0.05) return
     shotSeq++
-    paint.bolt(o, at, c)
+    // o rastro para onde a regra para: além do alcance da cor ele não vai
+    paint.bolt(o, clampReach(o, at, c), c)
     gun.fired()
     port.fire(c, o, dir, shotSeq)
   }
@@ -830,7 +843,9 @@ export function createPaintGame(opts: PaintGameOptions): PaintGameHandle {
         aimHold = Math.max(aimHold, 0.15)
         body.facing = aimYaw
       }
-      aimMark.position.set(at.x, at.y, at.z)
+      // a preta mostra onde o raio dela termina (340 m); as outras, onde a mira bate
+      const mark = input.color === PAINT.HARM ? clampReach(muzzleOf(body, body.facing), at, PAINT.HARM) : at
+      aimMark.position.set(mark.x, mark.y, mark.z)
       aimMark.setEnabled(true)
     } else aimMark.setEnabled(false)
     aimMarkMat.emissiveColor = Color3.FromHexString(PAINT_COLORS[input.color])
