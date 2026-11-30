@@ -273,6 +273,7 @@ export function SpacesMenu({
     // ambiente é que descobre o que a pessoa já tem (`GET /me/city`).
     city: "/minha-cidade",
     children: "/account/parental",
+    politica: "/politica",
   }
   const createOf = (k: QuickKey) => {
     if (k === "pet" || k === "car" || k === "business") return createAndOpen(k)

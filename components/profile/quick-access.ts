@@ -7,6 +7,7 @@ import {
   DollarSign,
   Dumbbell,
   Gamepad2,
+  Landmark,
   MapPin,
   PawPrint,
   Star,
@@ -42,6 +43,8 @@ export type QuickKey =
   // (`LEGACY_ALIAS`, espelho do backend) — nunca dois pills para o mesmo lugar.
   | "city"
   | "children"
+  // Política (mig 474): a plataforma nacional; da pessoa, só a porta.
+  | "politica"
 
 export type QuickEntry = {
   key: QuickKey
@@ -75,11 +78,13 @@ export const QUICK_ENTRIES: Record<QuickKey, QuickEntry> = {
   city: { key: "city", icon: MapPin, labelKey: "myCity", fallback: "Minha cidade", bg: "#2982CC", bgHover: "#1F6DB0", fg: CREAM },
   // O verde-petróleo do painel parental.
   children: { key: "children", icon: Baby, labelKey: "myChildren", fallback: "Meus filhos", bg: "#0E6B72", bgHover: "#0B5359", fg: CREAM },
+  // Azul-aço da plataforma Política (`politica-ui.ts`): cor de nenhum partido.
+  politica: { key: "politica", icon: Landmark, labelKey: "qpPolitica", fallback: "Política", bg: "#1E3A5F", bgHover: "#16304F", fg: CREAM },
 }
 
 /** Ordem de exibição no gerenciador. */
 export const QUICK_ORDER: QuickKey[] = [
-  "business", "wallet", "fitness", "games", "pet", "car", "city", "children",
+  "business", "wallet", "fitness", "games", "pet", "car", "city", "children", "politica",
 ]
 
 /** Chaves gravadas antes de Minha cidade que hoje abrem outro pill. */
@@ -121,6 +126,7 @@ export function useQuickAvailability(): Record<QuickKey, boolean> {
   const carFlag = useFeature("carro")
   const condoFlag = useFeature("condominio")
   const hoodFlag = useFeature("bairro")
+  const politicaFlag = useFeature("politica")
   return {
     business: communitiesOn,
     wallet: walletOn,
@@ -130,6 +136,7 @@ export function useQuickAvailability(): Record<QuickKey, boolean> {
     car: carFlag,
     city: condoFlag || hoodFlag,
     children: true,
+    politica: politicaFlag,
   }
 }
 

@@ -379,6 +379,7 @@ export function HeadcardPills({
     games: "/games",
     city: "/minha-cidade",
     children: "/account/parental",
+    politica: "/politica",
   }
 
   const pills: PillSpec[] = (chosen ?? DEFAULT_QUICK_PILLS)
