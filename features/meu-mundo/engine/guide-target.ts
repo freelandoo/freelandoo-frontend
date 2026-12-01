@@ -22,6 +22,8 @@ export type GuideSpec =
   | { to: "mob" }
   /** Comer: no bairro a geladeira de casa; no centro o restaurante mais perto. */
   | { to: "eat" }
+  /** A geladeira de casa (já tem comida comprada): centro → portal, bairro → casa, casa → geladeira. */
+  | { to: "fridge" }
 
 export interface GuideTarget {
   spec: GuideSpec
@@ -52,7 +54,7 @@ const statusListeners = new Set<() => void>()
 
 /** A cena onde cada destino mora. */
 export function sceneOf(spec: GuideSpec): GuideScene | null {
-  if (spec.to === "home" || spec.to === "aurion" || spec.to === "exit") return "bairro"
+  if (spec.to === "home" || spec.to === "aurion" || spec.to === "exit" || spec.to === "fridge") return "bairro"
   if (spec.to === "mob" || spec.to === "eat") return null
   return "centro"
 }

@@ -16116,7 +16116,7 @@
     "gdSayVisit": "¡Vamos! Tenemos que ir hasta {where}. Sigue la flecha brillante, que yo te llevo.",
     "gdSayHome": "¡Vamos a casa! Sigue la flecha: primero el portal y luego nuestra puerta.",
     "gdSayTalk": "Tenemos que hablar con alguien en {where}. Sigue la flecha, que yo te muestro el camino.",
-    "gdSayEat": "Tengo hambre… tenemos que comer algo. La flecha lleva a la comida más cercana.",
+    "gdSayEat": "Tengo hambre… ¿Vamos al mercado a comprar comida? Luego la llevamos a casa y comemos de la nevera. La flecha muestra el camino.",
     "gdSaySleep": "Me muero de sueño. ¿Vamos a casa a dormir? La flecha muestra el camino.",
     "gdSayBuy": "Tenemos que hacer compras en {where}. ¡Sigue la flecha!",
     "gdSayBag": "Esto es en la mochila: abre el menú y toca Mochila.",
@@ -16148,7 +16148,7 @@
     "gdMobSay": "¡Mira! Hay un monstruo allí, a {d} m. ¿Vamos a nuestra primera pelea? ¡Sigue la flecha!",
     "gdMobGo": "¡Vamos!",
     "gdMobNo": "Ahora no",
-    "gdMobNear": "Acércate a él y toca Pelear.",
+    "gdMobNear": "Acércate a él: el botón rojo PELEAR aparece encima del monstruo.",
     "gdTw1": "¡Hola! Soy yo, {name}. Te muestro cómo funciona todo por aquí — es rapidito.",
     "gdTwMoveTouch": "Para caminar, arrastra dentro de este círculo. Hasta el borde y corremos.",
     "gdTwMoveDesk": "Para caminar, usa W A S D o las flechas; mantén Shift para correr. Arrastra el ratón para girar la cámara.",
@@ -16185,7 +16185,10 @@
     "gdTfSkills": "Estos son los golpes especiales (teclado: 1, 2, 3 y Q para el poder). Después de usarlos, cada uno tarda un poco en volver.",
     "gdTfEnergy": "Recuerda: pelear gasta energía. Si la energía queda baja, tenemos que comer antes de la próxima.",
     "gdTfGo": "Estoy listo. ¡Vamos!",
-    "gdTfFight": "¡Pelear!"
+    "gdTfFight": "¡Pelear!",
+    "gdSayEatHome": "¡Comprado! La comida fue directo a la nevera de casa. Ahora vamos al barrio, entramos en casa y abrimos la nevera para comer. La flecha lleva hasta allí.",
+    "gdGoBairro": "Ir al barrio",
+    "gdFightBig": "Pelear"
   },
   "Sports": {
     "eyebrow": "Deportes",

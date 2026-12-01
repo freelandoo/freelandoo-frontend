@@ -32,6 +32,7 @@ import { EVO } from "./status/evo-skin"
 import { itemName } from "./status/status-pages"
 import FridgePanel from "./fridge/fridge-panel"
 import { newEatKey } from "./fridge/fridge-logic"
+import { setGuideFridge } from "../guide"
 
 interface FridgeView {
   id: string
@@ -238,6 +239,7 @@ export default function HouseView({ payload, visits, onExit, onOpenInvite, onMov
     cbRef.current.onFridge = (m: FridgeReply) => {
       if (m.a === "open") {
         if (m.ok) {
+          setGuideFridge(m.stock)
           setFridge({ id: m.fridge, items: m.catalog?.items ?? [], stock: m.stock ?? {}, character: m.character ?? null })
           setFridgeNotice(null)
         } else {
@@ -253,6 +255,7 @@ export default function HouseView({ payload, visits, onExit, onOpenInvite, onMov
       eatingRef.current = null
       setEating(null)
       if (!m.ok) return sayFridge(fridgeReason(m.reason))
+      setGuideFridge(m.stock)
       setFridge((f) => (f ? { ...f, stock: m.stock ?? f.stock, character: m.character ?? f.character } : f))
       const it = fridge?.items.find((x) => x.id === (m.ate?.item ?? cur.item))
       const name = it ? itemName(it, t) : ""
@@ -414,7 +417,8 @@ export default function HouseView({ payload, visits, onExit, onOpenInvite, onMov
       : []),
     ],
   }
-  const bottom = (px: number) => `calc(max(16px, env(safe-area-inset-bottom)) + ${px}px)`
+  // 01/12: + a altura do card do guia (quest-ui) enquanto ele fala — os botões ficam acima dele
+  const bottom = (px: number) => `calc(max(16px, env(safe-area-inset-bottom)) + ${px}px + var(--mm-guide-lift, 0px))`
   const overlay = infoOpen || menuOpen || !!fridge
 
   return (

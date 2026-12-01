@@ -2,7 +2,7 @@
   "gdSayVisit": ["Bora! A gente tem que ir até {where}. Segue a seta brilhante que eu te levo.", "Let's go! We need to get to {where}. Follow the glowing arrow and I'll lead the way.", "¡Vamos! Tenemos que ir hasta {where}. Sigue la flecha brillante, que yo te llevo."],
   "gdSayHome": ["Vamos pra casa! Segue a seta: primeiro o portal, depois a nossa porta.", "Let's go home! Follow the arrow: first the portal, then our front door.", "¡Vamos a casa! Sigue la flecha: primero el portal y luego nuestra puerta."],
   "gdSayTalk": ["Precisamos conversar com alguém em {where}. Segue a seta, que eu mostro o caminho.", "We need to talk to someone at {where}. Follow the arrow, I'll show you the way.", "Tenemos que hablar con alguien en {where}. Sigue la flecha, que yo te muestro el camino."],
-  "gdSayEat": ["Tô com fome… a gente tem que comer alguma coisa. A seta leva até a comida mais perto.", "I'm hungry… we need to eat something. The arrow leads to the nearest food.", "Tengo hambre… tenemos que comer algo. La flecha lleva a la comida más cercana."],
+  "gdSayEat": ["Tô com fome… Bora no mercado comprar comida? Depois a gente leva pra casa e come na geladeira. A seta mostra o caminho.", "I'm hungry… Let's buy food at the market? Then we take it home and eat from the fridge. The arrow shows the way.", "Tengo hambre… ¿Vamos al mercado a comprar comida? Luego la llevamos a casa y comemos de la nevera. La flecha muestra el camino."],
   "gdSaySleep": ["Tô morrendo de sono. Bora pra casa dormir? A seta mostra o caminho.", "I'm so sleepy. Shall we go home to sleep? The arrow shows the way.", "Me muero de sueño. ¿Vamos a casa a dormir? La flecha muestra el camino."],
   "gdSayBuy": ["A gente tem que fazer compras em {where}. Segue a seta!", "We need to go shopping at {where}. Follow the arrow!", "Tenemos que hacer compras en {where}. ¡Sigue la flecha!"],
   "gdSayBag": ["Essa é na mochila: abre o menu e toca em Mochila.", "This one is in the backpack: open the menu and tap Backpack.", "Esto es en la mochila: abre el menú y toca Mochila."],
@@ -34,7 +34,7 @@
   "gdMobSay": ["Olha! Tem um monstro ali, a {d} m. Vamos lá fazer a nossa primeira luta? Segue a seta!", "Look! There's a monster over there, {d} m away. Shall we go have our first fight? Follow the arrow!", "¡Mira! Hay un monstruo allí, a {d} m. ¿Vamos a nuestra primera pelea? ¡Sigue la flecha!"],
   "gdMobGo": ["Vamos!", "Let's go!", "¡Vamos!"],
   "gdMobNo": ["Agora não", "Not now", "Ahora no"],
-  "gdMobNear": ["Chega pertinho dele e toca em Lutar.", "Get close to it and tap Fight.", "Acércate a él y toca Pelear."],
+  "gdMobNear": ["Chega pertinho dele: o botão LUTAR vermelho aparece em cima do monstro.", "Get close to it: the red FIGHT button shows up above the monster.", "Acércate a él: el botón rojo PELEAR aparece encima del monstruo."],
   "gdTw1": ["Oi! Sou eu, {name}. Vou te mostrar como tudo funciona por aqui — é rapidinho.", "Hi! It's me, {name}. Let me show you how everything works around here — it's quick.", "¡Hola! Soy yo, {name}. Te muestro cómo funciona todo por aquí — es rapidito."],
   "gdTwMoveTouch": ["Pra andar, arrasta aqui no círculo. Arrastou até a borda, a gente corre.", "To walk, drag inside this circle. Drag all the way to the edge and we run.", "Para caminar, arrastra dentro de este círculo. Hasta el borde y corremos."],
   "gdTwMoveDesk": ["Pra andar, usa W A S D ou as setas; segura Shift pra correr. Arrastar o mouse gira a câmera.", "To walk, use W A S D or the arrow keys; hold Shift to run. Drag the mouse to turn the camera.", "Para caminar, usa W A S D o las flechas; mantén Shift para correr. Arrastra el ratón para girar la cámara."],
@@ -71,5 +71,8 @@
   "gdTfSkills": ["Esses são os golpes especiais (no teclado: 1, 2, 3 e Q pro poder). Depois de usar, cada um demora um pouco pra voltar.", "These are the special moves (keyboard: 1, 2, 3 and Q for power). After using one, it takes a moment to come back.", "Estos son los golpes especiales (teclado: 1, 2, 3 y Q para el poder). Después de usarlos, cada uno tarda un poco en volver."],
   "gdTfEnergy": ["Lembra: lutar gasta energia. Se a energia ficar baixa, a gente tem que comer antes da próxima.", "Remember: fighting uses energy. If energy gets low, we need to eat before the next one.", "Recuerda: pelear gasta energía. Si la energía queda baja, tenemos que comer antes de la próxima."],
   "gdTfGo": ["Tô pronto. Bora!", "I'm ready. Let's go!", "Estoy listo. ¡Vamos!"],
-  "gdTfFight": ["Lutar!", "Fight!", "¡Pelear!"]
+  "gdTfFight": ["Lutar!", "Fight!", "¡Pelear!"],
+  "gdSayEatHome": ["Comprou! A comida foi direto pra geladeira lá de casa. Agora a gente vai pro bairro, entra em casa e abre a geladeira pra comer. A seta leva até lá.", "Bought it! The food went straight to the fridge at home. Now we go to the neighborhood, get into the house and open the fridge to eat. The arrow leads there.", "¡Comprado! La comida fue directo a la nevera de casa. Ahora vamos al barrio, entramos en casa y abrimos la nevera para comer. La flecha lleva hasta allí."],
+  "gdGoBairro": ["Ir para o bairro", "Go to the neighborhood", "Ir al barrio"],
+  "gdFightBig": ["Lutar", "Fight", "Pelear"]
 }

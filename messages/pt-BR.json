@@ -15550,7 +15550,7 @@
     "gdSayVisit": "Bora! A gente tem que ir até {where}. Segue a seta brilhante que eu te levo.",
     "gdSayHome": "Vamos pra casa! Segue a seta: primeiro o portal, depois a nossa porta.",
     "gdSayTalk": "Precisamos conversar com alguém em {where}. Segue a seta, que eu mostro o caminho.",
-    "gdSayEat": "Tô com fome… a gente tem que comer alguma coisa. A seta leva até a comida mais perto.",
+    "gdSayEat": "Tô com fome… Bora no mercado comprar comida? Depois a gente leva pra casa e come na geladeira. A seta mostra o caminho.",
     "gdSaySleep": "Tô morrendo de sono. Bora pra casa dormir? A seta mostra o caminho.",
     "gdSayBuy": "A gente tem que fazer compras em {where}. Segue a seta!",
     "gdSayBag": "Essa é na mochila: abre o menu e toca em Mochila.",
@@ -15582,7 +15582,7 @@
     "gdMobSay": "Olha! Tem um monstro ali, a {d} m. Vamos lá fazer a nossa primeira luta? Segue a seta!",
     "gdMobGo": "Vamos!",
     "gdMobNo": "Agora não",
-    "gdMobNear": "Chega pertinho dele e toca em Lutar.",
+    "gdMobNear": "Chega pertinho dele: o botão LUTAR vermelho aparece em cima do monstro.",
     "gdTw1": "Oi! Sou eu, {name}. Vou te mostrar como tudo funciona por aqui — é rapidinho.",
     "gdTwMoveTouch": "Pra andar, arrasta aqui no círculo. Arrastou até a borda, a gente corre.",
     "gdTwMoveDesk": "Pra andar, usa W A S D ou as setas; segura Shift pra correr. Arrastar o mouse gira a câmera.",
@@ -15619,7 +15619,10 @@
     "gdTfSkills": "Esses são os golpes especiais (no teclado: 1, 2, 3 e Q pro poder). Depois de usar, cada um demora um pouco pra voltar.",
     "gdTfEnergy": "Lembra: lutar gasta energia. Se a energia ficar baixa, a gente tem que comer antes da próxima.",
     "gdTfGo": "Tô pronto. Bora!",
-    "gdTfFight": "Lutar!"
+    "gdTfFight": "Lutar!",
+    "gdSayEatHome": "Comprou! A comida foi direto pra geladeira lá de casa. Agora a gente vai pro bairro, entra em casa e abre a geladeira pra comer. A seta leva até lá.",
+    "gdGoBairro": "Ir para o bairro",
+    "gdFightBig": "Lutar"
   },
   "Sports": {
     "eyebrow": "Esportes",

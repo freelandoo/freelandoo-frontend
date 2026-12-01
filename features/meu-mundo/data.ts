@@ -6,6 +6,7 @@
 // 403 voltam como estado, e a tela não carrega o motor 3D sem resposta válida.
 
 import { serverErrorText } from "./server-errors"
+import { setGuideFridge } from "./guide"
 import type { BuildingsState } from "./buildings"
 import { meuMundoCheckoutCoupon } from "@/lib/share-coupon"
 import type {
@@ -147,6 +148,8 @@ async function call<T>(token: string, method: "GET" | "POST", path: string, body
   }
   const data = (await res.json().catch(() => null)) as (T & { error?: string; code?: string }) | null
   if (!res.ok || !data) return { ok: false, status: res.status, error: serverErrorText(data?.error || `http ${res.status}`), code: data?.code }
+  // 01/12 (guia): a geladeira que volta nas respostas da vida diz se já tem comida em casa
+  if (path.startsWith("/life")) setGuideFridge((data as { fridge?: Record<string, number> }).fridge)
   return { ok: true, data }
 }
 

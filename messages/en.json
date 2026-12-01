@@ -16136,7 +16136,7 @@
     "gdSayVisit": "Let's go! We need to get to {where}. Follow the glowing arrow and I'll lead the way.",
     "gdSayHome": "Let's go home! Follow the arrow: first the portal, then our front door.",
     "gdSayTalk": "We need to talk to someone at {where}. Follow the arrow, I'll show you the way.",
-    "gdSayEat": "I'm hungry… we need to eat something. The arrow leads to the nearest food.",
+    "gdSayEat": "I'm hungry… Let's buy food at the market? Then we take it home and eat from the fridge. The arrow shows the way.",
     "gdSaySleep": "I'm so sleepy. Shall we go home to sleep? The arrow shows the way.",
     "gdSayBuy": "We need to go shopping at {where}. Follow the arrow!",
     "gdSayBag": "This one is in the backpack: open the menu and tap Backpack.",
@@ -16168,7 +16168,7 @@
     "gdMobSay": "Look! There's a monster over there, {d} m away. Shall we go have our first fight? Follow the arrow!",
     "gdMobGo": "Let's go!",
     "gdMobNo": "Not now",
-    "gdMobNear": "Get close to it and tap Fight.",
+    "gdMobNear": "Get close to it: the red FIGHT button shows up above the monster.",
     "gdTw1": "Hi! It's me, {name}. Let me show you how everything works around here — it's quick.",
     "gdTwMoveTouch": "To walk, drag inside this circle. Drag all the way to the edge and we run.",
     "gdTwMoveDesk": "To walk, use W A S D or the arrow keys; hold Shift to run. Drag the mouse to turn the camera.",
@@ -16205,7 +16205,10 @@
     "gdTfSkills": "These are the special moves (keyboard: 1, 2, 3 and Q for power). After using one, it takes a moment to come back.",
     "gdTfEnergy": "Remember: fighting uses energy. If energy gets low, we need to eat before the next one.",
     "gdTfGo": "I'm ready. Let's go!",
-    "gdTfFight": "Fight!"
+    "gdTfFight": "Fight!",
+    "gdSayEatHome": "Bought it! The food went straight to the fridge at home. Now we go to the neighborhood, get into the house and open the fridge to eat. The arrow leads there.",
+    "gdGoBairro": "Go to the neighborhood",
+    "gdFightBig": "Fight"
   },
   "Sports": {
     "eyebrow": "Sports",

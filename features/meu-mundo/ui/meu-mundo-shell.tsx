@@ -51,7 +51,7 @@ import ShopPanel, { type ShopTab, type GearShelf } from "./shop/shop-panel"
 import { QuestTracker } from "./quest/quest-ui"
 import { TourHost, gtx } from "./guide/tour"
 import { useSpeaking } from "./guide/guide-hooks"
-import { GUIDE_TOUR, setGuideUser } from "../guide"
+import { GUIDE_TOUR, setGuideFridge, setGuideUser } from "../guide"
 import { CharHud, type HudVitals } from "./hud/char-hud"
 import { CityMapHud } from "./map/city-map-ui"
 import { RewardOverlay } from "./rewards/reward-overlay"
@@ -223,6 +223,7 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
   // 01/12: o guia lembra o que cada CONTA já viu (antes de os filhos lerem a memória)
   useState(() => {
     setGuideUser(getStoredUser()?.id_user)
+    setGuideFridge(initial.life?.fridge)
     return 0
   })
   // o card grande do guia falando: as notificações esperam (um card por vez)
@@ -996,6 +997,8 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
       {/* mm3d-59: missão acompanhada, luta de treino e a gramática dos ganhos */}
       <QuestTracker
         body={avatar}
+        where={isCenter(scene) ? "centro" : isHouse(scene) ? "casa" : "bairro"}
+        onGoHome={goHome}
         hidden={!!busy || !!statusBody || hospitalUp || jailUp || asleep || panelOpen || fightUp}
         refreshKey={questTick + mount}
         onTutorialFight={() => setTutorialFight(true)}

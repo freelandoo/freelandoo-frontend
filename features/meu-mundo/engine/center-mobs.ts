@@ -244,6 +244,12 @@ export class CenterMobs {
     return best
   }
 
+  /** 01/12 (guia): onde está o monstro `id` agora. */
+  posOf(id: number): { x: number; z: number } | null {
+    const v = this.views.get(id)
+    return v ? { x: v.track.x, z: v.track.z } : null
+  }
+
   /** Quem pode lançar sombra real (char-shadows.ts escolhe os perto do jogador). */
   shadowCasters(): ShadowCaster[] {
     return [...this.views.values()].map((v) => ({ root: v.model.shadowRoot, x: v.track.x, z: v.track.z, setContact: (on: boolean) => v.model.setContact(on) }))

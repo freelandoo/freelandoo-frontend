@@ -64,6 +64,8 @@ import { setScreenAnchor } from "./screen-anchor"
 import { GainPillar, setGainFx } from "./gain-pillar"
 import { emitBanter } from "../banter"
 import { MUSIC, createFootsteps, interiorFloor, sceneSound } from "./audio"
+import { GuidePath } from "./guide-path"
+import { clearGuideStatus, getGuide, reportGuide } from "./guide-target"
 
 export interface HouseGameOptions {
   canvas: HTMLCanvasElement
@@ -269,6 +271,26 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
   let fridgeOpen: string | null = null
   let fridgeAsked: string | null = null
   let winded = false
+  // 01/12 (guia, Alex): em casa a seta leva à geladeira (passo "comer") ou à porta (destino lá fora)
+  const guide = new GuidePath(scene, resolveQuality().tier)
+  const guideBounds = { x0: -40, x1: 40, z0: -40, z1: 40 }
+  let guideReportAt = 0
+  const guideGoal = () => {
+    const spec = getGuide()?.spec
+    if (!spec || spec.to === "home" || input.blocked || fridgeOpen || def.floors[body.floor].y > 0.2) return null
+    if (spec.to === "fridge" || spec.to === "eat") {
+      if (!isOwner) return null
+      let best: { x: number; z: number; d: number } | null = null
+      for (const f of fridges) {
+        if (f.floor !== body.floor) continue
+        const d = Math.hypot(f.x - body.x, f.z - body.z)
+        if (!best || d < best.d) best = { x: f.x, z: f.z, d }
+      }
+      return best ? { x: best.x, z: best.z, key: "fridge", r: 1.4, via: "direct" as const } : null
+    }
+    if (def.exit.floor !== body.floor) return null
+    return { x: def.exit.x, z: def.exit.z, key: "exit", r: Math.max(1.2, def.exit.radius), via: "exit" as const }
+  }
   char.place(body.x, body.z, body.facing, body.y)
 
   const follow = new FollowCamera(scene, INDOOR_CAMERA)
@@ -680,6 +702,16 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
     if (tap !== undefined && !input.blocked) opts.onPlayerTap?.(tap)
     interior.showUpTo(body.floor)
     fridgeDoor.tick(dt, body.floor)
+    {
+      const home = getGuide()?.spec.to === "home"
+      const goal = guideGoal()
+      const r = guide.update(dt, { x: body.x, z: body.z }, goal, viewBoxes(), guideBounds)
+      guideReportAt -= dt
+      if (guideReportAt <= 0) {
+        guideReportAt = 0.25
+        reportGuide({ d: home ? 0 : r ? r.d : null, arrived: home || !!r?.arrived, via: goal?.via ?? "direct", mob: null })
+      }
+    }
     const frameYaw = select.frameStep(dt)
     if (frameYaw) follow.rotate(frameYaw, 0)
     follow.update(dt, body.x, body.z, viewBoxes(), body.y)
@@ -863,6 +895,8 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
       remotes.clear()
       fleet.dispose()
       fridgeDoor.dispose()
+      guide.dispose()
+      clearGuideStatus()
       char.dispose()
       lib.dispose()
       interior.dispose()

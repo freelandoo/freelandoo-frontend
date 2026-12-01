@@ -29,6 +29,7 @@ import { useSoundItem } from "./hud/sound-item"
 import type { DrawerGates } from "./hud/drawer-gates"
 import { Chamfer, EVO, archivo } from "./status/evo-skin"
 import { CLIENT_RELEASE, Joystick, SAFE, SceneCurtain, VehicleIcon } from "./meu-mundo-view"
+import { FightBeacon } from "./guide/fight-beacon"
 import { type DomainId, fetchSession, getCenterInterior, postCorridaJoin, postGincanaJoin, postJetpackJoin, postNoturnoJoin, postPaintJoin } from "../data"
 import type { PaintJoin } from "../paint/ui/paint-view"
 import type { CorridaJoin } from "../corrida/ui/race-view"
@@ -485,7 +486,8 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
       : nearPlace && interiorOf(nearPlace)
         ? t("centerEnter", "Entrar")
         : t("centerSoon", "Em breve")
-  const bottom = (px: number) => `calc(max(16px, env(safe-area-inset-bottom)) + ${px}px)`
+  // 01/12: + a altura do card do guia (quest-ui) enquanto ele fala — os botões ficam acima dele
+  const bottom = (px: number) => `calc(max(16px, env(safe-area-inset-bottom)) + ${px}px + var(--mm-guide-lift, 0px))`
 
   // apresentação 02: 5 portões; o que é deste lugar e do sistema vai para Ajustes
   const menuGates: DrawerGates = {
@@ -624,6 +626,10 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
       )}
 
       {/* Celular: o MESMO joystick anda e dirige (mm3d-25) */}
+      {/* 01/12 (guia): "vamos naquele monstro" — LUTAR grande e vermelho em cima dele */}
+      {status === "ready" && nearMob && !open && !menuOpen && !talk && !statue && !portalOpen && (
+        <FightBeacon label={t("gdFightBig", "Lutar")} locate={() => gameRef.current?.mobScreen(nearMob.mobId) ?? null} onFight={() => gameRef.current?.interact()} />
+      )}
       {status === "ready" && isTouch && !open && !menuOpen && !talk && !statue && !portalOpen && <Joystick gameRef={gameRef} />}
 
       {/* Apresentação 12 — canto de baixo à direita: atalhos (Loja, Mochila) e, no celular, a

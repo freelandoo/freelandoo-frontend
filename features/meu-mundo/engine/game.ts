@@ -24,7 +24,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial"
 import { TargetCamera } from "@babylonjs/core/Cameras/targetCamera"
 import { SceneInstrumentation } from "@babylonjs/core/Instrumentation/sceneInstrumentation"
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color"
-import { Vector3 } from "@babylonjs/core/Maths/math.vector"
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector"
 import { buildWorld } from "./world"
 import { buildCenterWorld, type CenterLabels } from "./center-world"
 import { CenterMobs } from "./center-mobs"
@@ -164,6 +164,8 @@ export interface GameHandle {
   /** Idioma trocado: letreiros e mapa com os nomes novos. */
   relabel: (labels: SceneLabels) => void
   interact: () => void
+  /** 01/12 (guia): onde o monstro está na tela (px do canvas, acima da cabeça), ou null. */
+  mobScreen: (mobId: number) => { x: number; y: number } | null
   /** Recoloca a câmera atrás do personagem (não move o personagem). */
   recenter: () => void
   reconnect: () => void
@@ -540,7 +542,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       if (spec.to === "portal" && c.portal) return { x: c.portal.x, z: c.portal.z, key: "portal", r: Math.max(2.5, c.portal.radius), via: "direct" }
       return null
     }
-    if (spec.to === "home" && guideLot) return { x: guideLot.position.x, z: guideLot.position.z, key: "home", r: 3, via: "direct" }
+    if ((spec.to === "home" || spec.to === "fridge") && guideLot) return { x: guideLot.position.x, z: guideLot.position.z, key: "home", r: 3, via: "direct" }
     if (spec.to === "aurion") return { x: 0, z: 0, key: "aurion", r: 5.5, via: "direct" }
     if (spec.to === "exit" && nb!.exit) return { x: nb!.exit.x, z: nb!.exit.z, key: "exit", via: "direct" }
     return null
@@ -1171,6 +1173,17 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     },
     interact() {
       if (nearby && !input.blocked) interactWith(nearby)
+    },
+    mobScreen(mobId) {
+      const p = mobs.posOf(mobId)
+      const cam = scene.activeCamera
+      const cv = engine.getRenderingCanvas()
+      if (!p || !cam || !cv) return null
+      const w = cv.clientWidth
+      const h = cv.clientHeight
+      const v = Vector3.Project(new Vector3(p.x, 2.5, p.z), Matrix.IdentityReadOnly, scene.getTransformMatrix(), cam.viewport.toGlobal(w, h))
+      if (v.z < 0 || v.z > 1) return null
+      return { x: Math.min(w - 90, Math.max(90, v.x)), y: Math.min(h - 20, Math.max(110, v.y)) }
     },
     recenter() {
       follow.snapBehind(local.x, local.z, local.body.facing)

@@ -37,7 +37,7 @@ import { sceneSrc, scenesOfStep, unlockedScenes } from "../story/story-art"
 import type { BodyId } from "../../types"
 import { emotionArt, type Emotion } from "../portraits"
 import { GuideCard, type GuideAction } from "../guide/guide-card"
-import { claimSpeech, useGuideLayer, useGuideStatus, useSpeaking } from "../guide/guide-hooks"
+import { claimSpeech, useGuideFood, useGuideLayer, useGuideStatus, useSpeaking } from "../guide/guide-hooks"
 import GUIDE_TEXT from "../guide/guide-text.json"
 import { guideMemory, parseCheck, questGuide, rememberGuide, speechOf } from "../../guide"
 import { setGuide, setGuideHidden } from "../../engine/guide-target"
@@ -77,9 +77,6 @@ export function storyBeat(chapter: string, step: string, clan: "raposa" | "vampi
 }
 type Beat = NonNullable<ReturnType<typeof storyBeat>>
 
-/** Tela de toque (o card que fala sobe acima do joystick). */
-const coarse = () => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches
-
 /** Desenho de cada passo pelo tipo do objetivo (sem arte própria do passo). */
 function artOf(check: string | undefined): ItemCategory {
   const type = String(check || "").split(":")[0]
@@ -100,6 +97,8 @@ export function QuestTracker({
   onTutorialFight,
   onOpenGear,
   body,
+  where,
+  onGoHome,
 }: {
   /** Quem joga: o rosto que fala no card do guia. */
   body: BodyId
@@ -108,6 +107,9 @@ export function QuestTracker({
   refreshKey: number
   onTutorialFight: () => void
   onOpenGear: (tab: "bag" | "armory") => void
+  /** Cena aberta (o passo "comer" com comida comprada leva do centro ao bairro). */
+  where: "centro" | "bairro" | "casa"
+  onGoHome: () => void
 }) {
   const drawerOpen = useDrawerOpen()
   const covered = useGameCovered()
@@ -212,8 +214,12 @@ export function QuestTracker({
   const { layer, hidden: arrowHidden } = useGuideLayer()
   const speaking = useSpeaking()
   const [talk, setTalk] = useState(false)
-  const stepId = quest && cur ? `${quest.id}:${cur.key}` : null
-  const spec = cur && !cur.ready && !quest?.locked ? questGuide(cur.check) : null
+  // 01/12 (Alex): comer = comprar no mercado e depois comer na geladeira de casa; com comida
+  // comprada o passo muda de fala (ele conta de novo) e a seta passa a levar para casa
+  const food = useGuideFood()
+  const eatHome = !!cur && parseCheck(cur.check)[0] === "ate" && food > 0
+  const stepId = quest && cur ? `${quest.id}:${cur.key}${eatHome ? ":casa" : ""}` : null
+  const spec = cur && !cur.ready && !quest?.locked ? questGuide(cur.check, food) : null
   const specKey = JSON.stringify(spec)
   useEffect(() => {
     setGuide("quest", spec)
@@ -244,6 +250,21 @@ export function QuestTracker({
     }, 900)
     return () => window.clearTimeout(id)
   }, [stepId, canTalk, talk, speaking])
+  // 01/12 (Alex): o card que fala fica embaixo e os botões do jogo sobem acima dele
+  const talkRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const el = talkRef.current
+    const root = document.documentElement
+    if (!talk || !el) return
+    const put = () => root.style.setProperty("--mm-guide-lift", `${Math.ceil(el.getBoundingClientRect().height) + 10}px`)
+    put()
+    const ro = new ResizeObserver(put)
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+      root.style.removeProperty("--mm-guide-lift")
+    }
+  }, [talk])
   // a tela cobriu (luta, painel, gaveta): o card sai e solta a vez de falar
   useEffect(() => {
     if (!canTalk && talk) closeTalk()
@@ -346,6 +367,7 @@ export function QuestTracker({
         },
       })
     out.push({ label: tx(t, "gdStory"), run: then(() => setOpen(true)) })
+    if (eatHome && where === "centro") out.push({ label: tx(t, "gdGoBairro"), primary: true, run: then(onGoHome) })
     if (spec && !cur.ready) out.push({ label: tx(t, "gdLetsGo"), primary: !out.some((a) => a.primary), run: closeTalk })
     return out
   }
@@ -380,15 +402,16 @@ export function QuestTracker({
       )}
       {talk && cur && (
         <div
+          ref={talkRef}
           className="pointer-events-none fixed inset-x-0 z-[74] flex justify-center px-2"
-          style={{ bottom: coarse() ? "calc(max(16px, env(safe-area-inset-bottom)) + 168px)" : "max(20px, env(safe-area-inset-bottom))" }}
+          style={{ bottom: "max(12px, env(safe-area-inset-bottom))" }}
           onPointerDown={(e) => e.stopPropagation()}
         >
           <GuideCard
             art={emotionArt(body, moodOf(cur.check))}
             eyebrow={`${tx(t, "gdMission")} · ${tx(t, "questChapterN").replace("{n}", String(quest.chapter))}`}
             name={missionName}
-            text={tx(t, speechOf(cur.check, !!spec)).replace("{where}", stepTxt(t, quest.id, cur.key, "where"))}
+            text={tx(t, speechOf(cur.check, !!spec, food)).replace("{where}", stepTxt(t, quest.id, cur.key, "where"))}
             sub={guideLine()}
             list={quest.steps.map((st) => ({ key: st.key, label: stepTxt(t, quest.id, st.key, "what"), state: st.state === "done" ? "done" : st.state === "current" ? "now" : "later" }))}
             actions={talkActions()}

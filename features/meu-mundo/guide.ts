@@ -46,7 +46,7 @@ export function parseCheck(check: string | undefined): [string, string] {
 }
 
 /** Para onde a seta aponta neste passo (null = o passo é de tela, sem lugar). */
-export function questGuide(check: string | undefined): GuideSpec | null {
+export function questGuide(check: string | undefined, food = 0): GuideSpec | null {
   const [type, arg] = parseCheck(check)
   switch (type) {
     case "visit":
@@ -54,7 +54,8 @@ export function questGuide(check: string | undefined): GuideSpec | null {
     case "talk":
       return NPC_SPOT[arg] ?? null
     case "ate":
-      return { to: "eat" }
+      // 01/12 (Alex): compra no mercado e come na geladeira de casa
+      return food > 0 ? { to: "fridge" } : { to: "place", id: "supermercado" }
     case "sleep":
       return { to: "home" }
     case "buy":
@@ -91,12 +92,12 @@ export function questGuide(check: string | undefined): GuideSpec | null {
  * A fala do personagem quando o passo começa: [chave, texto pt]. `{where}` é o
  * lugar do passo (texto do capítulo). A chave do tipo vem antes da genérica.
  */
-export function speechOf(check: string | undefined, hasPlace: boolean): string {
+export function speechOf(check: string | undefined, hasPlace: boolean, food = 0): string {
   const [type, arg] = parseCheck(check)
   if (type === "practice") return arg === "studying" ? "gdSayStudy" : "gdSayTrain"
   if (type === "visit") return arg === "casa" || arg === "bairro" ? "gdSayHome" : "gdSayVisit"
   if (type === "talk") return "gdSayTalk"
-  if (type === "ate") return "gdSayEat"
+  if (type === "ate") return food > 0 ? "gdSayEatHome" : "gdSayEat"
   if (type === "sleep") return "gdSaySleep"
   if (type === "buy") return "gdSayBuy"
   if (type === "weapon" || type === "material") return "gdSayBag"
@@ -106,6 +107,27 @@ export function speechOf(check: string | undefined, hasPlace: boolean): string {
   if (type === "game" || type === "games" || type === "minigame") return "gdSayGames"
   if (type === "clan") return "gdSayClan"
   return hasPlace ? "gdSayGo" : "gdSayAck"
+}
+
+// ── a geladeira de casa (01/12): já tem comida? Vem das respostas da vida ─────
+let food = 0
+const foodListeners = new Set<() => void>()
+/** Estoque da geladeira (itemId → quantidade) que voltou do servidor. */
+export function setGuideFridge(stock: Record<string, number> | null | undefined) {
+  if (!stock || typeof stock !== "object") return
+  let n = 0
+  for (const v of Object.values(stock)) if (typeof v === "number" && v > 0) n += v
+  if (n === food) return
+  food = n
+  for (const l of foodListeners) l()
+}
+/** Quantos itens há na geladeira de casa. */
+export const guideFood = () => food
+export function onGuideFridge(l: () => void) {
+  foodListeners.add(l)
+  return () => {
+    foodListeners.delete(l)
+  }
 }
 
 // ── memória do guia (no aparelho, por conta) ────────────────────────────────

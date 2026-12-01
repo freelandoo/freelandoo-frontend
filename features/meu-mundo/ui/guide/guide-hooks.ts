@@ -5,6 +5,12 @@
 
 import { useSyncExternalStore } from "react"
 import { guideHidden, guideLayer, guideStatus, onGuide, onGuideStatus } from "../../engine/guide-target"
+import { guideFood, onGuideFridge } from "../../guide"
+
+/** Itens na geladeira de casa (o passo "comer" muda de mercado para casa). */
+export function useGuideFood() {
+  return useSyncExternalStore(onGuideFridge, guideFood, guideFood)
+}
 
 export function useGuideStatus() {
   return useSyncExternalStore(onGuideStatus, guideStatus, guideStatus)

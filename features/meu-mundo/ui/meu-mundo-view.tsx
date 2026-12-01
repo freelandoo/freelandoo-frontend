@@ -10,6 +10,7 @@
 // baixa nem inicializa o motor 3D.
 
 import { setGameCover } from "./hud/game-cover"
+import { FightBeacon } from "./guide/fight-beacon"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { ScenePlayerProps } from "./player-card/player-card"
@@ -462,7 +463,8 @@ export default function MeuMundoView({
     { id: "leave", label: t("menuExitGame", "Sair do jogo"), hint: t("back", "Voltar ao perfil"), icon: <LogOut className="h-5 w-5" />, onSelect: () => router.push("/account") },
     ],
   }
-  const bottom = (px: number) => `calc(max(16px, env(safe-area-inset-bottom)) + ${px}px)`
+  // 01/12: + a altura do card do guia (quest-ui) enquanto ele fala — os botões ficam acima dele
+  const bottom = (px: number) => `calc(max(16px, env(safe-area-inset-bottom)) + ${px}px + var(--mm-guide-lift, 0px))`
 
   return (
     <div className="fixed inset-0 z-[60] touch-none select-none overflow-hidden bg-[#A8D4F2]">
@@ -613,6 +615,11 @@ export default function MeuMundoView({
             {t("leaveVehicle", "Descer")}
           </EvoButton>
         </div>
+      )}
+
+      {/* 01/12 (guia): "vamos naquele monstro" — LUTAR grande e vermelho em cima dele */}
+      {status === "ready" && nearby?.kind === "monster" && !open && !reading && !levelOpen && !menuOpen && (
+        <FightBeacon label={t("gdFightBig", "Lutar")} locate={() => gameRef.current?.mobScreen(nearby.mobId) ?? null} onFight={() => gameRef.current?.interact()} />
       )}
 
       {/* Celular: o MESMO joystick anda e dirige (mm3d-25) */}
@@ -860,7 +867,7 @@ export function Joystick({ gameRef, variant }: { gameRef: React.RefObject<{ setJ
       data-dot=""
       data-tour="joystick"
       style={{
-        bottom: "calc(max(16px, env(safe-area-inset-bottom)) + 16px)",
+        bottom: "calc(max(16px, env(safe-area-inset-bottom)) + 16px + var(--mm-guide-lift, 0px))",
         left: SAFE.left,
         touchAction: "none",
         borderRadius: "50%",
