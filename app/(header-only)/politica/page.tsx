@@ -6,27 +6,32 @@
 // ninguém é dono. Todo usuário logado lê e publica. O feed é o `feed-posts`
 // da máquina de comunidade (curtida, comentário, denúncia, XP já existem).
 //
-// ⚠️ TEMA E CIDADE SÃO DO BACKEND: o post ganha `topic` (o que o autor
-// escolheu) e `cod_municipio` (a residência declarada de quem publicou, no
-// momento da publicação). "Minha cidade" filtra por esse carimbo — nunca pela
-// cidade de agora do autor, senão mudar de cidade levaria os posts junto.
+// ⚠️ AS ABAS SÃO AS DO ESPORTES (pedido do Alex, 2026-12-01): FEED (todo
+// mundo), MINHA CIDADE, SERVIÇOS e PRODUTOS. Sem filtro de tema — o feed é o
+// feed normal. A aba vale na URL (`?aba=cidade|servicos|produtos`), lida do
+// `window` num efeito (regra 8).
 //
-// ⚠️ AS ABAS (Feed / Serviços / Produtos) vêm de `?aba=`, lido do `window`
-// num efeito (regra 8: `useSearchParams` obrigaria Suspense).
+// ⚠️ "MINHA CIDADE" É A DO PERFIL: Estado + Município do Editar perfil. O
+// backend carimba cada post com a cidade do perfil do autor NA HORA de
+// publicar e filtra pela cidade do perfil de quem olha (`scope=my_city`).
+// Trocar a cidade é no Editar perfil — não existe escolha aqui dentro.
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
+import { motion } from "framer-motion"
 import { AlertCircle, Loader2, MapPinned } from "lucide-react"
 import { useMeProfile } from "@/hooks/use-me-profile"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { getStoredUser, getToken } from "@/lib/auth"
 import type { FeedFilters, FeedPost } from "@/lib/types/portfolio-feed"
 import { PublishMenuButton, type PublishItem } from "@/components/composer/publish-menu-button"
+import { SPRING } from "@/components/motion/motion"
 import { PoliticaShell } from "./_components/politica-shell"
 import { PoliticaHeadcard } from "./_components/politica-headcard"
-import { CHIP, GOLD, STEEL, StateBox } from "./_components/politica-ui"
-import { politicsApi, type Topic } from "./_components/politica-api"
+import { NoCityBox } from "./_components/no-city-box"
+import { GOLD, STEEL, StateBox } from "./_components/politica-ui"
+import { EDIT_PROFILE_HREF, politicsApi, type ResidenceState } from "./_components/politica-api"
 
 const PortfolioPostCard = dynamic(
   () => import("@/components/feed/portfolio-post-card").then((m) => m.PortfolioPostCard),
@@ -58,8 +63,8 @@ const FEED_FILTERS: FeedFilters = {
   level_min: null,
 }
 
-type Tab = "feed" | "servicos" | "produtos"
-const TABS: Tab[] = ["feed", "servicos", "produtos"]
+type Tab = "feed" | "cidade" | "servicos" | "produtos"
+const TABS: Tab[] = ["feed", "cidade", "servicos", "produtos"]
 
 type Platform = { id_profile: string; display_name: string | null }
 
@@ -83,15 +88,13 @@ export default function PoliticaPage() {
   const [platform, setPlatform] = useState<Platform | null>(null)
   const [loadingPlatform, setLoadingPlatform] = useState(true)
   const [error, setError] = useState("")
-  const [topics, setTopics] = useState<Topic[]>([])
+  const [city, setCity] = useState<ResidenceState | null>(null)
 
   const [posts, setPosts] = useState<FeedPost[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
   const [hasMore, setHasMore] = useState(false)
   const [loadingPosts, setLoadingPosts] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
-  const [topic, setTopic] = useState<string | null>(null)
-  const [scope, setScope] = useState<"all" | "my_city">("all")
   const [needsMunicipio, setNeedsMunicipio] = useState(false)
 
   const [composerOpen, setComposerOpen] = useState(false)
@@ -99,6 +102,7 @@ export default function PoliticaPage() {
   const [recadoOpen, setRecadoOpen] = useState(false)
   const [openCommentsFor, setOpenCommentsFor] = useState<string | null>(null)
 
+  // Estáveis por exigência do `memo` do `PortfolioPostCard`.
   const openPostComments = useCallback((pid: string) => setOpenCommentsFor(pid), [])
   const handleLikeChange = useCallback((pid: string, liked: boolean, likes_count: number | null) => {
     setPosts((prev) =>
@@ -118,14 +122,17 @@ export default function PoliticaPage() {
       .then((d) => !cancelled && setPlatform(d.community))
       .catch((e) => !cancelled && setError(e instanceof Error ? e.message : String(e)))
       .finally(() => !cancelled && setLoadingPlatform(false))
+    // A cidade do perfil — o nome que aparece na aba "Minha cidade".
     politicsApi
-      .topics()
-      .then((d) => !cancelled && setTopics(d.topics || []))
+      .myResidence()
+      .then((d) => !cancelled && setCity(d))
       .catch(() => {})
     return () => {
       cancelled = true
     }
   }, [tr])
+
+  const feedTab = tab === "feed" || tab === "cidade"
 
   const fetchPosts = useCallback(
     async (reset: boolean, next?: string | null) => {
@@ -135,8 +142,7 @@ export default function PoliticaPage() {
       try {
         const sp = new URLSearchParams({ limit: "10" })
         if (!reset && next) sp.set("cursor", next)
-        if (topic) sp.set("topic", topic)
-        if (scope === "my_city") sp.set("scope", "my_city")
+        if (tab === "cidade") sp.set("scope", "my_city")
         const token = getToken()
         const r = await fetch(`/api/communities/${platform.id_profile}/feed-posts?${sp.toString()}`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -153,11 +159,11 @@ export default function PoliticaPage() {
         else setLoadingMore(false)
       }
     },
-    [platform?.id_profile, topic, scope]
+    [platform?.id_profile, tab]
   )
 
   useEffect(() => {
-    if (tab === "feed") void fetchPosts(true)
+    if (tab === "feed" || tab === "cidade") void fetchPosts(true)
   }, [fetchPosts, tab])
 
   const publishItems: PublishItem[] = [
@@ -175,14 +181,31 @@ export default function PoliticaPage() {
     setComposerOpen(true)
   }
 
-  const topicOptions = useMemo(() => topics.map((x) => ({ key: x.key, label: tr(`topic_${x.key}`, x.label) })), [topics, tr])
-
   const stored = getStoredUser()
   const currentUserId = stored?.id_user ?? null
   const isAdmin = !!stored?.is_admin || !!stored?.roles?.some((r) => r.desc_role === "Administrator")
 
+  const res = city?.residence ?? null
   const tabLabel = (k: Tab) =>
-    k === "feed" ? tr("tabFeed", "Feed") : k === "servicos" ? tr("tabServicos", "Serviços") : tr("tabProdutos", "Produtos")
+    k === "feed"
+      ? tr("tabFeed", "Feed")
+      : k === "cidade"
+        ? tr("tabMyCity", "Minha cidade")
+        : k === "servicos"
+          ? tr("tabServicos", "Serviços")
+          : tr("tabProdutos", "Produtos")
+
+  const publishText = tr("publishCta", "Publicar na Política")
+  const publishMenu = (variant?: "block" | "bar") => (
+    <PublishMenuButton
+      variant={variant}
+      text={variant ? publishText : undefined}
+      accent={STEEL}
+      label={tr("composeCta", "Publicar")}
+      items={publishItems}
+      onPick={onPick}
+    />
+  )
 
   return (
     <PoliticaShell>
@@ -190,158 +213,121 @@ export default function PoliticaPage() {
         perfil={perfil}
         title={tr("platformTitle", "Política")}
         backHref="/account"
-        action={
-          tab === "feed" ? (
-            <PublishMenuButton accent={STEEL} label={tr("composeCta", "Publicar")} items={publishItems} onPick={onPick} />
-          ) : null
-        }
+        action={feedTab ? publishMenu() : null}
       />
 
-      <section className="mx-auto mt-8 w-full max-w-5xl px-3 md:px-10">
-        <div role="tablist" aria-label={tr("tabsAria", "Seções da Política")} className="mb-4 flex flex-wrap gap-2">
+      {/* As abas — a mesma grade do Esportes: colunas iguais que quebram em
+          linhas, sem rolagem horizontal; o marcador é UM bloco que desliza. */}
+      <nav className="mx-auto mt-6 w-full max-w-5xl px-3 md:px-10" aria-label={tr("tabsAria", "Seções da Política")}>
+        <div
+          className="grid grid-cols-[repeat(auto-fit,minmax(104px,1fr))] border-2 border-[#0B0B0D]"
+          style={{ boxShadow: "3px 3px 0 0 #0B0B0D" }}
+        >
           {TABS.map((k) => {
             const on = tab === k
             return (
-              <button
+              <motion.button
                 key={k}
                 type="button"
-                role="tab"
-                aria-selected={on}
                 onClick={() => pickTab(k)}
-                className={CHIP}
-                style={on ? { background: GOLD, color: "#0B0B0D" } : { background: "#111A26", color: "#F5F1E8" }}
+                aria-pressed={on}
+                whileTap={{ y: 2 }}
+                className={`relative min-w-0 px-3 py-2.5 text-[11px] font-black uppercase tracking-[0.12em] transition-colors ${
+                  on ? "text-[#0B0B0D]" : "bg-[#111A26] text-[#F5F1E8]/80 hover:text-[#F5F1E8]"
+                }`}
               >
-                {tabLabel(k)}
-              </button>
+                {on && <motion.span layoutId="pol-root-tab" className="absolute inset-0" style={{ background: GOLD }} transition={SPRING.pill} />}
+                <span className="relative block truncate">{tabLabel(k)}</span>
+              </motion.button>
             )
           })}
         </div>
+      </nav>
 
+      <section className="mx-auto mt-6 w-full max-w-5xl px-0 md:px-10">
         {error ? (
-          <StateBox
-            icon={<AlertCircle className="h-6 w-6" />}
-            title={tr("loadFailedTitle", "Não deu pra carregar.")}
-            desc={error}
-            accent={STEEL}
-            action={
-              !getToken() ? (
-                <Link
-                  href="/login?next=/politica"
-                  className="inline-flex border-2 border-[#0B0B0D] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.12em]"
-                  style={{ background: GOLD, color: "#0B0B0D" }}
-                >
-                  {tr("loginCta", "Entrar")}
-                </Link>
-              ) : undefined
-            }
-          />
-        ) : tab !== "feed" ? (
-          platform ? (
-            <CommunityListings
-              communityId={platform.id_profile}
-              kind={tab === "servicos" ? "service" : "product"}
+          <div className="px-3 md:px-0">
+            <StateBox
+              icon={<AlertCircle className="h-6 w-6" />}
+              title={tr("loadFailedTitle", "Não deu pra carregar.")}
+              desc={error}
               accent={STEEL}
-              canPublish={!!currentUserId}
-              isAdmin={isAdmin}
-              currentUserId={currentUserId}
-              canBuy={false}
+              action={
+                !getToken() ? (
+                  <Link
+                    href="/login?next=/politica"
+                    className="inline-flex border-2 border-[#0B0B0D] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.12em]"
+                    style={{ background: GOLD, color: "#0B0B0D" }}
+                  >
+                    {tr("loginCta", "Entrar")}
+                  </Link>
+                ) : undefined
+              }
             />
-          ) : (
-            <div className="h-40 animate-pulse border-2 border-[#F5F1E8]/10 bg-[#111A26]" />
-          )
+          </div>
+        ) : !feedTab ? (
+          <div className="px-3 md:px-0">
+            {platform ? (
+              <CommunityListings
+                communityId={platform.id_profile}
+                kind={tab === "servicos" ? "service" : "product"}
+                accent={STEEL}
+                canPublish={!!currentUserId}
+                isAdmin={isAdmin}
+                currentUserId={currentUserId}
+                canBuy={false}
+              />
+            ) : (
+              <div className="h-40 animate-pulse border-2 border-[#F5F1E8]/10 bg-[#111A26]" />
+            )}
+          </div>
         ) : (
           <>
-            <div role="group" aria-label={tr("scopeAria", "Recorte do feed")} className="mb-2 flex flex-wrap gap-2">
-              {(["all", "my_city"] as const).map((sc) => {
-                const on = scope === sc
-                return (
-                  <button
-                    key={sc}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setScope(sc)}
-                    className={CHIP}
-                    style={on ? { background: STEEL, color: "#F5F1E8" } : { background: "#111A26", color: "#F5F1E8" }}
-                  >
-                    {sc === "all" ? tr("scopeAll", "Brasil") : tr("scopeMyCity", "Minha cidade")}
-                  </button>
-                )
-              })}
-            </div>
-            {topics.length > 0 && (
+            {tab === "cidade" && res && (
               <div
-                role="group"
-                aria-label={tr("topicAria", "Filtrar por tema")}
-                className="mb-4 flex gap-2 overflow-x-auto pb-1"
+                className="mx-3 mb-4 flex flex-wrap items-center gap-3 border-2 border-[#0B0B0D] px-4 py-3 md:mx-0"
+                style={{ background: STEEL, boxShadow: "3px 3px 0 0 #0B0B0D" }}
               >
-                <button
-                  type="button"
-                  aria-pressed={topic === null}
-                  onClick={() => setTopic(null)}
-                  className={`${CHIP} shrink-0`}
-                  style={topic === null ? { background: GOLD, color: "#0B0B0D" } : { background: "#111A26", color: "#F5F1E8" }}
+                <MapPinned className="h-5 w-5 shrink-0" style={{ color: GOLD }} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#C9D2DD]">
+                    {tr("myCityKicker", "Sua cidade")}
+                  </p>
+                  <p className="truncate text-base font-extrabold">
+                    {res.nome} · {res.uf}
+                  </p>
+                </div>
+                <Link
+                  href="/politica/cidade"
+                  className="border-2 border-[#0B0B0D] px-3 py-2 text-[10px] font-extrabold uppercase tracking-[0.14em]"
+                  style={{ background: GOLD, color: "#0B0B0D", boxShadow: "3px 3px 0 0 #0B0B0D" }}
                 >
-                  {tr("topicAll", "Todos os temas")}
-                </button>
-                {topicOptions.map((o) => {
-                  const on = topic === o.key
-                  return (
-                    <button
-                      key={o.key}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => setTopic(on ? null : o.key)}
-                      className={`${CHIP} shrink-0`}
-                      style={on ? { background: GOLD, color: "#0B0B0D" } : { background: "#111A26", color: "#F5F1E8" }}
-                    >
-                      {o.label}
-                    </button>
-                  )
-                })}
+                  {tr("pillCidade", "Status da Cidade")}
+                </Link>
+                <Link
+                  href={EDIT_PROFILE_HREF}
+                  className="border-2 border-[#0B0B0D] bg-[#0B0B0D] px-3 py-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#F5F1E8]"
+                >
+                  {tr("changeInProfile", "Trocar no perfil")}
+                </Link>
               </div>
             )}
 
             {loadingPlatform || loadingPosts ? (
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-3 px-3 md:px-0">
                 {Array.from({ length: 3 }).map((_, i) => (
                   <div key={i} className="h-40 animate-pulse border-2 border-[#F5F1E8]/10 bg-[#111A26]" />
                 ))}
               </div>
-            ) : posts.length === 0 && scope === "my_city" && needsMunicipio ? (
-              <StateBox
-                icon={<MapPinned className="h-6 w-6" />}
-                title={tr("needsCityTitle", "Você ainda não disse onde mora.")}
-                desc={tr("needsCityDesc", "Escolha o seu município para ver o que a sua cidade está discutindo.")}
-                accent={STEEL}
-                action={
-                  <Link
-                    href="/politica/cidade"
-                    className="inline-flex border-2 border-[#0B0B0D] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.12em]"
-                    style={{ background: GOLD, color: "#0B0B0D" }}
-                  >
-                    {tr("needsCityCta", "Escolher meu município")}
-                  </Link>
-                }
-              />
+            ) : tab === "cidade" && (needsMunicipio || !res) ? (
+              <div className="px-3 md:px-0">
+                <NoCityBox state={city} />
+              </div>
             ) : posts.length === 0 ? (
-              <PublishMenuButton
-                variant="block"
-                text={tr("publishCta", "Publicar na Política")}
-                accent={STEEL}
-                label={tr("composeCta", "Publicar")}
-                items={publishItems}
-                onPick={onPick}
-              />
+              <div className="px-3 md:px-0">{publishMenu("block")}</div>
             ) : (
               <div className="space-y-3">
-                <PublishMenuButton
-                  variant="bar"
-                  text={tr("publishCta", "Publicar na Política")}
-                  accent={STEEL}
-                  label={tr("composeCta", "Publicar")}
-                  items={publishItems}
-                  onPick={onPick}
-                />
+                <div className="px-3 md:px-0">{publishMenu("bar")}</div>
                 <div className="overflow-hidden border-2 border-[#0B0B0D] bg-[#0A1018]">
                   {posts.map((post) => (
                     <PortfolioPostCard
@@ -394,8 +380,6 @@ export default function PoliticaPage() {
           mode={composerKind}
           communityId={platform.id_profile}
           communityName={platform.display_name || tr("platformTitle", "Política")}
-          topicOptions={topicOptions}
-          defaultTopic={topic ?? undefined}
           onClose={() => setComposerOpen(false)}
           onPosted={() => {
             setComposerOpen(false)
@@ -408,7 +392,6 @@ export default function PoliticaPage() {
         <RecadoComposer
           open
           communityId={platform.id_profile}
-          topic={topic ?? undefined}
           onClose={() => setRecadoOpen(false)}
           onPosted={() => {
             setRecadoOpen(false)

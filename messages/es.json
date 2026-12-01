@@ -17157,6 +17157,15 @@
     "simLevel_gestor_macro": "Gestor macrorregional",
     "simLevel_presidente": "Presidente virtual",
     "simRules": "Reglas",
-    "simDisclaimer": "El juego nunca altera los datos oficiales del observatorio, y la clasificación del juego no prueba competencia en la gestión pública real."
+    "simDisclaimer": "El juego nunca altera los datos oficiales del observatorio, y la clasificación del juego no prueba competencia en la gestión pública real.",
+    "tabMyCity": "Mi ciudad",
+    "myCityKicker": "Tu ciudad",
+    "changeInProfile": "Cambiar en el perfil",
+    "cityLoginDescProfile": "Tu ciudad es la que está en tu perfil.",
+    "cityNotFoundTitle": "No encontramos {c} en la lista del IBGE.",
+    "needsCityProfileTitle": "Tu perfil aún no tiene municipio.",
+    "needsCityProfileDesc": "Tu ciudad en Política es la de tu perfil. Elige el Estado y el Municipio en Editar perfil.",
+    "needsCityProfileCta": "Editar perfil",
+    "simNoCityProfile": "Pon el municipio donde vives en tu perfil: ahí empieza tu juego."
   }
 }

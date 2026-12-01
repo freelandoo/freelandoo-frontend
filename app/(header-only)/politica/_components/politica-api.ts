@@ -26,15 +26,20 @@ export type Residence = {
   cod_municipio: number
   nome: string
   uf: string
-  changed_at: string
 }
 
+/**
+ * "Minha cidade" = Estado + Município do PERFIL (Editar perfil). `residence`
+ * é o município do IBGE que casou com eles; `profile` é o que a pessoa gravou
+ * (para dizer "o seu perfil diz X, e não achamos" sem chutar).
+ */
 export type ResidenceState = {
   residence: Residence | null
-  can_change: boolean
-  next_change_at: string | null
-  cooldown_days: number
+  profile: { estado: string | null; municipio: string | null }
 }
+
+/** Onde se troca a cidade: o modal "Editar perfil" da conta. */
+export const EDIT_PROFILE_HREF = "/account?edit=1"
 
 export type YearValue = { value: number; year: number } | null
 
@@ -122,8 +127,6 @@ export const politicsApi = {
   platform: () => call<{ community: { id_profile: string; display_name: string | null } }>("/platform"),
   topics: () => call<{ topics: Topic[] }>("/topics"),
   myResidence: () => call<ResidenceState>("/me/municipio"),
-  setResidence: (cod_municipio: number) =>
-    call<ResidenceState>("/me/municipio", { method: "PUT", body: JSON.stringify({ cod_municipio }) }),
   search: (q: string, uf: string | null, offset = 0) => {
     const sp = new URLSearchParams({ limit: "20", offset: String(offset) })
     if (q) sp.set("q", q)

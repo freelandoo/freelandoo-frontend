@@ -94,12 +94,10 @@ const MAX_BEE_LINKS = 3
 export function MediaComposer({
   open, mode: modeProp, initialProfileId = null, communityId = null,
   communityName = null, communityExclusiveOnly = false,
-  academyId = null, sportOptions = null, defaultSport = null,
-  topicOptions = null, defaultTopic = null, onClose, onPosted,
+  academyId = null, sportOptions = null, defaultSport = null, onClose, onPosted,
 }: ComposerProps) {
   const t = useTranslations("Composer")
   const [sport, setSport] = useState<string>(defaultSport || "")
-  const [topic, setTopic] = useState<string>(defaultTopic || "")
   const router = useRouter()
   const { user, status } = useAuth()
 
@@ -870,7 +868,6 @@ export function MediaComposer({
               id_portfolio_item: itemId,
               exclusive: destination === "community",
               ...(sportOptions && sport ? { sport } : {}),
-              ...(topicOptions && topic ? { topic } : {}),
             }),
           })
         } catch { /* noop */ }
@@ -1101,7 +1098,6 @@ export function MediaComposer({
               // O bee não passa pelo link do feed (vive na faixa do grupo), então
               // não tem onde guardar o esporte: o seletor é só de post/curto.
               sportOptions={communityId && mode !== "story" ? sportOptions : null} sport={sport} setSport={setSport}
-              topicOptions={communityId && mode !== "story" ? topicOptions : null} topic={topic} setTopic={setTopic}
               error={error}
             />
           )}
@@ -1536,7 +1532,7 @@ function DetailsStep({
   title, setTitle, description, setDescription, caption, setCaption,
   beeLocation, setBeeLocation, beeLinks, setBeeLinks,
   communityName, communityExclusiveOnly, destination, setDestination,
-  sportOptions, sport, setSport, topicOptions, topic, setTopic, error,
+  sportOptions, sport, setSport, error,
 }: {
   mode: string; userName: string | null
   profiles: ProfileLite[]; loadingProfiles: boolean
@@ -1555,10 +1551,6 @@ function DetailsStep({
   sportOptions: { key: string; label: string }[] | null
   sport: string
   setSport: (s: string) => void
-  /** Plataforma Política: não-nulo = pergunta o tema do post. */
-  topicOptions: { key: string; label: string }[] | null
-  topic: string
-  setTopic: (s: string) => void
   error: string | null
 }) {
   const t = useTranslations("Composer")
@@ -1722,26 +1714,6 @@ function DetailsStep({
           >
             <option value="">{t("details.sportNone", "Sem esporte (só no Geral)")}</option>
             {sportOptions.map((s) => (
-              <option key={s.key} value={s.key}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {/* DE QUE TEMA É ESTE POST (plataforma Política, mig 474) — é o que põe
-          o post no filtro de tema de quem lê. */}
-      {topicOptions && topicOptions.length > 0 && (
-        <div className="mt-5">
-          <Label>{t("details.topicLabel", "Tema do post")}</Label>
-          <select
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            className="mt-2 w-full border-2 border-[#0B0B0D] bg-[#F1EDE2] px-3 py-2.5 text-sm text-[#0B0B0D] focus:outline-none"
-          >
-            <option value="">{t("details.topicNone", "Sem tema (só em Todos)")}</option>
-            {topicOptions.map((s) => (
               <option key={s.key} value={s.key}>
                 {s.label}
               </option>

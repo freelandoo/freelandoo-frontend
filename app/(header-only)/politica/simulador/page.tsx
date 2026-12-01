@@ -14,7 +14,7 @@ import { useMeProfile } from "@/hooks/use-me-profile"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { PoliticaShell } from "../_components/politica-shell"
 import { PoliticaHeadcard } from "../_components/politica-headcard"
-import { politicsApi } from "../_components/politica-api"
+import { EDIT_PROFILE_HREF, politicsApi } from "../_components/politica-api"
 import { CARD, GOLD, STEEL, StateBox } from "../_components/politica-ui"
 
 type Sim = Awaited<ReturnType<typeof politicsApi.simulator>>
@@ -74,9 +74,9 @@ export default function PoliticaSimuladorPage() {
                 </p>
               ) : (
                 <p className="mt-2 text-sm text-[#C9D2DD]">
-                  {tr("simNoCity", "Escolha o município onde você mora no Status da Cidade — é ali que o seu jogo começa.")}{" "}
-                  <Link href="/politica/cidade" className="font-extrabold text-[#F2B705] underline">
-                    {tr("needsCityCta", "Escolher meu município")}
+                  {tr("simNoCityProfile", "Coloque o município onde você mora no seu perfil — é ali que o seu jogo começa.")}{" "}
+                  <Link href={EDIT_PROFILE_HREF} className="font-extrabold text-[#F2B705] underline">
+                    {tr("needsCityProfileCta", "Editar perfil")}
                   </Link>
                 </p>
               )}

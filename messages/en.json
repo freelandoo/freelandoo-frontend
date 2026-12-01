@@ -17177,6 +17177,15 @@
     "simLevel_gestor_macro": "Macro-regional manager",
     "simLevel_presidente": "Virtual president",
     "simRules": "Rules",
-    "simDisclaimer": "The game never changes the observatory's official data, and the game's ranking doesn't prove competence in real public management."
+    "simDisclaimer": "The game never changes the observatory's official data, and the game's ranking doesn't prove competence in real public management.",
+    "tabMyCity": "My city",
+    "myCityKicker": "Your city",
+    "changeInProfile": "Change in profile",
+    "cityLoginDescProfile": "Your city is the one in your profile.",
+    "cityNotFoundTitle": "We couldn't find {c} in the IBGE list.",
+    "needsCityProfileTitle": "Your profile has no municipality yet.",
+    "needsCityProfileDesc": "Your city in Politics is the one in your profile. Pick the State and Municipality in Edit profile.",
+    "needsCityProfileCta": "Edit profile",
+    "simNoCityProfile": "Add the municipality where you live to your profile — that's where your game starts."
   }
 }

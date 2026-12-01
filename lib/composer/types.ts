@@ -140,12 +140,6 @@ export interface ComposerProps {
   sportOptions?: { key: string; label: string }[] | null
   /** O esporte já marcado no seletor — o da pessoa. */
   defaultSport?: string | null
-  /**
-   * Plataforma Política (mig 474): não-nulo = pergunta o TEMA do post (saúde,
-   * economia…). Mesmo mecanismo do esporte; o backend grava em `topic`.
-   */
-  topicOptions?: { key: string; label: string }[] | null
-  defaultTopic?: string | null
   onClose: () => void
   onPosted?: () => void
 }
