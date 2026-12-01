@@ -858,6 +858,7 @@ export function Joystick({ gameRef, variant }: { gameRef: React.RefObject<{ setJ
       // Redondo, sem contorno, transparente e com sombra leve (pedido do Alex,
       // 2026-10-25).
       data-dot=""
+      data-tour="joystick"
       style={{
         bottom: "calc(max(16px, env(safe-area-inset-bottom)) + 16px)",
         left: SAFE.left,

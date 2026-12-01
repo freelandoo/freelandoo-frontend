@@ -465,6 +465,7 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
     <>
     <div
       className={`${archivo.className} fixed inset-0 z-[80] select-none overflow-hidden`}
+      data-tour="status"
       style={{ background: "radial-gradient(ellipse at 50% 55%, rgba(6,8,12,0.22), rgba(6,8,12,0.5))" }}
       onClick={(e) => {
         if (e.target === e.currentTarget && performance.now() - draggedAt.current > 250) close()

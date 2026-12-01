@@ -22,8 +22,8 @@
 // dentro do jogo (card do jogador, caixa de entrada ou nome no Global).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Backpack, DoorOpen, Home, Loader2, Send, Share2, Sparkles, Crown, Store, Swords, Trophy } from "lucide-react"
-import { getToken } from "@/lib/auth"
+import { Backpack, Compass, DoorOpen, Home, Loader2, Send, Share2, Sparkles, Crown, Store, Swords, Trophy } from "lucide-react"
+import { getStoredUser, getToken } from "@/lib/auth"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { useNavCounts } from "@/components/navigation/use-nav-counts"
 import MeuMundoView from "./meu-mundo-view"
@@ -49,6 +49,9 @@ import type { FightTicket } from "../data"
 import GearPanel from "./gear/gear-panel"
 import ShopPanel, { type ShopTab, type GearShelf } from "./shop/shop-panel"
 import { QuestTracker } from "./quest/quest-ui"
+import { TourHost, gtx } from "./guide/tour"
+import { useSpeaking } from "./guide/guide-hooks"
+import { GUIDE_TOUR, setGuideUser } from "../guide"
 import { CharHud, type HudVitals } from "./hud/char-hud"
 import { CityMapHud } from "./map/city-map-ui"
 import { RewardOverlay } from "./rewards/reward-overlay"
@@ -217,6 +220,13 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
   // Chat (mm3d-32): linhas do Global (teto em chat-logic), não lidas e a vista aberta.
   const [chatView, setChatView] = useState<ChatView | null>(null)
   const gameCovered = useGameCovered()
+  // 01/12: o guia lembra o que cada CONTA já viu (antes de os filhos lerem a memória)
+  useState(() => {
+    setGuideUser(getStoredUser()?.id_user)
+    return 0
+  })
+  // o card grande do guia falando: as notificações esperam (um card por vez)
+  const guideSpeaking = useSpeaking()
   const [chatLines, setChatLines] = useState<Line[]>([])
   const [chatUnread, setChatUnread] = useState(0)
   // Perfil-conta de quem joga: o "ator" das conversas (do /users/me).
@@ -713,6 +723,8 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
       { id: "gacha", label: t("gaTitle", "Convocações"), hint: t("menuGachaHint", "Fragmentos de armas, proteções e personagens"), icon: <Sparkles className="h-5 w-5" />, kind: "nav", onSelect: () => setGachaOpen(true) },
       { id: "ranking", label: t("rkTitle", "Ranking"), hint: t("menuRankingHint", "Poder, nível e Freelandoo"), icon: <Trophy className="h-5 w-5" />, kind: "nav", onSelect: () => setRankingOpen(true) },
       { id: "share", label: t("shareMenu", "Compartilhar"), hint: t("shareMenuHint", "Convide e ganhe 10%"), icon: <Share2 className="h-5 w-5" />, kind: "nav", onSelect: () => setShareOpen(true) },
+      // 01/12: o tour do guia de novo (o personagem mostra a tela e o menu)
+      { id: "tour", label: gtx(t, "gdTourItem"), hint: gtx(t, "gdTourItemHint"), icon: <Compass className="h-5 w-5" />, kind: "action", onSelect: () => window.dispatchEvent(new CustomEvent(GUIDE_TOUR)) },
       languageItem,
     ],
     [t, languageItem],
@@ -823,7 +835,7 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
         pushed={pushed}
         body={avatar}
         below={active || outgoing ? 56 : 0}
-        hidden={!!busy || !!statusBody || hospitalUp || jailUp || asleep || panelOpen}
+        hidden={!!busy || !!statusBody || hospitalUp || jailUp || asleep || panelOpen || !!guideSpeaking}
         onOpenStatus={openStatus}
         onOpenNotice={(n) => {
           // Mensagem (mm3d-33): "Responder" abre a conversa no chat do jogo.
@@ -983,11 +995,14 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
       <CityMapHud hidden={overlayOpen || asleep || fightUp} />
       {/* mm3d-59: missão acompanhada, luta de treino e a gramática dos ganhos */}
       <QuestTracker
+        body={avatar}
         hidden={!!busy || !!statusBody || hospitalUp || jailUp || asleep || panelOpen || fightUp}
         refreshKey={questTick + mount}
         onTutorialFight={() => setTutorialFight(true)}
         onOpenGear={(tab) => (tab === "armory" ? setShop({ tab: "gear", shelf: "armory" }) : setBagOpen(true))}
       />
+      {/* 01/12: o tour do guia (1ª entrada / "Rever o tour") e o "tem um monstro ali" */}
+      <TourHost body={avatar} name={scene.me.name} ready={!overlayOpen && !asleep && !fightUp && !gameCovered} fighting={fightUp || gameCovered} />
       {tutorialFight && (
         <LaminasView
           body={avatar}

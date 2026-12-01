@@ -193,14 +193,16 @@ function StatLine({ row, small }: { row: StatRow; small: boolean }) {
 export function StatBars({ life, level, t, small = false, onPick, bag }: { life: LifeFull; level?: number; t: Tr; small?: boolean; onPick?: (key: StatRow["key"]) => void; bag?: GearBag | null }) {
   const rows = useStatRows(life, level, t, bag)
   return (
-    <div className="grid" style={{ rowGap: small ? 6 : 8 }}>
+    <div className="grid" style={{ rowGap: small ? 6 : 8 }} data-tour="status-stats">
       {rows.map((r) =>
         onPick ? (
-          <button key={r.key} type="button" onClick={() => onPick(r.key)} className="block w-full text-left transition-transform duration-100 active:scale-[0.985]" aria-haspopup="dialog">
+          <button key={r.key} type="button" data-tour={`stat-${r.key}`} onClick={() => onPick(r.key)} className="block w-full text-left transition-transform duration-100 active:scale-[0.985]" aria-haspopup="dialog">
             <StatLine row={r} small={small} />
           </button>
         ) : (
-          <StatLine key={r.key} row={r} small={small} />
+          <div key={r.key} data-tour={`stat-${r.key}`}>
+            <StatLine row={r} small={small} />
+          </div>
         ),
       )}
     </div>

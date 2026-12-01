@@ -1,0 +1,410 @@
+/* features/meu-mundo/ui/guide/guide-card.module.css — o CARD DO GUIA (01/12, pedido do Alex):
+   "num card marrom, estilo com engrenagens, estilo o de notificações", com o próprio personagem
+   saindo por cima e falando. Couro/madeira escura + aro de latão em camadas + rebites + duas
+   engrenagens que giram devagar. Opacidade no padrão do jogo (~0,7, desfoque leve atrás). */
+
+.root {
+  --w: min(94vw, 520px);
+  --brass: #e2b25a;
+  --brass-hi: #ffe2a0;
+  --brass-deep: #6e4614;
+  --text: #fbf1de;
+  --muted: #d8c3a2;
+  --portrait: calc(var(--w) * 0.3);
+  position: relative;
+  width: var(--w);
+  /* o retrato sai pela esquerda de cima */
+  padding-top: calc(var(--portrait) * 0.42);
+  pointer-events: none;
+  animation: in 420ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.compact {
+  --w: min(62vw, 320px);
+  --portrait: calc(var(--w) * 0.24);
+  padding-top: 0;
+}
+.leaving {
+  animation: out 260ms ease-in both;
+}
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes out {
+  to {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* ── a placa ── */
+.panel {
+  position: relative;
+  pointer-events: auto;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+  /* aro de latão: 3 anéis (escuro, ouro, fio de luz) */
+  padding: 3px;
+  background: linear-gradient(180deg, var(--brass-hi) 0%, var(--brass) 18%, #8d5a1c 52%, #d9a14a 78%, var(--brass-deep) 100%);
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5));
+}
+.leather {
+  position: relative;
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+  background:
+    radial-gradient(120% 90% at 85% 0%, rgba(255, 170, 70, 0.16), transparent 55%),
+    repeating-linear-gradient(97deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 7px),
+    linear-gradient(170deg, rgba(104, 62, 30, 0.86) 0%, rgba(74, 42, 20, 0.8) 46%, rgba(45, 25, 12, 0.84) 100%);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  box-shadow:
+    inset 0 0 0 1px rgba(40, 20, 6, 0.9),
+    inset 0 0 0 4px rgba(226, 178, 90, 0.18),
+    inset 0 2px 0 rgba(255, 226, 160, 0.25),
+    inset 0 -14px 24px rgba(0, 0, 0, 0.35);
+  min-height: calc(var(--portrait) * 0.9);
+  padding: 14px 16px 14px calc(var(--portrait) + 14px);
+}
+.compact .leather {
+  min-height: 0;
+  padding: 8px 12px 8px calc(var(--portrait) + 10px);
+}
+.noArt .leather {
+  padding-left: 18px;
+}
+
+/* rebites nos quatro cantos */
+.rivet {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3c8 0 18%, #e0ad55 40%, #6a4011 100%);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+.r1 {
+  top: 8px;
+  left: 8px;
+}
+.r2 {
+  top: 8px;
+  right: 8px;
+}
+.r3 {
+  bottom: 8px;
+  left: 8px;
+}
+.r4 {
+  bottom: 8px;
+  right: 8px;
+}
+.compact .rivet {
+  display: none;
+}
+
+/* ── engrenagens (por cima da placa, no canto de cima à direita) ── */
+.gears {
+  position: absolute;
+  right: -6px;
+  top: calc(var(--portrait) * 0.42 - 26px);
+  width: 78px;
+  height: 56px;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.55));
+}
+.compact .gears {
+  top: -14px;
+  right: -8px;
+  transform: scale(0.62);
+  transform-origin: 100% 0;
+}
+.gearBig,
+.gearSmall {
+  position: absolute;
+}
+.gearBig {
+  right: 0;
+  top: 0;
+  width: 50px;
+  height: 50px;
+  animation: spin 9s linear infinite;
+}
+.gearSmall {
+  right: 42px;
+  top: 22px;
+  width: 30px;
+  height: 30px;
+  animation: spin 5.4s linear infinite reverse;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── o personagem saindo da placa ── */
+.portrait {
+  position: absolute;
+  left: 4px;
+  bottom: 3px;
+  width: var(--portrait);
+  height: calc(var(--portrait) * 1.42);
+  z-index: 1;
+  pointer-events: none;
+  animation: portraitIn 480ms cubic-bezier(0.2, 0.9, 0.25, 1) 60ms both;
+}
+.portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
+  user-select: none;
+}
+.boxed {
+  bottom: auto;
+  top: 50%;
+  height: var(--portrait);
+  transform: translateY(-50%);
+  clip-path: polygon(10% 0, 90% 0, 100% 10%, 100% 90%, 90% 100%, 10% 100%, 0 90%, 0 10%);
+  box-shadow: inset 0 0 0 2px var(--brass);
+}
+.boxed img {
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.compact .portrait {
+  height: var(--portrait);
+  bottom: 50%;
+  transform: translateY(50%);
+  clip-path: polygon(10% 0, 90% 0, 100% 10%, 100% 90%, 90% 100%, 10% 100%, 0 90%, 0 10%);
+  background: rgba(20, 10, 4, 0.5);
+}
+.compact .portrait img {
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+@keyframes portraitIn {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── texto ── */
+.eyebrow {
+  display: block;
+  line-height: 1.45;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brass-hi);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  padding-right: 88px;
+}
+.compact .eyebrow {
+  padding-right: 34px;
+}
+.compact .close {
+  top: 0;
+  right: 30px;
+}
+.name {
+  color: var(--muted);
+  letter-spacing: 0.12em;
+}
+.say {
+  margin-top: 5px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--text);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+  min-height: 2.7em;
+  cursor: default;
+}
+.compact .say {
+  margin-top: 1px;
+  font-size: 12.5px;
+  min-height: 0;
+  line-height: 1.25;
+}
+.caret {
+  display: inline-block;
+  width: 0.5em;
+  margin-left: 2px;
+  color: var(--brass-hi);
+  animation: blink 0.9s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.sub {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.compact .sub {
+  font-size: 10.5px;
+}
+.sub[data-tone="ready"] {
+  color: #8cf0b0;
+  font-weight: 700;
+}
+.sub[data-tone="near"] {
+  color: var(--brass-hi);
+  font-weight: 700;
+}
+
+/* lista "a gente tem que fazer isso, isso e isso" */
+.list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+}
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.item[data-state="now"] {
+  color: var(--text);
+  font-weight: 700;
+}
+.item[data-state="done"] {
+  color: #a7d9b5;
+  text-decoration: line-through;
+  text-decoration-color: rgba(167, 217, 181, 0.6);
+}
+.box {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  color: #1b1004;
+  background: rgba(20, 10, 4, 0.55);
+  box-shadow: inset 0 0 0 1px var(--brass);
+}
+.item[data-state="done"] .box {
+  background: #6fd391;
+}
+.item[data-state="now"] .box {
+  background: var(--brass-hi);
+  animation: nowPulse 1.6s ease-in-out infinite;
+}
+@keyframes nowPulse {
+  50% {
+    box-shadow: inset 0 0 0 1px var(--brass), 0 0 10px 2px rgba(255, 210, 120, 0.7);
+  }
+}
+
+/* botões */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  justify-content: flex-end;
+}
+.btn {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+  background: linear-gradient(180deg, rgba(60, 34, 14, 0.9), rgba(32, 18, 7, 0.95));
+  box-shadow: inset 0 0 0 1px var(--brass), 0 2px 0 rgba(0, 0, 0, 0.6);
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+  transition: transform 90ms ease-out, filter 120ms;
+}
+.btn:hover {
+  filter: brightness(1.15);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--brass-hi);
+  outline-offset: 2px;
+}
+.primary {
+  color: #2a1704;
+  background: linear-gradient(180deg, #ffe8a8 0%, #f2c35c 32%, #c98a2e 74%, #8e5a16 100%);
+  box-shadow: inset 0 0 0 1px #fff0c4, 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 14px rgba(255, 196, 90, 0.45);
+}
+.close {
+  position: absolute;
+  /* à esquerda das engrenagens, dentro da placa */
+  top: calc(var(--portrait) * 0.42 + 6px);
+  right: 60px;
+  z-index: 3;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--brass-hi);
+  pointer-events: auto;
+}
+.close svg {
+  width: 16px;
+  height: 16px;
+}
+.dots {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+  align-self: center;
+}
+.dot {
+  width: 6px;
+  height: 6px;
+  background: rgba(255, 226, 160, 0.25);
+  transform: rotate(45deg);
+}
+.dot[data-on] {
+  background: var(--brass-hi);
+  box-shadow: 0 0 6px rgba(255, 210, 120, 0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .portrait,
+  .gearBig,
+  .gearSmall,
+  .caret,
+  .item[data-state="now"] .box {
+    animation: none;
+  }
+}
+:global(html[data-mm-fx="low"]) .gearBig,
+:global(html[data-mm-fx="low"]) .gearSmall,
+:global(html[data-mm-fx="low"]) .item[data-state="now"] .box {
+  animation: none;
+}
+:global(html[data-mm-fx="low"]) .leather {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

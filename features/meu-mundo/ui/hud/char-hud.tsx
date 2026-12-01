@@ -103,6 +103,7 @@ export function CharHud({ name, body, vitals, power, hidden: hiddenProp = false,
     // tocar no HUD abre o STATUS (pedido do Alex)
     <div
       className={`${c.hud} ${archivo.className}`}
+      data-tour="hud"
       aria-label={t("hudOpenStatus", "Seu personagem — abrir o STATUS")}
       role="button"
       tabIndex={0}

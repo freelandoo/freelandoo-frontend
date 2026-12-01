@@ -34,13 +34,30 @@ import { temperSuffix } from "../../banter"
 import { uiSound } from "../../engine/audio"
 import { SceneImage, StoryScenes } from "../story/story-scenes"
 import { sceneSrc, scenesOfStep, unlockedScenes } from "../story/story-art"
+import type { BodyId } from "../../types"
+import { emotionArt, type Emotion } from "../portraits"
+import { GuideCard, type GuideAction } from "../guide/guide-card"
+import { claimSpeech, useGuideLayer, useGuideStatus, useSpeaking } from "../guide/guide-hooks"
+import GUIDE_TEXT from "../guide/guide-text.json"
+import { guideMemory, parseCheck, questGuide, rememberGuide, speechOf } from "../../guide"
+import { setGuide, setGuideHidden } from "../../engine/guide-target"
 
 type T = (k: string, f: string) => string
 
 // cada chave é [pt, en, es] (o merge recusa outro formato)
 const PT: Record<string, string[]> = TEXT
 /** Texto com o pt do JSON de fallback (a chave é a mesma do merge). */
-const tx = (t: T, key: string) => t(key, PT[key]?.[0] ?? key)
+const GT: Record<string, string[]> = GUIDE_TEXT
+const tx = (t: T, key: string) => t(key, PT[key]?.[0] ?? GT[key]?.[0] ?? key)
+
+/** A emoção do personagem na fala do passo (só as 6: fome = triste). */
+function moodOf(check: string | undefined): Emotion {
+  const [type] = parseCheck(check)
+  if (type === "ate" || type === "buy") return "sad"
+  if (type === "sleep") return "tired"
+  if (type === "tutorialFight" || type === "fightWin" || type === "nightKill") return "angry"
+  return "happy"
+}
 const stepTxt = (t: T, chapter: string, step: string, part: "what" | "where") => tx(t, `qs_${chapter}_${step}_${part}`)
 
 /**
@@ -59,6 +76,9 @@ export function storyBeat(chapter: string, step: string, clan: "raposa" | "vampi
   return lines.length || hook ? { chapter, lines, hook, season } : null
 }
 type Beat = NonNullable<ReturnType<typeof storyBeat>>
+
+/** Tela de toque (o card que fala sobe acima do joystick). */
+const coarse = () => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches
 
 /** Desenho de cada passo pelo tipo do objetivo (sem arte própria do passo). */
 function artOf(check: string | undefined): ItemCategory {
@@ -79,7 +99,10 @@ export function QuestTracker({
   refreshKey,
   onTutorialFight,
   onOpenGear,
+  body,
 }: {
+  /** Quem joga: o rosto que fala no card do guia. */
+  body: BodyId
   hidden?: boolean
   /** Muda quando algo pode ter cumprido o passo (fechou painel, chegou recibo). */
   refreshKey: number
@@ -184,6 +207,54 @@ export function QuestTracker({
     if (open && quest) setSel(Math.min(quest.step, quest.total - 1))
   }
 
+  // ═══ o GUIA (01/12, pedido do Alex): a seta aponta o lugar do passo e o personagem conta ═══
+  const gs = useGuideStatus()
+  const { layer, hidden: arrowHidden } = useGuideLayer()
+  const speaking = useSpeaking()
+  const [talk, setTalk] = useState(false)
+  const stepId = quest && cur ? `${quest.id}:${cur.key}` : null
+  const spec = cur && !cur.ready && !quest?.locked ? questGuide(cur.check) : null
+  const specKey = JSON.stringify(spec)
+  useEffect(() => {
+    setGuide("quest", spec)
+    // o destino só muda quando o passo muda (specKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [specKey])
+  useEffect(() => {
+    setGuideHidden(!!guideMemory().hidden)
+    return () => setGuide("quest", null)
+  }, [])
+  const canTalk = !hidden && !drawerOpen && !covered && !open
+  const closeTalk = useCallback(() => {
+    setTalk(false)
+    claimSpeech(null, "quest")
+  }, [])
+  const openTalk = useCallback(() => {
+    if (claimSpeech("quest")) setTalk(true)
+  }, [])
+  // passo novo: o personagem conta sozinho (uma vez por passo; depois do tour do mundo)
+  useEffect(() => {
+    if (!stepId || !canTalk || talk || speaking) return
+    const mem = guideMemory()
+    if (mem.said === stepId || !mem.world) return
+    const id = window.setTimeout(() => {
+      if (!claimSpeech("quest")) return
+      rememberGuide({ said: stepId })
+      setTalk(true)
+    }, 900)
+    return () => window.clearTimeout(id)
+  }, [stepId, canTalk, talk, speaking])
+  // a tela cobriu (luta, painel, gaveta): o card sai e solta a vez de falar
+  useEffect(() => {
+    if (!canTalk && talk) closeTalk()
+  }, [canTalk, talk, closeTalk])
+  // entregou pelo card e a história tem um fecho: abre o capítulo para mostrar
+  useEffect(() => {
+    if (!beat || !talk) return
+    closeTalk()
+    setOpen(true)
+  }, [beat, talk, closeTalk])
+
   /** Botões do passo de agora (o servidor confere; aqui só pede). */
   const actions = () => {
     if (!cur) return null
@@ -240,36 +311,97 @@ export function QuestTracker({
   const missionName = tx(t, `qc_${quest.id}_title`)
   const lockedLine = quest.locked ? tx(t, "questLockedLevel").replace("{n}", String(quest.locked.level)) : null
   const progress = cur && cur.need > 1 ? ` · ${tx(t, "questProgress").replace("{have}", String(cur.have)).replace("{need}", String(cur.need))}` : ""
+  /** A linha miúda do guia: pronto / chegamos / distância / onde. */
+  const guideLine = (): { text: string; tone?: "ready" | "near" } | null => {
+    if (!cur) return quest.locked ? { text: tx(t, "questTrainerNow").replace("{n}", String(state?.trainer ?? 1)) } : null
+    if (cur.ready) return { text: t("questReady", "Pronto para entregar"), tone: "ready" }
+    const where = stepTxt(t, quest.id, cur.key, "where")
+    if (spec && layer === "quest" && !arrowHidden && gs.d != null) {
+      if (gs.arrived) return { text: tx(t, "gdArrived"), tone: "near" }
+      return { text: tx(t, gs.via === "exit" ? "gdViaExit" : "gdDistance").replace("{where}", where).replace("{d}", String(gs.d)) + progress }
+    }
+    return { text: `${where}${progress}` }
+  }
+  /** Os botões do card que fala (os mesmos do modal, no jeito do guia). */
+  const talkActions = (): GuideAction[] => {
+    if (!cur) return []
+    const type = cur.check.split(":")[0]
+    const out: GuideAction[] = []
+    const then = (fn: () => void) => () => {
+      closeTalk()
+      fn()
+    }
+    if (type === "tutorialFight") out.push({ label: t("questFight", "Lutar no treino"), primary: !cur.ready, run: then(onTutorialFight) })
+    if (type === "armory" && !cur.ready) out.push({ label: t("questOpenArmory", "Abrir o Armeiro"), run: then(() => void visitArmory()) })
+    if (type === "archive" && !cur.ready) out.push({ label: arqTx(t, "arqOpen"), run: then(() => window.dispatchEvent(new CustomEvent(OPEN_ARCHIVE))) })
+    if ((type === "weapon" || type === "material") && !cur.ready) out.push({ label: t("questOpenBag", "Abrir a mochila"), run: then(() => onOpenGear("bag")) })
+    const ack = type === "ack" || type === "minigame"
+    if (!cur.waiting && (cur.ready || ack)) out.push({ label: ack ? t("questUnderstood", "Entendi") : t("questDeliver", "Entregar"), primary: true, busy, run: () => void deliver() })
+    if (spec)
+      out.push({
+        label: arrowHidden ? tx(t, "gdArrowOn") : tx(t, "gdArrowOff"),
+        run: () => {
+          setGuideHidden(!arrowHidden)
+          rememberGuide({ hidden: !arrowHidden })
+        },
+      })
+    out.push({ label: tx(t, "gdStory"), run: then(() => setOpen(true)) })
+    if (spec && !cur.ready) out.push({ label: tx(t, "gdLetsGo"), primary: !out.some((a) => a.primary), run: closeTalk })
+    return out
+  }
   return (
     <>
       {!hidden && !drawerOpen && !covered && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
+        // 01/12 (Alex): a missão virou o card marrom de engrenagens com o rosto de quem joga
+        <div
+          role="button"
+          tabIndex={0}
+          data-tour="mission"
+          onClick={() => (cur ? openTalk() : setOpen(true))}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" && e.key !== " ") return
+            e.preventDefault()
+            if (cur) openTalk()
+            else setOpen(true)
+          }}
           onPointerDown={(e) => e.stopPropagation()}
-          className={`${archivo.className} ${q.mission}`}
+          className={q.card}
           data-ready={cur?.ready ? "" : undefined}
           aria-label={t("questOpen", "Abrir a missão")}
         >
-          {/* apresentação 12: três linhas sob o minimapa, SEM placa (só sombra) —
-              nome do capítulo · objetivo com marcador · onde (sublinhado = toque) */}
-          <span className={q.name}>
-            {missionName}
-            {cur ? ` · ${quest.step + 1}/${quest.total}` : ""}
-            {bldMissions.length ? ` · +${bldMissions.length}` : ""}
-          </span>
-          <span className={q.goal}>
-            {quest.locked ? <Lock className={q.lock} aria-hidden /> : <i className={q.mark} aria-hidden />}
-            {cur ? stepTxt(t, quest.id, cur.key, "what") : lockedLine}
-          </span>
-          <span className={q.where}>
-            {cur
-              ? cur.ready
-                ? t("questReady", "Pronto para entregar")
-                : `${stepTxt(t, quest.id, cur.key, "where")}${progress}`
-              : tx(t, "questTrainerNow").replace("{n}", String(state?.trainer ?? 1))}
-          </span>
-        </button>
+          <GuideCard
+            compact
+            art={emotionArt(body, cur ? moodOf(cur.check) : "happy")}
+            eyebrow={`${missionName}${cur ? ` · ${quest.step + 1}/${quest.total}` : ""}${bldMissions.length ? ` · +${bldMissions.length}` : ""}`}
+            text={cur ? stepTxt(t, quest.id, cur.key, "what") : (lockedLine ?? "")}
+            sub={guideLine()}
+          />
+        </div>
+      )}
+      {talk && cur && (
+        <div
+          className="pointer-events-none fixed inset-x-0 z-[74] flex justify-center px-2"
+          style={{ bottom: coarse() ? "calc(max(16px, env(safe-area-inset-bottom)) + 168px)" : "max(20px, env(safe-area-inset-bottom))" }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <GuideCard
+            art={emotionArt(body, moodOf(cur.check))}
+            eyebrow={`${tx(t, "gdMission")} · ${tx(t, "questChapterN").replace("{n}", String(quest.chapter))}`}
+            name={missionName}
+            text={tx(t, speechOf(cur.check, !!spec)).replace("{where}", stepTxt(t, quest.id, cur.key, "where"))}
+            sub={guideLine()}
+            list={quest.steps.map((st) => ({ key: st.key, label: stepTxt(t, quest.id, st.key, "what"), state: st.state === "done" ? "done" : st.state === "current" ? "now" : "later" }))}
+            actions={talkActions()}
+            onClose={closeTalk}
+            closeLabel={t("close", "Fechar")}
+          >
+            {msg && (
+              <p role="status" className="mt-1 text-[12px] font-semibold" style={{ color: "#ffe2a0" }}>
+                {msg}
+              </p>
+            )}
+          </GuideCard>
+        </div>
       )}
       {open && (
         <AetherModal eyebrow={tx(t, "questChapterN").replace("{n}", String(quest.chapter))} title={tx(t, `qc_${quest.id}_title`)} onClose={() => { setOpen(false); setVideo(undefined); setBeat(null) }} width={560}>

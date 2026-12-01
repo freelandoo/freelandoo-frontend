@@ -73,6 +73,8 @@ export interface MapPos {
   /** Rumo (rad), 0 = norte (+z), mesma convenção do jogo. */
   facing: number
   marks?: MapMark[]
+  /** 01/12: para onde a seta do guia aponta (estrela dourada no radar). */
+  guide?: { x: number; z: number } | null
 }
 
 type Listener = (m: CityMapModel | null) => void

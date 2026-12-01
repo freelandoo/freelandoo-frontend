@@ -207,6 +207,7 @@ function SkillButton({
     <button
       type="button"
       aria-label={label}
+      data-tour={`fight-${id}`}
       className={`${s.btn} ${cooling ? s.cooling : !max && fill === null ? s.idlePulse : ""} ${max ? s.max : ""}`}
       data-state={state}
       data-family={family}
@@ -296,7 +297,7 @@ export function SkillHud({ kit, casting, locked, cd, power, shield, keys, denied
   const A = LAYOUT.attack
   const D = LAYOUT.dodge
   return (
-    <div className={s.root} data-look={look} style={{ right: "max(16px, env(safe-area-inset-right))", bottom: "max(16px, env(safe-area-inset-bottom))", width: 1, height: 1 }}>
+    <div className={s.root} data-look={look} data-tour="fight-skills" style={{ right: "max(16px, env(safe-area-inset-right))", bottom: "max(16px, env(safe-area-inset-bottom))", width: 1, height: 1 }}>
       <SkillButton id="dash" k={k} {...common("dash")} label={nameOf("dash")} keyName={keys ? "2" : null} left={cd.dash} total={SKILLS.dash.cd} fill={null} max={false} denied={deniedN("dash")} active={false} onFire={() => onSkill("dash")} />
       <SkillButton id="slash" k={k} {...common("slash")} label={nameOf("slash")} keyName={keys ? "1" : null} left={cd.slash} total={SKILLS.slash.cd} fill={null} max={false} denied={deniedN("slash")} active={false} onFire={() => onSkill("slash")} />
       <SkillButton id="ult" k={k} {...common("ult")} label={nameOf("ult")} keyName={keys ? "Q" : null} left={cd.ult} total={SKILLS.ult.cd} fill={fill} max={max} denied={deniedN("ult")} active={false} onFire={onPower} />
@@ -305,6 +306,7 @@ export function SkillHud({ kit, casting, locked, cd, power, shield, keys, denied
         type="button"
         aria-label={t("laminasBtnDodge", "ESQUIVAR")}
         className={s.btn}
+        data-tour="fight-dodge"
         data-press={dg["data-press"]}
         style={{ right: (D.r - REF_MARGIN) * k, bottom: (D.b - REF_MARGIN) * k, width: plain ? PLAIN.dodge : D.w * k, height: plain ? PLAIN.dodge : D.h * k, borderRadius: plain ? "50%" : "45%" }}
         onPointerDown={(e) => {
@@ -339,6 +341,7 @@ export function SkillHud({ kit, casting, locked, cd, power, shield, keys, denied
         type="button"
         aria-label={t("laminasBtnAttack", "ATACAR")}
         className={s.btn}
+        data-tour="fight-attack"
         data-press={atk["data-press"]}
         style={{ right: (A.r - REF_MARGIN) * k, bottom: (A.b - REF_MARGIN) * k, width: plain ? PLAIN.attack : A.w * k, height: plain ? PLAIN.attack : A.h * k }}
         onPointerDown={(e) => {

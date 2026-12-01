@@ -234,6 +234,16 @@ export class CenterMobs {
     return [...this.views.values()].map((v) => ({ id: v.id, kind: v.kind as string, d: Math.hypot(v.track.x - x, v.track.z - z) }))
   }
 
+  /** O monstro mais perto (o guia: "tem um monstro ali, vamos lá"). */
+  nearest(x: number, z: number): { id: number; x: number; z: number; d: number } | null {
+    let best: { id: number; x: number; z: number; d: number } | null = null
+    for (const v of this.views.values()) {
+      const d = Math.hypot(v.track.x - x, v.track.z - z)
+      if (!best || d < best.d) best = { id: v.id, x: v.track.x, z: v.track.z, d }
+    }
+    return best
+  }
+
   /** Quem pode lançar sombra real (char-shadows.ts escolhe os perto do jogador). */
   shadowCasters(): ShadowCaster[] {
     return [...this.views.values()].map((v) => ({ root: v.model.shadowRoot, x: v.track.x, z: v.track.z, setContact: (on: boolean) => v.model.setContact(on) }))

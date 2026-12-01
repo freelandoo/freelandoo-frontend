@@ -277,6 +277,7 @@ export function Drawer({
         ref={pullRef}
         type="button"
         className={d.pull}
+        data-tour="menu"
         data-hidden={open ? "" : undefined}
         data-world={gates ? "" : undefined}
         onClick={() => onOpenChange(true)}
@@ -354,6 +355,7 @@ export function Drawer({
                     {list.map(({ children: inner, keepOpen, id, ...it }) => (
                       <MenuItem
                         key={id}
+                        tour={`menu-${id}`}
                         {...it}
                         kind={inner?.length ? "nav" : it.kind}
                         onSelect={() => {
@@ -410,11 +412,12 @@ function menuHoverSound() {
   uiSound("menuHover", 0.45)
 }
 
-export function MenuItem({ label, icon, onSelect, hint, disabled, active, badge, kind = "action", loading }: Omit<DrawerItem, "id" | "keepOpen" | "children">) {
+export function MenuItem({ label, icon, onSelect, hint, disabled, active, badge, kind = "action", loading, tour }: Omit<DrawerItem, "id" | "keepOpen" | "children"> & { /** marca do tour do guia */ tour?: string }) {
   return (
     <button
       type="button"
       className={d.item}
+      data-tour={tour}
       onClick={onSelect}
       // passar pelos botões: mouse em cima ou setas do teclado (toque já toca no clique)
       onPointerEnter={(e) => e.pointerType === "mouse" && !disabled && menuHoverSound()}

@@ -45,6 +45,8 @@ import { probeClose, probeNote, probeOpen } from "../../crash-probe"
 import { emitMinigame } from "../../banter"
 import { MinigameBanter } from "../../ui/inbox/minigame-banter"
 import { BruteVoice, ClawWriting, EcoVoice, GodVoice } from "../../ui/quest/god-voice"
+import { TourRunner, fightTour, gtx } from "../../ui/guide/tour"
+import { guideMemory, rememberGuide } from "../../guide"
 import type { DomainStageSpec } from "../engine/domain-stage"
 import type { DuelChannel } from "../engine/duel-link"
 
@@ -289,10 +291,25 @@ function LaminasScreen({
   }, [danger])
   const [sheet, setSheet] = useState<FightSheet | null>(null)
   const [started, setStarted] = useState(false)
+  // 01/12 (Alex): na PRIMEIRA luta o personagem explica a tela antes (a regra fica parada até o fim)
+  const [coachWanted, setCoachWanted] = useState(() => !pvp && !opened && !guideMemory().fight)
+  const [coach, setCoach] = useState(false)
   const begin = useCallback(() => {
+    if (coachWanted) {
+      setStarted(true)
+      setCoach(true)
+      return
+    }
     gameRef.current?.begin()
     probeNote("begin")
     setStarted(true)
+  }, [coachWanted])
+  const endCoach = useCallback(() => {
+    rememberGuide({ fight: true })
+    setCoachWanted(false)
+    setCoach(false)
+    gameRef.current?.begin()
+    probeNote("begin")
   }, [])
   const [result, setResult] = useState<boolean | null>(null)
   const [summary, setSummary] = useState<FightSummary | null>(null)
@@ -528,7 +545,7 @@ function LaminasScreen({
   // a HUD inteira some durante o close do Poder Máximo e volta junto com o controle (Anexo A §4.4)
   const cinema = !!hud?.cinema
   // apresentação 11: também some no plano de abertura (a regra ainda parada) e no fim da regra
-  const intro = started && !hud?.live && !hud?.over
+  const intro = started && !coach && !hud?.live && !hud?.over
   const hide = cinema || intro || !!hud?.over
   const hudFade = { opacity: hide ? 0 : 1, transition: `opacity ${hide ? 140 : 220}ms ease-out` }
   // desafio do Hall: o retrato é o do personagem de quem foi desafiado
@@ -664,6 +681,8 @@ function LaminasScreen({
         </div>
       )}
 
+      {/* 01/12: o tour da primeira luta (vida, fôlego, poder, botões) */}
+      {coach && <TourRunner steps={fightTour(t)} body={body} eyebrow={gtx(t, "gdTour")} onEnd={endCoach} />}
       {/* apresentação 11: um toque (ou tecla) pula o plano de abertura */}
       {intro && <SkipIntro label={t("fightTapSkip", "Toque para pular")} onSkip={() => gameRef.current?.skipIntro()} />}
 

@@ -108,3 +108,23 @@
     animation: none;
   }
 }
+
+/* 01/12 (Alex): a missão no card marrom de engrenagens (ui/guide/guide-card.tsx, compacto) */
+.card {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 54px + var(--mm-radar-h, 0px));
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 64;
+  cursor: pointer;
+  pointer-events: auto;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: qh-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.card:focus-visible {
+  outline: 2px solid #ffb347;
+  outline-offset: 4px;
+}
+.card[data-ready] {
+  filter: drop-shadow(0 0 10px rgba(140, 240, 176, 0.45));
+}

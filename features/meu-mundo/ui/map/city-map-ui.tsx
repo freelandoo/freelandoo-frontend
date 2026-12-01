@@ -105,7 +105,7 @@ function usePos(on: boolean) {
     const read = () => {
       if (document.hidden) return
       const q = mapPos()
-      setP((o) => (q && o && Math.abs(o.x - q.x) < 0.05 && Math.abs(o.z - q.z) < 0.05 && Math.abs(o.facing - q.facing) < 0.02 && sameMarks(o.marks, q.marks) ? o : q))
+      setP((o) => (q && o && Math.abs(o.x - q.x) < 0.05 && Math.abs(o.z - q.z) < 0.05 && Math.abs(o.facing - q.facing) < 0.02 && sameMarks(o.marks, q.marks) && o.guide?.x === q.guide?.x && o.guide?.z === q.guide?.z ? o : q))
     }
     read()
     const id = setInterval(read, TICK_MS)
@@ -196,6 +196,28 @@ export function CityMapHud({ hidden = false, ignoreCover = false }: { hidden?: b
       g.lineWidth = 1.6 * dpr
       g.stroke()
     }
+    // 01/12: o destino do guia — estrela dourada (fora do radar, presa na borda)
+    if (pos?.guide) {
+      let [x, y] = toScreen(v, pos.guide.x, pos.guide.z)
+      const dx = x - W / 2, dy = y - W / 2, d = Math.hypot(dx, dy), lim = W / 2 - 8 * dpr
+      if (d > lim) {
+        x = W / 2 + (dx / d) * lim
+        y = W / 2 + (dy / d) * lim
+      }
+      const r = 6.5 * dpr
+      g.beginPath()
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5
+        const rr = i % 2 ? r * 0.45 : r
+        g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr)
+      }
+      g.closePath()
+      g.fillStyle = "#ffc94a"
+      g.fill()
+      g.lineWidth = 1.4 * dpr
+      g.strokeStyle = "#3b230e"
+      g.stroke()
+    }
     // vinheta interna (vidro do instrumento)
     const gr = g.createRadialGradient(W / 2, W / 2, W * 0.3, W / 2, W / 2, W / 2)
     gr.addColorStop(0, "rgba(0,0,0,0)")
@@ -231,6 +253,7 @@ export function CityMapHud({ hidden = false, ignoreCover = false }: { hidden?: b
         <button
           type="button"
           className={st.radar}
+          data-tour="radar"
           style={{ width: size, height: size }}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => setOpen(true)}

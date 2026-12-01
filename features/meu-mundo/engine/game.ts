@@ -65,6 +65,9 @@ import { bodyStride, myHeight, setMyHeight } from "../heights"
 import { setScreenAnchor } from "./screen-anchor"
 import { GainPillar, setGainFx } from "./gain-pillar"
 import { bairroMapModel, centerMapModel, setCityMap } from "./city-map"
+import { GuidePath } from "./guide-path"
+import { FOOD_PLACES } from "../guide"
+import { clearGuideStatus, getGuide, reportGuide, sceneOf, type GuideSpec } from "./guide-target"
 import { AMB, MUSIC, createFootsteps, hoodMusic, isNightHour, sceneSound } from "./audio"
 
 let live = 0
@@ -495,8 +498,54 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     centerP
       ? centerMapModel(centerP.center, (p) => (l.center ? l.center.place(p) : p.id), l.center?.portal ?? l.exit)
       : bairroMapModel(payload as NeighborhoodPayload, { home: l.map?.home ?? "Minha casa", plaza: l.map?.plaza ?? "Praça", exit: l.exit })
-  const whereOnMap = () => ({ x: local.x, z: local.z, facing: local.heading })
+  // o destino do guia vai junto (estrela no radar), arredondado ao meio metro
+  let guideAt: { x: number; z: number } | null = null
+  const whereOnMap = () => ({ x: local.x, z: local.z, facing: local.heading, guide: guideAt })
   let dropMap = setCityMap(mapOf({ exit: opts.exitLabel, center: opts.centerLabels, map: opts.mapLabels }), whereOnMap)
+  // 01/12 (Alex): o GUIA — seta brilhante, rastro no chão e farol no destino (engine/guide-path.ts)
+  const guide = new GuidePath(scene, quality.tier)
+  const guideBounds = { x0: -limit - 2, x1: limit + 2, z0: -limit - 2, z1: limit + 2 }
+  const guideLot = centerP ? null : (nb!.lots.find((l) => l.number === (payload as NeighborhoodPayload).me.house) ?? null)
+  /** O ponto do destino nesta cena (fora dela: a saída para a outra). */
+  const resolveGuide = (spec: GuideSpec): { x: number; z: number; key: string; r?: number; via: "direct" | "exit" } | null => {
+    const here = centerP ? "centro" : "bairro"
+    const where = sceneOf(spec)
+    if (where && where !== here) {
+      if (centerP) {
+        const p = centerP.center.portal
+        return p ? { x: p.x, z: p.z, key: "portal", r: Math.max(2.5, p.radius), via: "exit" } : null
+      }
+      const e = nb!.exit
+      return e ? { x: e.x, z: e.z, key: "exit", via: "exit" } : null
+    }
+    if (spec.to === "mob") {
+      const m = mobs.nearest(local.x, local.z)
+      return m ? { x: m.x, z: m.z, key: `mob-${m.id}`, r: 3, via: "direct" } : null
+    }
+    if (spec.to === "eat" && !centerP) return guideLot ? { x: guideLot.position.x, z: guideLot.position.z, key: "home", r: 3, via: "direct" } : null
+    if (centerP) {
+      const c = centerP.center
+      if (spec.to === "place" || spec.to === "nearest" || spec.to === "eat") {
+        const ids: readonly string[] = spec.to === "place" ? [spec.id] : spec.to === "eat" ? FOOD_PLACES : spec.ids
+        let best: { x: number; z: number; key: string; r: number; d: number } | null = null
+        for (const p of c.places) {
+          if (!ids.includes(p.id)) continue
+          const d = Math.hypot(p.interact.x - local.x, p.interact.z - local.z)
+          if (!best || d < best.d) best = { x: p.interact.x, z: p.interact.z, key: `place-${p.id}`, r: Math.max(2.2, p.interact.radius + 0.4), d }
+        }
+        return best ? { x: best.x, z: best.z, key: best.key, r: best.r, via: "direct" } : null
+      }
+      if (spec.to === "praca") return { x: 0, z: 0, key: "praca", r: Math.max(4, c.plaza.half * 0.8), via: "direct" }
+      if (spec.to === "monument") return { x: c.plaza.monument.x, z: c.plaza.monument.z, key: "monument", r: 6.5, via: "direct" }
+      if (spec.to === "portal" && c.portal) return { x: c.portal.x, z: c.portal.z, key: "portal", r: Math.max(2.5, c.portal.radius), via: "direct" }
+      return null
+    }
+    if (spec.to === "home" && guideLot) return { x: guideLot.position.x, z: guideLot.position.z, key: "home", r: 3, via: "direct" }
+    if (spec.to === "aurion") return { x: 0, z: 0, key: "aurion", r: 5.5, via: "direct" }
+    if (spec.to === "exit" && nb!.exit) return { x: nb!.exit.x, z: nb!.exit.z, key: "exit", via: "direct" }
+    return null
+  }
+  let guideReportAt = 0
   follow.camera.maxZ = quality.maxZ
   // Troca de perfil ao vivo (gaveta ou automático): só o que é barato de trocar.
   applyProfile = (q) => {
@@ -507,6 +556,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     follow.camera.maxZ = q.maxZ
     world.setQuality?.(q)
     lib.lodDistance = q.avatarLod
+    guide.setTier(q.tier)
     shadows.setProfile(q)
     if (bloom.on !== wantsSceneBloom(q)) {
       bloom.dispose()
@@ -927,6 +977,22 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       }
     }
     mobs.update(dt)
+    // o guia: resolve o destino (o monstro anda; o resto é fixo) e mede ~4×/s
+    {
+      const spec = input.blocked ? null : getGuide()?.spec ?? null
+      const goal = spec ? resolveGuide(spec) : null
+      const r = guide.update(dt, { x: local.x, z: local.z }, goal, world.boxes, guideBounds)
+      const gx = goal ? Math.round(goal.x * 2) / 2 : null
+      const gz = goal ? Math.round(goal.z * 2) / 2 : null
+      if (gx === null || gz === null) guideAt = null
+      else if (!guideAt || guideAt.x !== gx || guideAt.z !== gz) guideAt = { x: gx, z: gz }
+      guideReportAt -= dt
+      if (guideReportAt <= 0) {
+        guideReportAt = 0.25
+        const m = mobs.nearest(local.x, local.z)
+        reportGuide({ d: r ? r.d : null, arrived: !!r?.arrived, via: goal?.via ?? "direct", mob: m ? m.d : null })
+      }
+    }
     shadows.update(shadowWho)
     // Toque curto no mundo (mm3d-31): outro jogador abre o card; o vazio fecha.
     const tap = select.takeTap(input.taps, remotes)
@@ -1120,6 +1186,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     },
     applyHouseLevel(lot, level, rev) {
       if (!disposed) world.applyLevel(lot, level, rev)
+      guide.invalidate()
     },
     retryHouse(lot) {
       if (!disposed) world.retryVisual(lot)
@@ -1228,6 +1295,8 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       dropMap()
       gainFx()
       gainPillar.dispose()
+      guide.dispose()
+      clearGuideStatus()
       surge.dispose()
       statueGlow.dispose()
       select.dispose()
