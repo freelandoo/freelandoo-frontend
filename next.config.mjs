@@ -175,8 +175,9 @@ const nextConfig = {
         { source: "/mf", destination: "https://mf-refrigeracao-production.up.railway.app/mf" },
         { source: "/mf/:path*", destination: "https://mf-refrigeracao-production.up.railway.app/mf/:path*" },
         // Allineare Odontologia (SITES/allineare-odontologia): site 3D com API própria (avaliações,
-        // formulário, busca), serviço allineare-odontologia no Railway com basePath /allineare,
+        // busca; agendamento só pelo WhatsApp, sem formulário), serviço allineare-odontologia no Railway com basePath /allineare,
         // até a clínica ter domínio (aí vira 308, como GS/RH/VivaAr). Em pré-lançamento: noindex.
+        // O site manda Vercel-CDN-Cache-Control de 60 s: sem ele a borda guardava o HTML por 1 ano.
         { source: "/allineare", destination: "https://allineare-odontologia-production.up.railway.app/allineare" },
         { source: "/allineare/:path*", destination: "https://allineare-odontologia-production.up.railway.app/allineare/:path*" },
         // Projeto Trancoso: pitch estático da Tenka em public/trancoso (SITES/trancoso-tenka, tools/publicar.sh).
