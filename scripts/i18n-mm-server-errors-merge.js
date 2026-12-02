@@ -306,6 +306,9 @@ const ROWS = [
   ["Escolha um personagem da lista", "Choose a character from the list", "Elige un personaje de la lista"],
   ["Esse personagem já foi escolhido nesta rodada", "That character was already chosen this round", "Ese personaje ya fue elegido en esta ronda"],
   ["Nenhum prêmio de convite esperando", "No invite prize waiting", "Ningún premio de invitación esperando"],
+  // 02/12/2026: loja de fragmentos de cápsula do Laboratório
+  ["Esse personagem não tem fragmento à venda", "That character has no fragments for sale", "Ese personaje no tiene fragmentos a la venta"],
+  ["Você já comprou o máximo de fragmentos dele hoje", "You've already bought the most fragments of this character for today", "Ya compraste el máximo de fragmentos de él hoy"],
 ]
 const MENU = { menuLanguage: ["Idioma", "Language", "Idioma"] }
 const LOCALES = ["pt-BR", "en", "es"]

@@ -12,7 +12,9 @@
 //     dois somem; o filho nasce e aparece no palco;
 //   • GENÉTICAS — a loja (metade do preço do embrião) e as que estão guardadas;
 //   • CERTIDÃO — o documento de nascimento de quem está no palco.
-// O fundo é provisório (o do vestuário); o Alex troca por um de gelo — só o arquivo CRYO_BG.
+// 02/12/2026 (Alex): a SALA CONGELADA — sem fundo por enquanto ("deixa sem fundo pra fazermos
+// depois"): só o escuro gelado. Um personagem por vez, em 3D; DESLIZA para o lado (ou setas/teclas)
+// e a fileira embaixo mostra todos os seus (o ativo primeiro, depois os congelados).
 // Só apresentação: a conta é a da regra (characters/rules.ts MIX), conferida no servidor
 // (MeuMundoCharacterService.fuse).
 
@@ -36,9 +38,8 @@ import { ICE } from "./lab-panel"
 type Tr = (key: string, fallback: string) => string
 export type CryoPanel = "mix" | "genes"
 
-/** Fundo do palco: PROVISÓRIO (o do vestuário/Hall); o Alex manda um de gelo. */
-const CRYO_BG = "/meu-mundo/palcos/v1/coliseu.webp"
-const CRYO_BG_SMALL = "/meu-mundo/palcos/v1/coliseu-1024.webp"
+/** Deslizar: distância mínima (px) e tempo máximo (ms) para trocar de personagem. */
+const SWIPE = { dx: 60, ms: 450 }
 
 const ATTRS = ["strength", "speed", "dexterity", "intelligence", "accuracy"] as const
 
@@ -57,6 +58,8 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
   const [certOf, setCertOf] = useState<string | null>(null)
   const [focus, setFocus] = useState<string | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const swipe = useRef<{ x: number; y: number; at: number } | null>(null)
+  const stripRef = useRef<HTMLDivElement | null>(null)
   const stageRef = useRef<CharacterStage | null>(null)
   /** O que o palco mostra agora (não refaz o personagem quando nada mudou). */
   const shown = useRef<{ id: string; holo: boolean } | null>(null)
@@ -117,6 +120,24 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
     },
     [list, idx]
   )
+  // a fileira acompanha quem está no palco
+  useEffect(() => {
+    const el = stripRef.current?.querySelector<HTMLElement>(`[data-cryo="${cur?.id ?? ""}"]`)
+    el?.scrollIntoView?.({ behavior: "smooth", inline: "center", block: "nearest" })
+  }, [cur?.id])
+
+  const onDown = (e: React.PointerEvent) => {
+    swipe.current = { x: e.clientX, y: e.clientY, at: performance.now() }
+  }
+  const onUp = (e: React.PointerEvent) => {
+    const s0 = swipe.current
+    swipe.current = null
+    if (!s0 || busy) return
+    const dx = e.clientX - s0.x
+    const dy = e.clientY - s0.y
+    if (Math.abs(dx) >= SWIPE.dx && Math.abs(dx) > Math.abs(dy) * 1.5 && performance.now() - s0.at <= SWIPE.ms) go(dx < 0 ? 1 : -1)
+  }
+
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (panel || certOf) {
@@ -177,14 +198,20 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
 
   return (
     <div className={`${archivo.className} fixed inset-0 z-[95] select-none overflow-hidden bg-black`}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- arte local do jogo (admin) */}
-      <img src={CRYO_BG} srcSet={`${CRYO_BG_SMALL} 1024w, ${CRYO_BG} 1672w`} sizes="100vw" alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
-      {/* a névoa de gelo por cima do fundo provisório */}
-      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(11,30,44,.55) 0%, rgba(11,30,44,.25) 45%, rgba(11,30,44,.75) 100%)" }} />
-      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" style={{ cursor: "grab" }} aria-label={cur ? speciesName(cur.species, t) : t("cryTitle", "Criogenia")} />
+      {/* sem arte de fundo por enquanto: o escuro gelado, com um facho frio sobre o pedestal */}
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse 38% 34% at 50% 60%, rgba(115,224,255,.16) 0%, rgba(115,224,255,0) 70%), radial-gradient(ellipse at 50% 25%, #10212D 0%, ${ICE.deep} 45%, #05090D 100%)` }} />
+      <canvas
+        ref={canvasRef}
+        onPointerDown={onDown}
+        onPointerUp={onUp}
+        onPointerCancel={() => (swipe.current = null)}
+        className="absolute inset-0 h-full w-full touch-none"
+        style={{ cursor: "grab" }}
+        aria-label={cur ? speciesName(cur.species, t) : t("cryTitle", "Criogenia")}
+      />
 
       {/* topo */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 px-4" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
         <div style={{ textShadow: "0 2px 8px rgba(0,0,0,0.6)" }}>
           <div className="text-[11px] font-bold uppercase tracking-[0.2em] max-[759px]:hidden" style={{ color: ICE.glow }}>
             {t("labTitle", "Laboratório de Criogenia")}
@@ -194,7 +221,7 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
             {t("cryTitle", "Criogenia")}
           </h1>
         </div>
-        <div className="pointer-events-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-2 max-[759px]:w-full max-[759px]:justify-start">
           <EvoButton size="sm" variant="ghost" icon={<FlaskConical className="h-4 w-4" />} disabled={!data || busy} onClick={() => setPanel("mix")}>
             {t("cryMix", "Misturar")}
           </EvoButton>
@@ -238,11 +265,37 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
               </button>
             ))}
 
-          {/* a placa de quem está no palco */}
+          {/* a placa de quem está no palco, com a fileira dos seus em cima */}
           {cur && (
-            <div className="absolute inset-x-0 bottom-0 flex justify-center px-3 pb-[max(14px,env(safe-area-inset-bottom))]">
+            <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 px-3 pb-[max(14px,env(safe-area-inset-bottom))]">
+              {list.length > 1 && (
+                <div ref={stripRef} className="flex w-full max-w-[600px] gap-1.5 overflow-x-auto pb-0.5" role="listbox" aria-label={t("cryList", "Seus personagens")} style={{ scrollbarWidth: "none" }}>
+                  {list.map((c) => {
+                    const on = c.id === cur.id
+                    const frozen = c.status === "capsule"
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        role="option"
+                        aria-selected={on}
+                        data-cryo={c.id}
+                        onClick={() => setFocus(c.id)}
+                        className="flex w-[64px] shrink-0 flex-col items-center gap-0.5 p-1"
+                        style={{ background: on ? "rgba(115,224,255,.18)" : "rgba(0,0,0,.35)", border: `1px solid ${on ? (frozen ? ICE.glow : MM.gold) : ICE.line}`, borderRadius: MM.radius.card }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- retrato local do jogo */}
+                        <img src={PORTRAIT[c.body] ?? PORTRAIT.sergio} alt="" draggable={false} className="h-[60px] w-[48px] object-cover object-top" style={{ borderRadius: 6, filter: frozen ? "saturate(.45) hue-rotate(160deg) brightness(1.1)" : undefined }} />
+                        <span className="w-full truncate text-center text-[10px] font-bold uppercase" style={{ color: frozen ? ICE.frost : MM.gold }}>
+                          {c.petName || speciesName(c.species, t)}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
               <div className="flex w-full max-w-[600px] flex-wrap items-center gap-3 p-4 max-[759px]:p-2.5" style={{ background: MM.surface, border: `1px solid ${cur.status === "capsule" ? ICE.line : MM.gold}`, boxShadow: MM.shadow }}>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-[60%] flex-1">
                   <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: cur.status === "capsule" ? ICE.glow : MM.gold }}>
                     {cur.status === "capsule" && <Snowflake className="h-3.5 w-3.5" />}
                     {status(cur)}
@@ -263,11 +316,9 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
                       .join(" · ")}
                   </div>
                   {list.length > 1 && (
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      {list.map((c, i) => (
-                        <button key={c.id} type="button" aria-label={String(i + 1)} onClick={() => setFocus(c.id)} className="block" style={{ width: i === idx ? 26 : 8, height: 8, borderRadius: 999, background: i === idx ? (c.status === "capsule" ? ICE.glow : MM.gold) : "rgba(243,239,230,0.35)" }} />
-                      ))}
-                    </div>
+                    <p className="mt-1 text-[11px]" style={{ color: MM.muted }}>
+                      {t("crySwipe", "{i} de {n} · deslize para o lado").replace("{i}", String(idx + 1)).replace("{n}", String(list.length))}
+                    </p>
                   )}
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">

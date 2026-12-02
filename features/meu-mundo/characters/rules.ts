@@ -257,6 +257,9 @@ export function mixCount(countA: number | null | undefined, countB: number | nul
 }
 
 // ═══ LABORATÓRIO DE CRIOGENIA (B12) ═══
+// 02/12/2026 (Alex): TODO personagem que entra na cápsula — embrião comprado, Cápsula de fragmentos,
+// prêmio — chega com 15 anos (jovem completo: `accelerated` no nascimento, ver arrivalGrowth). O
+// acelerador sobra para quem nasce de outro jeito (filho de mistura) e para os antigos.
 // Pedido do Alex (08/11): o laboratório vende o EMBRIÃO de um personagem e o ACELERADOR
 // que o leva aos 15 anos. Embrião = personagem recém-nascido (birthHeight: 1,00 m; deus 1,40 m; 0 dia de vida
 // ativa) entregue na cápsula, congelado; descongelado, cresce como qualquer um até a
@@ -273,6 +276,27 @@ export const LAB = Object.freeze({
   ACCEL_YEARS: 15,
 })
 
+// ═══ LOJA DE FRAGMENTOS (02/12/2026, pedido do Alex) ═══
+// A Dra. Nívea vende FRAGMENTOS DE CÁPSULA dos jogáveis (especiais e deuses). Preço = o da
+// Cápsula inteira dividido pelos fragmentos que ela pede (especial 100, deus 250): quem compra
+// tudo paga o mesmo que o embrião custava. Teto de FRAGMENT_SHOP.DAILY por personagem por dia
+// (Brasília): o jogo continua sendo o caminho principal. Admin não paga, mas tem o mesmo teto.
+export const FRAGMENT_SHOP = Object.freeze({
+  /** Esmeralda por fragmento. */
+  PRICE: Object.freeze({ special: 1500, god: 3600 }) as Readonly<Record<"special" | "god", number>>,
+  /** Fragmentos por personagem por dia. */
+  DAILY: 10,
+  /** Quantidades que o botão compra de uma vez. */
+  BATCH: Object.freeze([1, 10]) as readonly number[],
+})
+
+/** Preço de 1 fragmento de cápsula da espécie (null = não se vende: classe ou desconhecida). */
+export function fragmentPrice(species: string | null | undefined): number | null {
+  const d = speciesById(species)
+  if (!d || (d.kind !== "special" && d.kind !== "god")) return null
+  return FRAGMENT_SHOP.PRICE[d.kind]
+}
+
 /** Preço do embrião da espécie (null = espécie desconhecida). */
 export function embryoPrice(species: string | null | undefined): number | null {
   const d = speciesById(species)
@@ -288,6 +312,11 @@ export function canAccelerate(growth: GrowthLike | null | undefined, t: number):
 /** Crescimento depois do acelerador: nascimento recuado até completar a fase de jovem no instante `t`. */
 export function accelerated(growth: GrowthLike | null | undefined, t: number): GrowthLike {
   return { ...(growth || {}), stage: "young", from: t - GROW.YOUNG_DAYS * DAY_MS }
+}
+
+/** Crescimento de quem CHEGA na cápsula (embrião, Cápsula, prêmio): já com 15 anos (02/12/2026). */
+export function arrivalGrowth(growth: GrowthLike | null | undefined, t: number): GrowthLike {
+  return accelerated(growth, t)
 }
 
 // ═══ CERTIFICADO ═══

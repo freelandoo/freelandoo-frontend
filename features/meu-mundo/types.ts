@@ -1119,6 +1119,28 @@ export interface CharacterLab {
   genes?: { species: string; kind: "clan" | "god" | "special"; sex: "m" | "f" | null; price: number }[]
   inherit?: number
   geneSlots?: number
+  /** 02/12/2026: loja de fragmentos de cápsula (especiais e deuses jogáveis; teto por dia por personagem). */
+  fragments?: FragmentOffer[]
+  fragDaily?: number
+  fragBatch?: number[]
+}
+
+/** Um personagem na loja de fragmentos do Laboratório (tudo vem do servidor). */
+export interface FragmentOffer {
+  species: string
+  kind: "special" | "god"
+  /** O fragmento (`frag_personagem_<id>` / `frag_deus_<id>`) e a Cápsula que ele completa (`embriao_<id>`). */
+  item: string
+  capsule: string
+  /** Quantos completam a Cápsula (especial 100, deus 250). */
+  need: number
+  have: number
+  /** Cápsulas prontas na mochila. */
+  capsules: number
+  /** Esmeralda por fragmento (0 = admin). */
+  price: number
+  /** Quantos ainda pode comprar hoje. */
+  left: number
 }
 
 export interface CharactersResult extends LifeSummary {

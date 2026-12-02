@@ -5,7 +5,10 @@
 // Três telas do mesmo painel, abertas pelos pontos do interior:
 //   • "talk"       — a criogenista (Dra. Nívea) conversa e leva às outras telas;
 //   • "embryo"     — o tanque dos embriões: compra o embrião de uma espécie (entra na
-//                    cápsula com 1 m, congelado); preço em Esmeralda, admin não paga;
+//                    cápsula com 15 anos, congelado — desde 02/12/2026); preço em Esmeralda, admin não paga;
+//   • "fragments"  — 02/12/2026 (Alex): a LOJA DE FRAGMENTOS DE CÁPSULA dos especiais (100) e
+//                    deuses (250), teto de 10 por personagem por dia; completou → monta a Cápsula
+//                    (receita da Forja) e o personagem chega congelado, com 15 anos;
 //   • "accelerate" — o acelerador: leva um personagem que ainda não chegou aos 15 anos
 //                    direto para a fase de jovem completa.
 // As cápsulas congeladas (a tela da cápsula) são o CharacterCapsule com `frozen`.
@@ -13,11 +16,11 @@
 // (MeuMundoCharacterService.buyEmbryo/accelerate, regra em characters/rules.ts LAB).
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Dna, Egg, FastForward, FlaskConical, Loader2, MessagesSquare, Package, Snowflake, X } from "lucide-react"
+import { Dna, Egg, FastForward, FlaskConical, Gem, Loader2, MessagesSquare, Package, Snowflake, X } from "lucide-react"
 import { useLocale } from "@/components/i18n/I18nProvider"
 import { getToken } from "@/lib/auth"
-import { getCharacters, getGear, postCapsuleUse, postCharacterAccelerate, postCharacterEmbryo, type GearItem } from "../../data"
-import type { BodyId, CharactersResult } from "../../types"
+import { forgeGear, getCharacters, getGear, postCapsuleUse, postCharacterAccelerate, postCharacterEmbryo, postCharacterFragments, type GearItem } from "../../data"
+import type { BodyId, CharactersResult, FragmentOffer } from "../../types"
 import { speciesBody } from "../../characters/rules"
 import { speciesName } from "../../characters/names"
 import { PORTRAIT } from "../portraits"
@@ -27,7 +30,7 @@ import { MM } from "../hud/tokens"
 
 type Tr = (key: string, fallback: string) => string
 // gacha-v1 (24/11/2026): "capsule" = USAR A CÁPSULA que a Forja faz com 100 fragmentos (Convocações / Domínios)
-export type LabMode = "talk" | "embryo" | "accelerate" | "capsule"
+export type LabMode = "talk" | "embryo" | "accelerate" | "capsule" | "fragments"
 
 /** O gelo do laboratório (mesmo ciano das cápsulas do prédio e do interior). */
 export const ICE = { glow: "#73E0FF", deep: "#0B1E2C", panel: "#0F2636", frost: "#D6EEF6", line: "rgba(115,224,255,.45)" }
@@ -36,7 +39,7 @@ export const ICE = { glow: "#73E0FF", deep: "#0B1E2C", panel: "#0F2636", frost: 
 const LINES: [string, string][] = [
   ["labLine1", "Bem-vindo ao Laboratório de Criogenia. Aqui ninguém envelhece: quem entra na cápsula para no tempo."],
   ["labLine2", "Seus personagens descansam congelados. Não sentem fome, não perdem força — só esperam você voltar."],
-  ["labLine3", "Um embrião nasce com um metro. Descongelado, leva trinta dias de vida para chegar aos 15 anos… a não ser que você use o acelerador."],
+  ["labLine3", "Todo mundo chega aqui com 15 anos. Eu não guardo bebê em cápsula — dá trabalho demais."],
   ["labLine4", "O acelerador é seguro. Quase sempre. Brincadeira — é seguro sempre."],
   ["labLine5", "Cuidado com a geada no chão. O último estagiário ainda está na cápsula três."],
   ["labLine6", "Cada embrião tem certificado, número de série e genética própria. Nenhum é igual ao outro."],
@@ -64,6 +67,8 @@ export default function LabPanel({ t, mode, onMode, onClose }: LabPanelProps) {
   const [line] = useState(() => LINES[Math.floor(Math.random() * LINES.length)])
   // chave do pedido: a mesma para o reenvio da mesma compra (clique duplo não compra 2×)
   const keyRef = useRef<{ species: string; key: string } | null>(null)
+  // loja de fragmentos: uma chave por (espécie, quantidade) até a compra dar certo
+  const fragKey = useRef<{ id: string; key: string } | null>(null)
 
   // gacha-v1: as Cápsulas da mochila (embriao_*: personagem/deus feito com 100 fragmentos)
   const [capsules, setCapsules] = useState<{ item: GearItem; qty: number }[] | null>(null)
@@ -118,7 +123,7 @@ export default function LabPanel({ t, mode, onMode, onClose }: LabPanelProps) {
     if (!r.ok) return say(r.error)
     keyRef.current = null
     setData(r.data)
-    say(t("labBought", "Embrião na cápsula. Ele nasce com 1 m."))
+    say(t("labBought", "Embrião na cápsula. Ele chega com 15 anos."))
   }
 
   const accelerate = async (id: string) => {
@@ -143,7 +148,47 @@ export default function LabPanel({ t, mode, onMode, onClose }: LabPanelProps) {
     capKey.current = null
     setData(r.data)
     setCapsules((cur) => (cur ?? []).map((c) => (c.item.id === item ? { ...c, qty: c.qty - 1 } : c)).filter((c) => c.qty > 0))
-    say(t("labCapsuleDone", "Pronto: o personagem nasceu congelado numa vaga da cápsula."))
+    say(t("labCapsuleDone", "Pronto: o personagem chegou congelado, com 15 anos, numa vaga da cápsula."))
+  }
+
+  /** Loja: compra `qty` fragmentos de cápsula do personagem. */
+  const buyFragments = async (o: FragmentOffer, qty: number) => {
+    const token = getToken()
+    if (!token || busy) return
+    const id = `${o.species}:${qty}`
+    if (!fragKey.current || fragKey.current.id !== id) fragKey.current = { id, key: newKey() }
+    setBusy(true)
+    const r = await postCharacterFragments(token, o.species, qty, fragKey.current.key)
+    setBusy(false)
+    if (!r.ok) return say(r.error)
+    fragKey.current = null
+    setData(r.data)
+    say(t("labFragBought", "+{n} fragmentos de {s}.").replace("{n}", String(qty)).replace("{s}", speciesName(o.species, t)))
+  }
+
+  /** Loja: completou → monta a Cápsula (receita da Forja) e o personagem chega na cápsula. */
+  const assemble = async (o: FragmentOffer) => {
+    const token = getToken()
+    if (!token || busy) return
+    setBusy(true)
+    if (o.capsules < 1) {
+      const f = await forgeGear(token, `fabricar_embriao_${o.species}`, newKey())
+      if (!f.ok) {
+        setBusy(false)
+        return say(f.error)
+      }
+    }
+    const r = await postCapsuleUse(token, o.capsule, newKey())
+    if (!r.ok) {
+      // a Cápsula montada fica na mochila (cápsula cheia): recarrega a lista
+      const l = await getCharacters(token)
+      setBusy(false)
+      if (l.ok) setData(l.data)
+      return say(r.error)
+    }
+    setBusy(false)
+    setData(r.data)
+    say(t("labFragDone", "{s} chegou na cápsula, congelado, com 15 anos.").replace("{s}", speciesName(o.species, t)))
   }
 
   const portraitOf = (species: string, sx: "m" | "f" | null) => {
@@ -151,7 +196,7 @@ export default function LabPanel({ t, mode, onMode, onClose }: LabPanelProps) {
     return (body && PORTRAIT[body]) || PORTRAIT.sergio
   }
 
-  const title = mode === "capsule" ? t("labCapsuleTitle", "Usar Cápsula") : mode === "embryo" ? t("labEmbryoTitle", "Tanque de embriões") : mode === "accelerate" ? t("labAccelTitle", "Acelerador") : t("labTitle", "Laboratório de Criogenia")
+  const title = mode === "fragments" ? t("labFragTitle", "Loja de fragmentos") : mode === "capsule" ? t("labCapsuleTitle", "Usar Cápsula") : mode === "embryo" ? t("labEmbryoTitle", "Tanque de embriões") : mode === "accelerate" ? t("labAccelTitle", "Acelerador") : t("labTitle", "Laboratório de Criogenia")
   const accelList = (data?.characters.list ?? []).filter((c) => c.canAccel)
 
   return (
@@ -182,6 +227,9 @@ export default function LabPanel({ t, mode, onMode, onClose }: LabPanelProps) {
             <div className="mt-4 flex flex-wrap gap-2">
               <EvoButton size="sm" icon={<Snowflake className="h-4 w-4" />} onClick={() => onMode("cryo")}>
                 {t("pvCryo", "Ver as cápsulas")}
+              </EvoButton>
+              <EvoButton size="sm" icon={<Gem className="h-4 w-4" />} onClick={() => onMode("fragments")}>
+                {t("pvFragments", "Loja de fragmentos")}
               </EvoButton>
               <EvoButton size="sm" variant="ghost" icon={<FlaskConical className="h-4 w-4" />} onClick={() => onMode("mix")}>
                 {t("pvMix", "Misturar personagens")}
@@ -218,7 +266,7 @@ export default function LabPanel({ t, mode, onMode, onClose }: LabPanelProps) {
         {mode === "embryo" && lab && (
           <>
             <p className="mt-2 text-[13px]" style={{ color: EVO.mudo }}>
-              {t("labEmbryoIntro", "O embrião vai para a cápsula, congelado, com 1 m. Descongelado, cresce até os 15 anos em 30 dias de vida — ou na hora, com o acelerador.")}
+              {t("labEmbryoIntro", "O embrião vai para a cápsula, congelado, já com 15 anos. É só descongelar e jogar.")}
             </p>
             {full && <p className="mt-2 text-[13px]" style={{ color: EVO.perigo }}>{t("labFull", "A cápsula está cheia: libere uma vaga antes de comprar.")}</p>}
             <div className="mt-3 flex items-center gap-2 text-[13px]" style={{ color: EVO.branco }}>
@@ -258,14 +306,69 @@ export default function LabPanel({ t, mode, onMode, onClose }: LabPanelProps) {
           </>
         )}
 
+        {mode === "fragments" && lab && (
+          <>
+            <p className="mt-2 text-[13px]" style={{ color: EVO.mudo }}>
+              {t("labFragIntro", "Fragmentos de cápsula: junte 100 de um especial ou 250 de um deus e ele chega na cápsula, congelado, com 15 anos. Até {n} por personagem por dia.").replace("{n}", String(lab.fragDaily ?? 10))}
+            </p>
+            {full && <p className="mt-2 text-[13px]" style={{ color: EVO.perigo }}>{t("labCapsuleFull", "A cápsula está cheia: libere uma vaga. A sua Cápsula fica guardada.")}</p>}
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {(lab.fragments ?? []).map((o) => {
+                const ready = o.have >= o.need || o.capsules > 0
+                const pct = Math.min(100, Math.round((o.have / o.need) * 100))
+                return (
+                  <Chamfer key={o.species} cut={12}>
+                    <div className="flex gap-3 p-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={portraitOf(o.species, null)} alt="" className="h-24 w-16 shrink-0 object-cover" style={{ borderRadius: MM.radius.card, filter: ready ? undefined : "saturate(.45) hue-rotate(160deg) brightness(1.1)" }} />
+                      <div className="min-w-0 flex-1">
+                        <div className={`${teko.className} text-[20px] uppercase leading-none tracking-[0.06em]`} style={{ color: ICE.frost }}>
+                          {speciesName(o.species, t)}
+                        </div>
+                        <div className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.12em]" style={{ color: o.kind === "god" ? MM.gold : ICE.glow }}>
+                          {o.kind === "god" ? t("labFragGod", "Deus") : t("labFragSpecial", "Especial")}
+                        </div>
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden" style={{ background: "rgba(255,255,255,.12)", borderRadius: 999 }} aria-hidden>
+                          <div className="h-full" style={{ width: `${pct}%`, background: ready ? MM.gold : ICE.glow, borderRadius: 999 }} />
+                        </div>
+                        <div className="mt-1 text-[12px]" style={{ color: EVO.mudo }}>
+                          {t("labFragHave", "{have}/{need} fragmentos").replace("{have}", String(Math.min(o.have, 9999))).replace("{need}", String(o.need))}
+                          {" · "}
+                          {t("labFragEach", "{p} cada").replace("{p}", money(o.price))}
+                        </div>
+                        <div className="text-[11.5px]" style={{ color: o.left > 0 ? EVO.mudo : EVO.perigo }}>
+                          {t("labFragLeft", "Hoje: mais {n}").replace("{n}", String(o.left))}
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {ready ? (
+                            <EvoButton size="sm" variant="gold" icon={<Snowflake className="h-4 w-4" />} disabled={busy || full} onClick={() => void assemble(o)}>
+                              {t("labFragAssemble", "Montar a Cápsula")}
+                            </EvoButton>
+                          ) : (
+                            (lab.fragBatch ?? [1, 10]).map((q) => (
+                              <EvoButton key={q} size="sm" variant={q === 1 ? "ghost" : undefined} icon={q === 1 ? undefined : <Gem className="h-4 w-4" />} disabled={busy || o.left < q || (coins != null && coins < o.price * q)} onClick={() => void buyFragments(o, q)}>
+                                {t("labFragBuy", "+{n} · {p}").replace("{n}", String(q)).replace("{p}", money(o.price * q))}
+                              </EvoButton>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </Chamfer>
+                )
+              })}
+            </div>
+          </>
+        )}
+
         {mode === "capsule" && (
           <>
             <p className="mt-2 text-[13px]" style={{ color: EVO.mudo }}>
-              {t("labCapsuleIntro", "A Cápsula se faz na Forja com 100 fragmentos do personagem. Aqui ela vira o personagem: nasce congelado, com 1 m, numa vaga livre. Repetido pode: é outro indivíduo.")}
+              {t("labCapsuleIntro", "A Cápsula se completa com os fragmentos do personagem (100; deus, 250). Aqui ela vira o personagem: chega congelado, com 15 anos, numa vaga livre. Repetido pode: é outro indivíduo.")}
             </p>
             {full && <p className="mt-2 text-[13px]" style={{ color: EVO.perigo }}>{t("labCapsuleFull", "A cápsula está cheia: libere uma vaga. A sua Cápsula fica guardada.")}</p>}
             {!capsules && <Loader2 className="mx-auto my-6 h-5 w-5 animate-spin" style={{ color: EVO.mudo }} />}
-            {capsules && !capsules.length && <p className="mt-4 text-[14px]" style={{ color: EVO.branco }}>{t("labCapsuleNone", "Você ainda não tem Cápsulas. Junte 100 fragmentos nas Convocações ou nos Domínios e fabrique na Forja.")}</p>}
+            {capsules && !capsules.length && <p className="mt-4 text-[14px]" style={{ color: EVO.branco }}>{t("labCapsuleNone", "Você ainda não tem Cápsulas. Junte os fragmentos nas Convocações, nos Domínios ou na Loja de fragmentos.")}</p>}
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {(capsules ?? []).map(({ item, qty }) => {
                 const species = item.id.replace(/^embriao_/, "")
