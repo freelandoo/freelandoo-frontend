@@ -104,6 +104,29 @@ export function buildDomainFloorLights(scene: Scene, cena: Cena, o: { low: boole
   const st = DOMAIN_FLOOR[theme]
   const fl = new FloorLights(scene, `dom-${cena.name}`, st.look, { low: o.low })
   const hAt = (x: number, z: number) => Math.max(0, cena.height(x, z))
+  /**
+   * Anel de luz RENTE ao chão (02/12, Alex: "esse círculo está alto"): cada ponto da volta na altura do
+   * chão embaixo dele (com relevo, um anel plano boiava sobre a parte mais baixa).
+   */
+  const anel = (cx: number, cz: number, r: number, w: number) => {
+    const n = 64
+    const run: [number, number, number][] = []
+    for (let k = 0; k <= n + 1; k++) {
+      const a = (k / n) * Math.PI * 2
+      const x = cx + Math.sin(a) * (r - w / 2), z = cz + Math.cos(a) * (r - w / 2)
+      run.push([x, hAt(x, z) + 0.04, z])
+    }
+    fl.ribbon(run, w)
+  }
+  /** Altura de uma peça plana de raio `r` (emblema): o chão no meio, sem subir acima do chão mais baixo + 6 cm. */
+  const rente = (x: number, z: number, r: number) => {
+    let lo = hAt(x, z)
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2
+      lo = Math.min(lo, hAt(x + Math.sin(a) * r, z + Math.cos(a) * r))
+    }
+    return Math.min(hAt(x, z), lo + 0.06)
+  }
 
   // ── zonas (clareiras e arena) e salão do deus ──
   const zonas = cena.zonas.map((zn) => {
@@ -200,10 +223,15 @@ export function buildDomainFloorLights(scene: Scene, cena: Cena, o: { low: boole
       const emit = (ta: number, tb: number) => {
         const a = ta + 2.5, b = tb - 2.5
         if (b - a < 4.5) return
-        const mid = (a + b) / 2
-        const cx = ax + dx * mid, cz = az + dz * mid
-        const frame = Matrix.RotationY(ang).multiply(Matrix.Translation(cx, 0, cz))
-        fl.strip(frame, 1.35, b - a, 0.03, 4.5)
+        // em pedaços de ~4,5 m, cada um inclinado com a rampa do chão (relevo, 02/12)
+        const n = Math.max(1, Math.round((b - a) / 4.5)), seg = (b - a) / n
+        for (let i = 0; i < n; i++) {
+          const s0 = a + i * seg, s1 = s0 + seg, mid = (s0 + s1) / 2
+          const cx = ax + dx * mid, cz = az + dz * mid
+          const y0 = hAt(ax + dx * s0, az + dz * s0), y1 = hAt(ax + dx * s1, az + dz * s1)
+          const frame = Matrix.RotationX(-Math.atan2(y1 - y0, seg)).multiply(Matrix.RotationY(ang)).multiply(Matrix.Translation(cx, (y0 + y1) / 2, cz))
+          fl.strip(frame, 1.35, seg, 0.03, seg)
+        }
       }
       for (let t = 0; t <= L; t += 1) {
         const x = ax + dx * t, z = az + dz * t
@@ -223,23 +251,19 @@ export function buildDomainFloorLights(scene: Scene, cena: Cena, o: { low: boole
   for (const zn of zonas) {
     if (zn.rect) continue
     const arena = lutador.some((p) => Math.hypot(p.x - zn.cx, p.z - zn.cz) < zn.r + 2)
-    let y = 0
-    for (let k = 0; k < 16; k++) {
-      const a = (k / 16) * Math.PI * 2
-      y = Math.max(y, hAt(zn.cx + Math.sin(a) * zn.r, zn.cz + Math.cos(a) * zn.r))
-    }
-    y = Math.max(y, hAt(zn.cx, zn.cz)) + 0.04
-    fl.ring(zn.cx, y, zn.cz, zn.r - 0.6, 0, arena ? 0.6 : 0.5, 48)
-    if (arena) fl.ring(zn.cx, y, zn.cz, zn.r - 1.8, 0, 0.3, 48)
-    fl.emblem(zn.cx, y + 0.005, zn.cz, arena ? Math.min(6, zn.r * 0.55) : Math.min(4, zn.r * 0.36), arena ? Math.PI / 8 : 0)
+    anel(zn.cx, zn.cz, zn.r - 0.6, arena ? 0.6 : 0.5)
+    if (arena) anel(zn.cx, zn.cz, zn.r - 1.8, 0.3)
+    const er = arena ? Math.min(6, zn.r * 0.55) : Math.min(4, zn.r * 0.36)
+    fl.emblem(zn.cx, rente(zn.cx, zn.cz, er) + 0.045, zn.cz, er, arena ? Math.PI / 8 : 0)
   }
   // entrada e saída (a boca do portal) e o salão do deus
-  for (const p of pts) fl.emblem(p.x, hAt(p.x, p.z) + 0.04, p.z, 2.4, p.ang)
+  for (const p of pts) fl.emblem(p.x, rente(p.x, p.z, 2.4) + 0.04, p.z, 2.4, p.ang)
   const deus = cena.pontos.deus
   if (deus && P) {
     const r = Math.min(P.x1 - P.x0, P.z1 - P.z0) / 2
-    fl.emblem(deus.x, hAt(deus.x, deus.z) + 0.05, deus.z, Math.min(6.5, r * 0.6), Math.PI / 4)
-    fl.ring(deus.x, hAt(deus.x, deus.z) + 0.05, deus.z, Math.min(8, r * 0.82), 0, 0.5, 48)
+    const er = Math.min(6.5, r * 0.6)
+    fl.emblem(deus.x, rente(deus.x, deus.z, er) + 0.05, deus.z, er, Math.PI / 4)
+    anel(deus.x, deus.z, Math.min(8, r * 0.82), 0.5)
   }
 
   if (fl.empty) {

@@ -15,7 +15,7 @@
 import { noise, type RGB } from "../kit"
 import { Cena, ground, scatter, type XZ } from "../kit-cena"
 import { blob, mesa, mix, mul, smooth, tube } from "../kit-natureza"
-import { AREA, H, aoLongoDaBorda, planta, trilha } from "../dominio"
+import { AREA, H, aoLongoDaBorda, pedrasDaTrilha, planta, relevo, trilha } from "../dominio"
 import { casteloNoctis } from "../pecas/castelo-noctis"
 import * as F from "./tema-floresta"
 import * as LP from "../pecas/floresta-lua"
@@ -38,10 +38,16 @@ const CAMINHO: XZ[] = [[-50, -73], [-48, -50], [-22, -42], [8, -48], [36, -36], 
 export function montar(lod = 0): Cena {
   const c = new Cena("floresta-3", lod, 32, -16)
   const P = planta(c, { path: CAMINHO, setores: [8, 9, 10], boss: 9, deus: 10, tZonas: [0.26], castelo: { w: 64, d: 40, patio: 18 } })
-  // balizas neon em pares pela trilha (o pilarete do Rolê / o marco da Gincana, na pele do Domínio)
-  balizasDoCaminho(c, P, "floresta", lod, { meia: 2.65 })
   F.minucia((x, z) => P.dWalk(x, z) < 13) // a minúcia completa só onde o jogador passa perto
   const K = P.castelo!
+  // ── relevo (02/12): morrinhos no bosque e na trilha de lajes; o castelo e o pátio ficam nivelados ──
+  // a borda do platô do castelo desce devagar (22 m), senão a trilha chega nele num barranco
+  const kr = Math.hypot(K.w, K.d) / 2 + 4
+  const height = relevo(c, P, { seed: 37, fora: (x, z) => smooth(kr + 2, kr + 24, Math.hypot(x - K.x, z - K.z)) })
+  /** Põe o objeto no chão do morro (pé em x, z). */
+  const A = <T>(x: number, z: number, fn: () => T, r?: number) => c.assentar(x, z, fn, r)
+  // balizas neon em pares pela trilha (o pilarete do Rolê / o marco da Gincana, na pele do Domínio)
+  balizasDoCaminho(c, P, "floresta", lod, { meia: 2.65 })
   portal(c, CAMINHO[0], CAMINHO[1], lod, true)
 
   // ── o CASTELO DA LUA copiado (pecas/castelo-noctis.ts: torre da lua com o halo e o crescente de prata, torres-
@@ -51,10 +57,13 @@ export function montar(lod = 0): Cena {
   const cliffs: { inside: (x: number, z: number, k?: number) => boolean }[] = []
   aoLongoDaBorda(14, 6, (x, z, _a, k) => {
     if (P.dWalk(x, z) < 9 || (Math.abs(x - K.x) < K.w / 2 + 4 && Math.abs(z - K.z) < K.d / 2 + 4)) return
-    if (k % 3 === 2) cliffs.push(F.paredao(c, x, z, 7 + noise(x, 1, z) * 4, 6 + noise(z, 2, x) * 4, 8 + noise(x * 0.3, 3, z * 0.3) * 9, k + 80, lod))
-    else F.arvoreLua(c, x, z, 18 + noise(x * 0.2, 4, z * 0.2) * 8, k * 3.3 + 9, lod, F.COPA2)
+    if (k % 3 === 2) cliffs.push(A(x, z, () => F.paredao(c, x, z, 7 + noise(x, 1, z) * 4, 6 + noise(z, 2, x) * 4, 8 + noise(x * 0.3, 3, z * 0.3) * 9, k + 80, lod), 3))
+    else A(x, z, () => F.arvoreLua(c, x, z, 18 + noise(x * 0.2, 4, z * 0.2) * 8, k * 3.3 + 9, lod, F.COPA2))
   })
   F.fundoFloresta(c, 13)
+
+  // ── PEDRAS DE SUBIR (02/12): escadinhas de 3 pedras na beira da trilha e pedras soltas de um pulo ──
+  pedrasDaTrilha(c, P, { strata: F.ROCHA, top: F.MUSGO, seed: 500, solta: 63, ts: [0.15, 0.36, 0.56] })
 
   const grove = (x: number, z: number) => noise(x * 0.05 + 4, 6.1, z * 0.05)
   const cliffIn = (x: number, z: number) => cliffs.some((m) => m.inside(x, z, 1.15))
@@ -70,7 +79,7 @@ export function montar(lod = 0): Cena {
     void laje
     return mul(col, 0.94 + 0.12 * noise(x * 0.8, 2.2, z * 0.8))
   }
-  ground(c, { x0: -H, z0: -H, x1: H, z1: H, step: lod ? 4 : 2, color })
+  ground(c, { x0: -H, z0: -H, x1: H, z1: H, step: lod ? 4 : 2, color, height })
   ground(c, { x0: -200, z0: -200, x1: 200, z1: 200, step: 40, color: (x, z) => mix(F.GRAMA_ESC, F.GRAMA, noise(x * 0.02, 1, z * 0.02) * 0.6), fundo: true, y: -0.05, hole: [-H, -H, H, H] })
 
   const ok = (x: number, z: number, pad: number) => P.livre(x, z, pad) && !cliffIn(x, z)
@@ -78,13 +87,15 @@ export function montar(lod = 0): Cena {
   scatter(-H + 8, -H + 8, H - 8, H - 8, 11, 13, (x, z, r) => {
     if (!ok(x, z, 2.5) || grove(x, z) < 0.44) return
     const h = 14 + r(1) * 8
-    F.arvoreLua(c, x, z, h, r(2) * 99, lod, r(3) < 0.5 ? F.COPA : F.COPA2)
-    if (!lod && P.dWalk(x, z) < 14) for (let k = 0; k < 2; k++) F.lanterna(c, x + (k ? 2.6 : -2.2), z + (k ? -1.4 : 1.8), h * 0.42 - k * 0.8, 0.5, r(4) * 99 + k)
+    A(x, z, () => {
+      F.arvoreLua(c, x, z, h, r(2) * 99, lod, r(3) < 0.5 ? F.COPA : F.COPA2)
+      if (!lod && P.dWalk(x, z) < 14) for (let k = 0; k < 2; k++) F.lanterna(c, x + (k ? 2.6 : -2.2), z + (k ? -1.4 : 1.8), h * 0.42 - k * 0.8, 0.5, r(4) * 99 + k)
+    })
   })
   scatter(-H + 6, -H + 6, H - 6, H - 6, 8, 23, (x, z, r) => {
     const gv = grove(x, z)
     if (!ok(x, z, 1) || gv < 0.3 || gv > 0.5 || r(1) < 0.4) return
-    F.arvoreMedia(c, x, z, 5.5 + r(2) * 2.5, r(3) * 99, lod)
+    A(x, z, () => F.arvoreMedia(c, x, z, 5.5 + r(2) * 2.5, r(3) * 99, lod))
   })
   // postes de pedra com lanterna dos dois lados do caminho de lajes (marcam o caminho até o castelo)
   for (let t = 0.06; t < 0.95; t += 0.065) {
@@ -92,33 +103,35 @@ export function montar(lod = 0): Cena {
     for (const s of [-1, 1]) {
       const x = p.x + p.dz * 3.6 * s, z = p.z - p.dx * 3.6 * s
       if (!ok(x, z, -2.2)) continue
-      tube(c.geo(x, z), [x, 0, z], [x, 1.6, z], 0.22, 0.18, 5, () => F.PEDRA, true)
-      c.block(x, z, 0.25, 0.25, 1.6)
-      if (!lod) F.lanterna(c, x, z, 1.95, 0.32, t * 100 + s)
+      A(x, z, () => {
+        tube(c.geo(x, z), [x, 0, z], [x, 1.6, z], 0.22, 0.18, 5, () => F.PEDRA, true)
+        c.block(x, z, 0.25, 0.25, 1.6)
+        if (!lod) F.lanterna(c, x, z, 1.95, 0.32, t * 100 + s)
+      }, 0.3)
     }
   }
   scatter(-H + 4, -H + 4, H - 4, H - 4, 7, 33, (x, z, r) => {
     if (!ok(x, z, 0.4) || r(1) > (P.dWalk(x, z) < 8 ? 0.26 : 0.1)) return
-    F.rochedo(c, x, z, 0.9 + r(2) * 2, r(3) * 99)
+    A(x, z, () => F.rochedo(c, x, z, 0.9 + r(2) * 2, r(3) * 99), 1.5)
   })
   scatter(-H + 3, -H + 3, H - 3, H - 3, 3.4, 43, (x, z, r) => {
     if (!ok(x, z, 0.2) || r(1) > (P.dWalk(x, z) < 6 ? 0.25 : 0.07)) return
-    F.moita(c, x, z, 0.5 + r(2) * 0.6, r(3) * 99, lod)
+    A(x, z, () => F.moita(c, x, z, 0.5 + r(2) * 0.6, r(3) * 99, lod), 0.5)
   })
   scatter(-H + 3, -H + 3, H - 3, H - 3, 2.6, 45, (x, z, r) => {
     if (!ok(x, z, -0.2) || r(1) > (P.dWalk(x, z) < 5 ? 0.12 : 0.025)) return
-    F.buque(c, x, z, 0.42 + r(2) * 0.3, r(3) * 99)
+    A(x, z, () => F.buque(c, x, z, 0.42 + r(2) * 0.3, r(3) * 99), 0.3)
   })
   // névoa baixa: lençóis claros rasos entre as árvores (só perto)
   if (!lod)
     scatter(-H + 6, -H + 6, H - 6, H - 6, 11, 61, (x, z, r) => {
       if (!ok(x, z, 0) || r(1) > 0.35) return
-      blob(c.geo(x, z), [x, 0.15, z], [3 + r(2) * 3, 0.35, 2 + r(3) * 2], { dark: [0.42, 0.42, 0.66], mid: [0.52, 0.52, 0.76], hi: [0.6, 0.6, 0.84] }, r(4) * 99)
+      A(x, z, () => blob(c.geo(x, z), [x, 0.15, z], [3 + r(2) * 3, 0.35, 2 + r(3) * 2], { dark: [0.42, 0.42, 0.66], mid: [0.52, 0.52, 0.76], hi: [0.6, 0.6, 0.84] }, r(4) * 99), 2)
     })
   if (!lod)
     scatter(-H + 3, -H + 3, H - 3, H - 3, 2.8, 53, (x, z, r) => {
       if (P.dWalk(x, z) < 2.8 || !ok(x, z, -2) || r(1) > (P.dWalk(x, z) < 5 ? 0.5 : 0.16)) return
-      F.capim(c, x, z, 0.35 + r(2) * 0.35, r(3) * 99)
+      A(x, z, () => F.capim(c, x, z, 0.35 + r(2) * 0.35, r(3) * 99), 0.2)
     })
   // o caminho de LAJES soltas da ref 3 (geometria 3 cm acima: a junta é o chão aparecendo)
   LP.lajesCaminho(c, CAMINHO, 2.2, 31, lod, (x, z) => P.aberto(x, z) > 0.4)

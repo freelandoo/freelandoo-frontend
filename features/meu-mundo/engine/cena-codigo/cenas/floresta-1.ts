@@ -12,9 +12,9 @@
 //   R S T T R T T R T T
 
 import { noise, type RGB } from "../kit"
-import { Cena, PULO_DEGRAU, blocked, ground, pedraDeSubir, scatter, type XZ } from "../kit-cena"
-import { mix, mul, rnd, smooth } from "../kit-natureza"
-import { AREA, H, aoLongoDaBorda, planta, relevo, trilha } from "../dominio"
+import { Cena, blocked, ground, scatter, type XZ } from "../kit-cena"
+import { mix, mul, smooth } from "../kit-natureza"
+import { AREA, H, aoLongoDaBorda, pedrasDaTrilha, planta, relevo, trilha } from "../dominio"
 import * as F from "./tema-floresta"
 import * as LP from "../pecas/floresta-lua"
 import { balizasDaArena, balizasDoCaminho } from "../neon-dominio"
@@ -88,29 +88,7 @@ export function montar(lod = 0): Cena {
 
   // ── PEDRAS DE SUBIR (02/12, pedido do Alex): escadinhas de 3 pedras na beira da trilha (pula de uma
   // na outra até o alto) e pedras soltas que se alcançam com um pulo. Topo de musgo = dá para pisar. ──
-  const pedra = (x: number, z: number, w: number, h: number, rot: number, seed: number) =>
-    pedraDeSubir(c, x, z, { w, d: w * (0.78 + rnd(seed, 1) * 0.3), h, rot, strata: F.ROCHA, top: F.MUSGO, seed })
-  const degrau = Math.min(0.72, PULO_DEGRAU - 0.3)
-  for (const [i, t] of [0.17, 0.4, 0.62, 0.88].entries()) {
-    const p = P.at(t)
-    for (const lado of i % 2 ? [1, -1] : [-1, 1]) {
-      const off = 5.6
-      const bx = p.x - p.dz * off * lado, bz = p.z + p.dx * off * lado
-      const pts = [0, 1, 2].map((j) => ({ x: bx + p.dx * j * 2.35 - p.dz * j * 0.5 * lado, z: bz + p.dz * j * 2.35 + p.dx * j * 0.5 * lado }))
-      if (!pts.every((q) => P.livre(q.x, q.z, 1.7) && !blocked(c, q.x, q.z, 1.2))) continue
-      pts.forEach((q, j) => {
-        pedra(q.x, q.z, 2.5 - j * 0.15, degrau * (j + 1), p.ang + j * 0.4, 100 + i * 10 + j)
-        P.reserva(q.x, q.z, 1.9)
-      })
-      break
-    }
-  }
-  scatter(-H + 6, -H + 6, H - 6, H - 6, 11, 61, (x, z, r) => {
-    const d = P.dWalk(x, z)
-    if (d < 3.6 || d > 7.5 || r(1) > 0.4 || !P.livre(x, z, 1.4) || blocked(c, x, z, 1.2)) return
-    pedra(x, z, 1.7 + r(2) * 0.9, 0.75 + r(3) * 0.35, r(4) * 6.28, 200 + Math.floor(r(5) * 99))
-    P.reserva(x, z, 1.6)
-  })
+  pedrasDaTrilha(c, P, { strata: F.ROCHA, top: F.MUSGO, seed: 100, solta: 61 })
 
   // ── chão ──
   const grove = (x: number, z: number) => noise(x * 0.045 + 2, 1.7, z * 0.045)

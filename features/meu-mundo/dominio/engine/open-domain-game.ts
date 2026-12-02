@@ -1036,6 +1036,19 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
       /** 02/12: as pedras de subir (topo = y0 + h) e a altura do chão. */
       pedras: () => boxes.filter((b) => b.pisa).map((b) => ({ x: b.x, z: b.z, hx: b.hx, hz: b.hz, rot: b.rot, top: +((b.y0 ?? 0) + b.h).toFixed(2) })),
       chao: (x: number, z: number) => groundH(x, z),
+      /** 02/12: as luzes do chão estão rentes? Maior distância acima/abaixo do chão entre os vértices. */
+      luzes: () => {
+        const m = scene.getMeshByName(`dom-${cena.name}-floorlights`)
+        const p = m?.getVerticesData("position")
+        if (!p) return null
+        let acima = -1e9, abaixo = 1e9, onde = [0, 0]
+        for (let i = 0; i < p.length; i += 3) {
+          const d = p[i + 1] - Math.max(0, groundH(p[i], p[i + 2]))
+          if (d > acima) { acima = d; onde = [p[i], p[i + 2]] }
+          abaixo = Math.min(abaixo, d)
+        }
+        return { n: p.length / 3, acima: +acima.toFixed(3), abaixo: +abaixo.toFixed(3), onde }
+      },
       ambient: () => ambient?.stats() ?? null,
       ambientOn: (on: boolean) => ambient?.setEnabled(on),
       zonas: () => cena.zonas,

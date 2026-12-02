@@ -704,7 +704,8 @@ export function lajesCaminho(c: Cena, path: readonly (readonly [number, number])
         const torto = borda ? (rnd(seed, fiada, i + 12) - 0.5) * 0.25 : 0
         const P = (uu: number, tt: number): V3 => {
           const tm = Math.min(L, tt)
-          return [ax + dx * tm + nx * (uu + torto), LAJE_ESP, az + dz * tm + nz * (uu + torto)]
+          const px = ax + dx * tm + nx * (uu + torto), pz = az + dz * tm + nz * (uu + torto)
+          return [px, c.height(px, pz) + LAJE_ESP, pz] // segue o morro (02/12)
         }
         const mx = ax + dx * (t + prof / 2) + nx * (u + lw / 2), mz = az + dz * (t + prof / 2) + nz * (u + lw / 2)
         if (!pula(mx, mz) && t1 <= L + 0.2) {

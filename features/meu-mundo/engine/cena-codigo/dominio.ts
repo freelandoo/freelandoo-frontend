@@ -13,8 +13,8 @@
 //   - máscaras para pintar o chão e decidir onde plantar (`livre`).
 
 import { noise, type RGB, type V3 } from "./kit"
-import { type Cena, distPath, inPoly, morros, type Morro, type XZ } from "./kit-cena"
-import { mix, smooth } from "./kit-natureza"
+import { type Cena, PULO_DEGRAU, blocked, distPath, inPoly, morros, pedraDeSubir, scatter, type Morro, type XZ } from "./kit-cena"
+import { mix, rnd, smooth, type Strata } from "./kit-natureza"
 
 /** Meia-largura da área (160 m). */
 export const H = 80
@@ -268,9 +268,61 @@ export function relevo(c: Cena, P: Planta, o: { seed?: number; altura?: number; 
   }
   const planos: { x: number; z: number; r: number; borda: number }[] = Object.values(c.pontos).map((p) => ({ x: p.x, z: p.z, r: 4.5, borda: 7 }))
   planos.push({ x: P.arena.x, z: P.arena.z, r: P.arena.r + 1, borda: 6 })
+  // clareiras (a zona do bando: luta, anel e emblema de luz no chão) ficam planas
+  for (const cl of P.clareiras) planos.push({ x: cl.x, z: cl.z, r: cl.r + 1, borda: 20 }) // borda longa: o morro desce até ela em rampa de andar
   const K = P.castelo
   if (K) planos.push({ x: K.x, z: K.z, r: Math.hypot(K.w, K.d) / 2 + 4, borda: 8 })
   const h = morros({ morros: ms, onda: 0.5 * A, planos, fora: o.fora })
   c.height = h
   return h
+}
+
+/**
+ * PEDRAS DE SUBIR na beira da trilha (02/12, pedido do Alex): uma escadinha de 3 pedras em cada `t`
+ * (pula de uma na outra até o alto, degraus abaixo do pulo) e pedras soltas que se alcançam com um
+ * pulo do chão. Chame depois do `relevo` e antes da vegetação (as pedras reservam o lugar delas).
+ * `seed` = base da semente das pedras; `solta` = semente do sorteio das soltas (0 = sem soltas).
+ */
+export function pedrasDaTrilha(
+  c: Cena,
+  P: Planta,
+  o: { strata: Strata; top?: RGB; ts?: readonly number[]; seed?: number; solta?: number; off?: number },
+) {
+  const { strata, top, ts = [0.17, 0.4, 0.62, 0.88], seed = 100, solta = 61, off = 5.6 } = o
+  const pedra = (x: number, z: number, w: number, h: number, rot: number, s: number) =>
+    pedraDeSubir(c, x, z, { w, d: w * (0.78 + rnd(s, 1) * 0.3), h, rot, strata, top, seed: s })
+  const degrau = Math.min(0.72, PULO_DEGRAU - 0.3)
+  let escadas = 0
+  for (const [i, t] of ts.entries()) {
+    const p = P.at(t)
+    for (const lado of i % 2 ? [1, -1] : [-1, 1]) {
+      const bx = p.x - p.dz * off * lado, bz = p.z + p.dx * off * lado
+      const pts = [0, 1, 2].map((j) => ({ x: bx + p.dx * j * 2.35 - p.dz * j * 0.5 * lado, z: bz + p.dz * j * 2.35 + p.dx * j * 0.5 * lado }))
+      if (!pts.every((q) => P.livre(q.x, q.z, 1.7) && !blocked(c, q.x, q.z, 1.2))) continue
+      // no morro cada pedra assenta no próprio chão: o degrau conta do chão da PRIMEIRA (topo da j =
+      // base + degrau·(j+1)), senão morro acima o degrau passa do pulo. Onde a de cima ficaria baixa
+      // demais (o chão sobe mais que a escada), tenta o outro lado.
+      const ws = pts.map((_, j) => 2.5 - j * 0.15)
+      const base = pts.map((q, j) => {
+        const s = seed + i * 10 + j, r = Math.max(ws[j], ws[j] * (0.78 + rnd(s, 1) * 0.3)) * 0.45
+        return Math.min(c.height(q.x, q.z), c.height(q.x + r, q.z), c.height(q.x - r, q.z), c.height(q.x, q.z + r), c.height(q.x, q.z - r))
+      })
+      const hs = base.map((b, j) => base[0] + degrau * (j + 1) - b)
+      if (hs.some((h) => h < 0.45)) continue
+      pts.forEach((q, j) => {
+        pedra(q.x, q.z, ws[j], hs[j], p.ang + j * 0.4, seed + i * 10 + j)
+        P.reserva(q.x, q.z, 1.9)
+      })
+      escadas++
+      break
+    }
+  }
+  if (solta)
+    scatter(-H + 6, -H + 6, H - 6, H - 6, 11, solta, (x, z, r) => {
+      const d = P.dWalk(x, z)
+      if (d < 3.6 || d > 7.5 || r(1) > 0.4 || !P.livre(x, z, 1.4) || blocked(c, x, z, 1.2)) return
+      pedra(x, z, 1.7 + r(2) * 0.9, 0.75 + r(3) * 0.35, r(4) * 6.28, seed + 100 + Math.floor(r(5) * 99))
+      P.reserva(x, z, 1.6)
+    })
+  return escadas
 }
