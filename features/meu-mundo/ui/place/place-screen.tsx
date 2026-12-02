@@ -26,6 +26,7 @@ import { AetherCarousel } from "../kit/aether-carousel"
 import { AetherButton } from "../kit/aether-modal"
 import { canEatItem, clanOfBody, dietOfClan, myClan } from "../../classes"
 import { effectText } from "../fridge/shelf"
+import { queueLesson } from "../guide/lessons"
 import { itemName } from "../status/status-pages"
 import { EvoButton, EvoDialog, EvoToast } from "../hud/hud-kit"
 import { PlaceView } from "../place-view"
@@ -187,6 +188,8 @@ export function PlaceScreen({ placeId, placeName, interior, body, look = "", onE
     if (use === "forge" || use === "refine") {
       stop()
       setGearTab(use)
+      // 02/12 (guia): a lição da forja (montar e refinar), por cima do painel
+      queueLesson("place_forja", { here: true, force: true })
       return
     }
     // B5: os balcões do Arsenal abrem a Loja única (aba Equipamento)

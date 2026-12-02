@@ -25,6 +25,7 @@ import { GeoBuilder, place } from "./geometry"
 import { type Box2 } from "./collision"
 import { RemoteWalker, type WalkerPose } from "./remote-walker"
 import { SpeechBubble } from "./speech-bubble"
+import { NpcBang } from "./npc-bang"
 import { AvatarLibrary, AvatarRig, makeNameTag, makeShadow, newHolder, type BoxeBase, type BoxeClip, type GincanaPose, type PlacePose } from "./avatars"
 import { lerpAngle, step, type Body, type Intent, type MotionProfile, type MoveState } from "./motion"
 import type { BodyId } from "../types"
@@ -78,6 +79,8 @@ export class Character {
   private culled = false
   /** Selecionado por quem joga (mm3d-31): a cápsula do destaque toma o lugar do nome. */
   private tagHidden = false
+  /** 02/12: o "!" amarelo de conversa nova (só NPC). */
+  private bang: NpcBang | null = null
   private tagNear = true
   /** Disco de contato ligado (some quando o personagem lança sombra real, `char-shadows.ts`). */
   private contact = true
@@ -130,6 +133,7 @@ export class Character {
   private applyHeight() {
     this.sizer.scaling.setAll(this.heightNow > 0 ? this.heightNow / bodyHeight(this.body) : 1)
     if (this.tag) this.tag.mesh.position.y = this.height + TAG_ABOVE
+    this.bang?.setY(this.bangY())
     this.bubble?.setY(this.height + BUBBLE_ABOVE)
   }
 
@@ -326,6 +330,28 @@ export class Character {
     this.rig.setFrozen(culled || !this.rig.inFrustum(planes))
   }
 
+  /** 02/12: nome em cima do NPC (amarelo) — troca o texto quando o idioma muda. */
+  setNpcTag(text: string | null) {
+    this.tag?.dispose()
+    this.tag = null
+    if (!text) return
+    this.tag = makeNameTag(this.scene, text, false, true)
+    this.tag.mesh.parent = this.holder
+    this.tag.mesh.position.y = this.height + TAG_ABOVE
+    this.tag.mesh.setEnabled(this.tagNear && !this.tagHidden)
+  }
+
+  private bangY() {
+    return this.height + TAG_ABOVE + (this.tag ? 0.62 : 0.45)
+  }
+
+  /** 02/12: acende/apaga o "!" amarelo de conversa nova (npc-marks.ts). */
+  setMark(on: boolean) {
+    if (!on && !this.bang) return
+    if (!this.bang) this.bang = new NpcBang(this.scene, this.holder, this.bangY())
+    this.bang.set(on)
+  }
+
   /** Esconde o nome comum enquanto o destaque de seleção mostra o dele (player-select.ts). */
   setTagHidden(on: boolean) {
     this.tagHidden = on
@@ -438,6 +464,7 @@ export class Character {
     this.rig = null
     this.fallback?.dispose()
     this.tag?.dispose()
+    this.bang?.dispose()
     this.bubble?.dispose()
     this.bubble = null
     this.shadow.dispose()

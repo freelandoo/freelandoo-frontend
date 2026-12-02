@@ -66,6 +66,7 @@ import { setScreenAnchor } from "./screen-anchor"
 import { GainPillar, setGainFx } from "./gain-pillar"
 import { bairroMapModel, centerMapModel, setCityMap } from "./city-map"
 import { GuidePath } from "./guide-path"
+import { needsTalk, onNpcMarks } from "../npc-marks"
 import { FOOD_PLACES } from "../guide"
 import { clearGuideStatus, getGuide, reportGuide, sceneOf, type GuideSpec } from "./guide-target"
 import { AMB, MUSIC, createFootsteps, hoodMusic, isNightHour, sceneSound } from "./audio"
@@ -110,6 +111,8 @@ export interface GameOptions {
   centerLabels?: CenterLabels
   /** Bairro: nomes do mapa (mm3d-60r) já traduzidos. */
   mapLabels?: { home: string; plaza: string }
+  /** 02/12: nome de cada NPC (amarelo, em cima dele) já traduzido. */
+  npcName?: (id: string) => string
   /** Teto da resolução interna (pixels de tela por pixel CSS). */
   maxPixelRatio?: number
   fetchSession: () => Promise<(MultiplayerSession & { sceneKey?: string }) | null>
@@ -153,6 +156,8 @@ export interface SceneLabels {
   exit: string
   center?: CenterLabels
   map?: { home: string; plaza: string }
+  /** 02/12: nome de cada NPC (amarelo, em cima dele) já traduzido. */
+  npc?: (id: string) => string
 }
 
 export interface GameHandle {
@@ -444,6 +449,15 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     if (n.hours === "night") npcHours.push({ c, it, radius: n.radius })
     return c
   })
+  // 02/12 (Alex): nome AMARELO em cima de cada NPC e o "!" quando há conversa nova com ele
+  const streetDefs = centerP?.center.npcs ?? nb?.npcs ?? []
+  const labelNpcs = (name?: (id: string) => string) => {
+    if (name) streetDefs.forEach((n, i) => streetNpcs[i].setNpcTag(name(n.id)))
+  }
+  labelNpcs(opts.npcName)
+  const markNpcs = () => streetDefs.forEach((n, i) => streetNpcs[i].setMark(needsTalk(n.id)))
+  markNpcs()
+  const offNpcMarks = onNpcMarks(markNpcs)
   let npcHoursAt = -Infinity
   const applyNpcHours = (now: number) => {
     if (!npcHours.length || now - npcHoursAt < 20_000) return
@@ -1212,6 +1226,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       const portal = l.center?.portal ?? l.exit
       world.relabel(centerP ? [...centerP.center.places.map((p) => (l.center ? l.center.place(p) : p.id)), portal] : [l.exit])
       dropMap = setCityMap(mapOf(l), whereOnMap)
+      labelNpcs(l.npc)
     },
     applyHouseLevel(lot, level, rev) {
       if (!disposed) world.applyLevel(lot, level, rev)
@@ -1325,6 +1340,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       gainFx()
       gainPillar.dispose()
       guide.dispose()
+      offNpcMarks()
       clearGuideStatus()
       surge.dispose()
       statueGlow.dispose()

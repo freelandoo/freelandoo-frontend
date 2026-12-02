@@ -17,6 +17,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useReducedMotion } from "framer-motion"
+import { UNLOCK_LESSON, queueLesson } from "../guide/lessons"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import type { Receipt } from "../../data"
 import { RANK, rankOf, type Rank } from "../kit/aether-tokens"
@@ -80,6 +81,12 @@ export function RewardOverlay() {
   const pending = useRef<Receipt[]>([])
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const seq = useRef(0)
+  // 02/12 (guia): lições que esperam a comemoração acabar (drops, o que o nível destravou)
+  const later = useRef<string[]>([])
+  const atLevel = useRef(false)
+  const flushLessons = useCallback(() => {
+    for (const id of later.current.splice(0)) queueLesson(id)
+  }, [])
   // nível de efeito da interface (gráficos + movimento reduzido) no <html>
   useEffect(() => {
     applyUiFx()
@@ -89,6 +96,9 @@ export function RewardOverlay() {
     const list = pending.current.splice(0)
     if (!list.length) return
     const b = merge(list)
+    if (b.items.length) later.current.push("drops")
+    for (const u of b.unlocks) if (UNLOCK_LESSON[u]) later.current.push(UNLOCK_LESSON[u])
+    atLevel.current = b.to > b.from
     const id = ++seq.current
     setGain({ id, b })
     if (b.to > b.from) setTimeout(() => setLevel({ id, b }), reduce ? 400 : 1100)
@@ -103,8 +113,15 @@ export function RewardOverlay() {
       }),
     [show],
   )
-  const gainDone = useCallback(() => setGain(null), [])
-  const closeLevel = useCallback(() => setLevel(null), [])
+  const gainDone = useCallback(() => {
+    setGain(null)
+    if (!atLevel.current) flushLessons()
+  }, [flushLessons])
+  const closeLevel = useCallback(() => {
+    setLevel(null)
+    atLevel.current = false
+    flushLessons()
+  }, [flushLessons])
   useEffect(() => {
     if (!level) return
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeLevel()

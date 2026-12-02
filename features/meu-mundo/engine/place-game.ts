@@ -21,6 +21,7 @@
 //    levanta e anda, mas a grade fecha a cela.
 
 import { Engine } from "@babylonjs/core/Engines/engine"
+import { needsTalk, onNpcMarks } from "../npc-marks"
 import { Scene } from "@babylonjs/core/scene"
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight"
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight"
@@ -79,6 +80,8 @@ export interface PlaceGameOptions {
   spotOwner?: (use: PlaceUse) => string | null
   /** Lore v2 F4: "Falar" com um NPC do prédio (id da conversa, talk:<id>). */
   onTalk?: (npc: string) => void
+  /** 02/12: nome de cada NPC que conversa (amarelo, em cima dele) já traduzido. */
+  npcName?: (id: string) => string
   onError?: (reason: "context-lost") => void
 }
 
@@ -194,6 +197,13 @@ export function createPlaceGame(opts: PlaceGameOptions): PlaceGameHandle {
     c.place(n.x, n.z, n.facing, def.floors[n.floor]?.y ?? 0)
     return { char: c, npc: n, idle: new NpcIdle(scene, c, n.facing, i + 1) }
   })
+  // 02/12 (Alex): quem conversa ganha o nome AMARELO e o "!" quando há conversa nova
+  for (const n of npcs) if (n.npc.talk && opts.npcName) n.char.setNpcTag(opts.npcName(n.npc.talk))
+  const markNpcs = () => {
+    for (const n of npcs) n.char.setMark(needsTalk(n.npc.talk))
+  }
+  markNpcs()
+  const offNpcMarks = onNpcMarks(markNpcs)
 
   const beds = def.beds ?? []
   const spots = def.spots ?? []
@@ -422,6 +432,7 @@ export function createPlaceGame(opts: PlaceGameOptions): PlaceGameHandle {
       barbells.dispose()
       kettles.dispose()
       char.dispose()
+      offNpcMarks()
       for (const n of npcs) {
         n.idle.dispose()
         n.char.dispose()

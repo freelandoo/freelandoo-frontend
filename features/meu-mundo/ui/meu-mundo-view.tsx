@@ -246,9 +246,15 @@ export default function MeuMundoView({
   useEffect(() => {
     mapLabelsRef.current = { home: mapHome, plaza: mapPlaza }
   }, [mapHome, mapPlaza])
+  // 02/12: nome amarelo em cima de cada NPC (traduzido)
+  const npcName = useCallback((id: string) => (isNpcId(id) ? npcTx(t, npcNameKey(id)) : id), [t])
+  const npcNameRef = useRef(npcName)
   useEffect(() => {
-    if (status === "ready") gameRef.current?.relabel({ exit: exitLabel, map: { home: mapHome, plaza: mapPlaza } })
-  }, [status, exitLabel, mapHome, mapPlaza])
+    npcNameRef.current = npcName
+  }, [npcName])
+  useEffect(() => {
+    if (status === "ready") gameRef.current?.relabel({ exit: exitLabel, map: { home: mapHome, plaza: mapPlaza }, npc: npcName })
+  }, [status, exitLabel, mapHome, mapPlaza, npcName])
 
   // Página do jogo não rola: sem isso o arraste do dedo puxa a página junto.
   useEffect(() => {
@@ -281,6 +287,7 @@ export default function MeuMundoView({
           payload,
           exitLabel: exitLabelRef.current || nb.exit.label,
           mapLabels: mapLabelsRef.current,
+          npcName: (id) => npcNameRef.current(id),
           fetchSession: async () => {
             const token = getToken()
             return token ? fetchSession(token) : null

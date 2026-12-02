@@ -30,6 +30,7 @@ import type { DrawerGates } from "./hud/drawer-gates"
 import { Chamfer, EVO, archivo } from "./status/evo-skin"
 import { CLIENT_RELEASE, Joystick, JumpButton, SAFE, SceneCurtain, VehicleIcon } from "./meu-mundo-view"
 import { FightBeacon } from "./guide/fight-beacon"
+import { PLACE_LESSON, queueLesson } from "./guide/lessons"
 import { type DomainId, fetchSession, getCenterInterior, postCorridaJoin, postGincanaJoin, postJetpackJoin, postNoturnoJoin, postPaintJoin } from "../data"
 import type { PaintJoin } from "../paint/ui/paint-view"
 import type { CorridaJoin } from "../corrida/ui/race-view"
@@ -304,9 +305,15 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
   useEffect(() => {
     labelsRef.current = { place: placeName, portal: portalSign }
   }, [placeName, portalSign])
+  // 02/12: nome amarelo em cima de cada NPC (traduzido)
+  const npcName = useCallback((id: string) => (isNpcId(id) ? npcTx(t, npcNameKey(id)) : id), [t])
+  const npcNameRef = useRef(npcName)
   useEffect(() => {
-    if (status === "ready") gameRef.current?.relabel({ exit: portalSign, center: { place: placeName, portal: portalSign } })
-  }, [status, placeName, portalSign])
+    npcNameRef.current = npcName
+  }, [npcName])
+  useEffect(() => {
+    if (status === "ready") gameRef.current?.relabel({ exit: portalSign, center: { place: placeName, portal: portalSign }, npc: npcName })
+  }, [status, placeName, portalSign, npcName])
 
   // Página do jogo não rola.
   useEffect(() => {
@@ -337,6 +344,7 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
           payload,
           exitLabel: labelsRef.current.portal || "Bairros",
           centerLabels: { place: (p) => labelsRef.current.place(p), portal: labelsRef.current.portal || "Bairros" },
+          npcName: (id) => npcNameRef.current(id),
           fetchSession: async () => {
             const token = getToken()
             return token ? fetchSession(token) : null
@@ -479,6 +487,11 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
             : ""
   // "Jogar" nos locais com minijogo; "Em breve" nos outros; fechado = o nível que abre (F6).
   const nearLock = nearPlace ? lockOf(nearPlace.id, bld) : null
+  // 02/12 (guia): na porta de um prédio aberto, a lição dele (se ainda não saiu)
+  const nearLesson = nearPlace && nearLock === null ? (PLACE_LESSON[nearPlace.id] ?? null) : null
+  useEffect(() => {
+    if (nearLesson) queueLesson(nearLesson, { here: true })
+  }, [nearLesson])
   const placeTag = nearLock
     ? bldTx(t, "bldLockedShort").replace("{n}", String(nearLock))
     : nearPlace && gameOf(nearPlace)

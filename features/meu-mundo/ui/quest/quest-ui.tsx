@@ -40,6 +40,8 @@ import { GuideCard, type GuideAction } from "../guide/guide-card"
 import { claimSpeech, useGuideFood, useGuideLayer, useGuideStatus, useSpeaking } from "../guide/guide-hooks"
 import GUIDE_TEXT from "../guide/guide-text.json"
 import { guideMemory, parseCheck, questGuide, rememberGuide, speechOf } from "../../guide"
+import { setTalkTarget } from "../../npc-marks"
+import { noteTrainer } from "../guide/lessons"
 import { setGuide, setGuideHidden } from "../../engine/guide-target"
 
 type T = (k: string, f: string) => string
@@ -221,6 +223,17 @@ export function QuestTracker({
   const stepId = quest && cur ? `${quest.id}:${cur.key}${eatHome ? ":casa" : ""}` : null
   const spec = cur && !cur.ready && !quest?.locked ? questGuide(cur.check, food) : null
   const specKey = JSON.stringify(spec)
+  // 02/12: o "!" amarelo em cima do NPC com quem o passo manda falar (npc-marks.ts)
+  const talkWith = cur && !cur.ready && !quest?.locked && parseCheck(cur.check)[0] === "talk" ? parseCheck(cur.check)[1] : null
+  useEffect(() => {
+    setTalkTarget(talkWith)
+  }, [talkWith])
+  useEffect(() => () => setTalkTarget(null), [])
+  // 02/12: subiu o nível do treinador → as lições do que abriu (lessons.ts)
+  const trainerLv = state?.trainer
+  useEffect(() => {
+    noteTrainer(trainerLv)
+  }, [trainerLv])
   useEffect(() => {
     setGuide("quest", spec)
     // o destino só muda quando o passo muda (specKey)

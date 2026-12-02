@@ -1665,8 +1665,11 @@ export function makeShadow(scene: Scene, mat: StandardMaterial, name: string): I
   return d
 }
 
-/** Etiqueta com o nome público acima de outro jogador. */
-export function makeNameTag(scene: Scene, text: string, mine: boolean) {
+/**
+ * Etiqueta com o nome público acima de outro jogador — ou do NPC (02/12, Alex: nome de NPC
+ * em AMARELO, de jogador em BRANCO).
+ */
+export function makeNameTag(scene: Scene, text: string, mine: boolean, npc = false) {
   const W = 256
   const H = 64
   const tex = new DynamicTexture(`mm-tag-${text}`, { width: W, height: H }, scene, false)
@@ -1677,7 +1680,7 @@ export function makeNameTag(scene: Scene, text: string, mine: boolean) {
   const w = Math.min(W - 8, ctx.measureText(text).width + 28)
   ctx.fillStyle = mine ? "rgba(242,183,5,0.95)" : "rgba(11,11,13,0.78)"
   ctx.fillRect((W - w) / 2, 10, w, 44)
-  ctx.fillStyle = mine ? "#0B0B0D" : "#F7F0D9"
+  ctx.fillStyle = mine ? "#0B0B0D" : npc ? "#FFD23F" : "#FFFFFF"
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
   ctx.fillText(text, W / 2, 33, W - 30)

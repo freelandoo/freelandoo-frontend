@@ -163,6 +163,11 @@ export function PlaceView({ interior, body, look = "", mode, bed, placeName, onE
     return () => window.clearTimeout(id)
   }, [soon])
 
+  // 02/12: nome amarelo em cima de quem conversa (traduzido)
+  const npcNameRef = useRef((npc: string) => (isNpcId(npc) ? npcTx(t, npcNameKey(npc)) : ""))
+  useEffect(() => {
+    npcNameRef.current = (npc: string) => (isNpcId(npc) ? npcTx(t, npcNameKey(npc)) : "")
+  }, [t])
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -186,6 +191,7 @@ export function PlaceView({ interior, body, look = "", mode, bed, placeName, onE
         },
         onExit: () => alive && exitRef.current?.(),
         onTalk: (npc) => alive && isNpcId(npc) && setTalk(npc),
+        npcName: (npc) => npcNameRef.current(npc),
         spotOwner: (use) => shopOwnerIn(interior, use),
         onError: () => alive && setStatus("error"),
       })

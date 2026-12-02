@@ -14,6 +14,7 @@ import { getToken } from "@/lib/auth"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { QUEST_CHANGED, getQuest, markQuest } from "../../data"
 import { NPCS, conversationFor, npcNameKey, talkPages, type NpcId, type TalkPage } from "../../npcs"
+import { hasMetNpc, markNpcMet, markNpcTalked } from "../../npc-marks"
 import { PORTRAIT } from "../portraits"
 import { currentSoul } from "../../soul"
 import { temperSuffix } from "../../banter"
@@ -39,25 +40,6 @@ interface Ready {
   quick: boolean
 }
 
-// 17/11: quem já foi apresentado (a 1ª conversa, maior, sai uma vez por aparelho)
-const MET_KEY = "mm-npc-met"
-function metSet(): Set<string> {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(MET_KEY) || "[]") as string[])
-  } catch {
-    return new Set()
-  }
-}
-function markMet(npc: string) {
-  try {
-    const s = metSet()
-    s.add(npc)
-    localStorage.setItem(MET_KEY, JSON.stringify([...s]))
-  } catch {
-    /* sem armazenamento: a 1ª fala volta na próxima vez */
-  }
-}
-
 export function NpcTalk({ npc, onClose, onSay }: {
   npc: NpcId
   onClose: () => void
@@ -81,9 +63,10 @@ export function NpcTalk({ npc, onClose, onSay }: {
       const quest = q && q.ok ? q.data.quest : null
       const cur = quest && quest.current ? quest.current : null
       const clan = q && q.ok ? q.data.clan : null
-      const met = metSet().has(npc)
+      const met = hasMetNpc(npc)
       const conv = conversationFor(npc, { chapter: quest && !quest.locked ? quest.id : null, step: cur ? cur.key : null, clan, met })
-      if (conv.first) markMet(npc)
+      if (conv.first) markNpcMet(npc)
+      markNpcTalked(npc)
       // cada personalidade responde do seu jeito (sem personalidade, a conversa acaba no NPC)
       const temper = currentSoul()?.temper
       const replyKey = temper ? `npc_${npc}_${conv.id}_re_${temperSuffix(temper)}` : ""

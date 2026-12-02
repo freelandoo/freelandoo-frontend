@@ -142,6 +142,10 @@ export interface GuideMemory {
   hidden?: boolean
   /** Último passo apresentado pelo personagem ("cap1:fome"). */
   said?: string
+  /** 02/12: lições do guia que já saíram (ui/guide/lessons.ts). */
+  lessons?: string[]
+  /** 02/12: nível do treinador da última vez (subiu → as lições do que abriu). */
+  trainer?: number
 }
 
 const KEY = "freelandoo:mm-guide:"
