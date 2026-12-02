@@ -175,15 +175,12 @@ export function createPlaceGame(opts: PlaceGameOptions): PlaceGameHandle {
   // Academia e igreja baixam também os clipes de treino e de reza (mm3d-37b).
   const withPlace = (def.spots ?? []).some((s) => !!s.anim) || def.seats.some((s) => s.use === "pray")
   const lib = new AvatarLibrary(scene, true, false, 24, false, withPlace)
-  const fallbackMat = new StandardMaterial("mm-character", scene)
-  fallbackMat.diffuseColor = new Color3(1, 1, 1)
-  fallbackMat.specularColor = new Color3(0.08, 0.08, 0.08)
   const shadowMat = new StandardMaterial("mm-shadow", scene)
   shadowMat.diffuseColor = new Color3(0, 0, 0)
   shadowMat.specularColor = new Color3(0, 0, 0)
   shadowMat.disableLighting = true
   shadowMat.alpha = 0.22
-  const mats = { fallback: fallbackMat, shadow: shadowMat }
+  const mats = { shadow: shadowMat }
   const char = new Character(scene, lib, mats, opts.body, null, true, opts.look ?? "")
   // A barra do rack (2026-11-02): solta, vai para as mãos no agachamento.
   const barbells = new Barbells(scene, def)
@@ -378,8 +375,26 @@ export function createPlaceGame(opts: PlaceGameOptions): PlaceGameHandle {
   // conferência (harness, só em desenvolvimento): posição de mundo de um osso
   if (process.env.NODE_ENV !== "production") (window as unknown as Record<string, unknown>).__placeBone = (n: string) => char.bonePosition(n)?.asArray() ?? null
 
+  // 02/12: sem boneco provisório — a cortina sai com a cena pronta E o meu avatar carregado (10 s: abre assim mesmo).
+  let sceneOk = false
+  let charOk = false
+  let readyOut = false
+  const openWhenSet = () => {
+    if (disposed || readyOut || !sceneOk || !charOk) return
+    readyOut = true
+    opts.onReady?.()
+  }
+  void char.firstLoad.then(() => {
+    charOk = true
+    openWhenSet()
+  })
+  setTimeout(() => {
+    charOk = true
+    openWhenSet()
+  }, 10_000)
   scene.executeWhenReady(() => {
-    if (!disposed) opts.onReady?.()
+    sceneOk = true
+    openWhenSet()
   })
   engine.runRenderLoop(() => {
     if (!disposed) scene.render()
@@ -441,7 +456,6 @@ export function createPlaceGame(opts: PlaceGameOptions): PlaceGameHandle {
       }
       lib.dispose()
       interior.dispose()
-      fallbackMat.dispose()
       shadowMat.dispose()
       scene.dispose()
       engine.dispose()

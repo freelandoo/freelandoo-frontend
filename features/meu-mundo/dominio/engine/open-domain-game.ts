@@ -464,15 +464,12 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
   lib.skinMax = quality.avatarSkin
   lib.withJump = true
   setMonsterSkinMax(scene, quality.avatarSkin, quality.avatarLod)
-  const fallbackMat = new StandardMaterial("mm-character", scene)
-  fallbackMat.diffuseColor = new Color3(1, 1, 1)
-  fallbackMat.specularColor = new Color3(0.08, 0.08, 0.08)
   const shadowMat = new StandardMaterial("mm-shadow", scene)
   shadowMat.diffuseColor = new Color3(0, 0, 0)
   shadowMat.specularColor = new Color3(0, 0, 0)
   shadowMat.disableLighting = true
   shadowMat.alpha = 0.22
-  const char = new Character(scene, lib, { fallback: fallbackMat, shadow: shadowMat }, opts.body, null, true, opts.look ?? "")
+  const char = new Character(scene, lib, { shadow: shadowMat }, opts.body, null, true, opts.look ?? "")
   let visualFacing = body.facing
   let move: MoveState = 0
   char.place(body.x, body.z, body.facing, body.y, body.y)
@@ -492,7 +489,7 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
     .filter((p) => p.id === "pedraverde" && P.golem)
     .map(() => {
       const gp = P.golem
-      const g = new Character(scene, lib, { fallback: fallbackMat, shadow: shadowMat }, "golem", null, false)
+      const g = new Character(scene, lib, { shadow: shadowMat }, "golem", null, false)
       g.place(gp.x, gp.z, gp.ang, groundH(gp.x, gp.z))
       return { char: g, x: gp.x, z: gp.z }
     })
@@ -1000,13 +997,18 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
     }
     const late = performance.now() - warmStart > WARM_MAX_MS
     const inUse = mobs.flatMap((m) => (m.model ? [m.model] : []))
-    if (!sceneReady || (!late && ![...warming, ...inUse].every((mm) => mm.loaded))) return
+    // 02/12: sem boneco provisório — espera também o meu avatar (até o mesmo limite do aquecimento)
+    if (!sceneReady || (!late && (!charLoaded || ![...warming, ...inUse].every((mm) => mm.loaded)))) return
     // tudo chegou: compila os shaders de quem está guardado e de quem já está à vista
     for (const mm of [...warming, ...inUse]) mm.warm()
     readySent = true
     scene.onBeforeRenderObservable.remove(warmObs)
     opts.onReady?.()
   }
+  let charLoaded = false
+  void char.firstLoad.then(() => {
+    charLoaded = true
+  })
   const warmObs = scene.onBeforeRenderObservable.add(warmStep)
   scene.executeWhenReady(() => {
     sceneReady = true
@@ -1132,7 +1134,6 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
       dropSerras()
       grama?.dispose()
       sky?.dispose()
-      fallbackMat.dispose()
       shadowMat.dispose()
       scene.dispose()
       engine.dispose()

@@ -235,15 +235,12 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
   // Sentar e — desde o mm3d-15 — as poses de bike, skate e patins.
   const lib = new AvatarLibrary(scene, true, true)
   const fleet = new CarFleet(scene)
-  const fallbackMat = new StandardMaterial("mm-character", scene)
-  fallbackMat.diffuseColor = new Color3(1, 1, 1)
-  fallbackMat.specularColor = new Color3(0.08, 0.08, 0.08)
   const shadowMat = new StandardMaterial("mm-shadow", scene)
   shadowMat.diffuseColor = new Color3(0, 0, 0)
   shadowMat.specularColor = new Color3(0, 0, 0)
   shadowMat.disableLighting = true
   shadowMat.alpha = 0.22
-  const mats = { fallback: fallbackMat, shadow: shadowMat }
+  const mats = { shadow: shadowMat }
 
   let myBody: BodyId = isBody(payload.me.body) ? payload.me.body : "sergio"
   const char = new Character(scene, lib, mats, myBody, null, true, payload.me.look ?? "")
@@ -753,8 +750,26 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
     }
   })
 
+  // 02/12: sem boneco provisório — a cortina sai com a cena pronta E o meu avatar carregado (10 s: abre assim mesmo).
+  let sceneOk = false
+  let charOk = false
+  let readyOut = false
+  const openWhenSet = () => {
+    if (disposed || readyOut || !sceneOk || !charOk) return
+    readyOut = true
+    opts.onReady?.()
+  }
+  void char.firstLoad.then(() => {
+    charOk = true
+    openWhenSet()
+  })
+  setTimeout(() => {
+    charOk = true
+    openWhenSet()
+  }, 10_000)
   scene.executeWhenReady(() => {
-    if (!disposed) opts.onReady?.()
+    sceneOk = true
+    openWhenSet()
   })
   let suspended = false
   engine.runRenderLoop(() => {
@@ -900,7 +915,6 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
       char.dispose()
       lib.dispose()
       interior.dispose()
-      fallbackMat.dispose()
       shadowMat.dispose()
       scene.dispose()
       engine.dispose()

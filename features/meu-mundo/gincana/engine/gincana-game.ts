@@ -228,15 +228,12 @@ export function createGincanaGame(opts: GincanaGameOptions): GincanaGameHandle {
 
   const course = new CourseView(scene, seed, low, C, theme)
   const lib = new AvatarLibrary(scene, false, false, 24, false, false, false, true)
-  const fallbackMat = new StandardMaterial("gincana-character", scene)
-  fallbackMat.diffuseColor = new Color3(1, 1, 1)
-  fallbackMat.specularColor = new Color3(0.08, 0.08, 0.08)
   const shadowMat = new StandardMaterial("gincana-shadow", scene)
   shadowMat.diffuseColor = new Color3(0, 0, 0)
   shadowMat.specularColor = new Color3(0, 0, 0)
   shadowMat.disableLighting = true
   shadowMat.alpha = 0.22
-  const mats = { fallback: fallbackMat, shadow: shadowMat }
+  const mats = { shadow: shadowMat }
   const seats = new Map<number, Seat>()
   for (const s of seatDefs) {
     const body = (BODY_IDS as string[]).includes(s.body) ? (s.body as BodyId) : "sergio"
@@ -793,7 +790,6 @@ export function createGincanaGame(opts: GincanaGameOptions): GincanaGameHandle {
       splashMat.dispose()
       lib.dispose()
       course.dispose()
-      fallbackMat.dispose()
       shadowMat.dispose()
       audio.dispose()
       scene.dispose()

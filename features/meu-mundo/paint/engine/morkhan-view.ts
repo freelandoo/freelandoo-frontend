@@ -37,7 +37,7 @@ export class MorkhanView {
   constructor(
     private readonly scene: Scene,
     private readonly lib: AvatarLibrary,
-    private readonly mats: { fallback: StandardMaterial; shadow: StandardMaterial },
+    private readonly mats: { shadow: StandardMaterial },
     private readonly vfx: Vfx,
     private readonly name: string,
   ) {}

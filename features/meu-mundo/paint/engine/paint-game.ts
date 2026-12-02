@@ -248,15 +248,12 @@ export function createPaintGame(opts: PaintGameOptions): PaintGameHandle {
   state.portalOpen.forEach((open, t) => world.setPortalOpen(t, open))
 
   const lib = new AvatarLibrary(scene, false, false, 24, true)
-  const fallbackMat = new StandardMaterial("paint-character", scene)
-  fallbackMat.diffuseColor = new Color3(1, 1, 1)
-  fallbackMat.specularColor = new Color3(0.08, 0.08, 0.08)
   const shadowMat = new StandardMaterial("paint-shadow", scene)
   shadowMat.diffuseColor = new Color3(0, 0, 0)
   shadowMat.specularColor = new Color3(0, 0, 0)
   shadowMat.disableLighting = true
   shadowMat.alpha = 0.2
-  const mats = { fallback: fallbackMat, shadow: shadowMat }
+  const mats = { shadow: shadowMat }
   const char = new Character(scene, lib, mats, opts.body, null, true, opts.look ?? "")
   // B11: o Morkhan (um por time; só aparece caçando)
   const morkhan = new MorkhanView(scene, lib, mats, vfx, "Morkhan")
@@ -1054,7 +1051,6 @@ export function createPaintGame(opts: PaintGameOptions): PaintGameHandle {
       paint.dispose()
       world.dispose()
       cam.dispose()
-      fallbackMat.dispose()
       shadowMat.dispose()
       scene.dispose()
       engine.dispose()

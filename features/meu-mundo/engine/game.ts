@@ -289,9 +289,6 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
   sun.intensity = 0.55
 
   // Materiais do personagem antes do mundo: a sombra de contato já nasce com a hora (atmosphere.applyGrade).
-  const fallbackMat = new StandardMaterial("mm-character", scene)
-  fallbackMat.diffuseColor = new Color3(1, 1, 1)
-  fallbackMat.specularColor = new Color3(0.08, 0.08, 0.08)
   const shadowMat = new StandardMaterial("mm-shadow", scene)
   shadowMat.diffuseColor = new Color3(0, 0, 0)
   shadowMat.specularColor = new Color3(0, 0, 0)
@@ -301,7 +298,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
   // escura no meio = o pé encosta no chão. A opacidade sai da hora (atmosphere.applyGrade).
   shadowMat.opacityTexture = contactShadowTexture(scene)
   shadowMat.disableDepthWrite = true
-  const mats = { fallback: fallbackMat, shadow: shadowMat }
+  const mats = { shadow: shadowMat }
   const world = centerP
     ? buildCenterWorld(scene, centerP.center, opts.centerLabels ?? { place: (p) => p.id, portal: opts.exitLabel }, quality.tier)
     : buildWorld(
@@ -608,6 +605,11 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     remotes.delete(sid)
   }
   let welcomed = false
+  /** Posição verdadeira conhecida (sala ou volta de outro ambiente): libera a cortina. */
+  let placedEarly = false
+  let markPlaced = () => {
+    placedEarly = true
+  }
   let onlineCount = -1
   // Ritmo do MEU corpo (mm3d-13), vindo da sala: cansado anda mais devagar.
   let myPace = 1
@@ -630,6 +632,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
         if (!welcomed) follow.snapBehind(p.x, p.z, p.facing)
       }
       welcomed = true
+      markPlaced()
     },
     onMoved: (p) => {
       if (disposed) return
@@ -1160,9 +1163,32 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       scene.meshes.filter((m) => m.isEnabled()).map((m) => [m.name, Math.round(m.getTotalIndices() / 3)])
   }
 
+  // 02/12 (Alex: "volta o personagem na entrada do centro e depois carrega a posição"): a cortina
+  // só sai com a cena pronta, o MEU avatar carregado e a posição dita pela sala (ou a de quem volta
+  // de outro ambiente) — nunca o ponto de chegada/porta de casa piscando antes. 10 s sem resposta
+  // da sala: abre assim mesmo (offline mostra o aviso).
+  const gate = { scene: false, avatar: false, placed: placedEarly, sent: false }
+  const openWhenSet = () => {
+    if (disposed || gate.sent || !gate.scene || !gate.avatar || !gate.placed) return
+    gate.sent = true
+    opts.onReady?.()
+  }
+  markPlaced = () => {
+    gate.placed = true
+    openWhenSet()
+  }
   scene.executeWhenReady(() => {
-    if (!disposed) opts.onReady?.()
+    gate.scene = true
+    openWhenSet()
   })
+  void local.char.firstLoad.then(() => {
+    gate.avatar = true
+    openWhenSet()
+  })
+  setTimeout(() => {
+    gate.avatar = gate.placed = true
+    openWhenSet()
+  }, 10_000)
 
   // Voltando de outro ambiente: a sala já sabe onde a pessoa está.
   if (opts.parked) {
@@ -1171,6 +1197,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     local.teleport(at.x, at.z, at.facing)
     follow.snapBehind(at.x, at.z, at.facing)
     welcomed = true
+    markPlaced()
   }
 
   engine.runRenderLoop(() => {
@@ -1357,7 +1384,6 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       fleet.dispose()
       lib.dispose()
       world.dispose()
-      fallbackMat.dispose()
       shadowMat.dispose(false, true)
       scene.dispose()
       engine.dispose()

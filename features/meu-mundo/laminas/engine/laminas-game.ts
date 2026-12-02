@@ -646,15 +646,12 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   const stoneHero = brute && kitBody === "golem" && !shopHeavy(opts.appearance?.weaponId)
   const moves = claws ? GARRAS_MOVES : stoneHero ? GOLEM_MOVES : bow ? ARCHER_MOVES : gun ? (kitBody === "ciborgue" ? { ...GUN_MOVES, guard: "XIdle" as const } : GUN_MOVES) : clan ? CLAN_MOVES[clan] : brute ? BRUTE_MOVES : null
   const GUARD: BoxeBase = moves ? moves.guard : "BGuard"
-  const fallbackMat = new StandardMaterial("laminas-character", scene)
-  fallbackMat.diffuseColor = new Color3(1, 1, 1)
-  fallbackMat.specularColor = new Color3(0.08, 0.08, 0.08)
   const shadowMat = new StandardMaterial("laminas-shadow", scene)
   shadowMat.diffuseColor = new Color3(0, 0, 0)
   shadowMat.specularColor = new Color3(0, 0, 0)
   shadowMat.disableLighting = true
   shadowMat.alpha = 0.35
-  const hero = new Character(scene, lib, { fallback: fallbackMat, shadow: shadowMat }, opts.body, null, true, opts.look ?? "")
+  const hero = new Character(scene, lib, { shadow: shadowMat }, opts.body, null, true, opts.look ?? "")
   hero.setBoxe(GUARD)
   // Ajustes depois das animações (antes da pegada da arma, que nasce depois):
   // guarda baixa dos corpos volumosos e a mão do cajado de mago.
@@ -2273,7 +2270,6 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       hero.dispose()
       lib.dispose()
       arena.dispose()
-      fallbackMat.dispose()
       shadowMat.dispose()
       cam.dispose()
       scene.dispose()

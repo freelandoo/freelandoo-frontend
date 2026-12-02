@@ -250,7 +250,7 @@ export function gaitWithSlack(cur: number, speed: number, at: readonly number[])
 }
 
 /** Biblioteca de avatares com os clipes do boxe, uma por cena (monstros rigados). */
-const libs = new WeakMap<Scene, { lib: AvatarLibrary; fallback: StandardMaterial; shadow: StandardMaterial }>()
+const libs = new WeakMap<Scene, { lib: AvatarLibrary; shadow: StandardMaterial }>()
 /** Lado da pele dos monstros por cena: a rua segue `QualityProfile.avatarSkin`; a luta (de perto) fica em 1024. */
 const skinByScene = new WeakMap<Scene, 512 | 1024>()
 /** D2: distância da malha leve dos monstros por cena (a cena do Domínio segue `QualityProfile.avatarLod`). */
@@ -268,15 +268,12 @@ export function setMonsterSkinMax(scene: Scene, side: 512 | 1024, lod?: number) 
 function rigKit(scene: Scene) {
   let k = libs.get(scene)
   if (!k) {
-    const fallback = new StandardMaterial("mm-mob-fallback", scene)
-    fallback.diffuseColor = new Color3(0.5, 0.48, 0.55)
-    fallback.specularColor = new Color3(0.05, 0.05, 0.05)
     const shadow = new StandardMaterial("mm-mob-shadow", scene)
     shadow.diffuseColor = new Color3(0, 0, 0)
     shadow.specularColor = new Color3(0, 0, 0)
     shadow.disableLighting = true
     shadow.alpha = 0.35
-    k = { lib: new AvatarLibrary(scene, false, false, lodByScene.get(scene) ?? 30, false, false, true), fallback, shadow }
+    k = { lib: new AvatarLibrary(scene, false, false, lodByScene.get(scene) ?? 30, false, false, true), shadow }
     k.lib.skinMax = skinByScene.get(scene) ?? 1024
     k.lib.foeRig = true
     scene.onDisposeObservable.addOnce(() => k!.lib.dispose())
@@ -454,7 +451,7 @@ export class MonsterModel {
       const h = HUMAN[kind]
       const own = !!human.body
       const size = own ? scale : h.scale * scale
-      this.char = new Character(scene, k.lib, { fallback: k.fallback, shadow: k.shadow }, human.body ?? h.body, null, false, own ? (human.look ?? "") : h.looks[human.n % h.looks.length])
+      this.char = new Character(scene, k.lib, { shadow: k.shadow }, human.body ?? h.body, null, false, own ? (human.look ?? "") : h.looks[human.n % h.looks.length])
       this.char.holder.scaling.setAll(size)
       this.char.setBoxe("BGuard")
       this.boxer = true
@@ -462,7 +459,7 @@ export class MonsterModel {
     } else if (rig) {
       const k = rigKit(scene)
       const rigBody = asBody ?? rig.body
-      this.char = new Character(scene, k.lib, { fallback: k.fallback, shadow: k.shadow }, rigBody, null, false)
+      this.char = new Character(scene, k.lib, { shadow: k.shadow }, rigBody, null, false)
       this.char.holder.scaling.setAll(asBody ? scale : rig.scale * scale)
       // a arma de fogo é a do corpo (Noctis tem a dele); espada e machado seguem os do tipo
       const weapon = kind === "ciborgue" && asBody ? (godGun(asBody)?.file ?? ARMED[kind]) : ARMED[kind]

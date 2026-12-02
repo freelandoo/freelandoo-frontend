@@ -274,15 +274,12 @@ export function createJetpackGame(opts: JetGameOptions): JetGameHandle {
 
   // ── o jogador ──────────────────────────────────────────────────────────────
   const lib = new AvatarLibrary(scene, false, false, 24)
-  const fallbackMat = new StandardMaterial("jt-character", scene)
-  fallbackMat.diffuseColor = new Color3(1, 1, 1)
-  fallbackMat.specularColor = new Color3(0.08, 0.08, 0.08)
   const shadowMat = new StandardMaterial("jt-shadow", scene)
   shadowMat.diffuseColor = new Color3(0, 0, 0)
   shadowMat.specularColor = new Color3(0, 0, 0)
   shadowMat.disableLighting = true
   shadowMat.alpha = 0.3
-  const char = new Character(scene, lib, { fallback: fallbackMat, shadow: shadowMat }, opts.body, null, true, opts.look ?? "")
+  const char = new Character(scene, lib, { shadow: shadowMat }, opts.body, null, true, opts.look ?? "")
   char.setHeight(PILOT_H)
   const pack = new PackRig(kit, char.holder, "jt-me")
   const legs: LegRig[] = [{ char, tread: 1, t: 0 }]
@@ -333,7 +330,7 @@ export function createJetpackGame(opts: JetGameOptions): JetGameHandle {
   if (mp) {
     for (const seat of mp.start.seats) {
       if (seat.slot === mp.start.me) continue
-      const ch = new Character(scene, lib, { fallback: fallbackMat, shadow: shadowMat }, isBody(seat.body) ? seat.body : "sergio", seat.name || null, false, seat.look ?? "")
+      const ch = new Character(scene, lib, { shadow: shadowMat }, isBody(seat.body) ? seat.body : "sergio", seat.name || null, false, seat.look ?? "")
       ch.setHeight(PILOT_H)
       remotes.push({ seat, char: ch, pack: new PackRig(kit, ch.holder, `jt-r${seat.slot}`), fall: 0, vy: 0, y: TUNING.startY, lastX: 0, roll: 0, legs: { char: ch, tread: 1, t: Math.random() * 3 } })
       legs.push(remotes[remotes.length - 1].legs)
@@ -817,7 +814,6 @@ export function createJetpackGame(opts: JetGameOptions): JetGameHandle {
         fl.mesh.dispose()
       }
       flashMat.dispose()
-      fallbackMat.dispose()
       shadowMat.dispose()
       cam.dispose()
       scene.dispose()

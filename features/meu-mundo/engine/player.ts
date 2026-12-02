@@ -4,9 +4,10 @@
 //
 //  - `Character`: o corpo visível (avatar animado + sombra falsa + etiqueta),
 //    com troca de corpo SEM recarregar o bairro: o corpo novo é carregado
-//    antes de o anterior sair, e se o novo falhar o antigo fica. Enquanto o
-//    primeiro avatar não chega (ou se ele não carregar), aparece o boneco
-//    PROVISÓRIO de antes — nunca um buraco no lugar do jogador.
+//    antes de o anterior sair, e se o novo falhar o antigo fica. 02/12 (Alex:
+//    "tira esse boneco do código"): sem boneco provisório — enquanto o avatar
+//    não chega, só a sombra; quem entra numa cena espera o avatar na tela de
+//    carregamento.
 //  - `LocalPlayer`: o personagem de quem joga. Move-se NA HORA com a mesma
 //    regra do servidor (motion.ts) e converge suavemente para a posição que o
 //    servidor confirmou — sem teleporte, sem velocidade arbitrária.
@@ -21,7 +22,6 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector"
 import type { Plane } from "@babylonjs/core/Maths/math.plane"
 import type { Camera } from "@babylonjs/core/Cameras/camera"
 import type { QualityProfile } from "./quality"
-import { GeoBuilder, place } from "./geometry"
 import { type Box2 } from "./collision"
 import { RemoteWalker, type WalkerPose } from "./remote-walker"
 import { SpeechBubble } from "./speech-bubble"
@@ -38,16 +38,6 @@ import { airPose, Hop } from "./jump"
 const TAG_ABOVE = 0.3
 const BUBBLE_ABOVE = 0.82
 
-function provisionalMesh(scene: Scene, material: StandardMaterial, name: string): Mesh {
-  const g = new GeoBuilder()
-  for (const sx of [-0.13, 0.13]) g.cylinder(0.2, 0.32, place(sx, 0.16, 0), [0.25, 0.27, 0.36], 8)
-  g.sphere(0.62, [1, 1.05, 0.88], place(0, 0.56, 0), [0.86, 0.2, 0.22], 8)
-  g.sphere(0.9, [1, 0.96, 0.98], place(0, 1.25, 0), [0.99, 0.85, 0.72], 10)
-  g.sphere(0.96, [1, 0.72, 1], place(0, 1.42, -0.08), [0.42, 0.25, 0.15], 10)
-  for (const sx of [-0.16, 0.16]) g.sphere(0.11, [1, 1.45, 0.6], place(sx, 1.24, 0.41), [0.1, 0.1, 0.13])
-  return g.build(name, scene, material, false)
-}
-
 let seq = 0
 
 export class Character {
@@ -61,13 +51,14 @@ export class Character {
   /** 02/12: qual parado (personalidade, triste, velho); null = o de sempre com variações. */
   private idle: IdleStyle | null = null
   private rig: AvatarRig | null = null
-  private fallback: Mesh | null
   private readonly shadow: InstancedMesh
   private tag: { mesh: Mesh; dispose: () => void } | null = null
   /** Balão de fala (mm3d-32): criado só na primeira fala. */
   private bubble: SpeechBubble | null = null
   private loadToken = 0
   private disposed = false
+  /** 02/12: o primeiro avatar terminou (carregou ou falhou) — a cena só abre depois disto. */
+  readonly firstLoad: Promise<void>
   body: BodyId
   /** Cores (mm3d-36): código look da sala ("" = textura original). */
   look = ""
@@ -92,7 +83,7 @@ export class Character {
   constructor(
     private readonly scene: Scene,
     private readonly lib: AvatarLibrary,
-    mats: { fallback: StandardMaterial; shadow: StandardMaterial },
+    mats: { shadow: StandardMaterial },
     body: BodyId,
     name: string | null,
     mine: boolean,
@@ -102,8 +93,6 @@ export class Character {
     this.holder = newHolder(scene, `mm-char-${id}`)
     this.sizer = new TransformNode(`mm-char-size-${id}`, scene)
     this.sizer.parent = this.holder
-    this.fallback = provisionalMesh(scene, mats.fallback, `mm-char-fallback-${id}`)
-    this.fallback.parent = this.sizer
     this.shadow = makeShadow(scene, mats.shadow, `mm-char-shadow-${id}`)
     if (name) {
       this.tag = makeNameTag(scene, name, mine)
@@ -120,7 +109,7 @@ export class Character {
       this.unsubIdle = onMyIdle(() => this.setIdleStyle(myIdle()))
     }
     this.applyHeight()
-    void this.setBody(body, true)
+    this.firstLoad = this.setBody(body, true)
   }
 
   /** Qual parado este personagem usa (o meu vem da loja my-idle; NPC velho = IdleOld). */
@@ -184,10 +173,6 @@ export class Character {
     const prev = this.rig
     this.rig = next
     prev?.dispose()
-    if (this.fallback) {
-      this.fallback.dispose()
-      this.fallback = null
-    }
   }
 
   /** Cores novas (mm3d-36): recria o avatar com a textura pintada. */
@@ -412,10 +397,6 @@ export class Character {
     this.move = move
     this.speed = speed
     this.rig?.update(dt, move, speed, this.tired, this.unwell)
-    if (this.fallback) {
-      const bob = move ? Math.abs(Math.sin(performance.now() / 120)) * 0.06 : 0
-      this.fallback.position.y = bob
-    }
   }
 
   /** Malhas do corpo agora (vazio antes de carregar). */
@@ -482,7 +463,6 @@ export class Character {
     this.unsubIdle = null
     this.rig?.dispose()
     this.rig = null
-    this.fallback?.dispose()
     this.tag?.dispose()
     this.bang?.dispose()
     this.bubble?.dispose()

@@ -260,15 +260,12 @@ export function createRunGame(opts: RunGameOptions): RunGameHandle {
 
   // ── o jogador: avatar + veículo ────────────────────────────────────────────
   const lib = new AvatarLibrary(scene, false, true, 24)
-  const fallbackMat = new StandardMaterial("noturno-character", scene)
-  fallbackMat.diffuseColor = new Color3(1, 1, 1)
-  fallbackMat.specularColor = new Color3(0.08, 0.08, 0.08)
   const shadowMat = new StandardMaterial("noturno-shadow", scene)
   shadowMat.diffuseColor = new Color3(0, 0, 0)
   shadowMat.specularColor = new Color3(0, 0, 0)
   shadowMat.disableLighting = true
   shadowMat.alpha = 0.32
-  const char = new Character(scene, lib, { fallback: fallbackMat, shadow: shadowMat }, opts.body, null, true, opts.look ?? "")
+  const char = new Character(scene, lib, { shadow: shadowMat }, opts.body, null, true, opts.look ?? "")
   char.attach(riderNode)
   const fleet = new CarFleet(scene)
   const rideState: CarState = { lot: 0, kind: opts.ride, x: 0, z: 0, facing: 0, driver: "me", y: 0 }
@@ -329,7 +326,7 @@ export function createRunGame(opts: RunGameOptions): RunGameHandle {
       if (seat.slot === mp.start.me) continue
       const ride: RideKind = isRide(seat.ride) ? seat.ride : "skate"
       const key = `r${seat.slot}`
-      const ch = new Character(scene, lib, { fallback: fallbackMat, shadow: shadowMat }, isBody(seat.body) ? seat.body : "sergio", seat.name || null, false, seat.look ?? "")
+      const ch = new Character(scene, lib, { shadow: shadowMat }, isBody(seat.body) ? seat.body : "sergio", seat.name || null, false, seat.look ?? "")
       const node = curved ? new TransformNode(`rn2-rider-${seat.slot}`, scene) : null
       ch.attach(node)
       const st: CarState = { lot: 0, kind: ride, x: LANE_X0, z: 0, facing: 0, driver: key, y: 0 }
@@ -932,7 +929,6 @@ export function createRunGame(opts: RunGameOptions): RunGameHandle {
       biome?.dispose()
       riderNode?.dispose()
       for (const r of remotes) r.node?.dispose()
-      fallbackMat.dispose()
       shadowMat.dispose()
       cam.dispose()
       scene.dispose()
