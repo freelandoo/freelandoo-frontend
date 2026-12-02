@@ -15753,7 +15753,24 @@
     "gaCharactersText2": "Fragmentos dos personagens jogáveis. No Topo: 50% do seu alvo; se errar, o próximo Topo é garantido nele.",
     "gaCharHowTo2": "Com 200 fragmentos de um especial (250 de um deus), vá em \"Usar fragmentos\" no Laboratório de Criogenia, no centro: ele desperta e sai andando com você.",
     "chMixAtLab2": "Freezer, misturar personagens e usar fragmentos: no Laboratório de Criogenia, atrás da academia.",
-    "itemFragmentWakes": "Junte {n} para despertar {of} no Laboratório de Criogenia."
+    "itemFragmentWakes": "Junte {n} para despertar {of} no Laboratório de Criogenia.",
+    "cryMixIntro3": "Escolha dois personagens que você já treinou (1 dia ou mais). O primeiro passa a personalidade e 20% de cada atributo dele; você escolhe a espécie do filho entre as dos dois. Os dois somem e o filho sai andando com você, com 15 anos.",
+    "cryTrained1": "1 dia treinado",
+    "cryTrainedN": "{n} dias treinados",
+    "cryPickFirst": "Escolha o primeiro",
+    "cryPickSecond": "Escolha o segundo",
+    "cryNoneTrained": "Nenhum personagem treinado ainda. Ande e treine com um deles pelo menos 1 dia para ele poder entrar na mistura.",
+    "cryHiddenUntrained1": "1 personagem ainda sem nenhum dia de treino não aparece aqui.",
+    "cryHiddenUntrainedN": "{n} personagens ainda sem nenhum dia de treino não aparecem aqui.",
+    "cryOutlookTitle": "O filho em cima do padrão",
+    "cryOutlookSub": "Herança de {s} comparada com quem chega sem mistura",
+    "cryOutlookAttr": "Atributo",
+    "cryOutlookStd": "Padrão",
+    "cryOutlookKid": "Filho",
+    "cryOutlookAbove": "Acima",
+    "cryOutlookChance": "Chance",
+    "cryOutlookHow": "O filho fica com o maior entre o que ele nasceria (a faixa do padrão) e a herança. \"Chance\" = a chance de a herança passar do padrão; 100% = garantido.",
+    "cryOutlookTotalShort": "{p} de status acima do padrão (esperado)"
   },
   "Sports": {
     "eyebrow": "Esportes",
@@ -16050,7 +16067,8 @@
     "Esse personagem não tem fragmento à venda": "Esse personagem não tem fragmento à venda",
     "Você já comprou o máximo de fragmentos dele hoje": "Você já comprou o máximo de fragmentos dele hoje",
     "Esse personagem ainda não pode ser despertado": "Esse personagem ainda não pode ser despertado",
-    "Fragmentos insuficientes": "Fragmentos insuficientes"
+    "Fragmentos insuficientes": "Fragmentos insuficientes",
+    "Só entra na mistura quem você já treinou pelo menos 1 dia": "Só entra na mistura quem você já treinou pelo menos 1 dia"
   },
   "Moedas": {
     "walletTitle": "Carteira",

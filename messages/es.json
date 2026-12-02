@@ -16319,7 +16319,24 @@
     "gaCharactersText2": "Fragmentos de los personajes jugables. En el Tope: 50% tu objetivo; si falla, el próximo Tope está garantizado en él.",
     "gaCharHowTo2": "Con 200 fragmentos de un especial (250 de un dios), ve a \"Usar fragmentos\" en el Laboratorio de Criogenia, en el centro: despierta y camina contigo.",
     "chMixAtLab2": "Congelador, mezclar personajes y usar fragmentos: en el Laboratorio de Criogenia, detrás del gimnasio.",
-    "itemFragmentWakes": "Junta {n} para despertar a {of} en el Laboratorio de Criogenia."
+    "itemFragmentWakes": "Junta {n} para despertar a {of} en el Laboratorio de Criogenia.",
+    "cryMixIntro3": "Elige dos personajes que ya entrenaste (1 día o más). El primero pasa su personalidad y el 20% de cada atributo suyo; tú eliges la especie del hijo entre las de los dos. Los dos desaparecen y el hijo sale caminando contigo, con 15 años.",
+    "cryTrained1": "1 día entrenado",
+    "cryTrainedN": "{n} días entrenados",
+    "cryPickFirst": "Elige el primero",
+    "cryPickSecond": "Elige el segundo",
+    "cryNoneTrained": "Ningún personaje entrenado todavía. Camina y entrena con uno de ellos al menos 1 día para que pueda entrar en la mezcla.",
+    "cryHiddenUntrained1": "1 personaje todavía sin ningún día de entrenamiento no aparece aquí.",
+    "cryHiddenUntrainedN": "{n} personajes todavía sin ningún día de entrenamiento no aparecen aquí.",
+    "cryOutlookTitle": "El hijo por encima del estándar",
+    "cryOutlookSub": "Herencia de {s} comparada con quien llega sin mezcla",
+    "cryOutlookAttr": "Atributo",
+    "cryOutlookStd": "Estándar",
+    "cryOutlookKid": "Hijo",
+    "cryOutlookAbove": "Encima",
+    "cryOutlookChance": "Probabilidad",
+    "cryOutlookHow": "El hijo se queda con el mayor entre lo que nacería (el rango estándar) y la herencia. \"Probabilidad\" = la probabilidad de que la herencia supere el estándar; 100% = garantizado.",
+    "cryOutlookTotalShort": "{p} de estadísticas por encima del estándar (esperado)"
   },
   "Sports": {
     "eyebrow": "Deportes",
@@ -16616,7 +16633,8 @@
     "Esse personagem não tem fragmento à venda": "Ese personaje no tiene fragmentos a la venta",
     "Você já comprou o máximo de fragmentos dele hoje": "Ya compraste el máximo de fragmentos de él hoy",
     "Esse personagem ainda não pode ser despertado": "Ese personaje todavía no puede ser despertado",
-    "Fragmentos insuficientes": "Fragmentos insuficientes"
+    "Fragmentos insuficientes": "Fragmentos insuficientes",
+    "Só entra na mistura quem você já treinou pelo menos 1 dia": "Solo entra en la mezcla quien ya entrenaste al menos 1 día"
   },
   "Moedas": {
     "walletTitle": "Cartera",

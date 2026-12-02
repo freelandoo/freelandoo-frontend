@@ -186,6 +186,7 @@ const ROWS = [
   ["Escolha dois personagens diferentes", "Pick two different characters", "Elige dos personajes distintos"],
   ["Só personagens vivos podem fundir", "Only living characters can fuse", "Solo los personajes vivos pueden fusionarse"],
   ["Só dois adultos podem fundir", "Only two adults can fuse", "Solo dos adultos pueden fusionarse"],
+  ["Só entra na mistura quem você já treinou pelo menos 1 dia", "Only characters you've trained for at least 1 day can be mixed", "Solo entra en la mezcla quien ya entrenaste al menos 1 día"],
   ["A espécie do filho tem que ser a de um dos pais", "The child's species must be one of the parents'", "La especie del hijo tiene que ser la de uno de los padres"],
   ["Sexo inválido", "Invalid sex", "Sexo inválido"],
   ["A cápsula está cheia", "The capsule is full", "La cápsula está llena"],

@@ -1085,6 +1085,8 @@ export interface CharacterSummary {
   stage: "young" | "adult"
   adult: boolean
   activeDays: number
+  /** Dias treinados com a pessoa (sem os 15 anos de chegada); a mistura pede 1 ou mais. */
+  trainedDays?: number
   lifeLeftDays: number
   lineage: number
   origin: string

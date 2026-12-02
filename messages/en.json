@@ -16339,7 +16339,24 @@
     "gaCharactersText2": "Fragments of the playable characters. At the Top: 50% your target; if it misses, the next Top is guaranteed on it.",
     "gaCharHowTo2": "With 200 fragments of a special (250 of a god), go to \"Use fragments\" in the Cryogenics Lab, downtown: they wake up and walk with you.",
     "chMixAtLab2": "Freezer, mixing characters and using fragments: at the Cryogenics Lab, behind the gym.",
-    "itemFragmentWakes": "Gather {n} to wake {of} at the Cryogenics Lab."
+    "itemFragmentWakes": "Gather {n} to wake {of} at the Cryogenics Lab.",
+    "cryMixIntro3": "Pick two characters you have already trained (1 day or more). The first passes on their personality and 20% of each of their attributes; you choose the child's species from theirs. Both disappear and the child walks with you, at 15.",
+    "cryTrained1": "1 day trained",
+    "cryTrainedN": "{n} days trained",
+    "cryPickFirst": "Pick the first",
+    "cryPickSecond": "Pick the second",
+    "cryNoneTrained": "No trained characters yet. Walk and train with one of them for at least 1 day so they can be mixed.",
+    "cryHiddenUntrained1": "1 character with no training days yet isn't shown here.",
+    "cryHiddenUntrainedN": "{n} characters with no training days yet aren't shown here.",
+    "cryOutlookTitle": "The child above the standard",
+    "cryOutlookSub": "{s}'s inheritance compared with someone who arrives without a mix",
+    "cryOutlookAttr": "Attribute",
+    "cryOutlookStd": "Standard",
+    "cryOutlookKid": "Child",
+    "cryOutlookAbove": "Above",
+    "cryOutlookChance": "Chance",
+    "cryOutlookHow": "The child keeps the higher of what they'd be born with (the standard range) and the inheritance. \"Chance\" = the chance the inheritance beats the standard; 100% = guaranteed.",
+    "cryOutlookTotalShort": "{p} stats above the standard (expected)"
   },
   "Sports": {
     "eyebrow": "Sports",
@@ -16636,7 +16653,8 @@
     "Esse personagem não tem fragmento à venda": "That character has no fragments for sale",
     "Você já comprou o máximo de fragmentos dele hoje": "You've already bought the most fragments of this character for today",
     "Esse personagem ainda não pode ser despertado": "That character can't be woken yet",
-    "Fragmentos insuficientes": "Not enough fragments"
+    "Fragmentos insuficientes": "Not enough fragments",
+    "Só entra na mistura quem você já treinou pelo menos 1 dia": "Only characters you've trained for at least 1 day can be mixed"
   },
   "Moedas": {
     "walletTitle": "Wallet",

@@ -22,7 +22,11 @@ import { ArrowLeft, Award, ChevronLeft, ChevronRight, FlaskConical, Loader2, Loc
 import { getToken } from "@/lib/auth"
 import { getCharacters, postCharacterFuse, postCharacterSummon, postCharacterUse } from "../../data"
 import type { CharacterSummary, CharactersResult, FragmentOffer } from "../../types"
-import { FUSION, mixInherit, mixSpecies } from "../../characters/rules"
+
+/** Dias treinados (03/12/2026): o servidor manda; resposta antiga sem o campo = 0. */
+const trained = (c: CharacterSummary) => c.trainedDays ?? 0
+const canMix = (c: CharacterSummary) => trained(c) >= FUSION.MIN_DAYS
+import { FUSION, mixInherit, mixOutlook, mixSpecies } from "../../characters/rules"
 import { speciesName } from "../../characters/names"
 import { temperLabel, type Temper } from "../../soul"
 import { CharacterStage } from "../../engine/character-stage"
@@ -552,7 +556,11 @@ function Pick({ c, on, disabled, onClick, t }: { c: CharacterSummary; on: boolea
           {c.petName || speciesName(c.species, t)}
         </span>
         <span className="mt-0.5 block text-[11.5px] leading-snug" style={{ color: EVO.mudo }}>
-          {[speciesName(c.species, t), c.adult ? null : t("chYoungMix", "Jovem · só adulto mistura"), c.power != null ? t("chPower", "Poder {n}").replace("{n}", String(c.power)) : null].filter(Boolean).join(" · ")}
+          {[
+            speciesName(c.species, t),
+            trained(c) === 1 ? t("cryTrained1", "1 dia treinado") : t("cryTrainedN", "{n} dias treinados").replace("{n}", String(trained(c))),
+            c.power != null ? t("chPower", "Poder {n}").replace("{n}", String(c.power)) : null,
+          ].join(" · ")}
         </span>
       </span>
     </button>
@@ -608,7 +616,10 @@ function MixCard({ c, label, on, onClick, t }: { c: CharacterSummary | null; lab
 
 function MixPanel({ t, data, busy, onMix, onClose }: { t: Tr; data: CharactersResult; busy: boolean; onMix: (a: CharacterSummary, b: CharacterSummary, species: string) => void; onClose: () => void }) {
   const names = useAttrNames(t)
-  const chars = data.characters.list.filter((c) => c.status === "alive" || c.status === "capsule")
+  const all = data.characters.list.filter((c) => c.status === "alive" || c.status === "capsule")
+  // 03/12/2026 (Alex): na lista só quem você já treinou (1 dia ou mais); ninguém com zero dia
+  const chars = all.filter(canMix).sort((x, y) => trained(y) - trained(x) || (y.power ?? 0) - (x.power ?? 0))
+  const untrained = all.length - chars.length
   const [a, setA] = useState<string | null>(null)
   const [b, setB] = useState<string | null>(null)
   const [picking, setPicking] = useState<"a" | "b" | null>("a")
@@ -620,6 +631,7 @@ function MixPanel({ t, data, busy, onMix, onClose }: { t: Tr; data: CharactersRe
   // a espécie: a escolhida, ou a única possível
   const species = options.length === 1 ? options[0] : pick && options.includes(pick) ? pick : null
   const inherit = A ? mixInherit(A.peaks) : null
+  const outlook = inherit ? mixOutlook(inherit) : null
   const aName = A ? A.petName || speciesName(A.species, t) : ""
 
   const choose = (c: CharacterSummary) => {
@@ -636,21 +648,39 @@ function MixPanel({ t, data, busy, onMix, onClose }: { t: Tr; data: CharactersRe
   return (
     <IcePanel t={t} title={t("pvMix", "Misturar personagens")} icon={<FlaskConical className="h-6 w-6" style={{ color: ICE.glow }} />} onClose={onClose}>
       <p className="mt-1 text-[13px]" style={{ color: EVO.mudo }}>
-        {t("cryMixIntro2", "Escolha dois adultos. O primeiro passa a personalidade e 20% de cada atributo dele; você escolhe a espécie do filho entre as dos dois. Os dois somem e o filho sai andando com você, com 15 anos.")}
+        {t("cryMixIntro3", "Escolha dois personagens que você já treinou (1 dia ou mais). O primeiro passa a personalidade e 20% de cada atributo dele; você escolhe a espécie do filho entre as dos dois. Os dois somem e o filho sai andando com você, com 15 anos.")}
       </p>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <MixCard c={A} label={t("cryMixFirst2", "1. O primeiro")} on={picking === "a"} onClick={() => setPicking(picking === "a" ? null : "a")} t={t} />
-        <MixCard c={B} label={t("cryMixSecond2", "2. O segundo")} on={picking === "b"} onClick={() => setPicking(picking === "b" ? null : "b")} t={t} />
+        <MixCard c={A} label={t("cryMixFirst2", "1. O primeiro")} on={picking === "a"} onClick={() => setPicking("a")} t={t} />
+        <MixCard c={B} label={t("cryMixSecond2", "2. O segundo")} on={picking === "b"} onClick={() => setPicking("b")} t={t} />
       </div>
 
       {picking && (
-        <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-          {chars.map((c) => (
-            <Pick key={c.id} c={c} t={t} on={(picking === "a" ? a : b) === c.id} disabled={!c.adult || (picking === "a" ? b : a) === c.id} onClick={() => choose(c)} />
-          ))}
+        <div className="mt-3">
+          <div className="text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: ICE.glow }}>
+            {picking === "a" ? t("cryPickFirst", "Escolha o primeiro") : t("cryPickSecond", "Escolha o segundo")}
+          </div>
+          {chars.length ? (
+            <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {chars.map((c) => (
+                <Pick key={c.id} c={c} t={t} on={(picking === "a" ? a : b) === c.id} disabled={(picking === "a" ? b : a) === c.id} onClick={() => choose(c)} />
+              ))}
+            </div>
+          ) : (
+            <p className="mt-1.5 p-3 text-[13px]" style={{ color: EVO.branco, background: "rgba(0,0,0,.28)", border: `1px dashed ${ICE.line}`, borderRadius: MM.radius.card }}>
+              {t("cryNoneTrained", "Nenhum personagem treinado ainda. Ande e treine com um deles pelo menos 1 dia para ele poder entrar na mistura.")}
+            </p>
+          )}
+          {untrained > 0 && (
+            <p className="mt-1.5 text-[12px]" style={{ color: EVO.mudo }}>
+              {(untrained === 1 ? t("cryHiddenUntrained1", "1 personagem ainda sem nenhum dia de treino não aparece aqui.") : t("cryHiddenUntrainedN", "{n} personagens ainda sem nenhum dia de treino não aparecem aqui.")).replace("{n}", String(untrained))}
+            </p>
+          )}
         </div>
       )}
+
+      {A && outlook && <MixOutlookBox t={t} outlook={outlook} names={names} aName={aName} />}
 
       {A && B && inherit && (
         <div className="mt-4 space-y-3 p-3" style={{ background: "rgba(0,0,0,.28)", border: `1px solid ${ICE.line}`, borderRadius: MM.radius.card }}>
@@ -669,19 +699,10 @@ function MixPanel({ t, data, busy, onMix, onClose }: { t: Tr; data: CharactersRe
           <p className="text-[13px]" style={{ color: EVO.branco }}>
             {t("cryTemperFirst", "Personalidade: {p}, a de {s}.").replace("{p}", temperOf(A.temper, t)).replace("{s}", aName)}
           </p>
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: EVO.mudo }}>
-              {t("cryInheritFirst", "Herança ({p} de cada atributo de {s})").replace("{p}", `${Math.round(inheritK * 100)}%`).replace("{s}", aName)}
-            </div>
-            <ul className="mt-1 grid grid-cols-1 gap-x-4 gap-y-0.5 text-[13px] sm:grid-cols-2">
-              {ATTRS.map((k) => (
-                <li key={k} className="flex justify-between gap-2" style={{ color: EVO.branco }}>
-                  <span>{names[k]}</span>
-                  <b>+{fmt(inherit[k])}</b>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <p className="text-[13px]" style={{ color: EVO.branco }}>
+            {t("cryInheritFirst", "Herança ({p} de cada atributo de {s})").replace("{p}", `${Math.round(inheritK * 100)}%`).replace("{s}", aName)}
+            {outlook ? ` · ${t("cryOutlookTotalShort", "{p} de status acima do padrão (esperado)").replace("{p}", pctText(outlook.total.pct))}` : ""}
+          </p>
           <p className="text-[12.5px]" style={{ color: "#FFB4A8" }}>
             {t("cryMixWarn2", "Os dois somem (ficam no histórico). O filho sai andando com você.")}
           </p>
@@ -691,6 +712,61 @@ function MixPanel({ t, data, busy, onMix, onClose }: { t: Tr; data: CharactersRe
         </div>
       )}
     </IcePanel>
+  )
+}
+
+const pctText = (p: number) => `${p >= 0 ? "+" : ""}${Math.round(p * 100).toLocaleString()}%`
+
+/**
+ * Quanto a mistura dá EM CIMA DO PADRÃO (03/12/2026, pedido do Alex): por atributo, a faixa com que um
+ * personagem novo chega, o mínimo garantido do filho, o esperado e a chance de a herança passar do
+ * padrão. A conta é a da regra (characters/rules.ts mixOutlook).
+ */
+function MixOutlookBox({ t, outlook, names, aName }: { t: Tr; outlook: ReturnType<typeof mixOutlook>; names: Record<string, string>; aName: string }) {
+  const tot = outlook.total
+  const up = tot.pct > 0.005
+  return (
+    <div className="mt-3 p-3" style={{ background: "rgba(0,0,0,.28)", border: `1px solid ${up ? ICE.glow : ICE.line}`, borderRadius: MM.radius.card }}>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <div className="text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: EVO.mudo }}>
+            {t("cryOutlookTitle", "O filho em cima do padrão")}
+          </div>
+          <div className="text-[12px]" style={{ color: EVO.mudo }}>
+            {t("cryOutlookSub", "Herança de {s} comparada com quem chega sem mistura").replace("{s}", aName)}
+          </div>
+        </div>
+        <div className={`${teko.className} text-[34px] leading-none`} style={{ color: up ? MM.gold : ICE.frost }}>
+          {pctText(tot.pct)}
+        </div>
+      </div>
+      <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] gap-x-3 gap-y-1 text-[12.5px]" style={{ color: EVO.branco }}>
+        <span className="text-[10.5px] font-bold uppercase tracking-[0.12em]" style={{ color: EVO.mudo }}>{t("cryOutlookAttr", "Atributo")}</span>
+        <span className="text-right text-[10.5px] font-bold uppercase tracking-[0.12em]" style={{ color: EVO.mudo }}>{t("cryOutlookStd", "Padrão")}</span>
+        <span className="text-right text-[10.5px] font-bold uppercase tracking-[0.12em]" style={{ color: EVO.mudo }}>{t("cryOutlookKid", "Filho")}</span>
+        <span className="text-right text-[10.5px] font-bold uppercase tracking-[0.12em]" style={{ color: EVO.mudo }}>{t("cryOutlookAbove", "Acima")}</span>
+        <span className="text-right text-[10.5px] font-bold uppercase tracking-[0.12em]" style={{ color: EVO.mudo }}>{t("cryOutlookChance", "Chance")}</span>
+        {ATTRS.map((k) => {
+          const o = outlook.attrs[k]
+          if (!o) return null
+          const sure = o.chance >= 1
+          return (
+            <span key={k} className="contents">
+              <span className="truncate">{names[k]}</span>
+              <span className="text-right" style={{ color: EVO.mudo }}>{o.lo === o.hi ? fmt(o.lo) : `${fmt(o.lo)}–${fmt(o.hi)}`}</span>
+              <b className="text-right">{sure || o.min === o.expected ? fmt(o.min) : `≈${fmt(o.expected)}`}</b>
+              <b className="text-right" style={{ color: (o.pct ?? (o.min > 0 ? 1 : 0)) > 0.005 ? MM.gold : EVO.mudo }}>
+                {o.pct == null ? (o.min > 0 ? `+${fmt(o.min)}` : "—") : pctText(o.pct)}
+              </b>
+              <span className="text-right" style={{ color: sure ? ICE.glow : EVO.mudo }}>{`${Math.round(o.chance * 100)}%`}</span>
+            </span>
+          )
+        })}
+      </div>
+      <p className="mt-2 text-[11.5px] leading-snug" style={{ color: EVO.mudo }}>
+        {t("cryOutlookHow", "O filho fica com o maior entre o que ele nasceria (a faixa do padrão) e a herança. \"Chance\" = a chance de a herança passar do padrão; 100% = garantido.")}
+      </p>
+    </div>
   )
 }
 

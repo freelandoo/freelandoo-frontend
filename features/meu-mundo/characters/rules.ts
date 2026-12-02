@@ -122,6 +122,8 @@ export interface GrowthLike {
   from?: number | null
   /** quando virou adulto (ms), também deslocado */
   at?: number | null
+  /** dias de idade que ele já trouxe ao chegar (arrivalGrowth = 30): não são dias treinados com a pessoa */
+  head?: number | null
 }
 
 /**
@@ -150,11 +152,20 @@ export function activeDays(growth: GrowthLike | null | undefined, t: number): nu
   return from > 0 ? Math.max(0, Math.floor((t - from) / DAY_MS)) : 0
 }
 
+/**
+ * Dias TREINADOS (03/12/2026, Alex: "só os que eu já treinei um pouco, nenhum com nenhum dia"): os
+ * dias de vida ativa com a pessoa, sem a idade que ele trouxe ao chegar (`head`). Congelado não conta.
+ */
+export function trainedDays(growth: GrowthLike | null | undefined, t: number): number {
+  const head = growth && growth.head ? Number(growth.head) : 0
+  return Math.max(0, activeDays(growth, t) - Math.floor(head))
+}
+
 // ═══ CÁPSULA ═══
 export const CAPSULE = Object.freeze({ SLOTS: 5 })
 
 // ═══ FUSÃO ═══
-export const FUSION = Object.freeze({ INHERIT: 0.2 })
+export const FUSION = Object.freeze({ INHERIT: 0.2, MIN_DAYS: 1 })
 /** Atributos herdados na fusão (os de prática; mesmo conjunto de ATTRS da vida). */
 export const FUSION_ATTRS: readonly string[] = Object.freeze(["strength", "intelligence", "dexterity", "speed", "accuracy"])
 
@@ -220,7 +231,7 @@ export function fusionTemper(temperA: string | null | undefined, temperB: string
 }
 
 // ═══ MISTURA NO LABORATÓRIO (pedido do Alex, 09/11; refeita em 02/12/2026) ═══
-// Mistura = a FUSÃO de dois personagens adultos da pessoa (a genética comprada saiu do jogo em 02/12/2026).
+// Mistura = a FUSÃO de dois personagens da pessoa com pelo menos 1 dia treinado (canMix; até 02/12 eram só adultos) (a genética comprada saiu do jogo em 02/12/2026).
 // Os dois somem (ficam no histórico) e nasce um filho, que sai andando com 15 anos (arrivalGrowth).
 // RESULTADO FIXO, sem sorteio (decisão do Alex, 09/11 — nada de "caixa de sorteio paga"):
 //  • o PRIMEIRO escolhido passa a PERSONALIDADE dele (temperamento e traços, iguais) e 20% de
@@ -237,6 +248,75 @@ export function mixInherit(peaksFirst: Record<string, number> | null | undefined
 /** Espécies que o filho pode ter (as dos dois, sem repetir) — a pessoa escolhe uma. */
 export function mixSpecies(speciesFirst: string | null | undefined, speciesSecond: string | null | undefined): string[] {
   return fusionSpecies(speciesFirst, speciesSecond)
+}
+
+/** Pode entrar na mistura: pelo menos FUSION.MIN_DAYS dia treinado (jovem também; 03/12/2026, Alex). */
+export function canMix(growth: GrowthLike | null | undefined, t: number): boolean {
+  return trainedDays(growth, t) >= FUSION.MIN_DAYS
+}
+
+/**
+ * O PADRÃO: os atributos com que um personagem novo chega (a faixa da vida, meuMundoLife.birth —
+ * o teste do back confere). A semente do filho sai das dos dois, então o número dele é um dos da faixa.
+ */
+export const BIRTH_ATTRS: Readonly<Record<string, readonly [number, number]>> = Object.freeze({
+  strength: [15, 30],
+  intelligence: [15, 30],
+  dexterity: [15, 30],
+  speed: [20, 35],
+  accuracy: [0, 0],
+})
+
+export interface MixOutlookAttr {
+  /** a faixa do padrão e a média dele */
+  lo: number
+  hi: number
+  avg: number
+  /** o mínimo garantido do filho (o padrão mais baixo ou a herança, o maior) */
+  min: number
+  /** o valor esperado do filho: média de max(padrão, herança) */
+  expected: number
+  /** quanto o esperado fica acima da média do padrão (0,25 = +25%); null quando o padrão é 0 */
+  pct: number | null
+  /** chance de a herança passar do padrão do filho (0–1) */
+  chance: number
+}
+
+/**
+ * O que a mistura dá EM CIMA DO PADRÃO, atributo a atributo (03/12/2026, Alex: "mostrar a
+ * probabilidade de quantos % a mistura vai dar de status em cima do padrão"). O filho fica com o maior
+ * entre o que ele nasceria (uniforme na faixa BIRTH_ATTRS) e a herança (Life.applyInheritance).
+ * `total` = a soma dos esperados sobre a soma das médias.
+ */
+export function mixOutlook(inherit: Record<string, number> | null | undefined): { attrs: Record<string, MixOutlookAttr>; total: { avg: number; expected: number; pct: number } } {
+  const attrs: Record<string, MixOutlookAttr> = {}
+  let sumAvg = 0
+  let sumExp = 0
+  for (const k of FUSION_ATTRS) {
+    const [lo, hi] = BIRTH_ATTRS[k] || [0, 0]
+    const c = Math.max(0, Number((inherit && inherit[k]) || 0))
+    const avg = (lo + hi) / 2
+    let expected: number
+    let chance: number
+    if (hi <= lo) {
+      expected = Math.max(lo, c)
+      chance = c > lo ? 1 : 0
+    } else if (c <= lo) {
+      expected = avg
+      chance = 0
+    } else if (c >= hi) {
+      expected = c
+      chance = 1
+    } else {
+      // E[max(U, c)] com U uniforme em [lo, hi]
+      expected = (c * (c - lo) + (hi * hi - c * c) / 2) / (hi - lo)
+      chance = (c - lo) / (hi - lo)
+    }
+    attrs[k] = { lo, hi, avg: r2(avg), min: r2(Math.max(lo, c)), expected: r2(expected), pct: avg > 0 ? r2(expected / avg - 1) : null, chance: r2(chance) }
+    sumAvg += avg
+    sumExp += expected
+  }
+  return { attrs, total: { avg: r2(sumAvg), expected: r2(sumExp), pct: sumAvg > 0 ? r2(sumExp / sumAvg - 1) : 0 } }
 }
 
 /** Quantas misturas há na linha do filho: 1 + a maior dos dois (a genética conta 0). */
@@ -290,7 +370,7 @@ export function fragmentPrice(species: string | null | undefined): number | null
 
 /** Crescimento de quem CHEGA (fragmentos, mistura, prêmio): já com 15 anos — fase de jovem completa no instante `t`. */
 export function arrivalGrowth(growth: GrowthLike | null | undefined, t: number): GrowthLike {
-  return { ...(growth || {}), stage: "young", from: t - GROW.YOUNG_DAYS * DAY_MS }
+  return { ...(growth || {}), stage: "young", from: t - GROW.YOUNG_DAYS * DAY_MS, head: GROW.YOUNG_DAYS }
 }
 
 // ═══ CERTIFICADO ═══
