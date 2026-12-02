@@ -67,6 +67,8 @@ export class NpcIdle {
       const b = (n: string) => this.char.bone(`mixamorig:${n}`)
       this.bones = { chest: b("Spine1"), chest2: b("Spine2"), spine: b("Spine"), head: b("Head") }
     }
+    // 02/12: com os parados de verdade (IdleBreath…) o corpo já respira — só a virada fica
+    if (this.char.realIdle) return
     const w = Math.PI * 2 * BREATH_HZ
     const br = Math.sin(this.t * w)
     const sway = Math.sin(this.t * w * 0.5 + 0.7)

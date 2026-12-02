@@ -32,6 +32,7 @@ import { CharShadows, isSceneryMesh } from "./char-shadows"
 import { SceneBloom, wantsSceneBloom } from "./bloom-cena"
 import { setMonsterSkinMax } from "../laminas/engine/monster-view"
 import { NpcIdle } from "./npc-idle"
+import { npcIdleStyle } from "./my-idle"
 import { Character, LocalPlayer, RemotePlayer } from "./player"
 import { emitBanter, placeTopic, sightEvents } from "../banter"
 import { GOD_BODIES, MONSTER_BODIES, TALL_NAMES } from "../gods"
@@ -442,6 +443,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
   const streetIdle: NpcIdle[] = []
   const streetNpcs = (centerP?.center.npcs ?? nb?.npcs ?? []).map((n, i) => {
     const c = new Character(scene, lib, mats, n.body, null, false, "")
+    c.setIdleStyle(npcIdleStyle(n.id))
     c.place(n.x, n.z, n.facing, n.y ?? 0)
     streetIdle.push(new NpcIdle(scene, c, n.facing, i + 1))
     const it = { kind: "npc" as const, id: `npc-${n.id}`, x: n.x, z: n.z, radius: n.radius, npc: n.id }

@@ -154,6 +154,12 @@ const ASSETS = {
     sergio: "anim-rest-sergio-m28.glb",
     ekaterina: "anim-rest-ekaterina-m28.glb",
   },
+  // IDLES de verdade (02/12, pipeline/build_idles_mocap.py; Alex: "eles precisam de idles"): 10
+  // clipes de parado do Mixamo. ~340 KB por conjunto (20 fps + meshopt). Se falhar, fica o Idle de sempre.
+  idles: {
+    sergio: "anim-idles-sergio-m80.glb",
+    ekaterina: "anim-idles-ekaterina-m80.glb",
+  },
   // Bicicleta, skate e patins — no referencial do veículo; só a rua baixa
   // estes arquivos. mm3d-22 (pipeline/build_ride_mocap.py): SkateRide (o
   // Skateboarding do Mixamo, 2,2 s em ciclo, com a remada), SkatePush (o
@@ -335,6 +341,20 @@ export function avatarFiles(id: BodyId) {
 }
 
 const REST_CLIPS = ["Lie", "Sleep", "TiredIdle", "TiredWalk", "InjuredIdle", "InjuredWalk"] as const
+/**
+ * Parados (02/12): IdleBreath é o de sempre; IdleShift/IdleLook entram de vez em quando; os
+ * de personalidade e de estado vêm do `IdleStyle` (o meu personagem, os velhos).
+ */
+export const IDLE_CLIPS = ["IdleBreath", "IdleShift", "IdleLook", "IdleHappy", "IdleNervous", "IdleBored", "IdleAngry", "IdleWarrior", "IdleSad", "IdleOld"] as const
+export type IdleClip = (typeof IDLE_CLIPS)[number]
+/** Qual parado: `base` toca sempre (sem = IdleBreath); `extra` entra mais vezes nas variações. */
+export interface IdleStyle {
+  base?: IdleClip
+  extra?: IdleClip
+}
+/** Variação: uma a cada 9–20 s parado; no máximo 12 s cada. */
+const IDLE_GAP: [number, number] = [9, 20]
+const IDLE_VAR_MAX = 12
 const RIDE_CLIPS = ["BikeA", "BikeB", "BikePedal", "SkateRide", "SkatePush", "SkatesGlide", "SkatesStride"] as const
 const PAINT_CLIPS = ["PIdle", "PFire", "PWalk", "PRun", "PStrafe", "Air", "AirSide", "Air2", "Punch"] as const
 /** Atividade num prédio (mm3d-37b): toca em laço enquanto a pessoa usa o aparelho. */
@@ -397,6 +417,7 @@ type Clip =
   | (typeof CLIPS)[number]
   | "Sit"
   | (typeof REST_CLIPS)[number]
+  | IdleClip
   | (typeof RIDE_CLIPS)[number]
   | (typeof PAINT_CLIPS)[number]
   | (typeof PLACE_CLIPS)[number]
@@ -466,6 +487,7 @@ export class AvatarLibrary {
   private readonly anims = new Map<AnimSet, Promise<AssetContainer>>()
   private readonly sits = new Map<AnimSet, Promise<AssetContainer>>()
   private readonly rests = new Map<AnimSet, Promise<AssetContainer>>()
+  private readonly idles = new Map<AnimSet, Promise<AssetContainer>>()
   private readonly rides = new Map<AnimSet, Promise<AssetContainer>>()
   private readonly paints = new Map<AnimSet, Promise<AssetContainer>>()
   private readonly places = new Map<AnimSet, Promise<AssetContainer>>()
@@ -609,6 +631,17 @@ export class AvatarLibrary {
     return p
   }
 
+  private idleSet(id: BodyId) {
+    const key = ANIM_SET[id]
+    let p = this.idles.get(key)
+    if (!p) {
+      p = loadSource(BASE + ASSETS.idles[key], this.scene)
+      p.catch(() => this.idles.delete(key))
+      this.idles.set(key, p)
+    }
+    return p
+  }
+
   private paintSet(id: BodyId) {
     const key = ANIM_SET[id]
     let p = this.paints.get(key)
@@ -732,6 +765,7 @@ export class AvatarLibrary {
     // a casa; cansado anda normal).
     const sitP = this.withSit ? this.sitSet(id).catch(() => null) : Promise.resolve(null)
     const restP = this.restSet(id).catch(() => null)
+    const idleP = this.idleSet(id).catch(() => null)
     const rideP = this.withRide ? this.rideSet(id).catch(() => null) : Promise.resolve(null)
     const lodP = this.lodBody(id).catch(() => null)
     const paintP = this.withPaint || this.withJump ? this.paintSet(id).catch(() => null) : Promise.resolve(null)
@@ -751,7 +785,7 @@ export class AvatarLibrary {
     const bruteP = this.withClan && ARCHER_BODIES.includes(kit) ? this.archerSet().catch(() => null) : kit === "brutamontes" || kit === "ciborgue" || kit === "golem" || foeGod || (this.withClan && HAMMER_BODIES.includes(kit)) || (this.foeRig && (GUN_BODIES.includes(kit) || HAMMER_BODIES.includes(kit))) ? this.bruteSet().catch(() => null) : Promise.resolve(null)
     const gunP = kit === "ciborgue" || foeGod || ((this.withClan || this.foeRig) && GUN_BODIES.includes(kit)) ? this.gunSet().catch(() => null) : Promise.resolve(null)
     const clawP = kit === "garras" && this.withBoxe ? this.clawSet().catch(() => null) : Promise.resolve(null)
-    const [container, anims, sit, rest, ride, lodC, paint, place, boxe, gincana, clanC, loco, bruteC, gunC, clawC] = await Promise.all([
+    const [container, anims, sit, rest, ride, lodC, paint, place, boxe, gincana, clanC, loco, bruteC, gunC, clawC, idleC] = await Promise.all([
       this.body(id),
       this.animSet(id),
       sitP,
@@ -767,6 +801,7 @@ export class AvatarLibrary {
       bruteP,
       gunP,
       clawP,
+      idleP,
     ])
     if (this.disposed) throw new Error("disposed")
     const entries = container.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true })
@@ -863,7 +898,7 @@ export class AvatarLibrary {
     rig.gaitOffset = gaitOffset
     // Descanso e veículo só viram cópia quando o corpo precisa: com 26 na rua, as 13
     // cópias paradas de cada um eram a maior parte da memória das animações.
-    for (const [set, clips] of [[rest, REST_CLIPS], [ride, RIDE_CLIPS]] as const) {
+    for (const [set, clips] of [[rest, REST_CLIPS], [ride, RIDE_CLIPS], [idleC, IDLE_CLIPS]] as const) {
       for (const clip of clips) {
         const src = set?.animationGroups.find((g) => g.name === clip)
         if (src) rig.lazy(clip, () => src.clone(`${clip}#${++cloneSeq}`, (old: Node) => byName.get(old.name) ?? null, true))
@@ -901,13 +936,14 @@ export class AvatarLibrary {
 
   dispose() {
     this.disposed = true
-    const all = [...this.bodies.values(), ...this.lods.values(), ...this.anims.values(), ...this.sits.values(), ...this.rests.values(), ...this.rides.values(), ...this.paints.values(), ...this.places.values(), ...this.boxes.values(), ...this.gincanas.values(), ...this.clans.values(), ...this.locos.values(), ...(this.brute ? [this.brute] : []), ...(this.archer ? [this.archer] : []), ...(this.gun ? [this.gun] : [])]
+    const all = [...this.bodies.values(), ...this.lods.values(), ...this.anims.values(), ...this.sits.values(), ...this.rests.values(), ...this.idles.values(), ...this.rides.values(), ...this.paints.values(), ...this.places.values(), ...this.boxes.values(), ...this.gincanas.values(), ...this.clans.values(), ...this.locos.values(), ...(this.brute ? [this.brute] : []), ...(this.archer ? [this.archer] : []), ...(this.gun ? [this.gun] : [])]
     for (const p of all) p.then((c) => c.dispose()).catch(() => {})
     this.bodies.clear()
     this.lods.clear()
     this.anims.clear()
     this.sits.clear()
     this.rests.clear()
+    this.idles.clear()
     this.rides.clear()
     this.paints.clear()
     this.places.clear()
@@ -945,6 +981,7 @@ let cloneSeq = 0
 export class AvatarRig {
   private weights: Record<Clip, number> = {
     ...(Object.fromEntries(GARRAS_CLIPS.map((c) => [c, 0])) as Record<(typeof GARRAS_CLIPS)[number], number>),
+    ...(Object.fromEntries(IDLE_CLIPS.map((c) => [c, 0])) as Record<IdleClip, number>),
     Idle: 1, Walk: 0, SlowRun: 0, Sit: 0, Lie: 0, Sleep: 0, TiredIdle: 0, TiredWalk: 0, InjuredIdle: 0, InjuredWalk: 0,
     BikeA: 0, BikeB: 0, BikePedal: 0, SkateRide: 0, SkatePush: 0, SkatesGlide: 0, SkatesStride: 0,
     PIdle: 0, PFire: 0, PWalk: 0, PRun: 0, PStrafe: 0, Air: 0, AirSide: 0, Air2: 0, Punch: 0,
@@ -1326,6 +1363,51 @@ export class AvatarRig {
    */
   pose: PlacePose | null = null
 
+  /** Qual parado (02/12): personalidade, triste, velho. null = o de sempre com variações. */
+  idleStyle: IdleStyle | null = null
+  private idleVar: IdleClip | null = null
+  private idleVarLeft = 0
+  private idleNext = IDLE_GAP[0] * (0.4 + Math.random() * 0.8)
+
+  /** Tem os parados de verdade (o arquivo dos idles carregou)? */
+  get hasIdles() {
+    return IDLE_CLIPS.some((c) => c in this.groups)
+  }
+
+  /** O parado deste quadro (null = sem o arquivo: o Idle de sempre). */
+  private idleNow(dt: number): IdleClip | null {
+    const base: IdleClip = this.idleStyle?.base ?? "IdleBreath"
+    // `in` não cria o clipe preguiçoso; ler cria (e o põe na mistura)
+    if (!(base in this.groups) || !this.groups[base]) return null
+    if (this.idleVar) {
+      this.idleVarLeft -= dt
+      if (this.idleVarLeft > 0) return this.idleVar
+      this.idleVar = null
+      this.idleNext = IDLE_GAP[0] + Math.random() * (IDLE_GAP[1] - IDLE_GAP[0])
+    }
+    this.idleNext -= dt
+    if (this.idleNext > 0) return base
+    const extra = this.idleStyle?.extra
+    const pool = (["IdleShift", "IdleLook", ...(extra ? [extra, extra] : [])] as IdleClip[]).filter((c) => c !== base && c in this.groups)
+    const pick = pool[Math.floor(Math.random() * pool.length)]
+    if (!pick) {
+      this.idleNext = IDLE_GAP[1]
+      return base
+    }
+    const g = this.groups[pick]!
+    g.goToFrame(g.from)
+    this.idleVar = pick
+    this.idleVarLeft = Math.min(IDLE_VAR_MAX, Math.max(2, (g.to - g.from) / 60))
+    return pick
+  }
+
+  /** Saiu do parado: a próxima variação recomeça a contar. */
+  private idleReset() {
+    if (this.idleVar === null && this.idleNext > 3) return
+    this.idleVar = null
+    this.idleNext = 3 + Math.random() * 6
+  }
+
   /**
    * Arena de Boxe (mm3d-43): a pose-base em laço (null = a locomoção normal).
    * Quem desenha a luta escolhe a base e dispara os golpes com boxeAct.
@@ -1542,9 +1624,13 @@ export class AvatarRig {
     const sickWalk = unwell && !!have.InjuredWalk
     const tiredIdle = tired && !sickIdle && !!have.TiredIdle
     const tiredWalk = tired && !sickWalk && !!have.TiredWalk
+    const plain = still && !tiredIdle && !sickIdle && !sit && !sleep && !lie && move === 0
+    const idle = plain ? this.idleNow(dt) : null
+    if (!plain) this.idleReset()
     const target: Record<Clip, number> = {
       ...(Object.fromEntries(GARRAS_CLIPS.map((c) => [c, 0])) as Record<(typeof GARRAS_CLIPS)[number], number>),
-      Idle: still && !tiredIdle && !sickIdle ? 1 : 0,
+      ...(Object.fromEntries(IDLE_CLIPS.map((c) => [c, c === idle ? 1 : 0])) as Record<IdleClip, number>),
+      Idle: still && !tiredIdle && !sickIdle && !idle ? 1 : 0,
       Walk: move === 1 && !tiredWalk && !sickWalk ? 1 : 0,
       SlowRun: move === 2 ? 1 : 0,
       Sit: sit ? 1 : 0,

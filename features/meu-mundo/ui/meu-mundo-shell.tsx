@@ -109,6 +109,7 @@ import {
   type VisitState,
 } from "../types"
 import { setCurrentSoul, type LifeSoul } from "../soul"
+import { setMyIdle } from "../engine/my-idle"
 import { setBanterBody } from "../banter"
 import { clanOfBody, setMyClan } from "../classes"
 import { useChatter } from "./inbox/use-chatter"
@@ -158,6 +159,13 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
   const [soul, setSoul] = useState<LifeSoul | null>(() => initial.life?.character.soul ?? null)
   const pushLocal = useCallback((n: MMNotice) => setPushed((l) => [...l.slice(-30), n]), [])
   useEffect(() => setCurrentSoul(soul), [soul])
+  // 02/12: o PARADO do meu personagem — a personalidade escolhe a variação; fome ou humor
+  // baixo = o parado triste (engine/my-idle.ts)
+  const [feel, setFeel] = useState<{ satiety?: number; mood?: number }>(() => {
+    const v = initial.life?.character.vitals
+    return { satiety: v?.satiety, mood: v?.mood }
+  })
+  useEffect(() => setMyIdle(soul?.temper, feel.satiety, feel.mood), [soul?.temper, feel.satiety, feel.mood])
   // o rosto de quem fala dentro dos minijogos (minigame-banter.tsx)
   useEffect(() => setBanterBody(avatar), [avatar])
   // VS4: a classe de quem joga (as falas da vida mudam com ela)
@@ -421,6 +429,9 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
       else if (type === "life") {
         const p = payload as { status?: string; activity?: string; until?: string | null; needs?: LifeNeed[]; body?: string; vitals?: HudVitals | null; soul?: LifeSoul | null; power?: number | null } | null
         if (p?.vitals && typeof p.vitals.health === "number") setVitals(p.vitals)
+        const fv = p?.vitals as { satiety?: unknown; mood?: unknown } | null | undefined
+        if (fv && (typeof fv.satiety === "number" || typeof fv.mood === "number"))
+          setFeel((f) => ({ satiety: typeof fv.satiety === "number" ? fv.satiety : f.satiety, mood: typeof fv.mood === "number" ? fv.mood : f.mood }))
         if (typeof p?.power === "number") setPower(p.power)
         if (p?.soul && typeof p.soul.temper === "string") setSoul(p.soul)
         if (typeof p?.activity === "string") setAsleep(p.activity === "sleeping")

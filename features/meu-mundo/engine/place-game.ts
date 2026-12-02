@@ -33,6 +33,7 @@ import { Barbells } from "./barbell"
 import { Kettlebells } from "./kettlebell"
 import { Character } from "./player"
 import { NpcIdle } from "./npc-idle"
+import { npcIdleStyle } from "./my-idle"
 import { isNpcBody } from "../npc-bodies"
 import { BODY_IDS } from "../types"
 import { AvatarLibrary, type PlacePose } from "./avatars"
@@ -194,6 +195,7 @@ export function createPlaceGame(opts: PlaceGameOptions): PlaceGameHandle {
   // 22/11: respiram parados e, em pé, viram para quem chega (engine/npc-idle.ts)
   const npcs: { char: Character; npc: InteriorNpc; idle: NpcIdle }[] = (def.npcs ?? []).map((n, i) => {
     const c = new Character(scene, lib, mats, npcBodyOf(n), null, false, "")
+    c.setIdleStyle(npcIdleStyle(n.talk))
     c.place(n.x, n.z, n.facing, def.floors[n.floor]?.y ?? 0)
     return { char: c, npc: n, idle: new NpcIdle(scene, c, n.facing, i + 1) }
   })

@@ -26,7 +26,8 @@ import { type Box2 } from "./collision"
 import { RemoteWalker, type WalkerPose } from "./remote-walker"
 import { SpeechBubble } from "./speech-bubble"
 import { NpcBang } from "./npc-bang"
-import { AvatarLibrary, AvatarRig, makeNameTag, makeShadow, newHolder, type BoxeBase, type BoxeClip, type GincanaPose, type PlacePose } from "./avatars"
+import { AvatarLibrary, AvatarRig, makeNameTag, makeShadow, newHolder, type BoxeBase, type BoxeClip, type GincanaPose, type IdleStyle, type PlacePose } from "./avatars"
+import { myIdle, onMyIdle } from "./my-idle"
 import { lerpAngle, step, type Body, type Intent, type MotionProfile, type MoveState } from "./motion"
 import type { BodyId } from "../types"
 import { bodyHeight, myHeight, onMyHeight } from "../heights"
@@ -56,6 +57,9 @@ export class Character {
   /** Altura de agora (m); 0 = a do modelo. */
   private heightNow = 0
   private unsubHeight: (() => void) | null = null
+  private unsubIdle: (() => void) | null = null
+  /** 02/12: qual parado (personalidade, triste, velho); null = o de sempre com variações. */
+  private idle: IdleStyle | null = null
   private rig: AvatarRig | null = null
   private fallback: Mesh | null
   private readonly shadow: InstancedMesh
@@ -112,9 +116,22 @@ export class Character {
     if (mine) {
       this.heightNow = myHeight()
       this.unsubHeight = onMyHeight(() => this.setHeight(myHeight()))
+      this.idle = myIdle()
+      this.unsubIdle = onMyIdle(() => this.setIdleStyle(myIdle()))
     }
     this.applyHeight()
     void this.setBody(body, true)
+  }
+
+  /** Qual parado este personagem usa (o meu vem da loja my-idle; NPC velho = IdleOld). */
+  setIdleStyle(style: IdleStyle | null) {
+    this.idle = style
+    if (this.rig) this.rig.idleStyle = style
+  }
+
+  /** O corpo toca os parados de verdade (quem soma respiração por código pula). */
+  get realIdle() {
+    return !!this.rig?.hasIdles
   }
 
   /** Altura de agora (m); quem cresce (jovem/adulto das classes) chega aqui pela sala. */
@@ -160,6 +177,7 @@ export class Character {
     next.pose = this.pose
     next.boxe = this.boxeBase
     next.gincana = this.gincanaPose
+    next.idleStyle = this.idle
     next.update(0, this.move, this.speed, this.tired, this.unwell)
     if (this.parked) next.setFrozen(true)
     if (this.gripFn) next.setGrips(this.gripFn)
@@ -460,6 +478,8 @@ export class Character {
     this.loadToken++
     this.unsubHeight?.()
     this.unsubHeight = null
+    this.unsubIdle?.()
+    this.unsubIdle = null
     this.rig?.dispose()
     this.rig = null
     this.fallback?.dispose()
