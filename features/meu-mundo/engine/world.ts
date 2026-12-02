@@ -454,6 +454,9 @@ export function buildWorld(
   fx.setStatic(ctx.gears, ctx.vents)
   // E5 (ambiente-fx): folhas de dia, vaga-lumes à noite — 1 chamada; a hora vem do mundo (abaixo)
   const ambient = createAmbientFx(scene, "bairro", tier)
+  // grama em tufos (criada depois da colisão, abaixo); a hora tinge (o musgo segue verde no luar)
+  let grama: Grama | null = null
+  const tingirGrama = (n: number) => grama?.tingir(1 + 0.3 * n, 1 + 0.2 * n, 1 - 0.35 * n)
 
   // Dia e noite pelo relógio de Brasília: noite das 18h às 6h (meia hora de
   // virada). Conferido a cada 20 s; só cores e intensidades mudam.
@@ -467,6 +470,7 @@ export function buildWorld(
     night = n
     applyLights(scene, n, "bairro")
     sky.set(n, "bairro")
+    tingirGrama(n)
     fx.setNight(n)
     // janelas e lanternas: apagadas de dia (vidro âmbar), acesas à noite
     const k = 0.58 + 0.42 * n
@@ -588,7 +592,8 @@ export function buildWorld(
   const viewBoxes = [...boxes, ...ctx.viewOnly]
   shade.redraw(boxes)
   // GRAMA em tufos (02/12): mato seco em manchas na areia (fora de ruas, calçadas, praça, lotes e colisores)
-  const grama = new Grama(scene, gramaDoBairro(d, nb.lots, boxes, nb.exit ?? null), tier)
+  grama = new Grama(scene, gramaDoBairro(d, nb.lots, boxes, nb.exit ?? null), tier)
+  tingirGrama(Math.max(0, night))
   // casa que mudou de nível: a sombra de contato acompanha (uma vez por lote de mudanças)
   let shadeTimer: ReturnType<typeof setTimeout> | null = null
   const reshade = () => {
@@ -675,7 +680,7 @@ export function buildWorld(
       if (shadeTimer) clearTimeout(shadeTimer)
       shade.dispose()
       ambient?.dispose()
-      grama.dispose()
+      grama?.dispose()
       const w = window as unknown as { __mmSetHour?: typeof devHour }
       if (w.__mmSetHour === devHour) delete w.__mmSetHour
       sky.dispose()

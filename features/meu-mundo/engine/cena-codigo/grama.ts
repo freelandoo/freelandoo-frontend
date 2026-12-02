@@ -68,7 +68,9 @@ function tufo(): VertexData {
     const b = pos.length / 3
     pos.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, bx + Math.cos(a) * lean, h, bz + Math.sin(a) * lean)
     // a COR DO CHÃO (pedido do Alex, 02/12: "da cor do chão, não brancas"): pé um pouco mais escuro, ponta igual ao chão
-    col.push(0.84, 0.84, 0.84, 1, 0.84, 0.84, 0.84, 1, 1.02, 1.02, 1.02, 1)
+    // (2ª correção, 02/12: no jogo o tufo, de normal para cima, pega luz cheia e o chão tem o contato assado: ainda lia
+    // claro/"branco" — escurecido para 0,62 → 0,86, e a `tinta` da cena tira o azul da luz)
+    col.push(0.62, 0.62, 0.62, 1, 0.62, 0.62, 0.62, 1, 0.86, 0.86, 0.86, 1)
     for (let k = 0; k < 3; k++) nor.push(0, 1, 0) // normal para cima: a mesma luz do chão
     idx.push(b, b + 1, b + 2)
   }
@@ -166,7 +168,8 @@ export class Grama {
     this.mesh.isPickable = false
     this.mesh.alwaysSelectAsActiveMesh = true // as instâncias cobrem o raio todo; a caixa da malha base é de 1 tufo
     const mat = (this.mat = new StandardMaterial(`cena-${cena.name}-grama`, scene))
-    mat.diffuseColor = new Color3(1, 1, 1)
+    const tn = cena.grama?.tinta ?? [1, 1, 1]
+    mat.diffuseColor = new Color3(tn[0], tn[1], tn[2])
     mat.specularColor = new Color3(0, 0, 0)
     mat.backFaceCulling = false
     this.plugin = new GramaPlugin(mat)
@@ -268,6 +271,11 @@ export class Grama {
     this.mesh.thinInstanceBufferUpdated("color")
     this.mesh.thinInstanceCount = n
     this.mesh.setEnabled(n > 0)
+  }
+
+  /** Troca a tinta (multiplica a cor): o bairro tira o azul do luar à noite para o musgo seguir verde. */
+  tingir(r: number, g: number, b: number) {
+    this.mat.diffuseColor.set(r, g, b)
   }
 
   /** Triângulos desenhados agora (medida). */

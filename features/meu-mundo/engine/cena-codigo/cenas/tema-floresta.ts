@@ -34,6 +34,8 @@ export const TRILHA: RGB = [0.74, 0.52, 0.5]
 export const TRILHA_ESC: RGB = [0.5, 0.36, 0.42]
 export const LUA = { dir: [0.25, 0.42, 1] as RGB, r: 0.09, cor: [0.93, 0.95, 1] as RGB }
 
+/** Tinta da grama em tufos (02/12, pedido do Alex: "tem que ser verde, da cor do chão"): tira o azul do luar. */
+export const TINTA_GRAMA: RGB = [0.72, 1.12, 0.42]
 export const GRAMA: RGB = [0.16, 0.5, 0.48]
 export const GRAMA_CL: RGB = [0.24, 0.64, 0.56]
 export const GRAMA_ESC: RGB = [0.1, 0.34, 0.4]

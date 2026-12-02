@@ -334,7 +334,7 @@ export function pedrasDaTrilha(
  */
 export function gramaDaPlanta(
   P: Planta,
-  o: { cor: (x: number, z: number) => RGB; fora?: (x: number, z: number) => boolean; trilha?: number; altura?: number; densa?: number; seed?: number },
+  o: { cor: (x: number, z: number) => RGB; fora?: (x: number, z: number) => boolean; trilha?: number; altura?: number; densa?: number; seed?: number; tinta?: RGB },
 ): NonNullable<Cena["grama"]> {
   const tr = o.trilha ?? 3.1
   const K = P.castelo
@@ -342,6 +342,7 @@ export function gramaDaPlanta(
   const sd = o.seed ?? 3.3
   return {
     cor: o.cor,
+    tinta: o.tinta,
     altura: o.altura ?? 0.7,
     peso: (x, z) => {
       const dw = P.dWalk(x, z)

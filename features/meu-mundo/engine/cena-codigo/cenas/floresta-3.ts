@@ -82,7 +82,7 @@ export function montar(lod = 0): Cena {
   }
   ground(c, { x0: -H, z0: -H, x1: H, z1: H, step: lod ? 4 : 2, color, height })
   // GRAMA em tufos (02/12): fora do caminho de lajes, do castelo e dos paredões
-  c.grama = gramaDaPlanta(P, { cor: color, seed: 5.2, trilha: 3.3, fora: cliffIn })
+  c.grama = gramaDaPlanta(P, { cor: color, tinta: F.TINTA_GRAMA, seed: 5.2, trilha: 3.3, fora: cliffIn })
   ground(c, { x0: -200, z0: -200, x1: 200, z1: 200, step: 40, color: (x, z) => mix(F.GRAMA_ESC, F.GRAMA, noise(x * 0.02, 1, z * 0.02) * 0.6), fundo: true, y: -0.05, hole: [-H, -H, H, H] })
 
   const ok = (x: number, z: number, pad: number) => P.livre(x, z, pad) && !cliffIn(x, z)

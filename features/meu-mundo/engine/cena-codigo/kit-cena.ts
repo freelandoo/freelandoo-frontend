@@ -70,9 +70,10 @@ export class Cena {
   height: (x: number, z: number) => number = () => 0
   /**
    * GRAMA em tufos (02/12, `grama.ts`): onde nasce e de que cor. `peso` 0–1 (0 = trilha, arena, água, pedra);
-   * `cor` = a cor do chão naquele ponto (o tufo tem essa cor; sem ponta clara). null = cena sem grama.
+   * `cor` = a cor do chão naquele ponto (o tufo tem essa cor; sem ponta clara). `tinta` multiplica tudo (tirar o azul de
+   * uma luz de luar, p. ex.). null = cena sem grama.
    */
-  grama: { peso: (x: number, z: number) => number; cor: (x: number, z: number) => RGB; altura?: number; ponta?: number } | null = null
+  grama: { peso: (x: number, z: number) => number; cor: (x: number, z: number) => RGB; altura?: number; ponta?: number; tinta?: RGB } | null = null
   /** Dentro de um `assentar` (o de fora é quem sobe a peça). */
   private assentando = false
   constructor(

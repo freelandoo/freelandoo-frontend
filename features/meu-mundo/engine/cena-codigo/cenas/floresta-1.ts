@@ -109,6 +109,7 @@ export function montar(lod = 0): Cena {
   // GRAMA em tufos (02/12, `grama.ts`): fora da trilha, da lagoa e dos paredões; rala na arena e nas clareiras
   c.grama = {
     cor: color,
+    tinta: F.TINTA_GRAMA,
     altura: 0.7,
     peso: (x, z) => {
       const dw = P.dWalk(x, z)

@@ -2,7 +2,7 @@
 // "coloca em tudo onde tiver, inclusive no bairro e centro se tiver lá onde colocar").
 //
 // O chão do bairro é areia amarelada com tufos secos pintados na textura ("soil", pedido do Alex): a grama aqui é
-// MATO SECO da cor da areia, em manchas, não um tapete verde. Nasce só na areia: o gramado de dentro do anel (fora da praça,
+// MATO VERDE MUSGO em manchas, não um tapete. Nasce só na areia: o gramado de dentro do anel (fora da praça,
 // dos caminhos de paralelepípedo e das pracinhas), a faixa entre a calçada e o muro (fora dos lotes e da rua de
 // saída) e um pouco além do muro. Nunca dentro de colisor (árvore, banco, poste, lanterna). O motor é o dos
 // Domínios (`cena-codigo/grama.ts`): só perto da câmera, 1 chamada de desenho.
@@ -14,10 +14,10 @@ import type { Lot, NeighborhoodDims } from "../../types"
 
 type RGB = [number, number, number]
 
-/** A COR DO CHÃO (pedido do Alex: "da cor do chão, não brancas"): a areia (textura ~0,93/0,83/0,6 × tinta ~0,95/0,9/0,78)
- *  e o dourado mais fundo dos tufos secos pintados nela. */
-const AREIA: RGB = [0.86, 0.74, 0.47]
-const DOURADO: RGB = [0.74, 0.63, 0.36]
+/** VERDE MUSGO perto do chão (pedido do Alex, 02/12: "no bairro está azul, tem que estar verde musgo próximo do chão").
+ *  O tufo escurece a cor (0,62 no pé → 0,86 na ponta); à noite o `world.ts` tinge contra o azul do luar. */
+const MUSGO: RGB = [0.5, 0.58, 0.27]
+const MUSGO_ESC: RGB = [0.42, 0.52, 0.25]
 
 function hash(x: number, z: number) {
   const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453
@@ -79,7 +79,7 @@ export function gramaDoBairro(d: NeighborhoodDims, lots: readonly Lot[], boxes: 
   }
   const cor = (x: number, z: number): RGB => {
     const t = ruido(x * 0.06 - 5, z * 0.06 + 2)
-    return [AREIA[0] + (DOURADO[0] - AREIA[0]) * t, AREIA[1] + (DOURADO[1] - AREIA[1]) * t, AREIA[2] + (DOURADO[2] - AREIA[2]) * t]
+    return [MUSGO[0] + (MUSGO_ESC[0] - MUSGO[0]) * t, MUSGO[1] + (MUSGO_ESC[1] - MUSGO[1]) * t, MUSGO[2] + (MUSGO_ESC[2] - MUSGO[2]) * t]
   }
   return { name: "bairro", grama: { peso, cor, altura: 0.5 }, height: () => 0.012 }
 }
