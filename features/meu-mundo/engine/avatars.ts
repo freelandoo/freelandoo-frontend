@@ -119,11 +119,12 @@ const ASSETS = {
     // na silhueta (`sh_joint` + `el`/`wr` no build_deuses.py; na adulta também o tornozelo, dentro da bota).
     ...byClanBody((b) => (b === "raposa_adulto" || b === "raposa_f" ? `avatar-${b}-m58l.glb` : b === "raposa_adulta" ? `avatar-${b}-m58k.glb` : b === "vampiro" || b === "vampira_adulta" ? `avatar-${b}-m58j.glb` : b === "vampira" || b === "raposa" ? `avatar-${b}-m58i.glb` : `avatar-${b}-m58h.glb`)),
     // -p2 (02/12, revisão com os idles): braço/antebraço limpos, cabeça rígida e saia sem rasgo; -p3: mão sem tronco
-    // (clean_hand), braço que cai para a frente medido na malha (auto_arm_fwd), manga/cabelo fora do rígido (build_deuses.py)
-    ...byNpcBody((b) => `avatar-${b}-p3.glb`),
+    // (clean_hand), braço que cai para a frente medido na malha (auto_arm_fwd), manga/cabelo fora do rígido (build_deuses.py);
+    // -p4: a saia é a coxa — dividida no meio, cada metade 100% na coxa do seu lado abaixo do quadril (skirt_weights)
+    ...byNpcBody((b) => `avatar-${b}-p4.glb`),
     // 25/11 (Alex: "todos ficam adultos, como a raposa e o vampiro"): o corpo jovem até a virada
     // (characters/rules.ts speciesBody); mesma receita dos deuses, altura de jovem da espécie.
-    ...byYoung((b) => `avatar-${b}-p3.glb`),
+    ...byYoung((b) => `avatar-${b}-p4.glb`),
   } satisfies Record<BodyId, string>,
   // Malha leve de cada corpo (mm3d-19, `pipeline/build_avatar_lod.js`):
   // ~1,5 mil triângulos, MESMOS ossos na mesma ordem — usa o esqueleto do
