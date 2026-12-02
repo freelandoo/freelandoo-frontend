@@ -11,6 +11,7 @@ import { type RGB, type V3 } from "../kit"
 import type { Cena } from "../kit-cena"
 import { caixa } from "../kit-cidade"
 import { blob, face, LAJE_ESP, lajeEspessa, mix, mul, rnd, tube } from "../kit-natureza"
+import { rochaCampo, type EstiloRocha } from "../sdf-pecas"
 import { quadro } from "./orbital"
 import { prisma } from "./castelo-iris"
 
@@ -113,56 +114,29 @@ export function lanterna(c: Cena, x: number, z: number, y: number, s = 1, lod = 
  * que pega a luz da lava mais clara e quente. `s` ≈ meia largura.
  */
 export function rocha(c: Cena, x: number, z: number, s: number, seed = 1, lod = 0, caixaOn = true) {
-  // basalto FACETADO das refs: 3 anéis tortos (pé largo, BARRIGA que salta, OMBRO recuado), topo INCLINADO e
-  // fora do eixo, cada triângulo num tom (lado da lava claro-lilás, o oposto quase preto) e quina clara no ombro
-  const g = c.geo(x, z)
-  const r = (q: number) => rnd(seed, q)
-  const n = lod ? 5 : 6 + Math.floor(r(1) * 2)
-  const h = s * (0.9 + r(2) * 0.7)
-  const sx = (r(3) - 0.5) * s * 0.4, sz = (r(4) - 0.5) * s * 0.4
-  const ta = r(5) * 6.28, tilt = 0.14 + r(6) * 0.22
-  const a0 = r(7) * 6.28
-  const base: V3[] = [], bar: V3[] = [], omb: V3[] = []
-  for (let k = 0; k < n; k++) {
-    const a = a0 + ((k + (r(10 + k) - 0.5) * 0.6) / n) * Math.PI * 2
-    const ca = Math.cos(a), sa = Math.sin(a)
-    const R = s * (0.85 + r(20 + k) * 0.35)
-    const rb = R * (1.0 + r(50 + k) * 0.16)
-    const ro = R * (0.42 + r(30 + k) * 0.26)
-    const yb = h * (0.28 + r(60 + k) * 0.24)
-    const yo = h * (1 - tilt * (0.5 + 0.5 * Math.cos(a - ta))) * (0.9 + r(40 + k) * 0.1)
-    base.push([x + ca * R, 0, z + sa * R])
-    bar.push([x + ca * rb + sx * 0.3, yb, z + sa * rb + sz * 0.3])
-    omb.push([x + ca * ro + sx, yo, z + sa * ro + sz])
-  }
-  // tom pelo lado de onde vem a luz da lava (+z/−x) e pela inclinação; ±5% de sorteio por triângulo
-  const tom = (mx: number, mz: number, up: number, q: number): RGB => {
-    const luz = (-(mx - x) * 0.5 + (mz - z) * 0.6) / s + up
-    const b = luz > 0.45 ? mix(mix(PEDRA, PEDRA_CL, 0.55), BRASA, 0.06) : luz > 0.05 ? mul(PEDRA, 0.92) : luz > -0.4 ? mix(PEDRA, PEDRA_ESC, 0.65) : mul(PEDRA_ESC, 0.78)
-    return mul(b, 0.95 + r(q) * 0.1)
-  }
-  for (let k = 0; k < n; k++) {
-    const j = (k + 1) % n
-    const mx = (base[k][0] + base[j][0]) / 2, mz = (base[k][2] + base[j][2]) / 2
-    const out: V3 = [mx - x, 0.1, mz - z]
-    // pé → barriga (olha um pouco para baixo: sombra) com o contato escuro no chão
-    const c1 = tom(mx, mz, -0.35, 70 + k), c1b = tom(mx, mz, -0.5, 80 + k)
-    face(g, [base[k], base[j], bar[j]], [mul(c1, 0.72), mul(c1, 0.72), c1], out)
-    face(g, [base[k], bar[j], bar[k]], [mul(c1b, 0.72), c1b, c1b], out)
-    // barriga → ombro: a face grande inclinada que pega a luz
-    const c2 = tom(mx, mz, 0.3, 90 + k), c2b = tom(mx, mz, 0.12, 100 + k)
-    face(g, [bar[k], bar[j], omb[j]], c2, [out[0], 0.5, out[2]])
-    face(g, [bar[k], omb[j], omb[k]], c2b, [out[0], 0.5, out[2]])
-  }
-  // topo inclinado em leque, centro fora do eixo; a quina do ombro clara
-  const cx = omb.reduce((a, p) => a + p[0], 0) / n, cy = omb.reduce((a, p) => a + p[1], 0) / n + h * 0.04, cz = omb.reduce((a, p) => a + p[2], 0) / n
-  for (let k = 0; k < n; k++) {
-    const j = (k + 1) % n
-    const t = mul(mix(PEDRA, PEDRA_CL, 0.3 + r(110 + k) * 0.3), 0.95 + r(120 + k) * 0.1)
-    face(g, [omb[k], omb[j], [cx, cy, cz]], [mix(t, PEDRA_CL, 0.35), mix(t, PEDRA_CL, 0.35), t], [0, 1, 0])
-  }
+  const h = s * (0.9 + rnd(seed, 2) * 0.7)
+  rochaCampo(c, x, z, s, h, seed, lod, ROCHA_BASALTO)
   if (caixaOn && s > 0.5) c.block(x, z, s * 0.8, s * 0.8, h)
   return h
+}
+
+/**
+ * Basalto POR CAMPO (`../sdf-pecas`, 02/12): 7 planos que afinam, chanfro CURTO (quina quase viva, a lasca de
+ * lava fria), topo caído fora do eixo. A face que olha para a lava (+z/−x) sai clara-lilás e quente; o lado
+ * oposto quase preto; a quina de cima clareia.
+ */
+const ROCHA_BASALTO: EstiloRocha = {
+  chave: "basalto",
+  forma: { lados: 7, chanfro: 0.07, lombo: 0.06, afina: 0.3, topos: 2, queda: 0.36, tri: [120, 48] },
+  cor: (t, yN, n, _nv, k) => {
+    const luz = -n[0] * 0.5 + n[2] * 0.6 + n[1] * 0.3
+    const b =
+      luz > 0.3 ? mix(mul(PEDRA, 0.92), mix(mix(PEDRA, PEDRA_CL, 0.55), BRASA, 0.06), Math.min(1, (luz - 0.3) * 2.5))
+        : luz > -0.3 ? mix(mix(PEDRA, PEDRA_ESC, 0.65), mul(PEDRA, 0.92), (luz + 0.3) / 0.6)
+          : mix(mul(PEDRA_ESC, 0.78), mix(PEDRA, PEDRA_ESC, 0.65), Math.max(0, (luz + 0.8) / 0.5))
+    const quina = n[1] > 0.55 && yN > 0.6 ? Math.min(1, (n[1] - 0.55) * 2.5) * 0.35 : 0
+    return mul(mix(b, PEDRA_CL, quina), (0.5 + 0.5 * t) * (0.95 + rnd(k, 5) * 0.08))
+  },
 }
 
 /**

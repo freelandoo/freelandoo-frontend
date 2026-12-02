@@ -23,6 +23,7 @@
 import { type RGB, type V3 } from "../kit"
 import type { Cena } from "../kit-cena"
 import { blob, face, mix, mul, rnd, tube, type Foliage } from "../kit-natureza"
+import { arvoreCampo, type EstiloArvore } from "../sdf-pecas"
 
 // ── paleta ──
 export const CHAO: RGB = [0.075, 0.065, 0.07] // cinza de queimada (preto puxado a vinho)
@@ -104,58 +105,42 @@ function cacho(g: G, ctr: V3, r: V3, f: Foliage, seed: number, lod: number, dens
  */
 export function arvoreRubra(c: Cena, x: number, z: number, h = 11, seed = 1, lod = 0, folhas: Foliage = copaDe(seed), perto = true) {
   const eco = lod > 0 || !perto
-  const g = geoEm(c, x, z)
   const k = h / 11
   const r = (q: number) => rnd(seed, q)
-  const lados = lod ? 4 : eco ? 5 : 6
-  const la = r(1) * 6.28, lean = (0.3 + r(2) * 0.6) * k
-  const dx = Math.cos(la) * lean, dz = Math.sin(la) * lean
-  const p1: V3 = [x + dx * 0.3, h * 0.2, z + dz * 0.3]
-  const fork: V3 = [x + dx, h * 0.45, z + dz]
-  tube(g, [x, 0, z], p1, 0.9 * k, 0.6 * k, lados, (j) => casca(j, 0, h), false)
-  tube(g, [p1[0], p1[1] - 0.3 * k, p1[2]], fork, 0.64 * k, 0.46 * k, lados, (j) => casca(j, h * 0.3, h), false)
-  // raízes: descem do tronco abrindo
-  const nr = lod ? 3 : 4
-  for (let i = 0; i < nr; i++) {
-    const a = (i / nr) * Math.PI * 2 + r(3) * 2
-    const ca = Math.cos(a), sa = Math.sin(a)
-    tube(g, [x + ca * 0.3 * k, 1.3 * k, z + sa * 0.3 * k], [x + ca * 1.5 * k, 0, z + sa * 1.5 * k], 0.38 * k, 0.12 * k, 4, (j) => casca(j + i, 0.3, h), false)
-  }
+  arvoreCampo(c, x, z, h, seed, lod, ARV_RUBRA, folhas, { perto, geo: geoEm(c, x, z), caixa: false })
   // fenda de brasa no pé (lado sorteado): duas lascas acesas que sobem pela casca
   if (!eco) {
     const L = luzEm(c, x, z)
     const fa = r(6) * 6.28, fx = Math.cos(fa), fz = Math.sin(fa)
     for (let i = 0; i < 2; i++) {
       const y0 = 0.15 + i * 0.9 * k, y1 = y0 + (0.9 + r(7 + i) * 0.5) * k
-      const rr = (0.92 - i * 0.12) * k + 0.04
+      const rr = ((0.92 - i * 0.12) * k + 0.04) * 1.14
       const ox = -fz * (i ? 0.12 : -0.08), oz = fx * (i ? 0.12 : -0.08)
-      const a0: V3 = [x + fx * rr + ox, y0, z + fz * rr + oz], a1: V3 = [x + fx * (rr - 0.18 * k) + ox * 0.5, y1, z + fz * (rr - 0.18 * k) + oz * 0.5]
+      const a0: V3 = [x + fx * rr + ox, y0, z + fz * rr + oz], a1: V3 = [x + fx * (rr - 0.14 * k) + ox * 0.5, y1, z + fz * (rr - 0.14 * k) + oz * 0.5]
       const w = 0.11 * k
       face(L, [[a0[0] - fz * w, a0[1], a0[2] + fx * w], [a0[0] + fz * w, a0[1], a0[2] - fx * w], [a1[0], a1[1], a1[2]]], [BRASA, BRASA, BRASA_CL], [fx, 0, fz])
     }
-  }
-  // galhos em leque, cada um com o seu cacho
-  const nb = lod ? 2 : 3
-  const a0 = r(4) * 6.28
-  for (let i = 0; i < nb; i++) {
-    const a = a0 + (i / nb) * Math.PI * 2 + (r(5 + i) - 0.5) * 0.6
-    const ca = Math.cos(a), sa = Math.sin(a)
-    const R = h * (0.2 + r(10 + i) * 0.07)
-    const tip: V3 = [fork[0] + ca * R, h * (0.66 + r(14 + i) * 0.06), fork[2] + sa * R]
-    tube(g, fork, tip, 0.34 * k, 0.12 * k, eco ? 4 : 5, (j) => casca(j + i, h, h), false)
-    const cy = tip[1] + h * 0.06
-    cacho(g, [tip[0], cy, tip[2]], [h * 0.2, h * 0.17, h * 0.2], folhas, seed + i * 7, lod)
-    if (lod) continue
-    // cacho menor na ponta de fora e outro mais baixo (a copa desce pelas beiras)
-    cacho(g, [tip[0] + ca * h * 0.13, cy - h * 0.1, tip[2] + sa * h * 0.13], [h * 0.12, h * 0.1, h * 0.12], folhas, seed + 30 + i, lod, eco ? 0.5 : 1)
-  }
-  cacho(g, [fork[0], h * 0.86, fork[2]], [h * 0.21, h * 0.16, h * 0.21], folhas, seed + 90, lod)
-  if (!eco) {
-    tube(g, fork, [fork[0], h * 0.8, fork[2]], 0.3 * k, 0.1 * k, 4, (j) => casca(j, h, h), false)
     // folhas soltas caídas em volta do pé (o chão pega a cor da copa)
-    folhico(c, x + dx, z + dz, h * 0.32, seed + 5, folhas, 0)
+    folhico(c, x, z, h * 0.32, seed + 5, folhas, 0)
   }
   c.block(x, z, 0.7 * k, 0.7 * k, h)
+}
+
+/**
+ * Bordo de Varkos POR CAMPO (`../sdf-pecas`, 02/12): tronco carvão torto com contraforte de 4 raízes fundidas,
+ * forquilha a 45% em 3 galhos sem emenda e um guia; copa oval de pé (cacho por galho + um mais baixo por fora +
+ * o do alto) com o tom de cada cacho e as folhas facetadas do outono por cima (só perto).
+ */
+const ARV_RUBRA: EstiloArvore = {
+  chave: "rubra",
+  forquilha: 5.4, inclina: 0.5, raio: [0.98, 0.5], raizes: 4,
+  galhos: { n: 3, alcance: 0.235, alto: 0.69, raio: 0.37 },
+  guia: 9.6,
+  copa: { r: 2.5, achata: 0.86, extra: 1, topo: 1.08, miolo: false, corteFundo: 0 },
+  casca: (t, y) => mul(mix(CASCA_S, CASCA, 0.25 + 0.75 * t), 0.66 + 0.34 * Math.min(1, y / 3.6)),
+  folhas: { n: 96, s: 0.72 },
+  ramos: true,
+  tri: [[210, 240], [140, 170], [80, 80]],
 }
 
 /**

@@ -10,6 +10,7 @@
 import { type RGB, type V3 } from "../kit"
 import type { Cena } from "../kit-cena"
 import { blob, face, LAJE_ESP, lajeEspessa, mix, mul, rnd, tube, type Foliage, type MesaOut } from "../kit-natureza"
+import { arvoreCampo, rochaCampo, type EstiloArvore, type EstiloRocha } from "../sdf-pecas"
 import { quadro } from "./orbital"
 import { arco, bloq, cx, poli, tronco } from "./fabrica"
 
@@ -88,48 +89,28 @@ function copa(g: G, ctr: V3, r: V3, f: Foliage, seed: number, lod: number, dens 
  * vinho à sombra); cada triângulo num tom. `s` = meia largura; `rot` = giro. Devolve a altura.
  */
 export function rochaVermelha(c: Cena, x: number, z: number, s: number, rot: number, seed: number, lod = 0, caixaOn = true) {
-  const g = geoEm(c, x, z)
-  const r = (q: number) => rnd(seed, q)
-  const n = lod ? 5 : 6
-  const h = s * (0.75 + r(2) * 0.5)
-  const ax = 1 + r(3) * 0.35 // alongada
-  const ca0 = Math.cos(rot), sa0 = Math.sin(rot)
-  const ta = r(14) * 6.28, tilt = 0.16 + r(15) * 0.24
-  const sx = (r(11) - 0.5) * s * 0.3, sz = (r(12) - 0.5) * s * 0.3
-  const base: V3[] = [], bar: V3[] = [], omb: V3[] = []
-  for (let k = 0; k < n; k++) {
-    const a = ((k + (r(20 + k) - 0.5) * 0.6) / n) * Math.PI * 2
-    const u = Math.cos(a) * ax, v = Math.sin(a)
-    const R = s * (0.82 + r(30 + k) * 0.3)
-    const rb = R * (1.0 + r(40 + k) * 0.12), ro = R * (0.56 + r(50 + k) * 0.24)
-    const P = (rr: number, y: number, ox = 0, oz = 0): V3 => [x + (u * ca0 - v * sa0) * rr + ox, y, z + (u * sa0 + v * ca0) * rr + oz]
-    base.push(P(R, -0.05))
-    bar.push(P(rb, h * (0.32 + r(60 + k) * 0.24)))
-    omb.push(P(ro, h * (1 - tilt * (0.5 + 0.5 * Math.cos(a - ta))) * (0.94 + r(70 + k) * 0.08), sx, sz))
-  }
-  const tom = (mx: number, mz: number, up: number, q: number): RGB => {
-    const luz = (-(mx - x) * 0.5 - (mz - z) * 0.7) / s + up
-    const b = luz > 0.4 ? VERM_CL : luz > -0.3 ? VERM : VERM_ESC
-    // vermelho mais fundo que o do paredão (a luz quente lavava a pedra para o salmão)
-    return mul([b[0] * 0.96, b[1] * 0.8, b[2] * 0.78], 0.94 + r(q) * 0.1)
-  }
-  for (let k = 0; k < n; k++) {
-    const j = (k + 1) % n
-    const mx = (base[k][0] + base[j][0]) / 2, mz = (base[k][2] + base[j][2]) / 2
-    const out: V3 = [mx - x, 0.1, mz - z]
-    const c1 = tom(mx, mz, -0.3, 80 + k), c1b = tom(mx, mz, -0.45, 90 + k)
-    face(g, [base[k], base[j], bar[j]], [mul(c1, 0.74), mul(c1, 0.74), c1], out)
-    face(g, [base[k], bar[j], bar[k]], [mul(c1b, 0.74), c1b, c1b], out)
-    const c2 = tom(mx, mz, 0.32, 100 + k), c2b = tom(mx, mz, 0.12, 110 + k)
-    face(g, [bar[k], bar[j], omb[j]], c2, [out[0], 0.5, out[2]])
-    face(g, [bar[k], omb[j], omb[k]], c2b, [out[0], 0.5, out[2]])
-  }
-  // topo: leque claro (o sol bate de cima), cada gomo num tom
-  const cx = omb.reduce((a, p) => a + p[0], 0) / n, cy = omb.reduce((a, p) => a + p[1], 0) / n + h * 0.05, cz = omb.reduce((a, p) => a + p[2], 0) / n
-  const TOPO = mix(VERM_CL, CREME, 0.12)
-  for (let k = 0; k < n; k++) face(g, [[cx, cy, cz], omb[k], omb[(k + 1) % n]], k % 2 ? TOPO : mix(TOPO, VERM_CL, 0.5), [0, 1, 0])
+  const h = s * (0.75 + rnd(seed, 2) * 0.5)
+  const ax = 1 + rnd(seed, 3) * 0.35 // alongada
+  rochaCampo(c, x, z, s, h, seed, lod, ROCHA_CANION, { rot, ax, geo: geoEm(c, x, z) })
   if (caixaOn && s > 0.6) c.block(x, z, s * 0.85 * ax, s * 0.85, h, -rot)
   return h
+}
+
+/**
+ * Família da rocha vermelha POR CAMPO (`../sdf-pecas`, 02/12): poliedro de 7 lados com o chanfro macio do arenito
+ * rolado, sulcos finos de camada e o topo caído. A cor segue a luz da ref (vem de −x/−z): face ao sol VERM_CL,
+ * meio VERM, à sombra vinho; o que olha para cima puxa ao creme.
+ */
+const ROCHA_CANION: EstiloRocha = {
+  chave: "canion",
+  forma: { lados: 7, chanfro: 0.13, lombo: 0.07, afina: 0.3, topos: 2, queda: 0.32, sulco: 0.03, camadas: 5, tri: [110, 46] },
+  cor: (t, _yN, n, _nv, k) => {
+    const luz = -n[0] * 0.5 - n[2] * 0.7 + n[1] * 0.35
+    const b = luz > 0.15 ? mix(VERM, VERM_CL, Math.min(1, (luz - 0.15) * 2.2)) : mix(VERM_ESC, VERM, Math.max(0, (luz + 0.55) / 0.7))
+    let cor: RGB = [b[0] * 0.96, b[1] * 0.8, b[2] * 0.78]
+    if (n[1] > 0.6) cor = mix(cor, mix(VERM_CL, CREME, 0.12), Math.min(1, (n[1] - 0.6) * 3))
+    return mul(cor, (0.7 + 0.42 * t) * (0.95 + rnd(k, 7) * 0.08))
+  },
 }
 
 // ═══════════════ VEGETAÇÃO ═══════════════
@@ -183,47 +164,64 @@ export function pampa(c: Cena, x: number, z: number, h: number, seed: number, lo
  * varrida para o lado, ref 2). `h` = altura.
  */
 export function arvore(c: Cena, x: number, z: number, h: number, seed: number, lod = 0, tipo: "redonda" | "betula" | "vento" = "redonda", f?: Foliage) {
-  const g = geoEm(c, x, z)
   const fol = f ?? (rnd(seed, 1) < 0.55 ? AMARELO : rnd(seed, 2) < 0.5 ? LARANJA : OCRE)
-  const casca = tipo === "betula" || tipo === "vento" ? BETULA : MADEIRA
-  const vento = tipo === "vento" ? 1 : 0
-  const va = rnd(seed, 3) * Math.PI * 2, vx = Math.cos(va), vz = Math.sin(va)
-  // tronco em 3 gomos (curva no "vento")
-  const pts: V3[] = [[x, -0.1, z]]
-  for (let k = 1; k <= 3; k++) {
-    const t = k / 3
-    const curva = vento ? Math.sin(t * Math.PI * 0.8) * h * 0.25 : (rnd(seed, k, 4) - 0.5) * h * 0.05
-    pts.push([x + vx * curva, h * 0.55 * t, z + vz * curva])
-  }
-  const r0 = h * (tipo === "betula" ? 0.07 : 0.06) // polimento 14/11: tronco mais grosso
-  for (let k = 0; k < 3; k++) {
-    tube(g, pts[k], pts[k + 1], r0 * (1 - k * 0.22), r0 * (1 - (k + 1) * 0.22), lod ? 4 : 6, (j) => (j % 3 === 0 ? mul(casca, 0.82) : casca), false)
-    if (!lod && casca === BETULA) {
-      // os riscos escuros da bétula
-      const m: V3 = [(pts[k][0] + pts[k + 1][0]) / 2, (pts[k][1] + pts[k + 1][1]) / 2, (pts[k][2] + pts[k + 1][2]) / 2]
-      tube(g, [m[0], m[1] - 0.04, m[2]], [m[0], m[1] + 0.04, m[2]], r0 * (1.02 - k * 0.22), r0 * (1.02 - k * 0.22), 6, (j) => (j % 2 ? [0.3, 0.26, 0.24] : casca), false)
+  const E = tipo === "betula" ? ARV_BETULA : tipo === "vento" ? ARV_VENTO : ARV_REDONDA
+  const g = geoEm(c, x, z)
+  arvoreCampo(c, x, z, h, seed, lod, E, fol, { geo: g, caixa: false })
+  if (tipo === "betula" && !lod) {
+    // os riscos escuros da bétula: anéis finos em volta do tronco reto (raio do campo na altura do anel)
+    const s = h / 12, [ra, rb] = E.raio, fy = E.forquilha
+    const pts = [-0.6, fy * 0.3, fy * 0.65, fy], rs = [ra, ra * 0.78 + rb * 0.22, ra * 0.4 + rb * 0.6, rb]
+    const raioEm = (y: number) => { for (let i = 0; i < 3; i++) if (y <= pts[i + 1]) return rs[i] + ((rs[i + 1] - rs[i]) * (y - pts[i])) / (pts[i + 1] - pts[i]); return rb }
+    for (const y of [2.1, 3.3, 4.6, 5.6]) {
+      const rr = (raioEm(y) * 1.07 + 0.05) * s
+      tube(g, [x, y * s - 0.05, z], [x, y * s + 0.05, z], rr, rr, 7, (j) => (j % 2 ? [0.3, 0.26, 0.24] : BETULA), false)
     }
   }
-  const topo = pts[3]
-  // galhos (2–3) abrindo do alto do tronco
-  const nG = lod ? 0 : tipo === "betula" ? 3 : 2
-  for (let k = 0; k < nG; k++) {
-    const a = va + (k / nG) * Math.PI * 2 + 0.5
-    tube(g, pts[2], [topo[0] + Math.cos(a) * h * 0.18, topo[1] + h * 0.12, topo[2] + Math.sin(a) * h * 0.18], r0 * 0.4, r0 * 0.15, 4, () => casca, false)
-  }
-  // copa: cachos de folhas
-  const R = h * (tipo === "betula" ? 0.4 : 0.38) // copa maior (a ref é quase só copa)
-  const cachos: [number, number, number, number][] = vento
-    ? [[0.15, 0.15, 0.1, 1], [0.7, 0.05, -0.2, 0.85], [1.25, -0.05, 0.25, 0.7], [1.75, -0.12, 0, 0.5]]
-    : [[0, 0.28, 0, 1], [0.55, 0, 0.3, 0.8], [-0.5, 0.05, -0.35, 0.78], [0.1, -0.05, -0.55, 0.7]]
-  const nC = lod ? 1 : cachos.length
-  for (let k = 0; k < nC; k++) {
-    const [du, dy, dw, s] = cachos[k]
-    const ctr: V3 = vento ? [topo[0] + vx * du * R, topo[1] + R * 0.55 + dy * R, topo[2] + vz * du * R + dw * R * 0.3] : [topo[0] + du * R, topo[1] + R * 0.6 + dy * R, topo[2] + dw * R]
-    copa(g, ctr, [R * s * (vento ? 1.2 : 1), R * s * (vento ? 0.62 : 0.85), R * s], fol, seed * 7 + k, lod)
-  }
+  const r0 = h * (tipo === "betula" ? 0.07 : 0.06)
   c.block(x, z, Math.max(0.25, r0 * 1.4), Math.max(0.25, r0 * 1.4), 3)
 }
+
+/**
+ * Árvores do Cânion POR CAMPO (`../sdf-pecas`, 02/12): tronco e galhos num campo só (forquilha sem emenda),
+ * copa de cachos fundidos com o tom de cada cacho, e por cima as FOLHAS FACETADAS da ref (losangos), só perto.
+ * Casca marrom (redonda) ou bétula branca com os riscos escuros (betula, vento).
+ */
+const cascaMadeira = (t: number, y: number): RGB => mul(mix(MADEIRA_ESC, MADEIRA, 0.3 + 0.7 * t), 0.7 + 0.3 * t + (y > 6 ? 0.05 : 0))
+const cascaBetula = (t: number, y: number, n: V3): RGB => {
+  // riscos escuros: anéis finos e desencontrados (pela altura e pelo lado)
+  const q = y * 1.7 + Math.sin(n[0] * 3 + n[2] * 2) * 0.35
+  const risco = q - Math.floor(q) < 0.13 && y > 0.4 && y < 7.5
+  return mul(risco ? ([0.3, 0.26, 0.24] as RGB) : BETULA, 0.62 + 0.38 * t)
+}
+const ARV_REDONDA: EstiloArvore = {
+  chave: "canion-redonda",
+  forquilha: 6.2, inclina: 0.35, raio: [0.78, 0.5], raizes: 4,
+  galhos: { n: 3, alcance: 0.2, alto: 0.6, raio: 0.36 },
+  guia: 8.4,
+  copa: { r: 2.9, achata: 0.82, extra: 1, topo: 1.05, miolo: true, corteFundo: 0 },
+  casca: cascaMadeira,
+  folhas: { n: 72, s: 0.85 },
+  ramos: false,
+  tri: [[150, 170], [110, 140], [64, 72]],
+}
+const ARV_BETULA: EstiloArvore = {
+  ...ARV_REDONDA,
+  chave: "canion-betula",
+  forquilha: 6.6, inclina: 0, raio: [0.84, 0.48],
+  galhos: { n: 3, alcance: 0.22, alto: 0.64, raio: 0.34 },
+  copa: { r: 3.1, achata: 0.8, extra: 1, topo: 1.0, miolo: true, corteFundo: 0 },
+  casca: cascaBetula,
+}
+const ARV_VENTO: EstiloArvore = {
+  ...ARV_BETULA,
+  chave: "canion-vento",
+  forquilha: 6.2, vento: 2.8, raio: [0.8, 0.46],
+  galhos: { n: 3, alcance: 0.22, alto: 0.6, raio: 0.32 },
+  copa: { r: 2.8, achata: 0.62, extra: 2, topo: 0.8, miolo: false, corteFundo: 0 },
+}
+
+// ═══════════════ PAREDÕES ═══════════════
 
 // ═══════════════ PAREDÕES ═══════════════
 

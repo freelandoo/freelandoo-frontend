@@ -10,6 +10,7 @@ import { type RGB, type V3 } from "../kit"
 import type { Cena } from "../kit-cena"
 import { caixa } from "../kit-cidade"
 import { blob, face, mix, mul, rnd, tube, type Foliage } from "../kit-natureza"
+import { arvoreCampo, type EstiloArvore } from "../sdf-pecas"
 
 // ── paleta (recortes do inventário) ──
 export const MARMORE: RGB = [0.97, 0.95, 0.92]
@@ -380,35 +381,24 @@ export function arvoreRedonda(c: Cena, x: number, z: number, h: number, seed: nu
   const g = c.geo(x, z)
   caixa(g, { x, z, y0: 0, y1: 0.35, w: 1.5, d: 1.5, side: MARMORE, top: TERRA })
   caixa(g, { x, z, y0: 0.3, y1: 0.38, w: 1.58, d: 1.58, side: OURO, top: OURO })
-  const forkY = h * 0.42
-  // tronco grosso e um pouco torto; 3 galhos GROSSOS em leque até as pontas (a ref: galhos à vista sob a copa)
-  const lean: V3 = [x + (rnd(seed, 4) - 0.5) * h * 0.08, forkY, z + (rnd(seed, 5) - 0.5) * h * 0.08]
-  tube(g, [x, 0.3, z], lean, h * 0.075, h * 0.055, lod ? 4 : 6, (k) => (k % 2 ? MADEIRA : mul(MADEIRA, 0.8)), false)
-  const tips: V3[] = []
-  for (let k = 0; k < (lod ? 1 : 3); k++) {
-    const a = (k / 3) * Math.PI * 2 + rnd(seed, 1) * 2
-    const tp: V3 = [x + Math.cos(a) * h * 0.26, h * 0.64, z + Math.sin(a) * h * 0.26]
-    // começa antes da emenda e mais gordo (sem fenda escura)
-    tube(g, [lean[0], forkY - 0.25, lean[2]], tp, h * 0.05, h * 0.025, 4, () => MADEIRA, false)
-    tips.push(tp)
-  }
-  const R = h * 0.42
-  if (lod) {
-    blob(g, [x, h * 0.72, z], [R * 1.1, R * 0.8, R * 1.1], VERDE_LIMAO, seed)
-    c.block(x, z, 0.8, 0.8, h)
-    return
-  }
-  // camada de baixo: um tufo achatado em cima de cada ponta de galho; meio (2), topo (1, mais clara)
-  for (let k = 0; k < tips.length; k++) {
-    const tp = tips[k]
-    blob(g, [tp[0], tp[1] + R * 0.12, tp[2]], [R * 0.6, R * 0.42, R * 0.6], VERDE_LIMAO, seed + k)
-  }
-  for (let k = 0; k < 2; k++) {
-    const a = k * Math.PI + rnd(seed, 3)
-    blob(g, [x + Math.cos(a) * R * 0.35, h * 0.76, z + Math.sin(a) * R * 0.35], [R * 0.6, R * 0.45, R * 0.6], VERDE_LIMAO, seed + 10 + k)
-  }
-  blob(g, [x, h * 0.9, z], [R * 0.5, R * 0.38, R * 0.5], { dark: VERDE_LIMAO.mid, mid: VERDE_LIMAO.hi, hi: [0.95, 1, 0.6] }, seed + 20)
+  arvoreCampo(c, x, z, h, seed, lod, ARV_REDONDA, VERDE_LIMAO, { geo: g, caixa: false, y: 0.3 })
   c.block(x, z, 0.8, 0.8, h)
+}
+
+/**
+ * Árvore redonda POR CAMPO (`../sdf-pecas`, 02/12): tronco que abre em Y com 3 galhos grossos à vista, copa de
+ * bolhas verde-limão fundidas (cacho por galho, miolo e o do topo, mais claro pelo tom do cacho), sem raízes
+ * (o pé fica no canteiro de mármore).
+ */
+const ARV_REDONDA: EstiloArvore = {
+  chave: "orbital-redonda",
+  forquilha: 5.0, inclina: 0.4, raio: [0.9, 0.62], raizes: 0,
+  galhos: { n: 3, alcance: 0.26, alto: 0.64, raio: 0.5 },
+  guia: 0,
+  copa: { r: 2.9, achata: 0.72, extra: 0, topo: 0.85, miolo: true, corteFundo: 0.9 },
+  casca: (t, y) => mul(mix(mul(MADEIRA, 0.75), MADEIRA, 0.3 + 0.7 * t), 0.72 + 0.28 * Math.min(1, y / 3)),
+  ramos: false,
+  tri: [[90, 120], [70, 90], [46, 50]],
 }
 
 /**

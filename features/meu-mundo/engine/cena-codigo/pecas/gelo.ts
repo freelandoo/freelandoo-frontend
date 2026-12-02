@@ -12,6 +12,7 @@ import { type RGB, type V3 } from "../kit"
 import type { Cena } from "../kit-cena"
 import { caixa } from "../kit-cidade"
 import { face, LAJE_ESP, lajeEspessa, mix, mul, rnd, tube } from "../kit-natureza"
+import { rochaCampo, type EstiloRocha } from "../sdf-pecas"
 import { quadro } from "./orbital"
 import { prisma } from "./castelo-iris"
 
@@ -87,58 +88,32 @@ export function pingente(g: G, p: V3, L: number, r = 0.1) {
  * na sombra quase preto-azul) e a TAMPA DE NEVE: anel um pouco mais largo que a rocha a 70% da altura, que
  * desce em LÍNGUA em 2 faces, topo arredondado em 2 anéis. `s` ≈ meia largura; devolve a altura.
  */
-export function rochaNeve(c: Cena, x: number, z: number, s: number, seed = 1, lod = 0, caixaOn = true, neve = true, capa?: number): number {
-  const g = c.geo(x, z)
-  const r = (q: number) => rnd(seed, q)
-  const n = lod ? 5 : 6 + Math.floor(r(1) * 2)
-  const h = s * (0.75 + r(2) * 0.5)
-  const sx = (r(3) - 0.5) * s * 0.3, sz = (r(4) - 0.5) * s * 0.3
-  const A: number[] = [], R: number[] = []
-  for (let k = 0; k < n; k++) {
-    A.push(((k + (r(10 + k) - 0.5) * 0.5) / n) * Math.PI * 2)
-    R.push(s * (0.85 + r(20 + k) * 0.3))
-  }
-  const enc = 0.62
-  const base = (k: number): V3 => [x + Math.cos(A[k]) * R[k], -0.05, z + Math.sin(A[k]) * R[k]]
-  const topo = (k: number, f = 1): V3 => [x + sx + Math.cos(A[k]) * R[k] * enc * f, h * (0.9 + r(40 + k) * 0.18), z + sz + Math.sin(A[k]) * R[k] * enc * f]
-  // dois anéis de facetas (pé → barriga a 42% → topo): a rocha da ref é ARREDONDADA, não tronco de pirâmide
-  const barriga = (k: number): V3 => [x + sx * 0.4 + Math.cos(A[k] + 0.12) * R[k] * 1.04, h * (0.4 + r(60 + k) * 0.08), z + sz * 0.4 + Math.sin(A[k] + 0.12) * R[k] * 1.04]
-  for (let k = 0; k < n; k++) {
-    const j = (k + 1) % n
-    for (const [a, b, cc, d] of [[base(k), base(j), barriga(j), barriga(k)], [barriga(k), barriga(j), topo(j), topo(k)]]) {
-      const nn = normal(a, b, cc, [(a[0] + b[0]) / 2 - x, 0, (a[2] + b[2]) / 2 - z])
-      const cor = tom3(nn, ROCHA_SOL, ROCHA, ROCHA_ESC)
-      face(g, [a, b, cc], [mul(cor, 0.82), mul(cor, 0.82), cor], nn)
-      const n2 = normal(a, cc, d, [(a[0] + b[0]) / 2 - x, 0, (a[2] + b[2]) / 2 - z])
-      const c2 = tom3(n2, ROCHA_SOL, ROCHA, ROCHA_ESC)
-      face(g, [a, cc, d], [mul(c2, 0.82), c2, c2], n2)
-    }
-  }
-  if (!neve) {
-    face(g, Array.from({ length: n }, (_, k) => topo(k)), ROCHA_SOL, [0, 1, 0])
-    if (caixaOn && s > 0.5) c.block(x, z, s * 0.8, s * 0.8, h)
-    return h
-  }
-  // tampa de neve: anel de baixo (borda que pende) → anel do meio → miolo
-  const lingua = [Math.floor(r(50) * n), Math.floor(r(51) * n)]
-  const t0 = capa ?? 0.38 + r(52) * 0.18
-  const anel0 = Array.from({ length: n }, (_, k): V3 => {
-    const p = lerp3(barriga(k), topo(k), t0), dx = p[0] - x - sx * 0.6, dz = p[2] - z - sz * 0.6
-    const L = lingua.includes(k) ? 0.55 : 0
-    return [p[0] + dx * 0.1, p[1] - L * h * 0.3, p[2] + dz * 0.1]
-  })
-  const anel1 = Array.from({ length: n }, (_, k): V3 => { const p = topo(k, 1.1); return [p[0], p[1] + s * 0.18, p[2]] })
-  const miolo: V3 = [x + sx, h * 1.04 + s * 0.24, z + sz]
-  for (let k = 0; k < n; k++) {
-    const j = (k + 1) % n
-    const nn = normal(anel0[k], anel0[j], anel1[j], [(anel0[k][0] + anel0[j][0]) / 2 - x, 0.4, (anel0[k][2] + anel0[j][2]) / 2 - z])
-    const cor = tom3(nn, NEVE, mix(NEVE, NEVE_SOMBRA, 0.5), NEVE_SOMBRA)
-    face(g, [anel0[k], anel0[j], anel1[j], anel1[k]], [mul(cor, 0.92), mul(cor, 0.92), cor, cor], nn)
-    face(g, [anel1[k], anel1[j], miolo], [cor, cor, NEVE], [0, 1, 0])
-  }
+export function rochaNeve(c: Cena, x: number, z: number, s: number, seed = 1, lod = 0, caixaOn = true, neve = true, _capa?: number): number {
+  const h = s * (0.75 + rnd(seed, 2) * 0.5)
+  const tot = rochaCampo(c, x, z, s, h, seed, lod, neve ? ROCHA_NEVE : ROCHA_NUA)
   if (caixaOn && s > 0.5) c.block(x, z, s * 0.8, s * 0.8, h)
-  return h + s * 0.24
+  return neve ? tot : h
 }
+
+/** Tom liso pelo sol (o `tom3` em degraus, mas misturado: a pedra por campo é lisa). */
+const tomLiso = (n: V3, sol: RGB, meio: RGB, esc: RGB): RGB => {
+  const d = n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]
+  return d > 0.32 ? mix(meio, sol, Math.min(1, (d - 0.32) * 2.6)) : mix(esc, meio, Math.max(0, (d + 0.2) / 0.52))
+}
+/**
+ * Rocha com neve POR CAMPO (`../sdf-pecas`, 02/12): matacão de 7 planos com chanfro largo (a rocha da ref é
+ * ARREDONDADA), lombo de ruído e a CAPA DE NEVE que incha o campo no alto e escorre em língua por um lado.
+ */
+const ROCHA_NUA: EstiloRocha = {
+  chave: "gelo-nua",
+  forma: { lados: 7, chanfro: 0.16, lombo: 0.06, afina: 0.2, topos: 2, queda: 0.34, tri: [120, 48] },
+  cor: (t, _y, n, nv, k) => {
+    const pedra = tomLiso(n, ROCHA_SOL, ROCHA, ROCHA_ESC)
+    const cor = nv > 0 ? mix(pedra, tomLiso(n, NEVE, mix(NEVE, NEVE_SOMBRA, 0.5), NEVE_SOMBRA), nv) : pedra
+    return mul(cor, (0.5 + 0.5 * t) * (0.96 + rnd(k, 3) * 0.06))
+  },
+}
+const ROCHA_NEVE: EstiloRocha = { ...ROCHA_NUA, chave: "gelo-neve", forma: { ...ROCHA_NUA.forma, neve: 0.15, tri: [140, 56] } }
 
 /**
  * CRISTAL DE GELO (inventário `cristal-gelo`): touceira de prismas ciano acesos — 1 alto de 5 faces no meio e
