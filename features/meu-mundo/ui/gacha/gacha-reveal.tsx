@@ -35,7 +35,7 @@ export const tierColor = (r: GachaResult) => RANK[(r.rank as Rank) || TIER_RANK[
 export interface RevealItemInfo {
   name: string
   thumb: string | null
-  /** Quanto tem agora e quanto pede para usar (Forja / Cápsula). */
+  /** Quanto tem agora e quanto pede para usar (Forja / "Usar fragmentos" no Laboratório). */
   have: number
   need: number | null
 }
@@ -293,7 +293,7 @@ function Summary({ t, pull, info, onClose, onUse }: { t: Tr; pull: GachaPullResu
       {pull.banner === "characters" && (
         <p className="mt-2 flex items-start gap-1.5 text-[12px]" style={{ color: "#9AA3AE" }}>
           <Snowflake className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          {t("gaCharHowTo", "Com 100 fragmentos, fabrique a Cápsula na Forja e use no Laboratório de Criogenia, no centro.")}
+          {t("gaCharHowTo2", "Com 200 fragmentos de um especial (250 de um deus), vá em \"Usar fragmentos\" no Laboratório de Criogenia, no centro: ele desperta e sai andando com você.")}
         </p>
       )}
       <div className="mt-4 flex flex-wrap justify-end gap-2">

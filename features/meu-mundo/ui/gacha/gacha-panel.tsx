@@ -70,7 +70,7 @@ const BANNER_TITLE: Record<GachaBanner, [string, string]> = {
 const BANNER_TEXT: Record<GachaBanner, [string, string]> = {
   weapons: ["gaWeaponsText", "Fragmentos de classe (E a Divina). Junte os da classe e monte na Forja a arma que quiser daquela classe."],
   protections: ["gaProtectionsText", "Fragmentos das peças de proteção. Marque uma peça-alvo: quando sair a classe dela, o fragmento é dela."],
-  characters: ["gaCharactersText", "Fragmentos dos 12 personagens jogáveis. No Topo: 50% do seu alvo; se errar, o próximo Topo é garantido nele."],
+  characters: ["gaCharactersText2", "Fragmentos dos personagens jogáveis. No Topo: 50% do seu alvo; se errar, o próximo Topo é garantido nele."],
 }
 
 export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose: () => void; onOpenForge?: () => void }) {
@@ -349,7 +349,7 @@ function BannerView({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={(body && PORTRAIT[body]) || PORTRAIT.sergio} alt="" loading="lazy" className="aspect-square w-full object-cover" />
                   <span className="mt-0.5 line-clamp-1 text-[10px]" style={{ color: on ? AE.gold : AE.goldSoft }}>{speciesName(c.id, t)}</span>
-                  <span className="text-[9px]" style={{ color: "#9AA3AE" }}>{info(c.frag).have}/{info(c.frag).need ?? 100}</span>
+                  <span className="text-[9px]" style={{ color: "#9AA3AE" }}>{info(c.frag).have}/{info(c.frag).need ?? "?"}</span>
                 </button>
               )
             })}

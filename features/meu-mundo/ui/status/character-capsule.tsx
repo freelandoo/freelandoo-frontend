@@ -7,7 +7,7 @@
 //     não envelhecem, não perdem atributo, não têm fome. "Usar" guarda o ativo e tira
 //     o outro de onde parou.
 //   • a MISTURA (antes "fusão") mudou para o Laboratório de Criogenia (09/11): lá estão
-//     as cápsulas, a genética e a probabilidade (ui/lab/cryo-stage.tsx).
+//     o freezer, a mistura e "Usar fragmentos" (ui/lab/cryo-stage.tsx).
 //   • cada um tem CERTIFICADO público por link (número de série, genética, pais e avós).
 //
 // Só leitura da regra: quem decide tudo é o servidor (MeuMundoCharacterService).
@@ -181,7 +181,7 @@ export default function CharacterCapsule({ t, admin = false, onClose, onChanged,
 
             <p className="flex items-center gap-2 text-[13px]" style={{ color: EVO.mudo }}>
               <FlaskConical className="h-4 w-4 shrink-0" style={{ color: "#73E0FF" }} />
-              {t("chMixAtLab", "Misturar personagens e comprar genéticas: no Laboratório de Criogenia, atrás da academia.")}
+              {t("chMixAtLab2", "Freezer, misturar personagens e usar fragmentos: no Laboratório de Criogenia, atrás da academia.")}
             </p>
 
             {admin && (

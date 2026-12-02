@@ -13,6 +13,7 @@ import { RankSeal } from "../kit/rank-seal"
 import { teko } from "../status/evo-skin"
 import { ClassStats, bonusLines, gearLock, nameOf, type GearTr } from "./gear-card"
 import { WeaponStars } from "./weapon-marks"
+import { speciesName } from "../../characters/names"
 
 /** Nome do slot (as mesmas chaves da página Equipado). */
 export const gearSlotName = (s: GearSlot, t: GearTr) =>
@@ -98,7 +99,10 @@ export function ItemFacts({ item, t, bag, inst, byId }: { item: GearItem; t: Gea
 
   // o que a pilha faz (fragmento, pó, preparo, runa)
   const does: string[] = []
-  if (item.fragment) {
+  if (item.fragment?.character) {
+    // 02/12/2026: fragmento de personagem desperta no Laboratório ("Usar fragmentos"), sem Cápsula
+    does.push(t("itemFragmentWakes", "Junte {n} para despertar {of} no Laboratório de Criogenia.").replace("{n}", num(item.fragment.need)).replace("{of}", speciesName(item.fragment.character, t)))
+  } else if (item.fragment) {
     const of = item.fragment.of ? name(item.fragment.of) : item.fragment.set ? t("gearSet_" + item.fragment.set, item.fragment.set) : item.fragment.rank ? t(RANK[item.fragment.rank as keyof typeof RANK]?.labelKey ?? "", item.fragment.rank) : ""
     does.push(t("itemFragmentDoes", "Junte {n} para fabricar {of}.").replace("{n}", num(item.fragment.need)).replace("{of}", of))
   }

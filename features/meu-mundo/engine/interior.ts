@@ -603,18 +603,19 @@ function furniture(g: SteamGeo, gl: SteamGeo, it: InteriorFurniture, y: number, 
       B(g, f, 0, 0.5, -d / 2 - 0.012, w * 0.3, 0.3, 0.02, th.second)
       g.sphere(0.24, [1, 1, 1], Matrix.Translation(w * 0.32, h + 0.12, 0).multiply(f), ICE)
       break
-    case "embryo_tank":
+    case "frag_tank":
+      // 02/12/2026: o tanque de despertar ("Usar fragmentos"): três tubos com fragmentos acesos
       B(g, f, 0, 0, 0, w, 0.4, d, SP.steel)
       for (const sx of [-1, 1]) B(g, f, sx * (w / 2 - 0.06), 0.4, 0, 0.1, h - 0.6, d * 0.8, SP.steelLight)
       B(g, f, 0, h - 0.2, 0, w, 0.2, d, SP.steel)
       for (const sx of [-0.38, 0, 0.38]) {
         gl.cylinder(0.34, h - 0.85, Matrix.Translation(sx, 0.42 + (h - 0.85) / 2, 0).multiply(f), [0.42, 1, 0.82], 10)
-        g.sphere(0.14, [1, 1.2, 1], Matrix.Translation(sx, 0.95, -0.18).multiply(f), [0.86, 0.5, 0.56])
+        g.box(0.12, 0.26, 0.12, Matrix.RotationZ(0.6).multiply(Matrix.Translation(sx, 0.95, -0.18)).multiply(f), [0.95, 0.72, 0.02])
       }
       B(g, f, 0, 0.12, -d / 2 - 0.01, w * 0.8, 0.14, 0.02, C.brass)
       break
-    case "accelerator": {
-      // anel do acelerador em pé, com o assento no meio e os capacitores acesos
+    case "mix_station": {
+      // 02/12/2026: a estação de mistura — anel em pé, com o assento no meio e os capacitores acesos
       B(g, f, 0, 0, 0, w, 0.18, d, SP.steel)
       const R = Math.min(w, h) * 0.45
       const cy = 0.18 + R + 0.1

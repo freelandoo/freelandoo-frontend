@@ -589,7 +589,7 @@ export interface InteriorSeat {
 }
 
 /** O que se faz num ponto de um prédio do centro (mm3d-37). */
-export type PlaceUse = "train" | "study" | "pray" | "order" | "market" | "seller" | "police" | "forge" | "refine" | "armory" | "weapons" | "cryo" | "lab" | "embryo" | "accelerate"
+export type PlaceUse = "train" | "study" | "pray" | "order" | "market" | "seller" | "police" | "forge" | "refine" | "armory" | "weapons" | "cryo" | "lab" | "summon" | "mix"
 
 /** O vendedor do centro (mm3d-37e): GET /meu-mundo/admin/shop. */
 export interface ShopCatalog {
@@ -1095,31 +1095,19 @@ export interface CharacterSummary {
   power: number | null
   frozenAt: string | null
   bornAt: string | null
-  /** B12: o acelerador do Laboratório de Criogenia serve para ele (ainda não tem 15 anos). */
-  canAccel?: boolean
   /** Quantas misturas tem a linha dele (0 = nunca misturado). */
   mixCount?: number
 }
 
-/** 09/11: uma genética guardada no laboratório (para a mistura). */
-export interface CharacterGene {
-  id: string
-  species: string
-  sex: "m" | "f"
-  boughtAt: string | null
-}
-
-/** B12: o que o Laboratório de Criogenia vende (preços em Esmeralda; admin = grátis). */
+/**
+ * O Laboratório de Criogenia (refeito em 02/12/2026): freezer, mistura, "Usar fragmentos" e a loja de
+ * fragmentos. Embrião, genética, acelerador e Cápsula saíram do jogo. Preços em Esmeralda; admin = grátis.
+ */
 export interface CharacterLab {
   free: boolean
-  accelPrice: number
-  accelYears: number
-  embryos: { species: string; kind: "clan" | "god" | "special"; sex: "m" | "f" | null; price: number }[]
-  /** 09/11: genéticas à venda e a regra da mistura. */
-  genes?: { species: string; kind: "clan" | "god" | "special"; sex: "m" | "f" | null; price: number }[]
+  /** Quanto o primeiro da mistura passa de cada atributo (0,2). */
   inherit?: number
-  geneSlots?: number
-  /** 02/12/2026: loja de fragmentos de cápsula (especiais e deuses jogáveis; teto por dia por personagem). */
+  /** Os jogáveis por fragmento: quanto tem, quanto desperta, preço e quanto ainda compra hoje. */
   fragments?: FragmentOffer[]
   fragDaily?: number
   fragBatch?: number[]
@@ -1129,14 +1117,11 @@ export interface CharacterLab {
 export interface FragmentOffer {
   species: string
   kind: "special" | "god"
-  /** O fragmento (`frag_personagem_<id>` / `frag_deus_<id>`) e a Cápsula que ele completa (`embriao_<id>`). */
+  /** O fragmento (`frag_personagem_<id>` / `frag_deus_<id>`). */
   item: string
-  capsule: string
-  /** Quantos completam a Cápsula (especial 100, deus 250). */
+  /** Quantos despertam o personagem (especial 200, deus 250). */
   need: number
   have: number
-  /** Cápsulas prontas na mochila. */
-  capsules: number
   /** Esmeralda por fragmento (0 = admin). */
   price: number
   /** Quantos ainda pode comprar hoje. */
@@ -1144,14 +1129,15 @@ export interface FragmentOffer {
 }
 
 export interface CharactersResult extends LifeSummary {
-  characters: { list: CharacterSummary[]; capsule: { used: number; slots: number }; species: string[]; lab?: CharacterLab; genetics?: CharacterGene[] }
+  characters: { list: CharacterSummary[]; capsule: { used: number; slots: number }; species: string[]; lab?: CharacterLab }
   avatar?: BodyId
   height?: number
   swapped?: { from: string; to: string }
   fused?: { child: string; certCode?: string; species: string; sex: "m" | "f"; inherited: Record<string, number>; temper?: string | null; active?: boolean }
-  gene?: string | null
   repeat?: boolean
   granted?: string[]
+  /** "Usar fragmentos": quem despertou (e saiu andando). */
+  summoned?: { id: string; species: string; used: number } | null
 }
 
 export interface CertificateParent {

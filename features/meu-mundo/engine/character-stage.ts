@@ -248,6 +248,8 @@ export class CharacterStage {
   private holo = false
   private solidTarget = 0
   private solidDone: (() => void) | null = null
+  /** "Congelou" (freezer do Laboratório, 02/12/2026): o sólido desce até virar holograma de gelo. */
+  private freezing = false
   private glitch = 0
   private glitchTimer = 2
   // brilho de "equipou" (tela de equipamentos): sobe pelo corpo e some
@@ -418,8 +420,23 @@ export class CharacterStage {
     this.flashT = this.reduced ? 0.5 : FLASH_TIME
   }
 
+  /**
+   * "Congelou" (freezer do Laboratório, 02/12/2026): o inverso do materialize — a linha desce e o
+   * personagem vira holograma de gelo. Já holograma: nada a fazer.
+   */
+  freeze(): Promise<void> {
+    if (this.holo || !this.rig) return Promise.resolve()
+    this.setHolo(true)
+    this.sinceShow = 3 // o holograma já aparece inteiro (sem a revelação de baixo para cima)
+    if (this.reduced) return Promise.resolve()
+    for (const p of this.plugins) p.solid = 1.0
+    this.freezing = true
+    return new Promise((r) => (this.solidDone = r))
+  }
+
   /** "Comprou": a linha sobe e o holograma vira o personagem. */
   materialize(): Promise<void> {
+    this.freezing = false
     if (!this.holo) return Promise.resolve()
     this.solidTarget = 1.02
     if (this.reduced) {
@@ -449,6 +466,7 @@ export class CharacterStage {
     this.matGlow = []
     this.flashT = 0
     this.plugins = []
+    this.freezing = false
     this.solidDone?.()
     this.solidDone = null
   }
@@ -532,7 +550,14 @@ export class CharacterStage {
       const feet = this.spin.getAbsolutePosition().y
       const height = this.spin.scaling.y
       let next = solid
-      if (solid < this.solidTarget) next = Math.min(this.solidTarget, solid + dt * SOLID_SPEED)
+      if (this.freezing) {
+        next = Math.max(0, solid - dt * SOLID_SPEED)
+        if (next <= 0) {
+          this.freezing = false
+          this.solidDone?.()
+          this.solidDone = null
+        }
+      } else if (solid < this.solidTarget) next = Math.min(this.solidTarget, solid + dt * SOLID_SPEED)
       for (const p of this.plugins) {
         p.time = this.t
         p.glitch = this.glitch

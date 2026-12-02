@@ -401,7 +401,7 @@ export interface GearItem {
   /** E8: arma de linha (fabricada por fragmentos, não se vende). */
   line?: boolean
   /** E8: fragmento — junta `need` para fabricar `of` (de conjunto: `set`); sobra vira `powder` de Pó de Refino cada. */
-  fragment?: { of?: string; need: number; powder?: number; set?: string; rank?: GearRank }
+  fragment?: { of?: string; need: number; powder?: number; set?: string; rank?: GearRank; /** 02/12/2026: fragmento de personagem — a espécie que desperta no Laboratório */ character?: string }
   /** weapon-v1 (24/11/2026): pó de refino — a faixa de níveis de DESTINO que ele cobre e a chance de cada tentativa. */
   /** weapon-v2: o pó refina armas desta classe */
   powder?: { rank: GearRank }
@@ -1063,27 +1063,22 @@ async function changedActive<T>(p: Promise<ApiResult<T>>): Promise<ApiResult<T>>
 /** Guarda o ativo na cápsula (congelado) e tira este de lá. */
 export const postCharacterUse = (token: string, id: string) =>
   changedActive(call<CharactersResult>(token, "POST", `/characters/${encodeURIComponent(id)}/use`, {}))
-/** Funde dois adultos vivos: os pais viram histórico e nasce o filho da espécie escolhida. */
-/** 09/11: a MISTURA do laboratório (resultado fixo) — `a` é o primeiro; o outro é um personagem (`b`) ou uma genética (`gene`); `species` = a escolhida. */
-export const postCharacterFuse = (token: string, a: string, other: { b: string } | { gene: string }, species: string) =>
-  changedActive(call<CharactersResult>(token, "POST", "/characters/fuse", { a, ...other, species }))
-
-/** 09/11: compra a genética de uma espécie (fica guardada até a mistura). */
-export const postCharacterGenetics = (token: string, species: string, key: string, sex?: "m" | "f") =>
-  call<CharactersResult>(token, "POST", "/characters/genetics", { species, key, ...(sex ? { sex } : {}) })
+/**
+ * A MISTURA do laboratório (resultado fixo): `a` é o primeiro, `b` o segundo, `species` a escolhida.
+ * Os dois somem e o filho SAI ANDANDO, com 15 anos (02/12/2026).
+ */
+export const postCharacterFuse = (token: string, a: string, b: string, species: string) =>
+  changedActive(call<CharactersResult>(token, "POST", "/characters/fuse", { a, b, species }))
 /** TESTE (só admin joga hoje): ganha um personagem da espécie na cápsula. */
 export const postCharacterTestGrant = (token: string, species: string, sex?: "m" | "f") =>
   call<CharactersResult>(token, "POST", "/characters/test-grant", { species, ...(sex ? { sex } : {}) })
-// ═══ B12 (mig 410): Laboratório de Criogenia — embrião e acelerador ═══
-/** Compra o embrião da espécie (entra na cápsula com 15 anos, desde 02/12/2026). `key` = chave do pedido (clique duplo não compra 2×). */
-export const postCharacterEmbryo = (token: string, species: string, key: string, sex?: "m" | "f") =>
-  call<CharactersResult & { granted?: string[]; repeat?: boolean; paid?: number }>(token, "POST", "/characters/embryo", { species, key, ...(sex ? { sex } : {}) })
-/** 02/12/2026: compra `qty` fragmentos de cápsula da espécie na loja da Dra. Nívea. `key` = chave do pedido. */
+// ═══ Laboratório de Criogenia (refeito em 02/12/2026): "Usar fragmentos" e a loja de fragmentos ═══
+/** "Usar fragmentos": gasta os fragmentos (especial 200, deus 250) e o personagem desperta e SAI ANDANDO. `key` = chave do pedido. */
+export const postCharacterSummon = (token: string, species: string, key: string) =>
+  changedActive(call<CharactersResult>(token, "POST", "/characters/summon", { species, key }))
+/** 02/12/2026: compra `qty` fragmentos de personagem na loja da Dra. Nívea. `key` = chave do pedido. */
 export const postCharacterFragments = (token: string, species: string, qty: number, key: string) =>
   call<CharactersResult & { bought?: { species: string; item: string; qty: number; paid: number; have: number } | null; repeat?: boolean }>(token, "POST", "/characters/fragments", { species, qty, key })
-/** Acelerador: leva o personagem (ativo ou na cápsula) aos 15 anos. */
-export const postCharacterAccelerate = (token: string, id: string) =>
-  call<CharactersResult>(token, "POST", `/characters/${encodeURIComponent(id)}/accelerate`, {})
 /** Certificado público (sem login) pelo código da página. */
 export async function fetchCertificate(code: string): Promise<CharacterCertificate | null> {
   try {
@@ -1434,9 +1429,6 @@ export const postGachaPull = (token: string, banner: GachaBanner, times: number,
 export const getGachaPull = (token: string, key: string) => call<GachaPullOut>(token, "GET", `/gacha/pull/${encodeURIComponent(key)}`)
 export const getGachaHistory = (token: string, before?: string | null) =>
   call<{ items: (GachaPullResult & { key: string; at: string })[]; next: string | null }>(token, "GET", `/gacha/history${before ? `?before=${encodeURIComponent(before)}` : ""}`)
-/** Usar a Cápsula (100 fragmentos na Forja): o personagem nasce na cápsula do Laboratório. */
-export const postCapsuleUse = (token: string, item: string, key: string) =>
-  call<CharactersResult & { granted?: string[]; repeat?: boolean }>(token, "POST", "/characters/capsule", { item, key })
 
 // ═══ gacha-v1: CONVITES do jogo (registro próprio no servidor, fora das comissões) ═══════════
 export interface InviteState {

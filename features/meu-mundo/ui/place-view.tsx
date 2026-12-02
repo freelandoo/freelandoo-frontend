@@ -17,8 +17,7 @@ import {
   BookOpen,
   DoorOpen,
   Dumbbell,
-  Egg,
-  FastForward,
+  FlaskConical,
   HandCoins,
   Hammer,
   HeartPulse,
@@ -77,13 +76,13 @@ function actionOf(use: PlaceUse, t: Tr): { label: string; icon: ReactNode } {
       return { label: t("pvPolice", "Falar com o delegado"), icon: <ShieldCheck className="h-5 w-5" /> }
     // B12: Laboratório de Criogenia
     case "cryo":
-      return { label: t("pvCryo", "Ver as cápsulas"), icon: <Snowflake className="h-5 w-5" /> }
+      return { label: t("pvFreezer", "Freezer"), icon: <Snowflake className="h-5 w-5" /> }
     case "lab":
       return { label: t("pvLab", "Falar com a criogenista"), icon: <MessagesSquare className="h-5 w-5" /> }
-    case "embryo":
-      return { label: t("pvEmbryo", "Comprar embrião"), icon: <Egg className="h-5 w-5" /> }
-    case "accelerate":
-      return { label: t("pvAccelerate", "Usar o acelerador"), icon: <FastForward className="h-5 w-5" /> }
+    case "summon":
+      return { label: t("pvSummon", "Usar fragmentos"), icon: <Sparkles className="h-5 w-5" /> }
+    case "mix":
+      return { label: t("pvMix", "Misturar personagens"), icon: <FlaskConical className="h-5 w-5" /> }
   }
 }
 

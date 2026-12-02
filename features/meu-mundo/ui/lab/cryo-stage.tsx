@@ -1,30 +1,28 @@
 "use client"
 
-// features/meu-mundo/ui/lab/cryo-stage.tsx — a CRIOGENIA do laboratório (pedido do Alex, 09/11).
+// features/meu-mundo/ui/lab/cryo-stage.tsx — o palco da CRIOGENIA (pedido do Alex, 09/11; refeito em 02/12/2026).
 //
-// O palco do antigo vestuário (CharacterStage, o mesmo do Hall da Fama): todos os personagens da
-// pessoa, um por vez, com setas. Os da cápsula aparecem CONGELADOS (holograma de gelo) e
-// têm "Descongelar": o ativo congela e o escolhido descongela na frente da pessoa (a linha
-// sobe e o gelo vira o personagem). Daqui também:
-//   • MISTURAR — dois adultos, ou um adulto e uma GENÉTICA comprada. RESULTADO FIXO (Alex,
-//     09/11): o primeiro passa a personalidade e 20% de cada atributo dele; a pessoa escolhe
-//     a espécie entre as dos dois. A tela mostra o resultado exato antes de confirmar. Os
-//     dois somem; o filho nasce e aparece no palco;
-//   • GENÉTICAS — a loja (metade do preço do embrião) e as que estão guardadas;
-//   • CERTIDÃO — o documento de nascimento de quem está no palco.
-// 02/12/2026 (Alex): a SALA CONGELADA — sem fundo por enquanto ("deixa sem fundo pra fazermos
-// depois"): só o escuro gelado. Um personagem por vez, em 3D; DESLIZA para o lado (ou setas/teclas)
-// e a fileira embaixo mostra todos os seus (o ativo primeiro, depois os congelados).
-// Só apresentação: a conta é a da regra (characters/rules.ts MIX), conferida no servidor
-// (MeuMundoCharacterService.fuse).
+// O palco do antigo vestuário (CharacterStage): seus personagens, um por vez, deslizando para o lado.
+// Três telas, todas aqui:
+//   • FREEZER — quem anda com você tem "Congelar" (a linha desce e ele vira gelo). Congelado, ninguém
+//     anda com você: dá para DESCONGELAR qualquer um dos seus (ele sai andando), MISTURAR ou USAR
+//     FRAGMENTOS. Enquanto ninguém anda com você, não dá para sair ("você não pode sair sem personagem").
+//     O congelar é do aparelho até a próxima ação: o servidor congela de verdade dentro de
+//     use/fuse/summon (sempre um vivo por pessoa — MeuMundoCharacterService.freezeActive);
+//   • MISTURAR — escolhe um (o card aparece), escolhe outro (o card aparece), a espécie, e o FILME
+//     (MIX_FILM: entra quando a arte chegar); depois o modal com o filho em 3D e os status ao lado.
+//     Resultado fixo: o primeiro passa a personalidade e 20% de cada atributo (characters/rules.ts MIX);
+//   • USAR FRAGMENTOS — a mochila de fragmentos dos jogáveis: 200 de um especial ou 250 de um deus
+//     despertam o personagem (uma animaçãozinha e ele aparece, no mesmo modal).
+// 02/12/2026 (Alex): embrião, genética, acelerador e Cápsula saíram do jogo.
+// Só apresentação: tudo é conferido no servidor (MeuMundoCharacterService.use/fuse/summon).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { ArrowLeft, Award, ChevronLeft, ChevronRight, Dna, FlaskConical, Loader2, Snowflake, X } from "lucide-react"
-import { useLocale } from "@/components/i18n/I18nProvider"
+import { ArrowLeft, Award, ChevronLeft, ChevronRight, FlaskConical, Loader2, Lock, Plus, SkipForward, Snowflake, Sparkles, X } from "lucide-react"
 import { getToken } from "@/lib/auth"
-import { getCharacters, postCharacterFuse, postCharacterGenetics, postCharacterUse } from "../../data"
-import type { BodyId, CharacterGene, CharacterSummary, CharactersResult } from "../../types"
-import { FUSION, mixInherit, mixSpecies, speciesBody } from "../../characters/rules"
+import { getCharacters, postCharacterFuse, postCharacterSummon, postCharacterUse } from "../../data"
+import type { CharacterSummary, CharactersResult, FragmentOffer } from "../../types"
+import { FUSION, mixInherit, mixSpecies } from "../../characters/rules"
 import { speciesName } from "../../characters/names"
 import { temperLabel, type Temper } from "../../soul"
 import { CharacterStage } from "../../engine/character-stage"
@@ -33,36 +31,56 @@ import { EvoButton, EvoToast } from "../hud/hud-kit"
 import { EVO, archivo, teko } from "../status/evo-skin"
 import { MM } from "../hud/tokens"
 import { CertificateDoc } from "../status/certificate-doc"
-import { ICE } from "./lab-panel"
+import { ICE, portraitOfSpecies, type CryoMode } from "./lab-panel"
 
 type Tr = (key: string, fallback: string) => string
-export type CryoPanel = "mix" | "genes"
+type View = "freezer" | "mix" | "summon"
+
+/** O filme da mistura (arquivo em /public). null = ainda não feito: passa a vinheta de espera. */
+const MIX_FILM: string | null = null
+/** Quanto a vinheta fica no ar sem o filme (ms); com o filme, vale o fim dele. */
+const FILM_MS = 4200
+/** A animação de despertar (ms). */
+const SUMMON_MS = 2200
 
 /** Deslizar: distância mínima (px) e tempo máximo (ms) para trocar de personagem. */
 const SWIPE = { dx: 60, ms: 450 }
-
 const ATTRS = ["strength", "speed", "dexterity", "intelligence", "accuracy"] as const
-
-/** Um lado da mistura: personagem ou genética guardada. */
-type Side = { kind: "character"; c: CharacterSummary } | { kind: "gene"; g: CharacterGene }
+/** O enquadramento do modal do resultado (o personagem à esquerda dos status). */
+const RESULT_FRAME = { feetX: 0.5, feetY: 0.92, figure: 0.8, still: true, face: Math.PI - 0.25 }
+const FROST_IMG = "saturate(.45) hue-rotate(160deg) brightness(1.1)"
 
 const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`)
+const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
 
-export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initial?: CryoPanel | null; onClose: () => void }) {
-  const locale = useLocale()
+/** O resultado (mistura ou despertar) que o modal mostra. */
+type Outcome = { kind: "mix" | "summon"; id: string; inherited?: Record<string, number> }
+/** O que está na tela de espera: o filme da mistura ou a animação de despertar. */
+type Show = { kind: "mix"; a: CharacterSummary; b: CharacterSummary } | { kind: "summon"; species: string }
+
+const viewOf = (m: CryoMode): View => (m === "mix" ? "mix" : m === "summon" ? "summon" : "freezer")
+
+export default function CryoStage({ t, initial = "cryo", onClose }: { t: Tr; initial?: CryoMode; onClose: () => void }) {
   const [data, setData] = useState<CharactersResult | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  const [panel, setPanel] = useState<CryoPanel | null>(initial)
+  const [view, setView] = useState<View>(() => viewOf(initial))
   const [certOf, setCertOf] = useState<string | null>(null)
   const [focus, setFocus] = useState<string | null>(null)
+  /** Quem andava com você foi para o freezer (no aparelho; o servidor congela na próxima ação). */
+  const [iced, setIced] = useState(false)
+  const [show, setShow] = useState<Show | null>(null)
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const swipe = useRef<{ x: number; y: number; at: number } | null>(null)
   const stripRef = useRef<HTMLDivElement | null>(null)
   const stageRef = useRef<CharacterStage | null>(null)
   /** O que o palco mostra agora (não refaz o personagem quando nada mudou). */
   const shown = useRef<{ id: string; holo: boolean } | null>(null)
+  /** Termina a espera antes da hora ("Pular" / fim do filme). */
+  const endShow = useRef<(() => void) | null>(null)
+  const summonKey = useRef<{ species: string; key: string } | null>(null)
 
   const say = useCallback((msg: string, ms = 3200) => {
     setNotice(msg)
@@ -87,8 +105,7 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const reduced = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    const stage = new CharacterStage(canvas, reduced)
+    const stage = new CharacterStage(canvas, reducedMotion())
     stageRef.current = stage
     return () => {
       stageRef.current = null
@@ -102,16 +119,19 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
     const all = (data?.characters.list ?? []).filter((c) => c.status === "alive" || c.status === "capsule")
     return [...all.filter((c) => c.status === "alive"), ...all.filter((c) => c.status === "capsule")]
   }, [data])
+  const active = list.find((c) => c.status === "alive") ?? null
   const idx = Math.max(0, focus ? list.findIndex((c) => c.id === focus) : 0)
   const cur: CharacterSummary | undefined = list[idx]
+  /** Está no gelo (congelado de verdade, ou o ativo que acabou de entrar no freezer). */
+  const frozen = useCallback((c: CharacterSummary) => c.status === "capsule" || (iced && c.status === "alive"), [iced])
 
   useEffect(() => {
     if (!cur) return
-    const holo = cur.status === "capsule"
+    const holo = frozen(cur)
     if (shown.current && shown.current.id === cur.id && shown.current.holo === holo) return
     shown.current = { id: cur.id, holo }
     void stageRef.current?.show({ body: cur.body, holo, color: ICE.glow, accent: "#FFFFFF", look: "" }).catch(() => {})
-  }, [cur])
+  }, [cur, frozen])
 
   const go = useCallback(
     (d: number) => {
@@ -126,6 +146,31 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
     el?.scrollIntoView?.({ behavior: "smooth", inline: "center", block: "nearest" })
   }, [cur?.id])
 
+  /** Sair: só com alguém andando com você. */
+  const leave = useCallback(() => {
+    if (iced) return say(t("cryNoLeave", "Você não pode sair sem personagem: descongele alguém, misture ou use fragmentos."), 4200)
+    onClose()
+  }, [iced, onClose, say, t])
+
+  const overlay = !!(certOf || show || outcome)
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (overlay) {
+        if (e.key === "Escape" && certOf) setCertOf(null)
+        return
+      }
+      if (view !== "freezer") {
+        if (e.key === "Escape") setView("freezer")
+        return
+      }
+      if (e.key === "ArrowLeft") go(-1)
+      else if (e.key === "ArrowRight") go(1)
+      else if (e.key === "Escape") leave()
+    }
+    window.addEventListener("keydown", key)
+    return () => window.removeEventListener("keydown", key)
+  }, [go, leave, view, overlay, certOf])
+
   const onDown = (e: React.PointerEvent) => {
     swipe.current = { x: e.clientX, y: e.clientY, at: performance.now() }
   }
@@ -138,63 +183,113 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
     if (Math.abs(dx) >= SWIPE.dx && Math.abs(dx) > Math.abs(dy) * 1.5 && performance.now() - s0.at <= SWIPE.ms) go(dx < 0 ? 1 : -1)
   }
 
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (panel || certOf) {
-        if (e.key === "Escape") {
-          setPanel(null)
-          setCertOf(null)
-        }
-        return
-      }
-      if (e.key === "ArrowLeft") go(-1)
-      else if (e.key === "ArrowRight") go(1)
-      else if (e.key === "Escape") onClose()
+  /** Congelar quem anda com você (a linha desce no palco). */
+  const freeze = async () => {
+    if (!active || iced || busy) return
+    setFocus(active.id)
+    if (shown.current?.id === active.id && !shown.current.holo) {
+      setBusy(true)
+      shown.current = { id: active.id, holo: true }
+      await stageRef.current?.freeze().catch(() => {})
+      setBusy(false)
     }
-    window.addEventListener("keydown", key)
-    return () => window.removeEventListener("keydown", key)
-  }, [go, onClose, panel, certOf])
+    setIced(true)
+    say(t("cryIced", "Congelado. Agora ninguém anda com você: descongele alguém, misture ou use fragmentos."), 4200)
+  }
 
-  /** Descongelar: o ativo congela, este descongela na frente da pessoa. */
+  /** Descongelar: o que acabou de entrar volta (só no aparelho); um da lista sai andando (servidor). */
   const thaw = async (c: CharacterSummary) => {
     const token = getToken()
     if (!token || busy) return
     setBusy(true)
-    const r = await postCharacterUse(token, c.id)
+    if (c.status === "capsule") {
+      const r = await postCharacterUse(token, c.id)
+      if (!r.ok) {
+        setBusy(false)
+        return say(r.error)
+      }
+      await stageRef.current?.materialize().catch(() => {})
+      shown.current = { id: c.id, holo: false }
+      setData(r.data)
+    } else {
+      await stageRef.current?.materialize().catch(() => {})
+      shown.current = { id: c.id, holo: false }
+    }
+    setIced(false)
+    setBusy(false)
+    setFocus(c.id)
+    say(t("cryThawedWalk", "Descongelado: agora ele anda com você."))
+  }
+
+  /** A espera (filme / animação) roda junto com o pedido; termina quando os dois acabam. */
+  const waitShow = (s: Show, ms: number) => {
+    setShow(s)
+    return new Promise<void>((done) => {
+      const end = () => {
+        endShow.current = null
+        done()
+      }
+      endShow.current = end
+      window.setTimeout(end, reducedMotion() ? Math.min(ms, 900) : ms)
+    })
+  }
+
+  /** Depois da mistura ou do despertar: o novo sai andando e aparece no modal. */
+  const arrived = (r: CharactersResult, o: Outcome) => {
+    const kid = r.characters.list.find((c) => c.id === o.id)
+    setShow(null)
+    setData(r)
+    setIced(false)
+    setFocus(o.id)
+    if (kid) {
+      shown.current = { id: kid.id, holo: false }
+      void stageRef.current?.show({ body: kid.body, holo: false, color: ICE.glow, accent: "#FFFFFF", look: "" }).catch(() => {})
+    }
+    setOutcome(o)
+  }
+
+  const mix = async (a: CharacterSummary, b: CharacterSummary, species: string) => {
+    const token = getToken()
+    if (!token || busy) return
+    setBusy(true)
+    const [r] = await Promise.all([postCharacterFuse(token, a.id, b.id, species), waitShow({ kind: "mix", a, b }, MIX_FILM ? 120_000 : FILM_MS)])
+    setBusy(false)
+    if (!r.ok || !r.data.fused) {
+      setShow(null)
+      return say(r.ok ? t("cryMixFailed", "A mistura não aconteceu. Tente de novo.") : r.error)
+    }
+    arrived(r.data, { kind: "mix", id: r.data.fused.child, inherited: r.data.fused.inherited })
+  }
+
+  const summon = async (o: FragmentOffer) => {
+    const token = getToken()
+    if (!token || busy) return
+    if (!summonKey.current || summonKey.current.species !== o.species) summonKey.current = { species: o.species, key: newKey() }
+    setBusy(true)
+    const [r] = await Promise.all([postCharacterSummon(token, o.species, summonKey.current.key), waitShow({ kind: "summon", species: o.species }, SUMMON_MS)])
+    setBusy(false)
     if (!r.ok) {
-      setBusy(false)
+      setShow(null)
       return say(r.error)
     }
-    await stageRef.current?.materialize().catch(() => {})
-    shown.current = { id: c.id, holo: false }
-    setBusy(false)
-    setData(r.data)
-    setFocus(c.id)
-    say(t("cryThawed", "Descongelado. O outro voltou para a cápsula."))
-  }
-
-  /** Depois da mistura: o filho aparece no palco (no gelo; se ele sai andando, o gelo vira ele). */
-  const born = async (r: CharactersResult) => {
-    const f = r.fused
-    setPanel(null)
-    setData(r)
-    if (!f) return
-    const kid = r.characters.list.find((c) => c.id === f.child)
-    setFocus(f.child)
-    if (kid) {
-      shown.current = { id: kid.id, holo: true }
-      await stageRef.current?.show({ body: kid.body, holo: true, color: ICE.glow, accent: "#FFFFFF", look: "" }).catch(() => {})
-      if (kid.status === "alive") {
-        await stageRef.current?.materialize().catch(() => {})
-        shown.current = { id: kid.id, holo: false }
-      }
+    summonKey.current = null
+    const id = r.data.summoned?.id ?? r.data.characters.list.find((c) => c.status === "alive")?.id
+    if (!id) {
+      setShow(null)
+      setData(r.data)
+      return
     }
-    say(t("cryBornFixed", "Nasceu: {s}!").replace("{s}", speciesName(f.species, t)), 5200)
+    arrived(r.data, { kind: "summon", id })
   }
 
-  const coins = data?.wallet?.coins ?? null
   const status = (c: CharacterSummary) =>
-    c.status === "alive" ? t("cryActive", "Ativo · andando com você") : t("cryFrozen", "Congelado")
+    c.status === "alive" ? (iced ? t("cryJustIced", "No freezer · ninguém anda com você") : t("cryActive", "Ativo · andando com você")) : t("cryFrozen", "Congelado")
+  const result = outcome ? (data?.characters.list.find((c) => c.id === outcome.id) ?? null) : null
+  const tabs: [View, string, React.ReactNode][] = [
+    ["freezer", t("pvFreezer", "Freezer"), <Snowflake key="f" className="h-4 w-4" />],
+    ["mix", t("pvMix", "Misturar personagens"), <FlaskConical key="m" className="h-4 w-4" />],
+    ["summon", t("pvSummon", "Usar fragmentos"), <Sparkles key="s" className="h-4 w-4" />],
+  ]
 
   return (
     <div className={`${archivo.className} fixed inset-0 z-[95] select-none overflow-hidden bg-black`}>
@@ -218,23 +313,22 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
           </div>
           <h1 className={`${teko.className} flex items-center gap-2 whitespace-nowrap text-[46px] font-bold uppercase leading-none tracking-[0.08em] max-[759px]:text-[28px]`} style={{ color: ICE.frost }}>
             <Snowflake className="h-8 w-8 max-[759px]:h-5 max-[759px]:w-5" style={{ color: ICE.glow }} />
-            {t("cryTitle", "Criogenia")}
+            {t("pvFreezer", "Freezer")}
           </h1>
         </div>
         <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-2 max-[759px]:w-full max-[759px]:justify-start">
-          <EvoButton size="sm" variant="ghost" icon={<FlaskConical className="h-4 w-4" />} disabled={!data || busy} onClick={() => setPanel("mix")}>
-            {t("cryMix", "Misturar")}
-          </EvoButton>
-          <EvoButton size="sm" variant="ghost" icon={<Dna className="h-4 w-4" />} disabled={!data || busy} onClick={() => setPanel("genes")}>
-            {t("cryGenes", "Genéticas")}
-          </EvoButton>
+          {tabs.map(([v, label, icon]) => (
+            <EvoButton key={v} size="sm" variant={view === v ? "gold" : "ghost"} icon={icon} disabled={!data || busy} onClick={() => setView(v)}>
+              {label}
+            </EvoButton>
+          ))}
           <button
             type="button"
-            onClick={onClose}
+            onClick={leave}
             className="flex min-h-10 items-center gap-1.5 px-3 text-[13px] font-bold uppercase tracking-wide"
-            style={{ background: MM.surface, border: `1px solid ${ICE.line}`, color: ICE.frost, boxShadow: MM.shadowSoft }}
+            style={{ background: MM.surface, border: `1px solid ${ICE.line}`, color: iced ? EVO.mudo : ICE.frost, boxShadow: MM.shadowSoft }}
           >
-            <ArrowLeft className="h-4 w-4" /> {t("cryBack", "Voltar ao laboratório")}
+            {iced ? <Lock className="h-4 w-4" /> : <ArrowLeft className="h-4 w-4" />} {t("cryBack", "Voltar ao laboratório")}
           </button>
         </div>
       </div>
@@ -272,7 +366,7 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
                 <div ref={stripRef} className="flex w-full max-w-[600px] gap-1.5 overflow-x-auto pb-0.5" role="listbox" aria-label={t("cryList", "Seus personagens")} style={{ scrollbarWidth: "none" }}>
                   {list.map((c) => {
                     const on = c.id === cur.id
-                    const frozen = c.status === "capsule"
+                    const ice = frozen(c)
                     return (
                       <button
                         key={c.id}
@@ -282,11 +376,11 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
                         data-cryo={c.id}
                         onClick={() => setFocus(c.id)}
                         className="flex w-[64px] shrink-0 flex-col items-center gap-0.5 p-1"
-                        style={{ background: on ? "rgba(115,224,255,.18)" : "rgba(0,0,0,.35)", border: `1px solid ${on ? (frozen ? ICE.glow : MM.gold) : ICE.line}`, borderRadius: MM.radius.card }}
+                        style={{ background: on ? "rgba(115,224,255,.18)" : "rgba(0,0,0,.35)", border: `1px solid ${on ? (ice ? ICE.glow : MM.gold) : ICE.line}`, borderRadius: MM.radius.card }}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element -- retrato local do jogo */}
-                        <img src={PORTRAIT[c.body] ?? PORTRAIT.sergio} alt="" draggable={false} className="h-[60px] w-[48px] object-cover object-top" style={{ borderRadius: 6, filter: frozen ? "saturate(.45) hue-rotate(160deg) brightness(1.1)" : undefined }} />
-                        <span className="w-full truncate text-center text-[10px] font-bold uppercase" style={{ color: frozen ? ICE.frost : MM.gold }}>
+                        <img src={PORTRAIT[c.body] ?? PORTRAIT.sergio} alt="" draggable={false} className="h-[60px] w-[48px] object-cover object-top" style={{ borderRadius: 6, filter: ice ? FROST_IMG : undefined }} />
+                        <span className="w-full truncate text-center text-[10px] font-bold uppercase" style={{ color: ice ? ICE.frost : MM.gold }}>
                           {c.petName || speciesName(c.species, t)}
                         </span>
                       </button>
@@ -294,10 +388,10 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
                   })}
                 </div>
               )}
-              <div className="flex w-full max-w-[600px] flex-wrap items-center gap-3 p-4 max-[759px]:p-2.5" style={{ background: MM.surface, border: `1px solid ${cur.status === "capsule" ? ICE.line : MM.gold}`, boxShadow: MM.shadow }}>
+              <div className="flex w-full max-w-[600px] flex-wrap items-center gap-3 p-4 max-[759px]:p-2.5" style={{ background: MM.surface, border: `1px solid ${frozen(cur) ? ICE.line : MM.gold}`, boxShadow: MM.shadow }}>
                 <div className="min-w-[60%] flex-1">
-                  <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: cur.status === "capsule" ? ICE.glow : MM.gold }}>
-                    {cur.status === "capsule" && <Snowflake className="h-3.5 w-3.5" />}
+                  <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: frozen(cur) ? ICE.glow : MM.gold }}>
+                    {frozen(cur) && <Snowflake className="h-3.5 w-3.5" />}
                     {status(cur)}
                   </div>
                   <div className={`${teko.className} truncate text-[34px] font-bold uppercase leading-none max-[759px]:text-[24px]`} style={{ color: MM.text }}>
@@ -325,35 +419,67 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
                   <EvoButton size="sm" variant="ghost" icon={<Award className="h-4 w-4" />} onClick={() => setCertOf(cur.certCode)}>
                     {t("cryCert", "Certidão")}
                   </EvoButton>
-                  {cur.status === "capsule" ? (
-                    <EvoButton variant="gold" size="md" icon={busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Snowflake className="h-4 w-4" />} disabled={busy} onClick={() => void thaw(cur)}>
+                  {cur.status === "alive" && !iced ? (
+                    <EvoButton variant="gold" size="md" icon={busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Snowflake className="h-4 w-4" />} disabled={busy} onClick={() => void freeze()}>
+                      {t("cryFreeze", "Congelar")}
+                    </EvoButton>
+                  ) : (
+                    <EvoButton variant="gold" size="md" icon={busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Snowflake className="h-4 w-4" />} disabled={busy || !iced} onClick={() => void thaw(cur)}>
                       {t("cryThaw", "Descongelar")}
                     </EvoButton>
-                  ) : null}
+                  )}
                 </div>
-                {cur.status === "alive" && list.length > 1 && (
-                  <p className="w-full text-[12px]" style={{ color: MM.muted }}>
-                    {t("cryActiveHint", "Para descongelar outro, este volta para a cápsula: só um anda com você.")}
-                  </p>
-                )}
+                <p className="w-full text-[12px]" style={{ color: MM.muted }}>
+                  {!iced
+                    ? cur.status === "alive"
+                      ? t("cryFreezeHint", "Congele quem anda com você para descongelar outro, misturar ou usar fragmentos.")
+                      : t("cryThawHint", "Para descongelar este, primeiro congele quem anda com você.")
+                    : t("cryIcedHint", "Ninguém anda com você: descongele um dos seus, misture ou use fragmentos.")}
+                </p>
               </div>
             </div>
           )}
           {!cur && (
             <div className="absolute inset-0 grid place-items-center">
               <p className="p-5" style={{ background: MM.surface, color: MM.muted }}>
-                {t("cryEmpty", "Nenhum personagem na cápsula.")}
+                {t("cryEmptyFreezer", "Nenhum personagem no freezer.")}
               </p>
             </div>
           )}
         </>
       )}
 
-      {data && panel === "mix" && <MixPanel t={t} data={data} busy={busy} setBusy={setBusy} say={say} onDone={born} onClose={() => setPanel(null)} onGenes={() => setPanel("genes")} />}
-      {data && panel === "genes" && <GenesPanel t={t} data={data} coins={coins} locale={locale} busy={busy} setBusy={setBusy} say={say} onData={setData} onClose={() => setPanel(null)} onMix={() => setPanel("mix")} />}
+      {data && view !== "freezer" && !iced && (
+        <IcePanel t={t} title={view === "mix" ? t("pvMix", "Misturar personagens") : t("pvSummon", "Usar fragmentos")} icon={<Lock className="h-6 w-6" style={{ color: ICE.glow }} />} onClose={() => setView("freezer")}>
+          <p className="mt-2 text-[14px]" style={{ color: EVO.branco }}>
+            {t("cryFreezeFirst", "Primeiro quem anda com você entra no freezer. Depois de congelar, você mistura ou usa fragmentos — e só sai daqui com alguém andando com você.")}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <EvoButton variant="gold" size="md" icon={<Snowflake className="h-4 w-4" />} disabled={busy || !active} onClick={() => void freeze()}>
+              {t("cryFreeze", "Congelar")}
+            </EvoButton>
+          </div>
+        </IcePanel>
+      )}
+      {data && view === "mix" && iced && <MixPanel t={t} data={data} busy={busy} onMix={(a, b, s) => void mix(a, b, s)} onClose={() => setView("freezer")} />}
+      {data && view === "summon" && iced && <SummonPanel t={t} data={data} busy={busy} onSummon={(o) => void summon(o)} onClose={() => setView("freezer")} />}
+
+      {show && <ShowOverlay t={t} show={show} onSkip={busy ? null : () => endShow.current?.()} onEnded={() => endShow.current?.()} />}
+
+      {outcome && result && (
+        <ResultModal
+          t={t}
+          c={result}
+          outcome={outcome}
+          onDone={() => {
+            setOutcome(null)
+            setView("freezer")
+          }}
+        />
+      )}
 
       {certOf && (
-        <div className="absolute inset-0 z-10 flex items-start justify-center overflow-y-auto bg-black/70 p-3 pt-[max(16px,env(safe-area-inset-top))]" onClick={() => setCertOf(null)}>
+        <div className="absolute inset-0 z-30 flex items-start justify-center overflow-y-auto bg-black/70 p-3 pt-[max(16px,env(safe-area-inset-top))]" onClick={() => setCertOf(null)}>
           <div className="relative w-full max-w-[660px]" onClick={(e) => e.stopPropagation()}>
             <button type="button" onClick={() => setCertOf(null)} aria-label={t("chClose", "Fechar")} className="absolute -top-1 right-0 z-10 p-2" style={{ color: "#2B2117" }}>
               <X className="h-5 w-5" />
@@ -364,7 +490,7 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
       )}
 
       {notice && (
-        <div className="pointer-events-none fixed inset-x-0 top-20 z-20 flex justify-center px-4">
+        <div className="pointer-events-none fixed inset-x-0 top-20 z-40 flex justify-center px-4">
           <EvoToast>{notice}</EvoToast>
         </div>
       )}
@@ -372,7 +498,7 @@ export default function CryoStage({ t, initial = null, onClose }: { t: Tr; initi
   )
 }
 
-// ─── painel de vidro gelado (mistura e genéticas) ─────────────────────────────
+// ─── peças ────────────────────────────────────────────────────────────────────
 function IcePanel({ title, icon, onClose, children, t }: { title: string; icon: React.ReactNode; onClose: () => void; children: React.ReactNode; t: Tr }) {
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/55 p-3" onClick={onClose}>
@@ -396,12 +522,21 @@ function IcePanel({ title, icon, onClose, children, t }: { title: string; icon: 
   )
 }
 
-const portraitOfSpecies = (species: string, sex: "m" | "f") => {
-  const body = speciesBody(species, sex, "young") as BodyId | null
-  return (body && PORTRAIT[body]) || PORTRAIT.sergio
+function useAttrNames(t: Tr): Record<string, string> {
+  return {
+    strength: t("atStrength", "Força"),
+    speed: t("atSpeed", "Velocidade"),
+    dexterity: t("attrDexterity", "Destreza"),
+    intelligence: t("atIntelligence", "Inteligência"),
+    accuracy: t("attrAccuracy", "Acurácia"),
+  }
 }
 
-function Pick({ img, title, sub, on, disabled, onClick, frozen }: { img: string; title: string; sub: string; on: boolean; disabled?: boolean; onClick: () => void; frozen?: boolean }) {
+const temperOf = (x: string | null | undefined, t: Tr) => (x ? (temperLabel(x as Temper, t) ?? x) : "—")
+const fmt = (n: number | undefined) => (Math.round((n ?? 0) * 10) / 10).toLocaleString()
+
+function Pick({ c, on, disabled, onClick, t }: { c: CharacterSummary; on: boolean; disabled?: boolean; onClick: () => void; t: Tr }) {
+  const ice = c.status === "capsule"
   return (
     <button
       type="button"
@@ -411,132 +546,114 @@ function Pick({ img, title, sub, on, disabled, onClick, frozen }: { img: string;
       style={{ background: on ? "rgba(115,224,255,.16)" : "rgba(0,0,0,.25)", border: `1px solid ${on ? ICE.glow : ICE.line}`, borderRadius: MM.radius.card }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={img} alt="" className="h-14 w-10 shrink-0 object-cover" style={{ borderRadius: 6, filter: frozen ? "saturate(.45) hue-rotate(160deg) brightness(1.1)" : undefined }} />
+      <img src={PORTRAIT[c.body] ?? PORTRAIT.sergio} alt="" className="h-14 w-10 shrink-0 object-cover" style={{ borderRadius: 6, filter: ice ? FROST_IMG : undefined }} />
       <span className="min-w-0">
         <span className={`${teko.className} block truncate text-[19px] uppercase leading-none`} style={{ color: ICE.frost }}>
-          {title}
+          {c.petName || speciesName(c.species, t)}
         </span>
         <span className="mt-0.5 block text-[11.5px] leading-snug" style={{ color: EVO.mudo }}>
-          {sub}
+          {[speciesName(c.species, t), c.adult ? null : t("chYoungMix", "Jovem · só adulto mistura"), c.power != null ? t("chPower", "Poder {n}").replace("{n}", String(c.power)) : null].filter(Boolean).join(" · ")}
         </span>
       </span>
     </button>
   )
 }
 
-function MixPanel({
-  t,
-  data,
-  busy,
-  setBusy,
-  say,
-  onDone,
-  onClose,
-  onGenes,
-}: {
-  t: Tr
-  data: CharactersResult
-  busy: boolean
-  setBusy: (v: boolean) => void
-  say: (m: string) => void
-  onDone: (r: CharactersResult) => void
-  onClose: () => void
-  onGenes: () => void
-}) {
+/** O card de um lado da mistura: vazio ("Escolher") ou o personagem com os status. */
+function MixCard({ c, label, on, onClick, t }: { c: CharacterSummary | null; label: string; on: boolean; onClick: () => void; t: Tr }) {
+  const names = useAttrNames(t)
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-[210px] w-full flex-col items-stretch p-2.5 text-left"
+      style={{ background: on ? "rgba(115,224,255,.14)" : "rgba(0,0,0,.28)", border: `1px ${c ? "solid" : "dashed"} ${on ? ICE.glow : ICE.line}`, borderRadius: MM.radius.card }}
+    >
+      <span className="text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: ICE.glow }}>
+        {label}
+      </span>
+      {c ? (
+        <span className="mt-1.5 flex gap-2.5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={PORTRAIT[c.body] ?? PORTRAIT.sergio} alt="" className="h-[150px] w-[96px] shrink-0 object-cover object-top max-[420px]:h-[120px] max-[420px]:w-[76px]" style={{ borderRadius: 8 }} />
+          <span className="min-w-0 flex-1">
+            <span className={`${teko.className} block truncate text-[22px] uppercase leading-none`} style={{ color: ICE.frost }}>
+              {c.petName || speciesName(c.species, t)}
+            </span>
+            <span className="mt-0.5 block text-[11.5px]" style={{ color: EVO.mudo }}>
+              {[speciesName(c.species, t), c.sex === "f" ? t("chFemale", "fêmea") : t("chMale", "macho"), c.power != null ? t("chPower", "Poder {n}").replace("{n}", String(c.power)) : null].filter(Boolean).join(" · ")}
+            </span>
+            <span className="mt-0.5 block text-[11.5px]" style={{ color: EVO.branco }}>
+              {temperOf(c.temper, t)}
+            </span>
+            <span className="mt-1 block space-y-0.5 text-[11.5px]">
+              {ATTRS.map((k) => (
+                <span key={k} className="flex justify-between gap-2" style={{ color: EVO.branco }}>
+                  <span className="truncate">{names[k]}</span>
+                  <b>{fmt(c.attrs?.[k])}</b>
+                </span>
+              ))}
+            </span>
+          </span>
+        </span>
+      ) : (
+        <span className="flex flex-1 flex-col items-center justify-center gap-1" style={{ color: ICE.frost }}>
+          <Plus className="h-8 w-8" style={{ color: ICE.glow }} />
+          <span className={`${teko.className} text-[20px] uppercase`}>{t("cryPick", "Escolher")}</span>
+        </span>
+      )}
+    </button>
+  )
+}
+
+function MixPanel({ t, data, busy, onMix, onClose }: { t: Tr; data: CharactersResult; busy: boolean; onMix: (a: CharacterSummary, b: CharacterSummary, species: string) => void; onClose: () => void }) {
+  const names = useAttrNames(t)
   const chars = data.characters.list.filter((c) => c.status === "alive" || c.status === "capsule")
-  const genes = data.characters.genetics ?? []
   const [a, setA] = useState<string | null>(null)
-  const [b, setB] = useState<string | null>(null) // id de personagem ou "gene:<id>"
+  const [b, setB] = useState<string | null>(null)
+  const [picking, setPicking] = useState<"a" | "b" | null>("a")
   const [pick, setPick] = useState<string | null>(null)
   const A = chars.find((c) => c.id === a) ?? null
-  const B: Side | null = (() => {
-    if (!b) return null
-    if (b.startsWith("gene:")) {
-      const g = genes.find((x) => `gene:${x.id}` === b)
-      return g ? { kind: "gene", g } : null
-    }
-    const c = chars.find((x) => x.id === b)
-    return c ? { kind: "character", c } : null
-  })()
+  const B = chars.find((c) => c.id === b) ?? null
   const inheritK = data.characters.lab?.inherit ?? FUSION.INHERIT
-
-  const temper = (x: string | null | undefined) => (x ? (temperLabel(x as Temper, t) ?? x) : "—")
-  const charSub = (c: CharacterSummary) =>
-    [speciesName(c.species, t), c.adult ? null : t("chYoung", "Jovem"), c.power != null ? t("chPower", "Poder {n}").replace("{n}", String(c.power)) : null, c.status === "alive" ? t("cryActiveShort", "ativo") : t("cryFrozenShort", "congelado")]
-      .filter(Boolean)
-      .join(" · ")
-  const bSpecies = B ? (B.kind === "character" ? (B.c.species ?? "") : B.g.species) : ""
-  const options = A && B ? mixSpecies(A.species, bSpecies) : []
+  const options = A && B ? mixSpecies(A.species, B.species) : []
   // a espécie: a escolhida, ou a única possível
   const species = options.length === 1 ? options[0] : pick && options.includes(pick) ? pick : null
   const inherit = A ? mixInherit(A.peaks) : null
-  const activeInMix = !!A && (A.status === "alive" || (B?.kind === "character" && B.c.status === "alive"))
   const aName = A ? A.petName || speciesName(A.species, t) : ""
 
-  const go = async () => {
-    const token = getToken()
-    if (!token || busy || !A || !B || !species) return
-    setBusy(true)
-    const r = await postCharacterFuse(token, A.id, B.kind === "gene" ? { gene: B.g.id } : { b: B.c.id }, species)
-    setBusy(false)
-    if (!r.ok) return say(r.error)
-    onDone(r.data)
-  }
-
-  const attrName: Record<string, string> = {
-    strength: t("atStrength", "Força"),
-    speed: t("atSpeed", "Velocidade"),
-    dexterity: t("attrDexterity", "Destreza"),
-    intelligence: t("atIntelligence", "Inteligência"),
-    accuracy: t("attrAccuracy", "Acurácia"),
+  const choose = (c: CharacterSummary) => {
+    if (picking === "a") {
+      setA(c.id)
+      setPicking(b ? null : "b")
+    } else if (picking === "b") {
+      setB(c.id)
+      setPicking(null)
+    }
+    setPick(null)
   }
 
   return (
-    <IcePanel t={t} title={t("cryMixTitle", "Misturar")} icon={<FlaskConical className="h-6 w-6" style={{ color: ICE.glow }} />} onClose={onClose}>
+    <IcePanel t={t} title={t("pvMix", "Misturar personagens")} icon={<FlaskConical className="h-6 w-6" style={{ color: ICE.glow }} />} onClose={onClose}>
       <p className="mt-1 text-[13px]" style={{ color: EVO.mudo }}>
-        {t("cryMixIntroFixed", "Dois adultos, ou um adulto e uma genética. O primeiro passa a personalidade e 20% de cada atributo dele; você escolhe a espécie do filho entre as dos dois. Sem sorteio: o que aparece aqui é o que nasce. Os dois somem.")}
+        {t("cryMixIntro2", "Escolha dois adultos. O primeiro passa a personalidade e 20% de cada atributo dele; você escolhe a espécie do filho entre as dos dois. Os dois somem e o filho sai andando com você, com 15 anos.")}
       </p>
 
-      <h3 className={`${teko.className} mt-3 text-[18px] uppercase tracking-[0.16em]`} style={{ color: ICE.glow }}>
-        {t("cryMixFirstFixed", "1. O primeiro (personalidade e atributos)")}
-      </h3>
-      <div className="mt-1 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-        {chars.map((c) => (
-          <Pick key={c.id} img={PORTRAIT[c.body] ?? PORTRAIT.sergio} title={c.petName || speciesName(c.species, t)} sub={charSub(c)} on={a === c.id} disabled={!c.adult || b === c.id} frozen={c.status === "capsule"} onClick={() => setA(c.id)} />
-        ))}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <MixCard c={A} label={t("cryMixFirst2", "1. O primeiro")} on={picking === "a"} onClick={() => setPicking(picking === "a" ? null : "a")} t={t} />
+        <MixCard c={B} label={t("cryMixSecond2", "2. O segundo")} on={picking === "b"} onClick={() => setPicking(picking === "b" ? null : "b")} t={t} />
       </div>
 
-      <h3 className={`${teko.className} mt-3 text-[18px] uppercase tracking-[0.16em]`} style={{ color: ICE.glow }}>
-        {t("cryMixSecond", "2. Com quem")}
-      </h3>
-      <div className="mt-1 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-        {chars.map((c) => (
-          <Pick key={c.id} img={PORTRAIT[c.body] ?? PORTRAIT.sergio} title={c.petName || speciesName(c.species, t)} sub={charSub(c)} on={b === c.id} disabled={!c.adult || a === c.id} frozen={c.status === "capsule"} onClick={() => setB(c.id)} />
-        ))}
-        {genes.map((g) => (
-          <Pick
-            key={g.id}
-            img={portraitOfSpecies(g.species, g.sex)}
-            title={t("cdGeneOf", "Genética de {s}").replace("{s}", speciesName(g.species, t))}
-            sub={g.sex === "f" ? t("chFemale", "fêmea") : t("chMale", "macho")}
-            on={b === `gene:${g.id}`}
-            frozen
-            onClick={() => setB(`gene:${g.id}`)}
-          />
-        ))}
-      </div>
-      {genes.length === 0 && (
-        <p className="mt-2 text-[12.5px]" style={{ color: EVO.mudo }}>
-          {t("cryNoGenes", "Você não tem genética guardada.")}{" "}
-          <button type="button" onClick={onGenes} className="font-semibold underline" style={{ color: ICE.glow }}>
-            {t("cryBuyGenes", "Comprar genética")}
-          </button>
-        </p>
+      {picking && (
+        <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+          {chars.map((c) => (
+            <Pick key={c.id} c={c} t={t} on={(picking === "a" ? a : b) === c.id} disabled={!c.adult || (picking === "a" ? b : a) === c.id} onClick={() => choose(c)} />
+          ))}
+        </div>
       )}
 
       {A && B && inherit && (
         <div className="mt-4 space-y-3 p-3" style={{ background: "rgba(0,0,0,.28)", border: `1px solid ${ICE.line}`, borderRadius: MM.radius.card }}>
-          {/* a espécie do filho: escolha da pessoa */}
           <div>
             <div className="text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: EVO.mudo }}>
               {t("cryMixSpecies", "3. A espécie do filho")}
@@ -549,11 +666,9 @@ function MixPanel({
               ))}
             </div>
           </div>
-          {/* a personalidade */}
           <p className="text-[13px]" style={{ color: EVO.branco }}>
-            {t("cryTemperFirst", "Personalidade: {p}, a de {s}.").replace("{p}", temper(A.temper)).replace("{s}", aName)}
+            {t("cryTemperFirst", "Personalidade: {p}, a de {s}.").replace("{p}", temperOf(A.temper, t)).replace("{s}", aName)}
           </p>
-          {/* a herança */}
           <div>
             <div className="text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: EVO.mudo }}>
               {t("cryInheritFirst", "Herança ({p} de cada atributo de {s})").replace("{p}", `${Math.round(inheritK * 100)}%`).replace("{s}", aName)}
@@ -561,23 +676,16 @@ function MixPanel({
             <ul className="mt-1 grid grid-cols-1 gap-x-4 gap-y-0.5 text-[13px] sm:grid-cols-2">
               {ATTRS.map((k) => (
                 <li key={k} className="flex justify-between gap-2" style={{ color: EVO.branco }}>
-                  <span>{attrName[k]}</span>
-                  <b>+{(Math.round((inherit[k] ?? 0) * 10) / 10).toLocaleString()}</b>
+                  <span>{names[k]}</span>
+                  <b>+{fmt(inherit[k])}</b>
                 </li>
               ))}
             </ul>
           </div>
-          {species && (
-            <p className={`${teko.className} text-[22px] uppercase leading-tight`} style={{ color: ICE.frost }}>
-              {t("cryResult", "Nasce: {s}").replace("{s}", speciesName(species, t))}
-            </p>
-          )}
           <p className="text-[12.5px]" style={{ color: "#FFB4A8" }}>
-            {activeInMix
-              ? t("cryMixWarnActive", "Os dois somem (ficam no histórico). Quem anda com você congela na mistura e o filho sai andando.")
-              : t("cryMixWarn", "Os dois somem (ficam no histórico). O filho nasce na cápsula, congelado.")}
+            {t("cryMixWarn2", "Os dois somem (ficam no histórico). O filho sai andando com você.")}
           </p>
-          <EvoButton variant="gold" size="md" icon={busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />} disabled={busy || !species} onClick={() => void go()}>
+          <EvoButton variant="gold" size="md" icon={busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FlaskConical className="h-4 w-4" />} disabled={busy || !species} onClick={() => species && onMix(A, B, species)}>
             {species ? t("cryMixGo", "Misturar agora") : t("cryPickSpecies", "Escolha a espécie")}
           </EvoButton>
         </div>
@@ -586,110 +694,202 @@ function MixPanel({
   )
 }
 
-function GenesPanel({
-  t,
-  data,
-  coins,
-  locale,
-  busy,
-  setBusy,
-  say,
-  onData,
-  onClose,
-  onMix,
-}: {
-  t: Tr
-  data: CharactersResult
-  coins: number | null
-  locale: string
-  busy: boolean
-  setBusy: (v: boolean) => void
-  say: (m: string) => void
-  onData: (r: CharactersResult) => void
-  onClose: () => void
-  onMix: () => void
-}) {
-  const [sex, setSex] = useState<"m" | "f">("m")
-  const keyRef = useRef<{ what: string; key: string } | null>(null)
-  const lab = data.characters.lab
-  const genes = data.characters.genetics ?? []
-  const slots = lab?.geneSlots ?? 10
-  const full = genes.length >= slots
-  const money = (n: number) => (n === 0 ? t("labFree", "Grátis") : t("labPrice", "{n} Esmeralda").replace("{n}", n.toLocaleString(locale)))
-
-  const buy = async (species: string, sx: "m" | "f" | null) => {
-    const token = getToken()
-    if (!token || busy) return
-    const what = `${species}:${sx ?? ""}`
-    if (!keyRef.current || keyRef.current.what !== what) keyRef.current = { what, key: newKey() }
-    setBusy(true)
-    const r = await postCharacterGenetics(token, species, keyRef.current.key, sx ?? undefined)
-    setBusy(false)
-    if (!r.ok) return say(r.error)
-    keyRef.current = null
-    onData(r.data)
-    say(t("cryGeneBought", "Genética guardada no congelador."))
-  }
-
+/** "Usar fragmentos": a mochila dos fragmentos de personagem. */
+function SummonPanel({ t, data, busy, onSummon, onClose }: { t: Tr; data: CharactersResult; busy: boolean; onSummon: (o: FragmentOffer) => void; onClose: () => void }) {
+  const offers = [...(data.characters.lab?.fragments ?? [])].sort((x, y) => Number(y.have >= y.need) - Number(x.have >= x.need) || y.have / y.need - x.have / x.need)
   return (
-    <IcePanel t={t} title={t("cryGenesTitle", "Genéticas")} icon={<Dna className="h-6 w-6" style={{ color: ICE.glow }} />} onClose={onClose}>
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[13px]" style={{ color: EVO.mudo }}>
-        <span>{coins != null && t("labBalance", "Seu saldo: {n} Esmeralda").replace("{n}", coins.toLocaleString(locale))}</span>
-        <span>{t("cryGeneSlots", "Guardadas: {n} de {max}").replace("{n}", String(genes.length)).replace("{max}", String(slots))}</span>
-      </div>
-      <p className="mt-2 text-[13px]" style={{ color: EVO.mudo }}>
-        {t("cryGenesIntroFixed", "A genética fica no congelador até você misturar com um adulto. Ela entra só com a espécie: a personalidade e os atributos vêm do personagem escolhido primeiro.")}
+    <IcePanel t={t} title={t("pvSummon", "Usar fragmentos")} icon={<Sparkles className="h-6 w-6" style={{ color: ICE.glow }} />} onClose={onClose}>
+      <p className="mt-1 text-[13px]" style={{ color: EVO.mudo }}>
+        {t("crySummonIntro", "Sua mochila de fragmentos. Com 200 de um especial ou 250 de um deus, aperte Despertar: ele acorda com 15 anos e sai andando com você.")}
       </p>
-
-      {genes.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {genes.map((g) => (
-            <span key={g.id} className="px-2 py-1 text-[12px]" style={{ background: "rgba(115,224,255,.12)", border: `1px solid ${ICE.line}`, color: ICE.frost, borderRadius: 6 }}>
-              {speciesName(g.species, t)} · {g.sex === "f" ? t("chFemale", "fêmea") : t("chMale", "macho")}
-            </span>
-          ))}
-          <EvoButton size="sm" icon={<FlaskConical className="h-4 w-4" />} onClick={onMix}>
-            {t("cryMix", "Misturar")}
-          </EvoButton>
-        </div>
-      )}
-      {full && <p className="mt-2 text-[13px]" style={{ color: EVO.perigo }}>{t("cryGenesFull", "O congelador está cheio: use uma genética antes de comprar outra.")}</p>}
-
-      <div className="mt-3 flex items-center gap-2 text-[13px]" style={{ color: EVO.branco }}>
-        <span>{t("labSexFor", "Sexo (raposas e vampiros):")}</span>
-        {(["m", "f"] as const).map((sx) => (
-          <EvoButton key={sx} size="sm" variant={sex === sx ? "gold" : "ghost"} onClick={() => setSex(sx)}>
-            {sx === "f" ? t("chFemale", "fêmea") : t("chMale", "macho")}
-          </EvoButton>
-        ))}
-      </div>
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {(lab?.genes ?? []).map((g) => {
-          const sx = g.sex ?? sex
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {offers.map((o) => {
+          const ready = o.have >= o.need
+          const pct = Math.min(100, Math.round((o.have / o.need) * 100))
           return (
-            <div key={g.species} className="flex gap-3 p-2.5" style={{ background: "rgba(0,0,0,.25)", border: `1px solid ${ICE.line}`, borderRadius: MM.radius.card }}>
+            <div key={o.species} className="flex flex-col p-2" style={{ background: ready ? "rgba(242,183,5,.10)" : "rgba(0,0,0,.28)", border: `1px solid ${ready ? MM.gold : ICE.line}`, borderRadius: MM.radius.card }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={portraitOfSpecies(g.species, sx)} alt="" className="h-20 w-14 shrink-0 object-cover" style={{ borderRadius: 6, filter: "saturate(.45) hue-rotate(160deg) brightness(1.1)" }} />
-              <div className="min-w-0 flex-1">
-                <div className={`${teko.className} text-[20px] uppercase leading-none tracking-[0.06em]`} style={{ color: ICE.frost }}>
-                  {speciesName(g.species, t)}
-                </div>
-                <div className="mt-1 text-[12px]" style={{ color: EVO.mudo }}>
-                  {sx === "f" ? t("chFemale", "fêmea") : t("chMale", "macho")}
-                </div>
-                <div className="mt-0.5 text-[12px]" style={{ color: ICE.frost }}>
-                  {money(g.price)}
-                </div>
-                <div className="mt-2">
-                  <EvoButton size="sm" icon={<Dna className="h-4 w-4" />} disabled={busy || full || (coins != null && coins < g.price)} onClick={() => void buy(g.species, g.sex ? null : sex)}>
-                    {t("labBuy", "Comprar")}
-                  </EvoButton>
-                </div>
+              <img src={portraitOfSpecies(o.species)} alt="" className="h-28 w-full object-cover object-top" style={{ borderRadius: 6, filter: ready ? undefined : FROST_IMG }} />
+              <div className={`${teko.className} mt-1.5 truncate text-[19px] uppercase leading-none`} style={{ color: ICE.frost }}>
+                {speciesName(o.species, t)}
+              </div>
+              <div className="text-[10.5px] font-bold uppercase tracking-[0.12em]" style={{ color: o.kind === "god" ? MM.gold : ICE.glow }}>
+                {o.kind === "god" ? t("labFragGod", "Deus") : t("labFragSpecial", "Especial")}
+              </div>
+              <div className="mt-1 h-1.5 w-full overflow-hidden" style={{ background: "rgba(255,255,255,.12)", borderRadius: 999 }} aria-hidden>
+                <div className="h-full" style={{ width: `${pct}%`, background: ready ? MM.gold : ICE.glow, borderRadius: 999 }} />
+              </div>
+              <div className="mt-1 text-[12px]" style={{ color: EVO.mudo }}>
+                {t("labFragHave", "{have}/{need} fragmentos").replace("{have}", String(Math.min(o.have, 9999))).replace("{need}", String(o.need))}
+              </div>
+              <div className="mt-1.5">
+                <EvoButton size="sm" variant={ready ? "gold" : "ghost"} icon={<Sparkles className="h-4 w-4" />} disabled={busy || !ready} onClick={() => onSummon(o)}>
+                  {t("crySummonGo", "Despertar")}
+                </EvoButton>
               </div>
             </div>
           )
         })}
       </div>
+      {offers.length === 0 && (
+        <p className="mt-3 text-[13px]" style={{ color: EVO.mudo }}>
+          {t("crySummonEmpty", "Nenhum fragmento de personagem na mochila ainda.")}
+        </p>
+      )}
     </IcePanel>
+  )
+}
+
+/** A espera: o filme da mistura (ou a vinheta até ele chegar) e a animação de despertar. */
+function ShowOverlay({ t, show, onSkip, onEnded }: { t: Tr; show: Show; onSkip: (() => void) | null; onEnded: () => void }) {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => setOn(true))
+    return () => window.cancelAnimationFrame(id)
+  }, [])
+  const slow = "transform 3.2s cubic-bezier(.5,0,.3,1), opacity 3.2s ease, filter 3.2s ease"
+  return (
+    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center overflow-hidden bg-black" role="status" aria-live="polite">
+      {show.kind === "mix" && MIX_FILM ? (
+        <video src={MIX_FILM} autoPlay muted playsInline onEnded={onEnded} className="absolute inset-0 h-full w-full object-cover" />
+      ) : show.kind === "mix" ? (
+        <>
+          <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(circle at 50% 50%, rgba(115,224,255,${on ? 0.45 : 0.05}) 0%, rgba(0,0,0,0) 55%)`, transition: "background 3.2s ease" }} />
+          <div className="relative flex h-[260px] w-full max-w-[520px] items-center justify-center">
+            {[show.a, show.b].map((c, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={c.id}
+                src={PORTRAIT[c.body] ?? PORTRAIT.sergio}
+                alt=""
+                className="absolute h-[220px] w-[140px] object-cover object-top"
+                style={{
+                  borderRadius: 10,
+                  border: `1px solid ${ICE.line}`,
+                  transform: `translateX(${on ? 0 : i === 0 ? -150 : 150}px) scale(${on ? 0.6 : 1})`,
+                  opacity: on ? 0 : 1,
+                  filter: on ? "brightness(3) blur(6px)" : "none",
+                  transition: slow,
+                }}
+              />
+            ))}
+            <FlaskConical className="absolute h-16 w-16" style={{ color: ICE.glow, opacity: on ? 1 : 0, transform: `scale(${on ? 1.4 : 0.4})`, transition: slow }} />
+          </div>
+        </>
+      ) : (
+        <div className="relative flex h-[300px] w-full max-w-[420px] items-center justify-center">
+          <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(circle at 50% 50%, rgba(242,183,5,${on ? 0.4 : 0}) 0%, rgba(0,0,0,0) 60%)`, transition: "background 1.8s ease" }} />
+          {Array.from({ length: 10 }, (_, i) => {
+            const ang = (i / 10) * Math.PI * 2
+            return (
+              <Sparkles
+                key={i}
+                aria-hidden
+                className="absolute h-5 w-5"
+                style={{ color: i % 2 ? MM.gold : ICE.glow, transform: on ? "translate(0,0) scale(.2)" : `translate(${Math.cos(ang) * 150}px, ${Math.sin(ang) * 150}px)`, opacity: on ? 0 : 1, transition: "transform 1.6s cubic-bezier(.6,0,.4,1), opacity 1.6s ease" }}
+              />
+            )
+          })}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={portraitOfSpecies(show.species)} alt="" className="h-[220px] w-[140px] object-cover object-top" style={{ borderRadius: 10, opacity: on ? 1 : 0, filter: on ? "none" : "brightness(4) blur(8px)", transform: `scale(${on ? 1 : 0.7})`, transition: "opacity 1.4s ease .6s, filter 1.4s ease .6s, transform 1.4s ease .6s" }} />
+        </div>
+      )}
+      <p className={`${teko.className} relative mt-4 text-[30px] uppercase tracking-[0.12em]`} style={{ color: ICE.frost, textShadow: "0 2px 10px rgba(0,0,0,.7)" }}>
+        {show.kind === "mix" ? t("cryMixing", "Misturando…") : t("crySummoning", "Despertando {s}…").replace("{s}", speciesName(show.species, t))}
+      </p>
+      {show.kind === "mix" && (
+        <div className="absolute bottom-[max(18px,env(safe-area-inset-bottom))] right-4">
+          <EvoButton size="sm" variant="ghost" icon={<SkipForward className="h-4 w-4" />} disabled={!onSkip} onClick={() => onSkip?.()}>
+            {t("cryFilmSkip", "Pular")}
+          </EvoButton>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** O resultado: o personagem em 3D (o gelo vira ele) e os status ao lado. */
+function ResultModal({ t, c, outcome, onDone }: { t: Tr; c: CharacterSummary; outcome: Outcome; onDone: () => void }) {
+  const names = useAttrNames(t)
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const stage = new CharacterStage(canvas, reducedMotion(), RESULT_FRAME)
+    let gone = false
+    void stage
+      .show({ body: c.body, holo: true, color: ICE.glow, accent: "#FFFFFF", look: "" })
+      .then(() => new Promise((r) => window.setTimeout(r, 500)))
+      .then(() => (gone ? undefined : stage.materialize()))
+      .catch(() => {})
+    return () => {
+      gone = true
+      stage.dispose()
+    }
+  }, [c.body])
+  const inherited = outcome.inherited
+  return (
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/70 p-3">
+      <div
+        className="relative grid max-h-[94dvh] w-full max-w-[820px] grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] overflow-y-auto max-[640px]:grid-cols-1"
+        style={{ background: `linear-gradient(180deg, ${ICE.panel}, ${ICE.deep})`, border: `1px solid ${MM.gold}`, borderRadius: MM.radius.card, boxShadow: "0 0 36px rgba(242,183,5,.22)" }}
+      >
+        <div className="relative h-[420px] max-[640px]:h-[300px]" style={{ background: "radial-gradient(ellipse 60% 45% at 50% 78%, rgba(115,224,255,.22) 0%, rgba(0,0,0,0) 70%)" }}>
+          <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" aria-label={speciesName(c.species, t)} />
+        </div>
+        <div className="p-4">
+          <div className="text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: MM.gold }}>
+            {outcome.kind === "mix" ? t("cryBornTitle", "Nasceu da mistura") : t("crySummonedTitle", "Despertou")}
+          </div>
+          <div className={`${teko.className} text-[40px] uppercase leading-none`} style={{ color: ICE.frost }}>
+            {c.petName || speciesName(c.species, t)}
+          </div>
+          <div className="mt-1 text-[12.5px]" style={{ color: EVO.mudo }}>
+            {[speciesName(c.species, t), c.sex === "f" ? t("chFemale", "fêmea") : t("chMale", "macho"), c.serialText, c.adult ? t("chAdult", "Adulto") : t("chYoung", "Jovem")].filter(Boolean).join(" · ")}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
+            <div className="p-2" style={{ background: "rgba(0,0,0,.28)", border: `1px solid ${ICE.line}`, borderRadius: 6 }}>
+              <div className="text-[10.5px] font-bold uppercase tracking-[0.14em]" style={{ color: EVO.mudo }}>
+                {t("cryStatPower", "Poder")}
+              </div>
+              <div className={`${teko.className} text-[26px] leading-none`} style={{ color: MM.gold }}>
+                {c.power ?? "—"}
+              </div>
+            </div>
+            <div className="p-2" style={{ background: "rgba(0,0,0,.28)", border: `1px solid ${ICE.line}`, borderRadius: 6 }}>
+              <div className="text-[10.5px] font-bold uppercase tracking-[0.14em]" style={{ color: EVO.mudo }}>
+                {t("cryStatTemper", "Personalidade")}
+              </div>
+              <div className={`${teko.className} truncate text-[22px] uppercase leading-none`} style={{ color: ICE.frost }}>
+                {temperOf(c.temper, t)}
+              </div>
+            </div>
+          </div>
+          <ul className="mt-3 space-y-1 text-[13.5px]">
+            {ATTRS.map((k) => (
+              <li key={k} className="flex items-baseline justify-between gap-2" style={{ color: EVO.branco }}>
+                <span>{names[k]}</span>
+                <span>
+                  <b>{fmt(c.attrs?.[k])}</b>
+                  {inherited && (inherited[k] ?? 0) > 0 && (
+                    <span className="ml-1.5 text-[11.5px]" style={{ color: ICE.glow }}>
+                      {t("cryInheritedTag", "+{n} herdado").replace("{n}", fmt(inherited[k]))}
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[12.5px]" style={{ color: EVO.mudo }}>
+            {t("cryArrivedHint", "Ele já anda com você. Quem estava no freezer continua lá.")}
+          </p>
+          <div className="mt-3">
+            <EvoButton variant="gold" size="md" onClick={onDone}>
+              {t("cryContinue", "Continuar")}
+            </EvoButton>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }

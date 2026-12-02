@@ -33,12 +33,10 @@ import { PlaceView } from "../place-view"
 import { SellerDialog } from "./seller-dialog"
 import GearPanel, { type GearTab } from "../gear/gear-panel"
 import ShopPanel from "../shop/shop-panel"
-import LabPanel, { type LabMode } from "../lab/lab-panel"
+import LabPanel, { type CryoMode, type LabMode } from "../lab/lab-panel"
 import CryoStage from "../lab/cryo-stage"
 import { StationPicker, bestTier, stationOfAnim, stationParam, type StationChoice } from "./station-picker"
 import type { LifeStationDef } from "../../types"
-import { featureLockOf } from "../../buildings"
-import { bldTx, useBuildings } from "../buildings/use-buildings"
 
 /** Hora de aula (moedas do jogo) — espelho de PLACE_RULES em meuMundoLife.js. */
 const CLASS_FEE_H: Record<string, number> = { universidade: 8 }
@@ -81,8 +79,6 @@ function stationIds(use: PlaceUse, place: string, defs: Record<string, LifeStati
 
 export function PlaceScreen({ placeId, placeName, interior, body, look = "", onExit, onOpenMarket }: PlaceScreenProps) {
   const t = useTranslations("MeuMundo") as Tr
-  // Lore v2 F6: o Laboratório completo (embrião, genética, acelerador) abre no nível 10
-  const [bld] = useBuildings()
   const [ask, setAsk] = useState<{ use: PlaceUse; state: PlaceState } | null>(null)
   const [doing, setDoing] = useState<Doing | null>(null)
   const [pose, setPose] = useState<PlacePose | null>(null)
@@ -98,8 +94,8 @@ export function PlaceScreen({ placeId, placeName, interior, body, look = "", onE
   // 24/11/2026 (Alex): no Arsenal cada vendedor vende UMA coisa, sem abas — Davi (balcão "weapons") só cajados,
   // Dora, a vampira (balcão "armory"), só espadas. As proteções ficam com o Forjador.
   const [shelf, setShelf] = useState<"staffs" | "weapons" | null>(null)
-  // B12: Laboratório de Criogenia (conversa, embriões, acelerador e as cápsulas congeladas)
-  const [lab, setLab] = useState<LabMode | "cryo" | "mix" | "genes" | null>(null)
+  // B12: Laboratório de Criogenia (conversa e loja; freezer, mistura e "Usar fragmentos" no palco)
+  const [lab, setLab] = useState<LabMode | CryoMode | null>(null)
   // B10: aparelho/curso e nível escolhidos no diálogo (null = servidor antigo, treino de sempre)
   const [stations, setStations] = useState<{ defs: Record<string, LifeStationDef>; attrs: Record<string, number> } | null>(null)
   const [station, setStation] = useState<StationChoice | null>(null)
@@ -225,11 +221,7 @@ export function PlaceScreen({ placeId, placeName, interior, body, look = "", onE
     if (use === "seller") return setSellerOpen(true)
     if (use === "cryo") return setLab("cryo")
     if (use === "lab") return setLab("talk")
-    if (use === "embryo" || use === "accelerate") {
-      const lock = featureLockOf("lab_full", bld)
-      if (lock) return setToast({ text: bldTx(t, "bldLabFull").replace("{n}", String(lock)), tone: "magenta" })
-      return setLab(use)
-    }
+    if (use === "summon" || use === "mix") return setLab(use)
     setToast({ text: t("pvSoon", "Em breve"), tone: "ouro" })
   }
 
@@ -272,8 +264,8 @@ export function PlaceScreen({ placeId, placeName, interior, body, look = "", onE
       />
       {gearTab && <GearPanel initialTab={gearTab} onClose={() => setGearTab(null)} />}
       {shelf && <ShopPanel only={shelf} onClose={() => setShelf(null)} />}
-      {(lab === "cryo" || lab === "mix" || lab === "genes") && <CryoStage t={t} initial={lab === "cryo" ? null : lab} onClose={() => setLab(null)} />}
-      {(lab === "talk" || lab === "embryo" || lab === "accelerate" || lab === "capsule" || lab === "fragments") && <LabPanel t={t} mode={lab} onMode={setLab} onClose={() => setLab(null)} />}
+      {(lab === "cryo" || lab === "mix" || lab === "summon") && <CryoStage t={t} initial={lab} onClose={() => setLab(null)} />}
+      {(lab === "talk" || lab === "fragments") && <LabPanel t={t} mode={lab} onMode={setLab} onClose={() => setLab(null)} />}
       {toast && (
         <div className="pointer-events-none fixed left-1/2 top-6 z-[75] -translate-x-1/2">
           <EvoToast tone={toast.tone}>{toast.text}</EvoToast>

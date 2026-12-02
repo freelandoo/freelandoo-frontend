@@ -309,6 +309,9 @@ const ROWS = [
   // 02/12/2026: loja de fragmentos de cápsula do Laboratório
   ["Esse personagem não tem fragmento à venda", "That character has no fragments for sale", "Ese personaje no tiene fragmentos a la venta"],
   ["Você já comprou o máximo de fragmentos dele hoje", "You've already bought the most fragments of this character for today", "Ya compraste el máximo de fragmentos de él hoy"],
+  // 02/12/2026: o Laboratório refeito — "Usar fragmentos" (200 especial / 250 deus)
+  ["Esse personagem ainda não pode ser despertado", "That character can't be woken yet", "Ese personaje todavía no puede ser despertado"],
+  ["Fragmentos insuficientes", "Not enough fragments", "Fragmentos insuficientes"],
 ]
 const MENU = { menuLanguage: ["Idioma", "Language", "Idioma"] }
 const LOCALES = ["pt-BR", "en", "es"]
