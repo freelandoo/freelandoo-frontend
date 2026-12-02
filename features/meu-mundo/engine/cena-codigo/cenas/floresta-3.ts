@@ -15,7 +15,7 @@
 import { noise, type RGB } from "../kit"
 import { Cena, ground, scatter, type XZ } from "../kit-cena"
 import { blob, mesa, mix, mul, smooth, tube } from "../kit-natureza"
-import { AREA, H, aoLongoDaBorda, pedrasDaTrilha, planta, relevo, trilha } from "../dominio"
+import { AREA, H, aoLongoDaBorda, gramaDaPlanta, pedrasDaTrilha, planta, relevo, trilha } from "../dominio"
 import { casteloNoctis } from "../pecas/castelo-noctis"
 import * as F from "./tema-floresta"
 import * as LP from "../pecas/floresta-lua"
@@ -25,6 +25,7 @@ import { balizasDaArena, balizasDoCaminho } from "../neon-dominio"
 export const meta = {
   ceu: [0.12, 0.12, 0.36] as RGB,
   nevoa: [0.24, 0.22, 0.5] as RGB,
+  serras: { ...F.SERRAS, seed: 13 },
   area: AREA,
   luz: F.LUZ,
   astro: { ...F.LUA, dir: [0.05, 0.55, 1] as RGB, r: 0.13 },
@@ -80,6 +81,8 @@ export function montar(lod = 0): Cena {
     return mul(col, 0.94 + 0.12 * noise(x * 0.8, 2.2, z * 0.8))
   }
   ground(c, { x0: -H, z0: -H, x1: H, z1: H, step: lod ? 4 : 2, color, height })
+  // GRAMA em tufos (02/12): fora do caminho de lajes, do castelo e dos paredões
+  c.grama = gramaDaPlanta(P, { cor: color, seed: 5.2, trilha: 3.3, fora: cliffIn })
   ground(c, { x0: -200, z0: -200, x1: 200, z1: 200, step: 40, color: (x, z) => mix(F.GRAMA_ESC, F.GRAMA, noise(x * 0.02, 1, z * 0.02) * 0.6), fundo: true, y: -0.05, hole: [-H, -H, H, H] })
 
   const ok = (x: number, z: number, pad: number) => P.livre(x, z, pad) && !cliffIn(x, z)

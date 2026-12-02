@@ -25,6 +25,9 @@ import { quadro } from "../pecas/orbital"
 export const CEU_TARDE: RGB = [0.92, 0.62, 0.52]
 export const NEVOA_TARDE: RGB = [0.88, 0.62, 0.56]
 // pôr do sol das refs 1 e 3: o chão rebate laranja-rosado (não cinza) e o sol é âmbar forte
+/** Serras do horizonte (02/12): atrás dos galpões, roxas com a borda laranja no pôr do sol; azul-acinzentadas de dia. */
+export const SERRAS_TARDE = { base: [0.34, 0.2, 0.3] as RGB, rim: [1, 0.68, 0.44] as RGB, seed: 41, perfil: { elev: [9, 6.5, 4.4] as [number, number, number] } }
+export const SERRAS_DIA = { base: [0.4, 0.44, 0.56] as RGB, rim: [0.96, 0.92, 0.86] as RGB, seed: 42, perfil: { elev: [9, 6.5, 4.4] as [number, number, number] } }
 export const LUZ_TARDE = { hemi: 0.95, sol: 0.8, ceu: [1, 0.84, 0.74] as RGB, chao: [0.7, 0.46, 0.4] as RGB, solCor: [1, 0.72, 0.46] as RGB }
 // chapas do chão das refs: lilás-acinzentado (não cinza), junta escura
 export const CHAPA: RGB = [0.37, 0.27, 0.29]

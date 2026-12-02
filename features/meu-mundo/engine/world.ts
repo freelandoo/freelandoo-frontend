@@ -34,6 +34,8 @@ import { SteamFx } from "./steampunk/fx"
 import { Sky, applyGrade, applyLights, brasiliaHour, nightFactor } from "./steampunk/atmosphere"
 import { GroundShade, footShade } from "./steampunk/ground-shade"
 import { createAmbientFx } from "./ambiente-fx/ambient-fx"
+import { Grama } from "./cena-codigo/grama"
+import { gramaDoBairro } from "./steampunk/grama-bairro"
 import { PortalVortex } from "../dominio/engine/portal-fx"
 import { AetherFountain } from "./aether-fountain"
 import { house01 } from "./steampunk/house01"
@@ -585,6 +587,8 @@ export function buildWorld(
   }
   const viewBoxes = [...boxes, ...ctx.viewOnly]
   shade.redraw(boxes)
+  // GRAMA em tufos (02/12): mato seco em manchas na areia (fora de ruas, calçadas, praça, lotes e colisores)
+  const grama = new Grama(scene, gramaDoBairro(d, nb.lots, boxes, nb.exit ?? null), tier)
   // casa que mudou de nível: a sombra de contato acompanha (uma vez por lote de mudanças)
   let shadeTimer: ReturnType<typeof setTimeout> | null = null
   const reshade = () => {
@@ -671,6 +675,7 @@ export function buildWorld(
       if (shadeTimer) clearTimeout(shadeTimer)
       shade.dispose()
       ambient?.dispose()
+      grama.dispose()
       const w = window as unknown as { __mmSetHour?: typeof devHour }
       if (w.__mmSetHour === devHour) delete w.__mmSetHour
       sky.dispose()

@@ -15,6 +15,7 @@ export const meta = {
   triBloco: F.TRI_BLOCO,
   ceu: [0.5, 0.7, 0.94] as RGB,
   nevoa: [0.74, 0.78, 0.86] as RGB,
+  serras: F.SERRAS_DIA,
   area: AREA,
   luz: { hemi: 0.9, sol: 0.75, chao: [0.66, 0.5, 0.42] as RGB, solCor: [1, 0.9, 0.76] as RGB }, // os fornos rebatem laranja no chão
   astro: { dir: [0.4, 0.8, 0.5] as RGB, r: 0.05, cor: [1, 0.98, 0.9] as RGB },

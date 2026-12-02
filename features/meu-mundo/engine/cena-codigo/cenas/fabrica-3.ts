@@ -17,6 +17,7 @@ export const meta = {
   triBloco: F.TRI_BLOCO,
   ceu: F.CEU_TARDE,
   nevoa: F.NEVOA_TARDE,
+  serras: { ...F.SERRAS_TARDE, seed: 43 },
   area: AREA,
   luz: F.LUZ_TARDE,
   astro: { dir: [0.5, 0.1, 1] as RGB, r: 0.07, cor: [1, 0.8, 0.5] as RGB },

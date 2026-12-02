@@ -14,7 +14,7 @@
 import { noise, type RGB } from "../kit"
 import { Cena, distPath, ground, river, scatter, type XZ } from "../kit-cena"
 import { mix, mul, smooth } from "../kit-natureza"
-import { AREA, H, aoLongoDaBorda, pedrasDaTrilha, planta, relevo, trilha } from "../dominio"
+import { AREA, H, aoLongoDaBorda, gramaDaPlanta, pedrasDaTrilha, planta, relevo, trilha } from "../dominio"
 import * as F from "./tema-floresta"
 import { portal } from "./floresta-1"
 import * as LP from "../pecas/floresta-lua"
@@ -23,6 +23,7 @@ import { balizasDaArena, balizasDoCaminho } from "../neon-dominio"
 export const meta = {
   ceu: F.CEU,
   nevoa: F.NEVOA,
+  serras: { ...F.SERRAS, seed: 12 },
   area: AREA,
   luz: F.LUZ,
   astro: { ...F.LUA, dir: [-0.35, 0.4, 1] as RGB },
@@ -86,6 +87,8 @@ export function montar(lod = 0): Cena {
     return mul(col, 0.94 + 0.12 * noise(x * 0.8, 2.2, z * 0.8))
   }
   ground(c, { x0: -H, z0: -H, x1: H, z1: H, step: lod ? 4 : 2, color, height })
+  // GRAMA em tufos (02/12): fora da trilha, do riacho, de Pedraverde e dos paredões
+  c.grama = gramaDaPlanta(P, { cor: color, seed: 4.1, fora: (x, z) => cliffIn(x, z) || dRio(x, z) < RIACHO_W / 2 + 1.4 || Math.hypot(x - PEDRA.x, z - PEDRA.z) < PEDRA.r + 1 })
   ground(c, { x0: -200, z0: -200, x1: 200, z1: 200, step: 40, color: (x, z) => mix(F.GRAMA_ESC, F.GRAMA, noise(x * 0.02, 1, z * 0.02) * 0.6), fundo: true, y: -0.05, hole: [-H, -H, H, H] })
   river(c, RIACHO, RIACHO_W, { y: -0.45, deep: F.AGUA_FUNDA, shallow: F.AGUA_RASA, foam: F.ESPUMA })
 

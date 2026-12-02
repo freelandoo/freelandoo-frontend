@@ -26,6 +26,9 @@ export const CEU_TEMP: RGB = [0.2, 0.25, 0.4]
 export const NEVOA_TEMP: RGB = [0.36, 0.4, 0.52]
 // polimento 14/11: `chao` da luz QUENTE (é ele que pinta o lado de baixo das copas e as faces viradas para
 // baixo: cinza-violeta deixava as árvores de outono cor de oliva) e mais luz na tempestade (a ref é viva)
+/** Serras do horizonte (02/12, `engine/sky/serras.ts`): arenito na sombra com a borda dourada (dia); azul-chumbo com a borda ciano dos raios (tempestade). */
+export const SERRAS_DIA = { base: [0.4, 0.3, 0.34] as RGB, rim: [1, 0.84, 0.62] as RGB, seed: 21, perfil: { elev: [10, 7, 4.6] as [number, number, number] } }
+export const SERRAS_TEMP = { base: [0.1, 0.11, 0.2] as RGB, rim: [0.46, 0.78, 0.98] as RGB, seed: 22, perfil: { elev: [11, 8, 5] as [number, number, number] } }
 export const LUZ_DIA = { hemi: 0.95, sol: 0.8, ceu: [1, 0.98, 0.94] as RGB, chao: [0.8, 0.62, 0.42] as RGB, solCor: [1, 0.95, 0.84] as RGB }
 export const LUZ_TEMP = { hemi: 1.05, sol: 0.62, ceu: [0.84, 0.88, 1] as RGB, chao: [0.66, 0.5, 0.42] as RGB, solCor: [0.95, 0.95, 1] as RGB }
 

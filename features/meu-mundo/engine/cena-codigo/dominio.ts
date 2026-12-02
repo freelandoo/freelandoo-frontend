@@ -326,3 +326,32 @@ export function pedrasDaTrilha(
     })
   return escadas
 }
+
+/**
+ * GRAMA em tufos da cena de Domínio (02/12, `grama.ts`), a mesma régua da Floresta-1: nada na trilha (`trilha` m do
+ * eixo), no castelo, nem onde `fora` disser (paredão, mesa, rio); rala na arena e nas clareiras; manchas por ruído.
+ * `cor` = a cor do chão (o tufo nasce dela). `densa` multiplica o peso (capim de cânion < mato de floresta).
+ */
+export function gramaDaPlanta(
+  P: Planta,
+  o: { cor: (x: number, z: number) => RGB; fora?: (x: number, z: number) => boolean; trilha?: number; altura?: number; densa?: number; seed?: number },
+): NonNullable<Cena["grama"]> {
+  const tr = o.trilha ?? 3.1
+  const K = P.castelo
+  const dens = o.densa ?? 1
+  const sd = o.seed ?? 3.3
+  return {
+    cor: o.cor,
+    altura: o.altura ?? 0.7,
+    peso: (x, z) => {
+      const dw = P.dWalk(x, z)
+      if (dw < tr) return 0
+      if (K && Math.abs(x - K.x) < K.w / 2 + 3 && Math.abs(z - K.z) < K.d / 2 + 3) return 0
+      if (o.fora?.(x, z)) return 0
+      const da = Math.hypot(x - P.arena.x, z - P.arena.z)
+      let w = smooth(tr, tr + 2.4, dw) * (0.25 + 0.75 * smooth(P.arena.r - 1, P.arena.r + 3, da))
+      w *= 1 - 0.45 * P.aberto(x, z)
+      return Math.min(1, w * dens * (0.65 + 0.6 * noise(x * 0.07, sd, z * 0.07)))
+    },
+  }
+}

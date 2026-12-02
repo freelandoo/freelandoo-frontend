@@ -17,6 +17,7 @@ import { balizasDaArena, balizasDoCaminho } from "../neon-dominio"
 export const meta = {
   ceu: [0.5, 0.72, 1] as RGB,
   nevoa: [0.88, 0.9, 1] as RGB,
+  serras: { ...O.SERRAS, seed: 63 },
   area: AREA,
   luz: O.LUZ,
   astro: { dir: [-0.3, 0.6, 1] as RGB, r: 0.05, cor: [1, 1, 0.92] as RGB },

@@ -34,6 +34,10 @@ export const MAR_ESC: RGB = [0.04, 0.56, 0.9]
 /** Pedra de gelo das pedras de subir (02/12): azul fundo com veios claros. */
 export const PEDRA_GELO = strata([[GELO_ESC, 1.1], [GELO, 0.5], [NEVE_SOMBRA, 0.25], [GELO_ESC, 0.8], [GELO_CL, 0.3]], 20, 5)
 /** Luz da caverna (cena 2): clara e quase branca, para os corais não virarem cinza. */
+/** Serras do horizonte (02/12): montanhas de gelo com neve (dia); paredões da gruta, altos e fechados (caverna); silhuetas com a borda verde da aurora (noite). */
+export const SERRAS_DIA = { base: [0.38, 0.48, 0.66] as RGB, rim: [0.96, 0.98, 1] as RGB, neve: [0.93, 0.96, 1] as RGB, seed: 31, perfil: { elev: [13, 9.5, 6.5] as [number, number, number], neveDe: 0.55 } }
+export const SERRAS_CAVERNA = { base: [0.03, 0.09, 0.13] as RGB, rim: [0.22, 0.56, 0.66] as RGB, seed: 32, perfil: { elev: [26, 19, 13] as [number, number, number], vao: 0.04 } }
+export const SERRAS_NOITE = { base: [0.04, 0.06, 0.14] as RGB, rim: [0.42, 0.88, 0.76] as RGB, neve: [0.5, 0.62, 0.84] as RGB, seed: 33, perfil: { elev: [13, 9.5, 6.5] as [number, number, number], neveDe: 0.6 } }
 export const LUZ_CAVERNA = { hemi: 1.25, sol: 0.6, ceu: [0.94, 0.98, 1] as RGB, chao: [0.5, 0.74, 0.86] as RGB, solCor: [0.9, 0.98, 1] as RGB }
 /** Teto de triângulos das cenas do Mar de Gelo: FIDELIDADE acima do orçamento de celular (o Alex, 11/11). */
 export const TRI_BLOCO = { perto: 20000, longe: 8000, fundo: 8000 }

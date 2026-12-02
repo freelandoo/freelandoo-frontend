@@ -7,7 +7,7 @@
 //  • Só perto da câmera: o chão é dividido em células de 8 m; as células dentro do raio entram no buffer
 //    (refeito quando a câmera anda 1,5 m). Na borda do raio o tufo ENCOLHE até sumir (sem "pipocar").
 //  • Onde nasce e de que cor: a cena diz (`cena.grama.peso` / `cena.grama.cor`, gravados no `montar`). A cor da
-//    instância é a do chão naquele ponto — o pé do tufo some no chão e a ponta clareia (cor por vértice).
+//    instância é a do chão naquele ponto — o tufo tem a cor do chão (o pé um pouco mais escuro; sem ponta clara).
 //  • Vento no shader (plugin no StandardMaterial): a ponta balança pela altura², em onda que corre pelo mundo.
 //  • Mesma luz e névoa do chão (StandardMaterial com cor por vértice, quase sem brilho).
 //
@@ -29,6 +29,13 @@ import { Color3 } from "@babylonjs/core/Maths/math.color"
 import "@babylonjs/core/Meshes/thinInstanceMesh"
 import type { QualityTier } from "../quality"
 import type { Cena } from "./kit-cena"
+
+/** De onde a grama sai: uma cena do kit (`Cena`) ou qualquer chão que diga onde nasce, a cor e a altura do chão (o bairro). */
+export interface FonteGrama {
+  name: string
+  grama: Cena["grama"]
+  height: (x: number, z: number) => number
+}
 
 /** Raio (m) e espaçamento da grade de tufos (m) por nível de qualidade. */
 const NIVEL: Record<QualityTier, { r: number; passo: number }> = {
@@ -60,8 +67,8 @@ function tufo(): VertexData {
     const lean = i === 0 ? 0.08 : 0.24 + 0.06 * (i % 3)
     const b = pos.length / 3
     pos.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, bx + Math.cos(a) * lean, h, bz + Math.sin(a) * lean)
-    // pé na cor do chão (escurecido), ponta clara — a cor da instância multiplica
-    col.push(0.78, 0.78, 0.78, 1, 0.78, 0.78, 0.78, 1, 1.4, 1.42, 1.3, 1)
+    // a COR DO CHÃO (pedido do Alex, 02/12: "da cor do chão, não brancas"): pé um pouco mais escuro, ponta igual ao chão
+    col.push(0.84, 0.84, 0.84, 1, 0.84, 0.84, 0.84, 1, 1.02, 1.02, 1.02, 1)
     for (let k = 0; k < 3; k++) nor.push(0, 1, 0) // normal para cima: a mesma luz do chão
     idx.push(b, b + 1, b + 2)
   }
@@ -148,7 +155,7 @@ export class Grama {
 
   constructor(
     private readonly scene: Scene,
-    private readonly cena: Cena,
+    private readonly cena: FonteGrama,
     tier: QualityTier,
   ) {
     const n = NIVEL[tier]
@@ -200,7 +207,7 @@ export class Grama {
         const lg = sc * (0.8 + 0.5 * hash(x, z, 6))
         const c = Math.cos(rot), sn = Math.sin(rot)
         const col = G.cor(x, z)
-        const v = 0.9 + 0.22 * hash(x, z, 7)
+        const v = 0.9 + 0.12 * hash(x, z, 7)
         // matriz coluna (Babylon): giro em y, escala lg (largura) × sc (altura)
         out.push(c * lg, 0, -sn * lg, 0, 0, sc, 0, 0, sn * lg, 0, c * lg, 0, x, y - 0.02, z, 1, col[0] * v, col[1] * v, col[2] * v, 1)
       }
@@ -276,6 +283,6 @@ export class Grama {
 }
 
 /** Grama da cena, se a cena tiver (`cena.grama`). */
-export function gramaDaCena(scene: Scene, cena: Cena, tier: QualityTier): Grama | null {
+export function gramaDaCena(scene: Scene, cena: FonteGrama, tier: QualityTier): Grama | null {
   return cena.grama ? new Grama(scene, cena, tier) : null
 }

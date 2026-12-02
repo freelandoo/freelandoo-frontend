@@ -18,7 +18,7 @@ import { acabarCena, visualDaCena } from "./acabamento"
 export { CENAS, type CenaMeta, type CenaModulo } from "./cenas"
 export { visualDaCena, aplicarCor, VISUAL_CENA, type VisualCena, type CorCena } from "./acabamento"
 export { checkMarcas, checkWalk, blocked, inPoly, type Box2, type XZ, Cena } from "./kit-cena"
-export { Grama, gramaDaCena } from "./grama"
+export { Grama, gramaDaCena, type FonteGrama } from "./grama"
 
 export interface CenaMontada {
   cena: Cena

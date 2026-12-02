@@ -26,6 +26,8 @@ import * as C from "../pecas/orbital"
 export const CEU: RGB = [0.46, 0.7, 1]
 export const NEVOA: RGB = [0.82, 0.9, 1]
 // a sombra das refs é LILÁS-CLARO e o mármore é branco-creme: chão da luz claro (o cinza-azulado deixava tudo sujo)
+/** Serras do horizonte (02/12): montanhas nevadas, claras e distantes (a cidade está no alto). */
+export const SERRAS = { base: [0.6, 0.68, 0.88] as RGB, rim: [1, 1, 1] as RGB, neve: [1, 1, 1] as RGB, seed: 61, perfil: { elev: [8, 6, 4] as [number, number, number], neveDe: 0.6 } }
 export const LUZ = { hemi: 1, sol: 0.8, ceu: [1, 0.98, 0.95] as RGB, chao: [0.9, 0.86, 0.94] as RGB, solCor: [1, 0.96, 0.86] as RGB }
 export const MARMORE: RGB = [0.93, 0.92, 0.94]
 export const MARMORE_S: RGB = [0.78, 0.78, 0.86]

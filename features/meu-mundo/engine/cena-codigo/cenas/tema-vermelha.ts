@@ -16,6 +16,8 @@ export * from "../pecas/floresta-vermelha"
 export const CEU: RGB = [0.58, 0.2, 0.14]
 export const NEVOA: RGB = [0.44, 0.15, 0.11]
 /** Sol baixo e laranja; o "chão" da luz é vinho (o preto do chão não pode virar cinza). */
+/** Serras do horizonte (02/12): cinza-vinho com a borda laranja do sol baixo. */
+export const SERRAS = { base: [0.17, 0.06, 0.06] as RGB, rim: [1, 0.52, 0.28] as RGB, seed: 71, perfil: { elev: [10, 7.5, 5] as [number, number, number] } }
 export const LUZ = { hemi: 0.9, sol: 0.85, ceu: [0.92, 0.7, 0.62] as RGB, chao: [0.5, 0.18, 0.14] as RGB, solCor: [1, 0.64, 0.38] as RGB }
 export const TRI_BLOCO = { perto: 18000, longe: 6500, fundo: 6000 }
 

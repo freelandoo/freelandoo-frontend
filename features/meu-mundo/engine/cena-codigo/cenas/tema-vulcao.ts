@@ -23,6 +23,8 @@ import * as P from "../pecas/vulcao"
 export const CEU: RGB = [0.62, 0.27, 0.22]
 export const NEVOA: RGB = [0.56, 0.3, 0.26]
 // basalto das refs é lilás-ardósia (frio) com a quina acesa pela lava: céu lilás, rebote quente e sol laranja forte
+/** Serras do horizonte (02/12): basalto quase preto com a borda acesa pela lava. */
+export const SERRAS = { base: [0.14, 0.07, 0.07] as RGB, rim: [1, 0.46, 0.22] as RGB, seed: 51, perfil: { elev: [12, 8.5, 5.5] as [number, number, number] } }
 export const LUZ = { hemi: 0.95, sol: 0.75, ceu: [0.86, 0.74, 0.86] as RGB, chao: [0.72, 0.4, 0.3] as RGB, solCor: [1, 0.6, 0.38] as RGB }
 export const PEDRA: RGB = [0.36, 0.33, 0.36]
 export const PEDRA_CL: RGB = [0.62, 0.57, 0.56]

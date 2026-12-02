@@ -12,7 +12,7 @@
 import { noise, type RGB, type V3 } from "../kit"
 import { Cena, blocked, distPath, ground, scatter, type XZ } from "../kit-cena"
 import { mix, mul, smooth } from "../kit-natureza"
-import { AREA, H, aoLongoDaBorda, planta, pedrasDaTrilha, relevo, trilha } from "../dominio"
+import { AREA, H, aoLongoDaBorda, gramaDaPlanta, planta, pedrasDaTrilha, relevo, trilha } from "../dominio"
 import * as T from "./tema-canion"
 import * as F from "./tema-fabrica"
 import * as P2 from "../pecas/canion"
@@ -22,6 +22,7 @@ export const meta = {
   triBloco: T.TRI_BLOCO,
   ceu: T.CEU_TEMP,
   nevoa: T.NEVOA_TEMP,
+  serras: T.SERRAS_TEMP,
   area: AREA,
   luz: T.LUZ_TEMP,
   pontos: ["entrada", "saida", "chefe"],
@@ -77,6 +78,8 @@ export function montar(lod = 0): Cena {
     return mul(col, 0.94 + 0.12 * noise(x * 0.9, 2.2, z * 0.9))
   }
   ground(c, { x0: -H, z0: -H, x1: H, z1: H, step: lod ? 4 : 2, color, height })
+  // CAPIM em tufos (02/12): fora da trilha e das mesas
+  c.grama = gramaDaPlanta(P, { cor: color, seed: 6.4, altura: 0.6, densa: 0.8, fora: (x, z) => inMesa(x, z, 1.15) })
   ground(c, { x0: -200, z0: -200, x1: 200, z1: 200, step: 40, color: (x, z) => mul(mix(T.CAPIM, T.CAPIM_SECO, noise(x * 0.03, 1, z * 0.03)), 0.9), fundo: true, y: -0.05, hole: [-H, -H, H, H] })
 
   const ok = (x: number, z: number, pad: number) => P.livre(x, z, pad) && !inMesa(x, z)
