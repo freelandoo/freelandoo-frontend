@@ -12,11 +12,13 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector"
 import { chaoDoHorizonte, finishCena, fixarCena, type Cena } from "./kit-cena"
 import { skyFog, skyOfCena, variantOfCena } from "../sky/sky-registry"
 import { CENAS, type CenaMeta } from "./cenas"
+import { Serras } from "../sky/serras"
 import { acabarCena, visualDaCena } from "./acabamento"
 
 export { CENAS, type CenaMeta, type CenaModulo } from "./cenas"
 export { visualDaCena, aplicarCor, VISUAL_CENA, type VisualCena, type CorCena } from "./acabamento"
 export { checkMarcas, checkWalk, blocked, inPoly, type Box2, type XZ, Cena } from "./kit-cena"
+export { Grama, gramaDaCena } from "./grama"
 
 export interface CenaMontada {
   cena: Cena
@@ -127,6 +129,18 @@ export function astroDaCena(scene: Scene, meta: CenaMeta): () => void {
     mat.dispose()
     hm.dispose()
   }
+}
+
+/**
+ * Anel de SERRAS no horizonte da cena (`engine/sky/serras.ts`): três camadas presas à câmera, na cor da bruma
+ * `haze` (a névoa final do jogo; na vitrine, a da cena). Usado pelo jogo e pela vitrine. Devolve o `dispose`.
+ */
+export function serrasDaCena(scene: Scene, meta: CenaMeta, haze?: readonly [number, number, number]): () => void {
+  const s = meta.serras
+  if (!s) return () => {}
+  const se = new Serras(scene, { radius: 282, seed: s.seed, perfil: s.perfil, name: "cena-serras" })
+  se.pintar({ haze: haze ?? meta.nevoa, base: s.base, rim: s.rim, neve: s.neve })
+  return () => se.dispose()
 }
 
 /**

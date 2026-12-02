@@ -27,6 +27,8 @@ import * as vermelha1 from "./vermelha-1"
 import * as vermelha2 from "./vermelha-2"
 import * as vermelha3 from "./vermelha-3"
 
+import type { SerrasPerfil } from "../../sky/serras"
+
 export interface CenaMeta {
   ceu: RGB
   nevoa: RGB
@@ -43,6 +45,8 @@ export interface CenaMeta {
   astro?: { dir: RGB; r: number; cor: RGB }
   /** Aurora no céu (cortinas de luz sem névoa). */
   aurora?: boolean
+  /** Anel de serras no horizonte (`engine/sky/serras.ts`): corpo (sombra), borda do topo, neve; a bruma é a névoa da cena. */
+  serras?: { base: RGB; rim: RGB; neve?: RGB; seed?: number; perfil?: Partial<SerrasPerfil> }
 }
 
 export interface CenaModulo {

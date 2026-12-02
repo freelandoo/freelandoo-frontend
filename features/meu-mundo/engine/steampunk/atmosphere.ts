@@ -35,6 +35,7 @@ import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight"
 import type { Scene } from "@babylonjs/core/scene"
 import { rng } from "./palette"
 import { SkyDome } from "../sky/sky-dome"
+import { Serras } from "../sky/serras"
 import type { SkyMode, SkyRegionId } from "../sky/sky-registry"
 import type { QualityTier } from "../quality"
 
@@ -258,9 +259,22 @@ export function applyGrade(scene: Scene, n: number, region: LookRegion, fogStart
   return g
 }
 
+/**
+ * Serras no horizonte da cidade (02/12, pedido do Alex: "como se tivessem montanhas cercando"): corpo e borda
+ * por hora, misturados como a paleta (dia → crepúsculo → noite). A bruma é a da cena (`haze` do momento).
+ */
+const SERRAS_COR = {
+  day: { base: [0.34, 0.42, 0.52] as C3, rim: [0.95, 0.93, 0.86] as C3 },
+  dusk: { base: [0.27, 0.19, 0.27] as C3, rim: [1, 0.64, 0.44] as C3 },
+  night: { base: [0.03, 0.04, 0.09] as C3, rim: [0.24, 0.3, 0.55] as C3 },
+}
+const SERRAS_R = 0.95
+
 /** Cúpula do céu (arte panorâmica ou degradê) e a malha das estrelas e da lua. */
 export class Sky {
   readonly dome: SkyDome
+  /** anel de serras (só na cidade: `opts.serras`) */
+  readonly serras: Serras | null
   readonly stars: Mesh
   private readonly starMat: StandardMaterial
   /** Com arte panorâmica: estrelas e lua vêm da arte da noite (o casco em malha fica desligado). */
@@ -268,10 +282,11 @@ export class Sky {
   /** "ciclo" = arte de dia e de noite pela hora; "dia"/"noite" = arte fixa (palco de luta do Domínio). */
   private readonly mode: SkyMode
 
-  constructor(scene: Scene, r: number, opts: { region?: SkyRegionId | null; tier?: QualityTier; mode?: SkyMode } = {}) {
+  constructor(scene: Scene, r: number, opts: { region?: SkyRegionId | null; tier?: QualityTier; mode?: SkyMode; serras?: { seed: number } } = {}) {
     this.mode = opts.mode ?? "ciclo"
     this.dome = new SkyDome(scene, { radius: r, tier: opts.tier ?? "mid", region: opts.region ?? null, mode: this.mode, haze: DAY.haze, zenith: DAY.zenith })
     this.art = !!opts.region
+    this.serras = opts.serras ? new Serras(scene, { radius: r * SERRAS_R, seed: opts.serras.seed, perfil: { elev: [10, 7.5, 5] }, name: "sp-serras" }) : null
 
     // Estrelas (triângulos minúsculos acima de 8° do horizonte) e a lua.
     const sp: number[] = []
@@ -315,6 +330,10 @@ export class Sky {
   set(n: number, region: LookRegion = "centro") {
     const L = lookAt(n, region)
     this.dome.setGradient(L.haze, L.zenith)
+    if (this.serras) {
+      const [a, b, t] = n < 0.5 ? [SERRAS_COR.day, SERRAS_COR.dusk, n * 2] : [SERRAS_COR.dusk, SERRAS_COR.night, n * 2 - 1]
+      this.serras.pintar({ haze: L.haze, base: lerp3(a.base, b.base, t), rim: lerp3(a.rim, b.rim, t) })
+    }
     const A = artAt(n)
     if (this.mode === "ciclo") {
       this.dome.setLight(A.light)
@@ -333,6 +352,7 @@ export class Sky {
   setRadius(r: number) {
     this.dome.setRadius(r)
     this.stars.scaling.setAll(r)
+    this.serras?.setRadius(r * SERRAS_R)
   }
 
   /** Nível de qualidade: tamanho da arte e efeitos do céu. */
@@ -342,6 +362,7 @@ export class Sky {
 
   dispose() {
     this.dome.dispose()
+    this.serras?.dispose()
     this.starMat.dispose()
     this.stars.dispose()
   }

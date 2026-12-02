@@ -25,6 +25,7 @@ export const meta = {
   area: AREA,
   luz: F.LUZ,
   astro: F.LUA,
+  serras: F.SERRAS,
   pontos: ["entrada", "saida", "chefe"],
   triBloco: F.TRI_BLOCO,
   setores: [1, 2, 3],
@@ -105,6 +106,19 @@ export function montar(lod = 0): Cena {
   }
   ground(c, { x0: -H, z0: -H, x1: H, z1: H, step: lod ? 4 : 2, color, height })
   ground(c, { x0: -200, z0: -200, x1: 200, z1: 200, step: 40, color: (x, z) => mix(F.GRAMA_ESC, F.GRAMA, noise(x * 0.02, 1, z * 0.02) * 0.6), fundo: true, y: -0.05, hole: [-H, -H, H, H] })
+  // GRAMA em tufos (02/12, `grama.ts`): fora da trilha, da lagoa e dos paredões; rala na arena e nas clareiras
+  c.grama = {
+    cor: color,
+    altura: 0.7,
+    peso: (x, z) => {
+      const dw = P.dWalk(x, z)
+      if (dw < 3.1 || cliffIn(x, z) || Math.hypot(x - lagoa.x, z - lagoa.z) < lagoa.r + 1.4) return 0
+      const da = Math.hypot(x - P.arena.x, z - P.arena.z)
+      let w = smooth(3.1, 5.5, dw) * (0.25 + 0.75 * smooth(P.arena.r - 1, P.arena.r + 3, da))
+      w *= 1 - 0.45 * P.aberto(x, z)
+      return Math.min(1, w * (0.65 + 0.6 * noise(x * 0.07, 3.3, z * 0.07)))
+    },
+  }
   // a lagoa: espelho escuro com brilho na margem
   lagoaAcesa(c, lagoa.x, lagoa.z, lagoa.r, lod)
 

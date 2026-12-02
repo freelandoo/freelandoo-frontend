@@ -57,7 +57,7 @@ import { DOMAIN_AMBIENT, DOMAIN_REGION } from "../../engine/ambiente-fx/presets"
 import { SpeechBubble } from "../../engine/speech-bubble"
 import { SKY_REGIONS, skyArt, skyFog, skyOfCena, variantOfCena } from "../../engine/sky/sky-registry"
 import { dominioMapModel, setCityMap, type DominioMapLabels } from "../../engine/city-map"
-import { CENAS, astroDaCena, auroraDaCena, blocked, inPoly, montarCena, soltarCenasProntas, visualDaCena, aplicarCor, type CenaMontada, type XZ } from "../../engine/cena-codigo"
+import { CENAS, astroDaCena, auroraDaCena, serrasDaCena, gramaDaCena, blocked, inPoly, montarCena, soltarCenasProntas, visualDaCena, aplicarCor, type CenaMontada, type XZ } from "../../engine/cena-codigo"
 
 /** Alcance do "Lutar", das passagens e do aviso de selado (m). */
 const REACH = 3.4
@@ -252,6 +252,9 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
   // a arte já tem a lua/o sol e a aurora: o disco e as cortinas em malha só ficam sem arte
   const dropAstro = skyReg?.dropAstro ? () => {} : astroDaCena(scene, meta)
   const dropAurora = skyReg?.dropAstro ? () => {} : auroraDaCena(scene, meta)
+  const dropSerras = serrasDaCena(scene, meta, nev)
+  // grama em tufos com vento, só perto da câmera (cenas que gravam `cena.grama`)
+  const grama = gramaDaCena(scene, cena, quality.tier)
   const sky = skyReg
     ? new SkyDome(scene, { radius: 295, tier: quality.tier, region: skyReg.id, mode: skyVar, haze: [nev[0], nev[1], nev[2]], zenith: skyArt(skyReg.id, skyVar).top, flashLight: hemi })
     : null
@@ -1126,6 +1129,8 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
       far1.dispose()
       dropAstro()
       dropAurora()
+      dropSerras()
+      grama?.dispose()
       sky?.dispose()
       fallbackMat.dispose()
       shadowMat.dispose()

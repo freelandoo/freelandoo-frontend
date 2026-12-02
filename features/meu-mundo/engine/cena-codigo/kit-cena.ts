@@ -68,6 +68,11 @@ export class Cena {
   castelo: { x: number; z: number; w: number; d: number; patio: { x0: number; z0: number; x1: number; z1: number } } | null = null
   /** Altura do chão desenhado (a `ground` registra; `morros` faz o relevo). Defina ANTES de assentar objetos. */
   height: (x: number, z: number) => number = () => 0
+  /**
+   * GRAMA em tufos (02/12, `grama.ts`): onde nasce e de que cor. `peso` 0–1 (0 = trilha, arena, água, pedra);
+   * `cor` = a cor do chão naquele ponto (o tufo nasce dela e clareia na ponta). null = cena sem grama.
+   */
+  grama: { peso: (x: number, z: number) => number; cor: (x: number, z: number) => RGB; altura?: number; ponta?: number } | null = null
   /** Dentro de um `assentar` (o de fora é quem sobe a peça). */
   private assentando = false
   constructor(

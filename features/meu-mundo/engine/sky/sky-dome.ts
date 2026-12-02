@@ -43,6 +43,8 @@ void main(void) {
   vDir = position;
   vU = uv.x;
   gl_Position = viewProjection * world * vec4(position, 1.0);
+  // no fundo do buffer de profundidade (02/12): atrás de tudo, inclusive das serras do horizonte
+  gl_Position.z = gl_Position.w * 0.99999;
 }
 `
 

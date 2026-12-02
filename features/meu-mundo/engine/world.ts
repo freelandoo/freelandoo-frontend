@@ -447,7 +447,7 @@ export function buildWorld(
 
   // Céu e o que mexe (engrenagens, vapor).
   // céu panorâmico (engine/sky, região "bairro"): arte de dia e de noite misturadas pela hora em `sky.set`
-  const sky = new Sky(scene, QUALITY[tier].maxZ * 0.9, { region: "bairro", tier })
+  const sky = new Sky(scene, QUALITY[tier].maxZ * 0.9, { region: "bairro", tier, serras: { seed: 3 } })
   const fx = new SteamFx(scene, mats, tier)
   fx.setStatic(ctx.gears, ctx.vents)
   // E5 (ambiente-fx): folhas de dia, vaga-lumes à noite — 1 chamada; a hora vem do mundo (abaixo)

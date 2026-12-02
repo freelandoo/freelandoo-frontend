@@ -23,6 +23,8 @@ import * as P from "../pecas/floresta-lua"
 
 export const CEU: RGB = [0.1, 0.12, 0.33]
 export const NEVOA: RGB = [0.17, 0.18, 0.42]
+/** Serras do horizonte (piloto 02/12): sombra índigo, borda do topo ao luar. */
+export const SERRAS = { base: [0.06, 0.07, 0.19] as RGB, rim: [0.5, 0.56, 0.92] as RGB, seed: 11, perfil: { elev: [17, 12.5, 8.5] as [number, number, number] } }
 /** Luar: céu azulado forte, sol fraco e frio (o jogo lê `meta.luz`). */
 // polimento 14/11: `chao` claro e azul-esverdeado (é ele que pinta o LADO DE BAIXO das copas e as faces
 // viradas para baixo: violeta escuro deixava tudo azul-marinho) e lua mais forte (facetas com contraste)

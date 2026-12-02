@@ -226,7 +226,7 @@ export function buildCenterWorld(scene: Scene, c: CenterLayout, labels: CenterLa
 
   // ── Céu, dia e noite, o que mexe ───────────────────────────────────────────
   // céu panorâmico (engine/sky, região "centro"): arte de dia e de noite misturadas pela hora em `sky.set`
-  const sky = new Sky(scene, QUALITY[tier].maxZ * 0.9, { region: "centro", tier })
+  const sky = new Sky(scene, QUALITY[tier].maxZ * 0.9, { region: "centro", tier, serras: { seed: 7 } })
   const fx = new SteamFx(scene, mats, tier)
   // E5 (ambiente-fx): folhas de dia, vaga-lumes à noite — 1 chamada; a hora vem do mundo (abaixo)
   const ambient = createAmbientFx(scene, "centro", tier)
