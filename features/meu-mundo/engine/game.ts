@@ -164,6 +164,8 @@ export interface GameHandle {
   /** Idioma trocado: letreiros e mapa com os nomes novos. */
   relabel: (labels: SceneLabels) => void
   interact: () => void
+  /** Pular (botão do celular; no teclado é o Espaço). */
+  jump: () => void
   /** 01/12 (guia): onde o monstro está na tela (px do canvas, acima da cabeça), ou null. */
   mobScreen: (mobId: number) => { x: number; y: number } | null
   /** Recoloca a câmera atrás do personagem (não move o personagem). */
@@ -308,6 +310,8 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
   // Na rua, os avatares também trazem as poses de bike, skate e patins (mm3d-14).
   const lib = new AvatarLibrary(scene, false, true, quality.avatarLod)
   lib.skinMax = quality.avatarSkin
+  // 02/12: todo mundo pula na rua (clipes de ar do pacote do Paint)
+  lib.withJump = true
   // Os monstros da rua usam a biblioteca da luta (uma por cena): mesma pele da multidão.
   setMonsterSkinMax(scene, quality.avatarSkin)
   // Carros (mm3d-11): desenhados a partir do estado da sala.
@@ -570,7 +574,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
   follow.update(1, local.x, local.z, world.viewBoxes)
 
   const input = createInputState()
-  const detachInput = attachInput(canvas, input)
+  const detachInput = attachInput(canvas, input, { jump: true })
 
   // ── Rede ──────────────────────────────────────────────────────────────────
   const remotes = new Map<string, RemotePlayer>()
@@ -640,6 +644,8 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       }
       // Invasões (mm3d-48b): a lista inteira de monstros no centro.
       if (type === "mobs") mobs.set((p as { l?: unknown } | null)?.l)
+      // 02/12: outro morador pulou (só desenho)
+      if (type === "jump") remotes.get(String((p as { i?: unknown } | null)?.i ?? ""))?.jump()
       // Lore v2 N4: o deus solto nesta sala
       if (type === "gods") mobs.setGods((p as { l?: unknown } | null)?.l)
       // Lore v2 N3: alguém entregou néctar — a estátua acende o estágio
@@ -802,6 +808,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     // No carro você some; nos outros aparece montado.
     local.char.setVisible(!lot || drivingKind !== "car")
     input.driving = !!lot
+    if (lot) local.landHop()
     // entrou no carro: ele comenta o aperto (banter.ts)
     if (lot && drivingKind === "car") emitBanter({ topic: "ride_car" })
     input.keys.delete("Space")
@@ -940,10 +947,16 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     // segura abas que voltam): cortar em 0,1 s deixava a previsão para trás
     // do servidor em aparelhos lentos.
     if (driving && veh) {
+      input.jumpQueued = false
       driveFrame(Math.min(engine.getDeltaTime() / 1000, 0.25), boxes, now)
       steps.update(0, 0, "rua")
     } else {
       local.char.tired = myPace < 1 || winded
+      // 02/12: o pulo é desenho (a sala segue decidindo x/z); os outros veem pela mensagem "jump"
+      if (input.jumpQueued) {
+        input.jumpQueued = false
+        if (!input.blocked && local.jump()) net.send("jump", {})
+      }
       local.update(dt, winded && intent.run ? { ...intent, run: false } : intent, boxes, limit, paceSpeeds(myPace, speeds, bodyStride(myBody, myHeight())))
       steps.update(local.move, Math.hypot(local.body.vx, local.body.vz), "rua")
     }
@@ -1173,6 +1186,9 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     },
     interact() {
       if (nearby && !input.blocked) interactWith(nearby)
+    },
+    jump() {
+      if (!input.blocked) input.jumpQueued = true
     },
     mobScreen(mobId) {
       const p = mobs.posOf(mobId)

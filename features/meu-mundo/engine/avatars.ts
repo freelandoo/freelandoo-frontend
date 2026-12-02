@@ -487,6 +487,11 @@ export class AvatarLibrary {
    */
   skinMax: 512 | 1024 = 1024
   /**
+   * Pulo fora do Paint (02/12: bairro, centro e Domínios): baixa o pacote do Paint mas usa só os
+   * clipes de ar (Air, AirSide, Air2). Ligar ANTES de criar os personagens.
+   */
+  withJump = false
+  /**
    * Lore v2 D2: biblioteca dos MONSTROS — um personagem que aparece lutando com os golpes de um
    * tipo (Selene de espada, Noctis de arma de fogo) baixa os clipes da classe e os de arma.
    */
@@ -729,7 +734,7 @@ export class AvatarLibrary {
     const restP = this.restSet(id).catch(() => null)
     const rideP = this.withRide ? this.rideSet(id).catch(() => null) : Promise.resolve(null)
     const lodP = this.lodBody(id).catch(() => null)
-    const paintP = this.withPaint ? this.paintSet(id).catch(() => null) : Promise.resolve(null)
+    const paintP = this.withPaint || this.withJump ? this.paintSet(id).catch(() => null) : Promise.resolve(null)
     const placeP = this.withPlace ? this.placeSet(id).catch(() => null) : Promise.resolve(null)
     const boxeP = this.withBoxe ? this.boxeSet(id).catch(() => null) : Promise.resolve(null)
     const gincanaP = this.withGincana ? this.gincanaSet(id).catch(() => null) : Promise.resolve(null)
@@ -798,7 +803,7 @@ export class AvatarLibrary {
     }
     const sitSrc = sit?.animationGroups.find((g) => g.name === "Sit")
     if (sitSrc) groups.Sit = sitSrc.clone(`Sit#${++cloneSeq}`, (old: Node) => byName.get(old.name) ?? null, true)
-    for (const clip of PAINT_CLIPS) {
+    for (const clip of this.withPaint ? PAINT_CLIPS : AIR_CLIPS) {
       const src = paint?.animationGroups.find((g) => g.name === clip)
       if (src) groups[clip] = src.clone(`${clip}#${++cloneSeq}`, (old: Node) => byName.get(old.name) ?? null, true)
     }

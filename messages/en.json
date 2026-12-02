@@ -16208,7 +16208,9 @@
     "gdTfFight": "Fight!",
     "gdSayEatHome": "Bought it! The food went straight to the fridge at home. Now we go to the neighborhood, get into the house and open the fridge to eat. The arrow leads there.",
     "gdGoBairro": "Go to the neighborhood",
-    "gdFightBig": "Fight"
+    "gdFightBig": "Fight",
+    "helpDesktop4": "WASD or arrows: walk · Shift: slow jog · Space: jump · Drag: turn the camera · Wheel: zoom · E: interact · M: menu",
+    "helpTouch4": "Joystick: walk · Double arrow: jump · Drag the screen: turn the camera · Button: interact · Pull the right tab: menu"
   },
   "Sports": {
     "eyebrow": "Sports",

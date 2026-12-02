@@ -15622,7 +15622,9 @@
     "gdTfFight": "Lutar!",
     "gdSayEatHome": "Comprou! A comida foi direto pra geladeira lá de casa. Agora a gente vai pro bairro, entra em casa e abre a geladeira pra comer. A seta leva até lá.",
     "gdGoBairro": "Ir para o bairro",
-    "gdFightBig": "Lutar"
+    "gdFightBig": "Lutar",
+    "helpDesktop4": "WASD ou setas: andar · Shift: corrida lenta · Espaço: pular · Arraste: girar a câmera · Roda: zoom · E: interagir · M: menu",
+    "helpTouch4": "Joystick: andar · Seta dupla: pular · Arraste a tela: girar a câmera · Botão: interagir · Puxe a aba da direita: menu"
   },
   "Sports": {
     "eyebrow": "Esportes",

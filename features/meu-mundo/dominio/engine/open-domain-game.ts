@@ -4,7 +4,7 @@
 // (~160 × 160 m) feitas EM CÓDIGO (`engine/cena-codigo`, sem GLB): a cena monta no aparelho pelo
 // arquivo `<domínio>-<n>`, uma malha por bloco de 32 m (perto = lod 0, longe = lod 1, trocadas pela
 // distância) + o pano de fundo. A colisão são as caixas da cena (`cena.blockers`); o chão de andar
-// é plano. O arquivo marca os pontos do jogo (`entrada`, `saida`, `chefe` | `guardiao` + `deus`,
+// tem relevo (`cena.height`, 02/12) e a caixa `pisa` é pedra de subir — `domain-motion.ts` (pulo no Espaço). O arquivo marca os pontos do jogo (`entrada`, `saida`, `chefe` | `guardiao` + `deus`,
 // lugares da lore) e uma zona por setor da faixa da cena.
 //
 // DV3 — monstros SOLTOS: cada setor comum da faixa tem um bando que anda na zona dele (vagueia,
@@ -33,16 +33,16 @@ import { Character } from "../../engine/player"
 import { AvatarLibrary } from "../../engine/avatars"
 import { FollowCamera, STREET_CAMERA } from "../../engine/camera"
 import { MOTION, lerpAngle, type Intent, type MoveState } from "../../engine/motion"
-import { stepInterior, type InteriorBody } from "../../engine/interior-motion"
+import { stepDomain, supportAt, type DomainBody, type DomainBox, type DomainWorld } from "./domain-motion"
+import { airPose } from "../../engine/jump"
 import { attachInput, clearInput, createInputState, moveAxis, wantsRun, type InputState } from "../../engine/input"
-import type { Box2 } from "../../engine/collision"
 import { liveGamesBump } from "../../engine/game"
 import { domainMusic, sceneSound } from "../../engine/audio"
 import { ResolutionGovernor, resolveQuality } from "../../engine/quality"
 import { markSceneStart } from "../../engine/scene-meter"
 import { shotPose, type StoryShot, type StorySubject } from "../../engine/story-camera"
 import { MonsterModel, setMonsterSkinMax } from "../../laminas/engine/monster-view"
-import type { BodyId, InteriorDef } from "../../types"
+import type { BodyId } from "../../types"
 import type { DomainInfo, DomainScene } from "../../data"
 import { GodFigure, GOD_HUNT } from "../../engine/god-view"
 import type { GodId } from "../../laminas/sim/fight"
@@ -154,6 +154,8 @@ export interface OpenDomainHandle {
   setRun: (on: boolean) => void
   setBlocked: (blocked: boolean) => void
   interact: () => void
+  /** Pular (botão do celular; no teclado é o Espaço). */
+  jump: () => void
   recenter: () => void
   setProgress: (best: number) => void
   story: (shot: StoryShot | null) => void
@@ -317,8 +319,10 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
     minZ = Math.min(minZ, b * S + cena.off)
     maxZ = Math.max(maxZ, (b + 1) * S + cena.off)
   }
-  const boxes: Box2[] = cena.blockers.map((b) => ({ x: b.x, z: b.z, hx: b.hx, hz: b.hz, rot: b.rot, h: b.h }))
-  const def = { floors: [{ y: 0, bounds: { minX: minX + 0.5, maxX: maxX - 0.5, minZ: minZ + 0.5, maxZ: maxZ - 0.5 }, boxes }], stairs: [] } as unknown as InteriorDef
+  // 02/12: relevo (morros do kit) e pedra de subir (`pisa`): domain-motion.ts
+  const boxes: DomainBox[] = cena.blockers.map((b) => ({ x: b.x, z: b.z, hx: b.hx, hz: b.hz, rot: b.rot, h: b.h, pisa: b.pisa, y0: b.y0 }))
+  const groundH = (x: number, z: number) => cena.height(x, z)
+  const world: DomainWorld = { bounds: { minX: minX + 0.5, maxX: maxX - 0.5, minZ: minZ + 0.5, maxZ: maxZ - 0.5 }, boxes, height: groundH }
   const P = cena.pontos
   const entrada = P.entrada ?? { x: 0, z: minZ + 6, ang: 0 }
   const saida = P.saida ?? null
@@ -442,12 +446,20 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
     return { x: p.x, z: p.z, facing: entrada.ang }
   }
   const sp = spawnPos()
-  const body: InteriorBody = { x: sp.x, z: sp.z, vx: 0, vz: 0, facing: sp.facing, floor: 0, y: 0 }
+  const body: DomainBody = { x: sp.x, z: sp.z, vx: 0, vz: 0, facing: sp.facing, y: groundH(sp.x, sp.z), vy: 0, ground: true }
+  /** Põe no chão de (x, z) — teleporte, volta da história. */
+  const settle = () => {
+    body.y = supportAt(world, body.x, body.z, groundH(body.x, body.z) + 9)
+    body.vy = 0
+    body.ground = true
+  }
+  let wasAir = false
   refreshLod(body.x, body.z)
 
   // ── quem joga ───────────────────────────────────────────────────────────
   const lib = new AvatarLibrary(scene, true, false, quality.avatarLod, false, false)
   lib.skinMax = quality.avatarSkin
+  lib.withJump = true
   setMonsterSkinMax(scene, quality.avatarSkin, quality.avatarLod)
   const fallbackMat = new StandardMaterial("mm-character", scene)
   fallbackMat.diffuseColor = new Color3(1, 1, 1)
@@ -460,12 +472,16 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
   const char = new Character(scene, lib, { fallback: fallbackMat, shadow: shadowMat }, opts.body, null, true, opts.look ?? "")
   let visualFacing = body.facing
   let move: MoveState = 0
-  char.place(body.x, body.z, body.facing, 0)
+  char.place(body.x, body.z, body.facing, body.y, body.y)
   const follow = new FollowCamera(scene, STREET_CAMERA)
+  follow.ground = groundH
   scene.activeCamera = follow.camera
   follow.camera.maxZ = 300
   follow.snapBehind(body.x, body.z, body.facing)
-  follow.update(1, body.x, body.z, boxes, 0)
+  follow.snapHeight(body.y)
+  follow.update(1, body.x, body.z, boxes, body.y)
+  /** Altura que a câmera segue: o chão sob os pés (no pulo ela não sobe e desce junto). */
+  let camY = body.y
 
   // ── lugares da lore (Pedraverde) e o Golem sentado ──────────────────────
   const places = (domain.places ?? []).filter((p) => P[p.id]).map((p) => ({ id: p.id, sector: p.sector, x: P[p.id].x, z: P[p.id].z }))
@@ -474,7 +490,7 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
     .map(() => {
       const gp = P.golem
       const g = new Character(scene, lib, { fallback: fallbackMat, shadow: shadowMat }, "golem", null, false)
-      g.place(gp.x, gp.z, gp.ang, 0)
+      g.place(gp.x, gp.z, gp.ang, groundH(gp.x, gp.z))
       return { char: g, x: gp.x, z: gp.z }
     })
 
@@ -710,7 +726,7 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
           opts.onEngage?.(m.sector, m.id)
         }
       }
-      m.model.update(dt, { x: m.x, y: 0, z: m.z, facing: m.facing, state: "chase", t: time, warn: 0, speed, calm: !m.chasing })
+      m.model.update(dt, { x: m.x, y: groundH(m.x, m.z), z: m.z, facing: m.facing, state: "chase", t: time, warn: 0, speed, calm: !m.chasing })
     }
   }
 
@@ -757,8 +773,9 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
       if (free(nx, nz, 0.4)) {
         body.x = nx
         body.z = nz
+        settle()
       }
-      char.place(body.x, body.z, body.facing, 0)
+      char.place(body.x, body.z, body.facing, body.y, body.y)
     }
     body.facing = Math.atan2(gm.x - body.x, gm.z - body.z)
     visualFacing = body.facing
@@ -782,7 +799,7 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
 
   // ── andar, câmera e o que está perto ────────────────────────────────────
   const input = createInputState()
-  const detachInput = attachInput(canvas, input)
+  const detachInput = attachInput(canvas, input, { jump: true })
   let nearby: OpenNear = null
   const sameNear = (a: OpenNear, b: OpenNear) => JSON.stringify(a) === JSON.stringify(b)
   const findNearby = (): OpenNear => {
@@ -825,7 +842,7 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
     const step = Math.min(GOD_HUNT.CHASE_V * dt, Math.max(0, d - GOD_HUNT.CATCH * 0.5))
     h.x += Math.sin(h.facing) * step
     h.z += Math.cos(h.facing) * step
-    h.fig.update(dt, h.x, h.z, h.facing, step / Math.max(dt, 1e-3))
+    h.fig.update(dt, h.x, h.z, h.facing, step / Math.max(dt, 1e-3), groundH(h.x, h.z))
     if (d <= GOD_HUNT.CATCH && !input.blocked) {
       h.caught = true
       opts.onGodCatch?.(h.god)
@@ -894,9 +911,15 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
       intent = { x: f.x * axis.y + f.z * axis.x, z: f.z * axis.y - f.x * axis.x, run: wantsRun(input) }
       if (Math.hypot(intent.x, intent.z) < 0.05) intent = { x: 0, z: 0, run: intent.run }
     }
-    move = stepInterior(body, intent, dt, def, { walk: MOTION.WALK_SPEED, run: MOTION.RUN_SPEED })
+    const jump = input.jumpQueued && !input.blocked && !story
+    input.jumpQueued = false
+    move = stepDomain(body, intent, jump, dt, world, { walk: MOTION.WALK_SPEED, run: MOTION.RUN_SPEED })
     visualFacing = lerpAngle(visualFacing, body.facing, 1 - Math.exp(-12 * dt))
-    char.place(body.x, body.z, visualFacing, 0)
+    const under = body.ground ? body.y : supportAt(world, body.x, body.z, body.y)
+    airPose(char, !body.ground, body.vy, wasAir)
+    wasAir = !body.ground
+    char.place(body.x, body.z, visualFacing, body.y, under)
+    camY = body.ground ? body.y : Math.min(Math.max(camY, under), body.y)
     char.animate(dt, move, Math.hypot(body.vx, body.vz))
     for (const gm of golems) gm.char.animate(dt, 3, 0)
     stepMobs(dt)
@@ -924,7 +947,7 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
       opts.onSpot?.(spot)
     }
     if (story) storyFrame(dt)
-    else follow.update(dt, body.x, body.z, boxes, 0)
+    else follow.update(dt, body.x, body.z, boxes, camY)
     // cena de história (câmera e foco de cinema): não é desempenho de jogo, não conta
     if (story) governor.hold(1500)
     governor.tick(engine.getDeltaTime())
@@ -999,15 +1022,20 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
   if (process.env.NODE_ENV !== "production")
     (window as unknown as Record<string, unknown>).__mmDomain = {
       open: true,
-      where: () => ({ x: body.x, z: body.z, sector, best, near: nearby, place, spot, scene: sc.name, mobs: mobs.map((m) => ({ id: m.id, x: +m.x.toFixed(1), z: +m.z.toFixed(1), shown: !!m.model, chasing: m.chasing })) }),
+      where: () => ({ x: body.x, z: body.z, y: +body.y.toFixed(3), ground: body.ground, sector, best, near: nearby, place, spot, scene: sc.name, mobs: mobs.map((m) => ({ id: m.id, x: +m.x.toFixed(1), z: +m.z.toFixed(1), shown: !!m.model, chasing: m.chasing })) }),
       teleport: (x: number, z: number, yaw?: number) => {
         body.x = x
         body.z = z
+        settle()
         follow.snapBehind(body.x, body.z, yaw ?? body.facing)
+        follow.snapHeight(body.y)
         refreshLod(x, z)
       },
       turn: (yaw: number) => follow.snapBehind(body.x, body.z, yaw),
       pontos: () => cena.pontos,
+      /** 02/12: as pedras de subir (topo = y0 + h) e a altura do chão. */
+      pedras: () => boxes.filter((b) => b.pisa).map((b) => ({ x: b.x, z: b.z, hx: b.hx, hz: b.hz, rot: b.rot, top: +((b.y0 ?? 0) + b.h).toFixed(2) })),
+      chao: (x: number, z: number) => groundH(x, z),
       ambient: () => ambient?.stats() ?? null,
       ambientOn: (on: boolean) => ambient?.setEnabled(on),
       zonas: () => cena.zonas,
@@ -1031,6 +1059,9 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
     },
     interact() {
       if (nearby && !input.blocked) opts.onInteract?.(nearby)
+    },
+    jump() {
+      if (!input.blocked) input.jumpQueued = true
     },
     recenter() {
       follow.snapBehind(body.x, body.z, body.facing)

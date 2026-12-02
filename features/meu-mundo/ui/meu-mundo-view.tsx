@@ -37,6 +37,7 @@ import {
   Swords,
   WifiOff,
   X,
+  ChevronsUp,
 } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { getToken } from "@/lib/auth"
@@ -551,8 +552,8 @@ export default function MeuMundoView({
                   ? t("helpDriveTouch2", "Joystick: para a frente acelera, para trás freia e dá ré, para os lados vira")
                   : t("helpDriveDesktop", "W/↑ acelerar · S/↓ frear (parado, ré) · A/D ou ←/→ direção · Espaço: freio de mão · E: sair")
                 : isTouch
-                  ? t("helpTouch3", "Joystick: andar · Correr: corrida lenta · Arraste a tela: girar a câmera · Botão: interagir · Puxe a aba da direita: menu")
-                  : t("helpDesktop3", "WASD ou setas: andar · Shift: corrida lenta · Arraste: girar a câmera · Roda: zoom · E: interagir · M: menu")}
+                  ? t("helpTouch4", "Joystick: andar · Seta dupla: pular · Arraste a tela: girar a câmera · Botão: interagir · Puxe a aba da direita: menu")
+                  : t("helpDesktop4", "WASD ou setas: andar · Shift: corrida lenta · Espaço: pular · Arraste: girar a câmera · Roda: zoom · E: interagir · M: menu")}
               <span className="ml-2" style={{ color: EVO.mudo }}>
                 {t("hideHelp", "(ocultar)")}
               </span>
@@ -624,6 +625,7 @@ export default function MeuMundoView({
 
       {/* Celular: o MESMO joystick anda e dirige (mm3d-25) */}
       {status === "ready" && isTouch && !open && !reading && !levelOpen && !menuOpen && <Joystick gameRef={gameRef} />}
+      {status === "ready" && isTouch && !open && !reading && !levelOpen && !menuOpen && !drivingLot && <JumpButton gameRef={gameRef} />}
 
       {/* Apresentação 12 — canto de baixo à direita: atalhos (Loja, Mochila) e, no celular, a
           ação do momento uma fileira acima (maior; rubi e pulsando quando é luta). No
@@ -1060,5 +1062,37 @@ function HouseLevelPanel({
         })}
       </div>
     </EvoDialog>
+  )
+}
+
+/**
+ * Pular no celular (02/12): ao lado do joystick, longe da coluna de ações da direita. Vale no
+ * toque (pointerdown), sem esperar soltar. No teclado é o Espaço.
+ */
+export function JumpButton({ gameRef }: { gameRef: React.RefObject<{ jump: () => void } | null> }) {
+  const t = useTranslations("MeuMundo")
+  const label = t("gincanaJump", "Pular")
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      className="absolute grid h-16 w-16 place-items-center text-white transition-transform active:scale-90"
+      data-dot=""
+      style={{
+        bottom: "calc(max(16px, env(safe-area-inset-bottom)) + 16px + var(--mm-guide-lift, 0px))",
+        left: `calc(${SAFE.left} + 156px)`,
+        touchAction: "none",
+        borderRadius: "50%",
+        background: "rgba(255,255,255,0.14)",
+        boxShadow: "0 4px 16px rgba(0,0,0,0.16)",
+      }}
+      onPointerDown={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        gameRef.current?.jump()
+      }}
+    >
+      <ChevronsUp className="h-8 w-8" style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.45))" }} />
+    </button>
   )
 }

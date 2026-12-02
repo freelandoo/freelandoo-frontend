@@ -30,6 +30,7 @@ import { lerpAngle, step, type Body, type Intent, type MotionProfile, type MoveS
 import type { BodyId } from "../types"
 import { bodyHeight, myHeight, onMyHeight } from "../heights"
 import { WalkReconciler } from "./walk-sync"
+import { airPose, Hop } from "./jump"
 
 /** Nome 30 cm acima da cabeça; balão de fala 82 cm (era 2,1 e 2,62 com 1,8 m). */
 const TAG_ABOVE = 0.3
@@ -455,6 +456,8 @@ export class LocalPlayer {
   private readonly recon = new WalkReconciler()
   /** Relógio próprio (s) — o passado guardado anda por ele. */
   private clock = 0
+  /** Pulo de desenho (02/12): a sala não sabe da altura; os outros veem pela mensagem "jump". */
+  readonly hop = new Hop()
 
   constructor(char: Character, x: number, z: number, facing: number) {
     this.char = char
@@ -487,7 +490,19 @@ export class LocalPlayer {
     this.staleServer = this.lastServer
     this.server = null
     this.recon.reset()
+    this.landHop()
     this.char.place(x, z, facing)
+  }
+
+  /** Pula (só a pé, quem chama confere); false se já está no ar. */
+  jump() {
+    return this.hop.start()
+  }
+
+  /** Volta ao chão na hora (teleporte, montou num veículo). */
+  landHop() {
+    if (this.hop.air) this.char.setAir(false)
+    this.hop.reset()
   }
 
   /** Distância entre o previsto e a sala no último estado comparado (m). */
@@ -526,7 +541,10 @@ export class LocalPlayer {
     this.recon.apply(this.body, dt)
     this.recon.record(this.body, this.clock * 1000)
     this.visualFacing = lerpAngle(this.visualFacing, this.body.facing, 1 - Math.exp(-12 * dt))
-    this.char.place(this.body.x, this.body.z, this.visualFacing)
+    const wasAir = this.hop.air
+    this.hop.step(dt)
+    airPose(this.char, this.hop.air, this.hop.vy, wasAir)
+    this.char.place(this.body.x, this.body.z, this.visualFacing, this.hop.y, 0)
     this.char.animate(dt, this.move, Math.hypot(this.body.vx, this.body.vz))
   }
 
@@ -555,6 +573,8 @@ export class RemotePlayer {
   // de perseguir o último ponto (anda-e-freia a cada pacote).
   private readonly track = new RemoteWalker()
   private readonly at: WalkerPose = { x: 0, z: 0, y: 0, facing: 0 }
+  /** Pulo que a sala avisou (mensagem "jump", 02/12): só desenho. */
+  private readonly hop = new Hop()
 
   constructor(readonly char: Character, x: number, z: number, facing: number) {
     this.x = this.lastX = x
@@ -562,6 +582,11 @@ export class RemotePlayer {
     this.facing = facing
     this.track.push(performance.now() / 1000, x, z, facing)
     char.place(x, z, facing)
+  }
+
+  /** A sala avisou que ele pulou. */
+  jump() {
+    if (!this.car) this.hop.start()
   }
 
   setTarget(x: number, z: number, facing: number, move: MoveState, y = 0) {
@@ -583,7 +608,10 @@ export class RemotePlayer {
     this.speed += (inst - this.speed) * (1 - Math.exp(-8 * dt))
     this.lastX = this.x
     this.lastZ = this.z
-    this.char.place(this.x, this.z, this.facing, this.y)
+    const wasAir = this.hop.air
+    this.hop.step(dt)
+    airPose(this.char, this.hop.air, this.hop.vy, wasAir)
+    this.char.place(this.x, this.z, this.facing, this.y + this.hop.y, this.y)
     this.char.animate(dt, this.drawMove ?? this.tMove, this.speed)
   }
 

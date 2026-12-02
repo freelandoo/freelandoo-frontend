@@ -16188,7 +16188,9 @@
     "gdTfFight": "¡Pelear!",
     "gdSayEatHome": "¡Comprado! La comida fue directo a la nevera de casa. Ahora vamos al barrio, entramos en casa y abrimos la nevera para comer. La flecha lleva hasta allí.",
     "gdGoBairro": "Ir al barrio",
-    "gdFightBig": "Pelear"
+    "gdFightBig": "Pelear",
+    "helpDesktop4": "WASD o flechas: caminar · Shift: trote lento · Espacio: saltar · Arrastra: girar la cámara · Rueda: zoom · E: interactuar · M: menú",
+    "helpTouch4": "Joystick: caminar · Flecha doble: saltar · Arrastra la pantalla: girar la cámara · Botón: interactuar · Tira de la pestaña derecha: menú"
   },
   "Sports": {
     "eyebrow": "Deportes",

@@ -26,7 +26,7 @@ import { GOD_HUNT, GOD_NAME } from "../../engine/god-view"
 import { godIdOf, type GodId } from "../../laminas/sim/fight"
 import { enterDomain, equipGear, getDomains, getGods, type GodWire, reachDomainPlace, startFight, type DomainAdvance, type DomainId, type DomainPact, type DomainInfo, type DomainScene, type FightTicket, type Receipt } from "../../data"
 import { createOpenDomainGame, hasOpenScene, releaseOpenScenes, sceneSky, type OpenDomainHandle, type OpenNear } from "../engine/open-domain-game"
-import { Joystick, SAFE, SceneCurtain } from "../../ui/meu-mundo-view"
+import { Joystick, JumpButton, SAFE, SceneCurtain } from "../../ui/meu-mundo-view"
 import { EvoButton, EvoToast } from "../../ui/hud/hud-kit"
 import { useMobName } from "../../laminas/ui/laminas-view"
 import type { DomainStageSpec } from "../../laminas/engine/domain-stage"
@@ -565,6 +565,7 @@ export function DomainView({ body, look, domain: first, start, onExit }: { body:
       <CityMapHud ignoreCover hidden={status !== "ready" || story || !openScene} />
 
       {status === "ready" && isTouch && !story && <Joystick gameRef={gameRef} />}
+      {status === "ready" && isTouch && !story && <JumpButton gameRef={gameRef} />}
       {status === "ready" && story && (
         <StoryScene
           beats={GOLEM_STORY}

@@ -5,16 +5,19 @@
 // andar. Tudo usa UM material de cor por vértice → cada bloco é UMA chamada de desenho.
 // `finishCena` vira malhas do Babylon (no harness e, depois, no jogo).
 //
-// Regra do jogo: o chão de ANDAR é plano (y = 0) e a colisão é por caixas (`Box2`). Relevo só
-// fora do caminho; o que é alto vira caixa.
+// Regra do jogo (02/12): o chão de andar pode ter RELEVO (`morros` → `ground({ height })`), com
+// rampa suave no caminho (`RAMPA_CAMINHO`) e os pontos do jogo em chão nivelado; o objeto posto
+// em cima do morro passa por `c.assentar(x, z, fn)`. A colisão é por caixas (`Box2`); a caixa
+// `pisa` (pedra de subir) é um topo onde se fica em pé (dominio/engine/domain-motion.ts).
 
 import type { Scene } from "@babylonjs/core/scene"
 import { Mesh } from "@babylonjs/core/Meshes/mesh"
 import { aplicarChaoDetalhe } from "./chao-detalhe"
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial"
 import { Color3 } from "@babylonjs/core/Maths/math.color"
-import { Geo, type RGB, type V3 } from "./kit"
-import { mul, smooth } from "./kit-natureza"
+import { Geo, noise, type RGB, type V3 } from "./kit"
+import { block as blocoRocha, mul, smooth, type Strata } from "./kit-natureza"
+import { JUMP, JUMP_APEX } from "../jump"
 import { fuseGlow } from "../steampunk/glow-fuse"
 
 /** A caixa de colisão do jogo (`engine/collision.ts`). */
@@ -25,6 +28,10 @@ export interface Box2 {
   hz: number
   rot: number
   h: number
+  /** Dá para ficar em pé em cima (pedra de subir): o topo é `y0 + h`. */
+  pisa?: boolean
+  /** Onde a base está (o chão do morro embaixo); sem ele, 0. */
+  y0?: number
 }
 export type XZ = readonly [number, number]
 
@@ -59,7 +66,7 @@ export class Cena {
   readonly aguas: { pts: readonly XZ[]; width: number }[] = []
   /** Domínio, cena 3: pegada do castelo e o pátio-salão (`dominio.ts` grava): só o MAPA lê. */
   castelo: { x: number; z: number; w: number; d: number; patio: { x0: number; z0: number; x1: number; z1: number } } | null = null
-  /** Altura do chão desenhado (a `ground` registra); o caminho tem que dar 0. */
+  /** Altura do chão desenhado (a `ground` registra; `morros` faz o relevo). Defina ANTES de assentar objetos. */
   height: (x: number, z: number) => number = () => 0
   constructor(
     readonly name: string,
@@ -88,8 +95,30 @@ export class Cena {
     if (!g) this.glows.set(k, (g = new Geo()))
     return g
   }
-  block(x: number, z: number, hx: number, hz: number, h = 4, rot = 0) {
-    this.blockers.push({ x, z, hx, hz, rot, h })
+  block(x: number, z: number, hx: number, hz: number, h = 4, rot = 0, pisa = false) {
+    this.blockers.push(pisa ? { x, z, hx, hz, rot, h, pisa } : { x, z, hx, hz, rot, h })
+  }
+  /**
+   * ASSENTA no relevo (02/12): tudo o que `fn` desenhar (blocos, luz, porta) e as caixas que puser
+   * sobem até o chão do PÉ do objeto em (x, z). `r` = raio do pé: no declive vale o ponto mais
+   * baixo dele (a base enterra do lado de cima em vez de flutuar do lado de baixo).
+   */
+  assentar<T>(x: number, z: number, fn: () => T, r = 0.9): T {
+    const H = this.height
+    const y = Math.min(H(x, z), H(x + r, z), H(x - r, z), H(x, z + r), H(x, z - r))
+    if (Math.abs(y) < 1e-4) return fn()
+    const geos = [...this.cells.values(), ...this.glows.values(), this.portaGeo, this.portaLuz]
+    const marks = new Map(geos.map((g) => [g, g.p.length]))
+    const nb = this.blockers.length
+    const porta = this.portaCaixa
+    const out = fn()
+    for (const g of [...this.cells.values(), ...this.glows.values(), this.portaGeo, this.portaLuz]) {
+      if (g.fixa) continue
+      for (let k = (marks.get(g) ?? 0) + 1; k < g.p.length; k += 3) g.p[k] += y
+    }
+    for (let i = nb; i < this.blockers.length; i++) this.blockers[i].y0 = (this.blockers[i].y0 ?? 0) + y
+    if (this.portaCaixa && this.portaCaixa !== porta) this.portaCaixa.y0 = (this.portaCaixa.y0 ?? 0) + y
+    return out
   }
   ponto(nome: string, x: number, z: number, ang = 0) {
     this.pontos[nome] = { x, z, ang }
@@ -126,7 +155,7 @@ export function distPath(x: number, z: number, pts: readonly XZ[]) {
 /**
  * Chão: grade de `step` m sobre o retângulo, um pedaço por bloco (as bordas batem: mesma função).
  * `color(x, z)` pinta (misture máscaras: trilha, capim, terra perto da rocha, margem). `height`
- * tem que dar 0 em todo lugar onde se anda. Em `fundo: true` vai para o pano de fundo (grade larga).
+ * pode ter relevo (`morros`): rampa até `RAMPA_CAMINHO` no caminho e chão nivelado nos pontos. Em `fundo: true` vai para o pano de fundo (grade larga).
  */
 export function ground(c: Cena, o: { x0: number; z0: number; x1: number; z1: number; step: number; color: (x: number, z: number) => RGB; height?: (x: number, z: number) => number; fundo?: boolean; y?: number; hole?: readonly [number, number, number, number] }) {
   const H = o.height ?? (() => 0)
@@ -226,7 +255,18 @@ export function blocked(c: Cena, x: number, z: number, pad = 0.4) {
   return false
 }
 
-/** Confere os caminhos: de 1 em 1 m, sem caixa em cima e com o chão em y = 0. Devolve os pontos ruins. */
+/** Rampa máxima do CAMINHO (subida ÷ distância, 0,45 ≈ 24°): sobe-se sem esforço, nada de parede. */
+export const RAMPA_CAMINHO = 0.45
+/** Desnível máximo em 1 m em volta de um ponto do jogo (portal, chefe, lugar): chão nivelado. */
+const NIVEL_PONTO = 0.08
+
+/** Maior subida em 1 m em volta de (x, z) (as 4 direções). */
+export function rampa(c: Cena, x: number, z: number) {
+  const h = c.height(x, z)
+  return Math.max(Math.abs(c.height(x + 1, z) - h), Math.abs(c.height(x - 1, z) - h), Math.abs(c.height(x, z + 1) - h), Math.abs(c.height(x, z - 1) - h))
+}
+
+/** Confere os caminhos: de 1 em 1 m, sem caixa em cima e com a rampa até `RAMPA_CAMINHO`. Devolve os pontos ruins. */
 export function checkWalk(c: Cena) {
   const bad: string[] = []
   for (const path of c.walk)
@@ -236,7 +276,7 @@ export function checkWalk(c: Cena) {
       for (let s = 0; s <= n; s++) {
         const x = ax + ((bx - ax) * s) / n, z = az + ((bz - az) * s) / n
         if (blocked(c, x, z)) bad.push(`caixa em (${x.toFixed(1)}, ${z.toFixed(1)})`)
-        else if (Math.abs(c.height(x, z)) > 0.03) bad.push(`chão fora de 0 em (${x.toFixed(1)}, ${z.toFixed(1)}): ${c.height(x, z).toFixed(2)}`)
+        else if (rampa(c, x, z) > RAMPA_CAMINHO) bad.push(`rampa forte no caminho em (${x.toFixed(1)}, ${z.toFixed(1)}): ${rampa(c, x, z).toFixed(2)}`)
       }
     }
   return bad
@@ -253,19 +293,20 @@ export function inPoly(x: number, z: number, poly: readonly XZ[]) {
 }
 
 /**
- * Confere os pontos e as zonas do jogo. Ponto: dentro da área, chão em 0, sem caixa a 0,8 m.
+ * Confere os pontos e as zonas do jogo. Ponto: dentro da área, chão nivelado, sem caixa a 0,8 m.
  * Zona: toda dentro da área, ≥ 120 m² de chão livre e ≥ 70% livre (o monstro precisa de onde andar).
  * `exige` = o que a cena TEM que ter (cena inteira de Domínio: `meta.pontos` e `meta.setores`).
  */
 export function checkMarcas(c: Cena, exige: { pontos?: readonly string[]; setores?: readonly number[] } = {}) {
   const bad: string[] = []
   const dentro = (x: number, z: number) => c.cells.has(c.key(x, z))
-  const livre = (x: number, z: number, pad: number) => dentro(x, z) && !blocked(c, x, z, pad) && Math.abs(c.height(x, z)) <= 0.03
+  // ponto: nivelado; zona: o monstro anda em rampa que se anda (`JUMP.MAX_SLOPE`)
+  const livre = (x: number, z: number, pad: number, nivel = JUMP.MAX_SLOPE) => dentro(x, z) && !blocked(c, x, z, pad) && rampa(c, x, z) <= nivel
   for (const n of exige.pontos ?? []) if (!c.pontos[n]) bad.push(`falta o ponto "${n}"`)
   for (const s of exige.setores ?? []) if (!c.zonas.some((q) => q.setor === s)) bad.push(`falta a zona do setor ${s}`)
   for (const [n, p] of Object.entries(c.pontos)) {
     if (!dentro(p.x, p.z)) bad.push(`ponto "${n}" fora da área`)
-    else if (!livre(p.x, p.z, 0.8)) bad.push(`ponto "${n}" em cima de caixa ou de chão fora de 0`)
+    else if (!livre(p.x, p.z, 0.8, NIVEL_PONTO)) bad.push(`ponto "${n}" em cima de caixa ou de chão desnivelado`)
   }
   for (const q of c.zonas) {
     let tot = 0, ok = 0, fora = 0
@@ -374,6 +415,64 @@ export function finishCena(scene: Scene, c: Cena, o: { grime?: number; spec?: RG
   aplicarChaoDetalhe(scene, mat, c.name, o.chaoUma)
   for (const m of meshes) if (m.material && m.material !== glowMat && m.material.getClassName() === "StandardMaterial") aplicarChaoDetalhe(scene, m.material as StandardMaterial, c.name, o.chaoUma)
   return { meshes, material: mat, glowMaterial: glowMat }
+}
+
+/** Uma colina: centro, raio (m) e altura (m). A rampa mais forte dela é ~0,86·h/r. */
+export interface Morro {
+  x: number
+  z: number
+  r: number
+  h: number
+}
+
+/**
+ * RELEVO de morrinhos (02/12, pedido do Alex: "colinas, aclives e declives, para não ficar tudo
+ * plano"): soma de colinas suaves (gaussianas) + ondulação baixa, nunca abaixo de 0, e ACHATADO onde
+ * o jogo precisa de chão nivelado (`planos`: raio cheio + borda de transição — portais, chefe,
+ * lugares). Colina com r ≥ 2·h deixa o caminho abaixo de `RAMPA_CAMINHO`. `fora(x, z)` (0–1)
+ * apaga onde não pode ter relevo (água, castelo).
+ */
+export function morros(o: { morros: readonly Morro[]; onda?: number; ondaEscala?: number; planos?: readonly { x: number; z: number; r: number; borda: number }[]; fora?: (x: number, z: number) => number }) {
+  const k = o.ondaEscala ?? 0.06
+  return (x: number, z: number) => {
+    let h = 0
+    for (const m of o.morros) {
+      const d2 = ((x - m.x) * (x - m.x) + (z - m.z) * (z - m.z)) / (m.r * m.r)
+      if (d2 < 9) h += m.h * Math.exp(-d2)
+    }
+    if (o.onda) h += o.onda * noise(x * k, 4.4, z * k)
+    for (const p of o.planos ?? []) {
+      const d = Math.hypot(x - p.x, z - p.z)
+      if (d < p.r + p.borda) h *= smooth(p.r, p.r + p.borda, d)
+    }
+    if (o.fora) h *= o.fora(x, z)
+    return Math.max(0, h)
+  }
+}
+
+/** Quanto uma pedra de subir pode ficar acima do chão (ou da pedra de antes) e ainda se alcançar com um pulo (m). */
+export const PULO_DEGRAU = JUMP_APEX + JUMP.STEP - 0.12
+
+/**
+ * PEDRA DE SUBIR (02/12, pedido do Alex: "pedras que dá pra pular e subir"): bloco de rocha de topo
+ * quase plano com caixa `pisa` (o jogo deixa ficar em pé em cima). Até `PULO_DEGRAU` acima do chão
+ * se alcança com um pulo; mais alto, faça escada (cada pedra até `PULO_DEGRAU` acima da anterior,
+ * `y0` = a base, para empilhar). Assenta no relevo sozinha. `rot` = giro da pedra (rad).
+ */
+export function pedraDeSubir(c: Cena, x: number, z: number, o: { w: number; d: number; h: number; strata: Strata; rot?: number; top?: RGB; seed?: number; y0?: number }) {
+  const { rot = 0, y0 = 0 } = o
+  return c.assentar(
+    x,
+    z,
+    () => {
+      blocoRocha(c.geo(x, z), x, z, y0 - 0.3, y0 + o.h, o.w, o.d, { strata: o.strata, seed: o.seed, rot, taper: 0.9, tilt: 0.015, top: o.top })
+      // a caixa do jogo gira ao contrário da malha (collision.ts usa a mão esquerda do Babylon)
+      c.block(x, z, o.w * 0.44, o.d * 0.44, o.h, -rot, true)
+      if (y0) c.blockers[c.blockers.length - 1].y0 = y0
+      return y0 + o.h
+    },
+    Math.max(o.w, o.d) * 0.45,
+  )
 }
 
 export { smooth }

@@ -16,6 +16,8 @@ export interface InputState {
   camDY: number
   zoom: number
   interactQueued: boolean
+  /** Pulo pedido (02/12): Espaço a pé ou o botão do celular; o laço consome. */
+  jumpQueued: boolean
   blocked: boolean
   /** Botão de corrida lenta do celular (alterna). Shift faz o mesmo no teclado. */
   runToggle: boolean
@@ -40,6 +42,7 @@ export function createInputState(): InputState {
     camDY: 0,
     zoom: 0,
     interactQueued: false,
+    jumpQueued: false,
     blocked: false,
     runToggle: false,
     driving: false,
@@ -55,6 +58,7 @@ export function clearInput(s: InputState) {
   s.camDY = 0
   s.zoom = 0
   s.interactQueued = false
+  s.jumpQueued = false
   s.taps.length = 0
 }
 
@@ -129,7 +133,8 @@ export function moveAxis(s: InputState) {
 }
 
 /** Liga os ouvintes. Devolve a função que desliga todos. */
-export function attachInput(canvas: HTMLCanvasElement, s: InputState): () => void {
+/** `jump`: Espaço pula (rua e Domínios); sem ele, Espaço interage como E (casas, prédios). */
+export function attachInput(canvas: HTMLCanvasElement, s: InputState, o: { jump?: boolean } = {}): () => void {
   const ac = new AbortController()
   const opts = { signal: ac.signal }
 
@@ -145,6 +150,10 @@ export function attachInput(canvas: HTMLCanvasElement, s: InputState): () => voi
       } else if (e.code === "Space" && s.driving) {
         // Dirigindo, Espaço é o freio de mão (segurar).
         s.keys.add(e.code)
+        e.preventDefault()
+      } else if (e.code === "Space" && o.jump && !e.repeat) {
+        // A pé, Espaço pula (02/12); interagir é E/Enter.
+        s.jumpQueued = true
         e.preventDefault()
       } else if ((e.code === "KeyE" || e.code === "Enter" || e.code === "Space") && !e.repeat) {
         s.interactQueued = true

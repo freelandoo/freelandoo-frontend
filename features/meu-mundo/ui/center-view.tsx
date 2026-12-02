@@ -28,7 +28,7 @@ import { useQualityItem } from "./hud/quality-item"
 import { useSoundItem } from "./hud/sound-item"
 import type { DrawerGates } from "./hud/drawer-gates"
 import { Chamfer, EVO, archivo } from "./status/evo-skin"
-import { CLIENT_RELEASE, Joystick, SAFE, SceneCurtain, VehicleIcon } from "./meu-mundo-view"
+import { CLIENT_RELEASE, Joystick, JumpButton, SAFE, SceneCurtain, VehicleIcon } from "./meu-mundo-view"
 import { FightBeacon } from "./guide/fight-beacon"
 import { type DomainId, fetchSession, getCenterInterior, postCorridaJoin, postGincanaJoin, postJetpackJoin, postNoturnoJoin, postPaintJoin } from "../data"
 import type { PaintJoin } from "../paint/ui/paint-view"
@@ -575,8 +575,8 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
                   ? t("helpDriveTouch2", "Joystick: para a frente acelera, para trás freia e dá ré, para os lados vira")
                   : t("helpDriveDesktop", "W/↑ acelerar · S/↓ frear (parado, ré) · A/D ou ←/→ direção · Espaço: freio de mão · E: sair")
                 : isTouch
-                  ? t("helpTouch3", "Joystick: andar · Correr: corrida lenta · Arraste a tela: girar a câmera · Botão: interagir · Puxe a aba da direita: menu")
-                  : t("helpDesktop3", "WASD ou setas: andar · Shift: corrida lenta · Arraste: girar a câmera · Roda: zoom · E: interagir · M: menu")}
+                  ? t("helpTouch4", "Joystick: andar · Seta dupla: pular · Arraste a tela: girar a câmera · Botão: interagir · Puxe a aba da direita: menu")
+                  : t("helpDesktop4", "WASD ou setas: andar · Shift: corrida lenta · Espaço: pular · Arraste: girar a câmera · Roda: zoom · E: interagir · M: menu")}
               <span className="ml-2" style={{ color: EVO.mudo }}>
                 {t("hideHelp", "(ocultar)")}
               </span>
@@ -631,6 +631,7 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
         <FightBeacon label={t("gdFightBig", "Lutar")} locate={() => gameRef.current?.mobScreen(nearMob.mobId) ?? null} onFight={() => gameRef.current?.interact()} />
       )}
       {status === "ready" && isTouch && !open && !menuOpen && !talk && !statue && !portalOpen && <Joystick gameRef={gameRef} />}
+      {status === "ready" && isTouch && !open && !menuOpen && !talk && !statue && !portalOpen && !drivingLot && <JumpButton gameRef={gameRef} />}
 
       {/* Apresentação 12 — canto de baixo à direita: atalhos (Loja, Mochila) e, no celular, a
           ação do momento uma fileira acima (rubi e pulsando quando é luta). */}

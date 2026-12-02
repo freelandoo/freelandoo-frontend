@@ -14,6 +14,8 @@ import { pointBlocked, type Box2 } from "./collision"
 import { tallness } from "./portrait"
 
 const EYE = 1.3
+/** Folga mínima da câmera acima do chão com relevo (m). */
+const GROUND_CLEAR = 0.7
 
 /** Rua (padrão) × dentro de casa: lá a câmera fica mais perto e mais alta. */
 export interface CameraLimits {
@@ -81,6 +83,12 @@ export class FollowCamera {
     this.actual = this.dist
     this.effPitch = this.pitch
   }
+
+  /**
+   * Chão com relevo (Domínios, 02/12): a câmera nunca desce abaixo dele + `GROUND_CLEAR` (atrás de
+   * quem está no vale, o morro engolia a câmera). Sem ele, chão plano como sempre.
+   */
+  ground: ((x: number, z: number) => number) | null = null
 
   /** Coloca a altura de uma vez (entrada na casa, troca de andar pelo servidor). */
   snapHeight(y: number) {
@@ -198,11 +206,15 @@ export class FollowCamera {
     this.actual += (allowed - this.actual) * (1 - Math.exp(-rate * dt))
 
     const sp = Math.sin(this.effPitch)
-    this.camera.position.set(
-      this.tx + Math.cos(this.yaw) * sp * this.actual,
-      this.ty + EYE + Math.cos(this.effPitch) * this.actual,
-      this.tz + Math.sin(this.yaw) * sp * this.actual,
-    )
+    const cx = this.tx + Math.cos(this.yaw) * sp * this.actual
+    const cz = this.tz + Math.sin(this.yaw) * sp * this.actual
+    let cy = this.ty + EYE + Math.cos(this.effPitch) * this.actual
+    if (this.ground) {
+      // o ponto da câmera e o meio do caminho até o personagem (o morro entre os dois)
+      const g = Math.max(this.ground(cx, cz), this.ground((cx + this.tx) / 2, (cz + this.tz) / 2) - 0.6)
+      cy = Math.max(cy, g + GROUND_CLEAR)
+    }
+    this.camera.position.set(cx, cy, cz)
     this.camera.setTarget(this.target)
   }
 }

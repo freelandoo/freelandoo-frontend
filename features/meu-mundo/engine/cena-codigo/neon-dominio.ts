@@ -122,9 +122,12 @@ export function balizasDoCaminho(c: Cena, P: Planta, tema: TemaNeon, lod: number
       if (longe(c, x, z, ["entrada", "saida"]) < 9) continue
       const K = P.castelo
       if (K && Math.abs(x - K.x) < K.w / 2 + 4 && Math.abs(z - K.z) < K.d / 2 + 4) continue
-      if (blocked(c, x, z, 0.7) || Math.abs(c.height(x, z)) > 0.25) continue
-      baliza(c, x, z, tema, 1, n++, lod)
-      c.block(x, z, 0.26, 0.26, 1.4)
+      if (blocked(c, x, z, 0.7)) continue
+      // 02/12: no morro a baliza assenta no chão do pé dela
+      c.assentar(x, z, () => {
+        baliza(c, x, z, tema, 1, n++, lod)
+        c.block(x, z, 0.26, 0.26, 1.4)
+      }, 0.3)
       P.reserva(x, z, 1.1)
     }
   }
@@ -140,9 +143,11 @@ export function balizasDaArena(c: Cena, P: Planta, tema: TemaNeon, lod: number, 
     if (P.beira(x, z) < 3 || P.dWalk(x, z) < 3.4) continue
     const K = P.castelo
     if (K && Math.abs(x - K.x) < K.w / 2 + 1 && Math.abs(z - K.z) < K.d / 2 + 1) continue
-    if (blocked(c, x, z, 0.8) || Math.abs(c.height(x, z)) > 0.25) continue
-    baliza(c, x, z, tema, 1.35, k + 11, lod)
-    c.block(x, z, 0.32, 0.32, 1.8)
+    if (blocked(c, x, z, 0.8)) continue
+    c.assentar(x, z, () => {
+      baliza(c, x, z, tema, 1.35, k + 11, lod)
+      c.block(x, z, 0.32, 0.32, 1.8)
+    }, 0.35)
     P.reserva(x, z, 1.3)
   }
 }

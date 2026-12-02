@@ -112,17 +112,17 @@ export class GodFigure {
     this.tag = nameTag(scene, god)
   }
 
-  /** `speed` (m/s) escolhe andar/correr; `calm` = sem pose de ataque. */
-  update(dt: number, x: number, z: number, facing: number, speed: number) {
+  /** `speed` (m/s) escolhe andar/correr; `calm` = sem pose de ataque. `y` = chão (Domínio com relevo). */
+  update(dt: number, x: number, z: number, facing: number, speed: number, y = 0) {
     this.time += dt
     this.x = x
     this.z = z
     this.facing = facing
-    this.model.update(dt, { x, y: 0, z, facing, state: "chase", t: this.time, warn: 0, speed, calm: true })
-    this.glow.disc.position.set(x, 0.05, z)
+    this.model.update(dt, { x, y, z, facing, state: "chase", t: this.time, warn: 0, speed, calm: true })
+    this.glow.disc.position.set(x, y + 0.05, z)
     const pulse = 1 + Math.sin(this.time * 3) * 0.08
     this.glow.disc.scaling.set(pulse, pulse, 1)
-    this.tag.plane.position.set(x, TAG_Y, z)
+    this.tag.plane.position.set(x, y + TAG_Y, z)
   }
 
   setTagVisible(on: boolean) {

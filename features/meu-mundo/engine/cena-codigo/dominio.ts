@@ -4,7 +4,8 @@
 // (`cenario.md` §9). Toda cena de Domínio é 160 × 160 m (25 blocos de 32 m) e tem o mesmo
 // esqueleto de jogo, montado aqui; o TEMA (paleta, relevo, vegetação, marcos, castelo) é de cada
 // arquivo de cena:
-//   - caminho principal em S/L/U (polilinha da cena) da `entrada` à `saida`, plano em y = 0,
+//   - caminho principal em S/L/U (polilinha da cena) da `entrada` à `saida` (com `relevo`, sobe e
+//     desce morrinhos; sem ele, plano em y = 0),
 //     com desvios sem saída que levam a algo;
 //   - uma CLAREIRA por setor comum ao longo do caminho (a zona do bando solto) e a ARENA do chefe
 //     (≥ 18 m de diâmetro, livre) perto da saída; cena 3: o pátio do castelo é o salão do deus;
@@ -12,7 +13,7 @@
 //   - máscaras para pintar o chão e decidir onde plantar (`livre`).
 
 import { noise, type RGB, type V3 } from "./kit"
-import { type Cena, distPath, inPoly, type XZ } from "./kit-cena"
+import { type Cena, distPath, inPoly, morros, type Morro, type XZ } from "./kit-cena"
 import { mix, smooth } from "./kit-natureza"
 
 /** Meia-largura da área (160 m). */
@@ -233,3 +234,43 @@ export function giro(x: number, z: number, ang: number, lx: number, lz: number):
 
 /** V3 no chão a partir de XZ. */
 export const v3 = (p: XZ, y = 0): V3 => [p[0], y, p[1]]
+
+/**
+ * RELEVO padrão de uma cena de Domínio (02/12, pedido do Alex: morrinhos, aclives e declives): colinas
+ * que o CAMINHO atravessa (sobe e desce, rampa abaixo de `RAMPA_CAMINHO`) e colinas maiores longe
+ * dele; nivelado nos pontos do jogo (portais, chefe, guardião, deus), na arena e no castelo. Chame
+ * DEPOIS da `planta` e ANTES de pôr qualquer objeto (eles passam por `c.assentar`). Grava em
+ * `c.height` e devolve a função (para somar o que é do tema, como o fundo de uma lagoa).
+ * `altura` escala tudo (1 = morrinhos de 1,4–3,3 m na trilha); `fora(x, z)` (0–1) apaga o relevo.
+ */
+export function relevo(c: Cena, P: Planta, o: { seed?: number; altura?: number; fora?: (x: number, z: number) => number } = {}) {
+  const seed = o.seed ?? 1
+  const A = o.altura ?? 1
+  const r = (k: number) => {
+    const v = Math.sin(seed * 91.7 + k * 12.9898) * 43758.5453
+    return v - Math.floor(v)
+  }
+  const ms: Morro[] = []
+  let k = 0
+  // morrinhos ao longo da trilha (um a cada ~8,5% do caminho, de um lado ou do outro)
+  for (let t = 0.1; t < 0.93; t += 0.085) {
+    const p = P.at(t)
+    const lado = r(k++) < 0.5 ? -1 : 1
+    const off = 3 + r(k++) * 10
+    ms.push({ x: p.x - p.dz * off * lado, z: p.z + p.dx * off * lado, r: 11 + r(k++) * 7, h: A * (1.4 + r(k++) * 1.9) })
+  }
+  // colinas maiores longe do caminho (o horizonte de dentro da cena deixa de ser plano)
+  for (let i = 0; i < 14; i++) {
+    const x = -H + 10 + r(k++) * (2 * H - 20), z = -H + 10 + r(k++) * (2 * H - 20)
+    const rr = 16 + r(k++) * 10, hh = A * (3 + r(k++) * 3)
+    if (P.dWalk(x, z) < rr * 0.9) continue
+    ms.push({ x, z, r: rr, h: hh })
+  }
+  const planos: { x: number; z: number; r: number; borda: number }[] = Object.values(c.pontos).map((p) => ({ x: p.x, z: p.z, r: 4.5, borda: 7 }))
+  planos.push({ x: P.arena.x, z: P.arena.z, r: P.arena.r + 1, borda: 6 })
+  const K = P.castelo
+  if (K) planos.push({ x: K.x, z: K.z, r: Math.hypot(K.w, K.d) / 2 + 4, borda: 8 })
+  const h = morros({ morros: ms, onda: 0.5 * A, planos, fora: o.fora })
+  c.height = h
+  return h
+}

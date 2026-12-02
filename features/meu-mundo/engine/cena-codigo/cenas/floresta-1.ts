@@ -12,9 +12,9 @@
 //   R S T T R T T R T T
 
 import { noise, type RGB } from "../kit"
-import { Cena, blocked, ground, scatter, type XZ } from "../kit-cena"
-import { mix, mul, smooth } from "../kit-natureza"
-import { AREA, H, aoLongoDaBorda, planta, trilha } from "../dominio"
+import { Cena, PULO_DEGRAU, blocked, ground, pedraDeSubir, scatter, type XZ } from "../kit-cena"
+import { mix, mul, rnd, smooth } from "../kit-natureza"
+import { AREA, H, aoLongoDaBorda, planta, relevo, trilha } from "../dominio"
 import * as F from "./tema-floresta"
 import * as LP from "../pecas/floresta-lua"
 import { balizasDaArena, balizasDoCaminho } from "../neon-dominio"
@@ -36,11 +36,17 @@ const DESVIO: XZ[] = [[34, 8], [50, 22], [56, 36]]
 export function montar(lod = 0): Cena {
   const c = new Cena("floresta-1", lod, 32, -16)
   const P = planta(c, { path: CAMINHO, desvios: [DESVIO], setores: [1, 2, 3], boss: 3, tZonas: [0.2, 0.47], tArena: 0.8 })
-  // balizas neon em pares pela trilha (o pilarete do Rolê / o marco da Gincana, na pele do Domínio)
-  balizasDoCaminho(c, P, "floresta", lod, { meia: 2.75 })
   F.minucia((x, z) => P.dWalk(x, z) < 13) // a minúcia completa só onde o jogador passa perto
   const lagoa = { x: 58, z: 44, r: 6 }
   P.reserva(lagoa.x, lagoa.z, lagoa.r + 2)
+  // ── relevo (02/12): morrinhos que a trilha sobe e desce; a lagoa numa baixada nivelada ──
+  const morro = relevo(c, P, { seed: 11, fora: (x, z) => smooth(lagoa.r + 1, lagoa.r + 10, Math.hypot(x - lagoa.x, z - lagoa.z)) })
+  const height = (x: number, z: number) => morro(x, z) - 0.6 * smooth(lagoa.r + 0.5, lagoa.r - 1.5, Math.hypot(x - lagoa.x, z - lagoa.z))
+  c.height = height
+  /** Põe o objeto no chão do morro (pé em x, z). */
+  const A = <T>(x: number, z: number, fn: () => T, r?: number) => c.assentar(x, z, fn, r)
+  // balizas neon em pares pela trilha (o pilarete do Rolê / o marco da Gincana, na pele do Domínio)
+  balizasDoCaminho(c, P, "floresta", lod, { meia: 2.75 })
 
   // ── portais: entrada (arco de pedras da lua) e saída (árvores gêmeas) ──
   portal(c, CAMINHO[0], CAMINHO[1], lod, true)
@@ -51,9 +57,9 @@ export function montar(lod = 0): Cena {
   aoLongoDaBorda(14, 6, (x, z, _a, k) => {
     if (P.dWalk(x, z) < 9) return
     if (k % 3 === 0) {
-      const m = F.paredao(c, x, z, 7 + noise(x, 1, z) * 4, 6 + noise(z, 2, x) * 4, 8 + noise(x * 0.3, 3, z * 0.3) * 8, k, lod)
+      const m = A(x, z, () => F.paredao(c, x, z, 7 + noise(x, 1, z) * 4, 6 + noise(z, 2, x) * 4, 8 + noise(x * 0.3, 3, z * 0.3) * 8, k, lod), 3)
       cliffs.push(m)
-    } else F.arvoreLua(c, x, z, 18 + noise(x * 0.2, 4, z * 0.2) * 8, k * 7.3, lod)
+    } else A(x, z, () => F.arvoreLua(c, x, z, 18 + noise(x * 0.2, 4, z * 0.2) * 8, k * 7.3, lod))
   })
   F.fundoFloresta(c, 3)
 
@@ -76,9 +82,35 @@ export function montar(lod = 0): Cena {
     return null
   }
   const mt = marco(18, 12, 16, 26, 7)
-  if (mt) F.trioPlato(c, mt.x, mt.z, -mt.ang + Math.PI, 7, lod)
+  if (mt) A(mt.x, mt.z, () => F.trioPlato(c, mt.x, mt.z, -mt.ang + Math.PI, 7, lod), 4)
   const ma = marco(11, 7, 18, 30, 3)
-  if (ma) F.arcoPedras(c, ma.x, ma.z, ma.ang, 3, lod)
+  if (ma) A(ma.x, ma.z, () => F.arcoPedras(c, ma.x, ma.z, ma.ang, 3, lod), 3)
+
+  // ── PEDRAS DE SUBIR (02/12, pedido do Alex): escadinhas de 3 pedras na beira da trilha (pula de uma
+  // na outra até o alto) e pedras soltas que se alcançam com um pulo. Topo de musgo = dá para pisar. ──
+  const pedra = (x: number, z: number, w: number, h: number, rot: number, seed: number) =>
+    pedraDeSubir(c, x, z, { w, d: w * (0.78 + rnd(seed, 1) * 0.3), h, rot, strata: F.ROCHA, top: F.MUSGO, seed })
+  const degrau = Math.min(0.72, PULO_DEGRAU - 0.3)
+  for (const [i, t] of [0.17, 0.4, 0.62, 0.88].entries()) {
+    const p = P.at(t)
+    for (const lado of i % 2 ? [1, -1] : [-1, 1]) {
+      const off = 5.6
+      const bx = p.x - p.dz * off * lado, bz = p.z + p.dx * off * lado
+      const pts = [0, 1, 2].map((j) => ({ x: bx + p.dx * j * 2.35 - p.dz * j * 0.5 * lado, z: bz + p.dz * j * 2.35 + p.dx * j * 0.5 * lado }))
+      if (!pts.every((q) => P.livre(q.x, q.z, 1.7) && !blocked(c, q.x, q.z, 1.2))) continue
+      pts.forEach((q, j) => {
+        pedra(q.x, q.z, 2.5 - j * 0.15, degrau * (j + 1), p.ang + j * 0.4, 100 + i * 10 + j)
+        P.reserva(q.x, q.z, 1.9)
+      })
+      break
+    }
+  }
+  scatter(-H + 6, -H + 6, H - 6, H - 6, 11, 61, (x, z, r) => {
+    const d = P.dWalk(x, z)
+    if (d < 3.6 || d > 7.5 || r(1) > 0.4 || !P.livre(x, z, 1.4) || blocked(c, x, z, 1.2)) return
+    pedra(x, z, 1.7 + r(2) * 0.9, 0.75 + r(3) * 0.35, r(4) * 6.28, 200 + Math.floor(r(5) * 99))
+    P.reserva(x, z, 1.6)
+  })
 
   // ── chão ──
   const grove = (x: number, z: number) => noise(x * 0.045 + 2, 1.7, z * 0.045)
@@ -93,7 +125,6 @@ export function montar(lod = 0): Cena {
     col = mix(col, F.FLOR, smooth(lagoa.r + 1.2, lagoa.r + 0.3, dl) * 0.25)
     return mul(col, 0.94 + 0.12 * noise(x * 0.8, 2.2, z * 0.8))
   }
-  const height = (x: number, z: number) => -0.6 * smooth(lagoa.r + 0.5, lagoa.r - 1.5, Math.hypot(x - lagoa.x, z - lagoa.z))
   ground(c, { x0: -H, z0: -H, x1: H, z1: H, step: lod ? 4 : 2, color, height })
   ground(c, { x0: -200, z0: -200, x1: 200, z1: 200, step: 40, color: (x, z) => mix(F.GRAMA_ESC, F.GRAMA, noise(x * 0.02, 1, z * 0.02) * 0.6), fundo: true, y: -0.05, hole: [-H, -H, H, H] })
   // a lagoa: espelho escuro com brilho na margem
@@ -105,34 +136,34 @@ export function montar(lod = 0): Cena {
   // ── árvores colossais em bosques; médias na borda dos bosques ──
   scatter(-H + 8, -H + 8, H - 8, H - 8, 13.5, 11, (x, z, r) => {
     if (!ok(x, z, 2.5) || grove(x, z) < 0.46) return
-    F.arvoreLua(c, x, z, 14 + r(1) * 8, r(2) * 99, lod, r(3) < 0.75 ? F.COPA : F.COPA2)
+    A(x, z, () => F.arvoreLua(c, x, z, 14 + r(1) * 8, r(2) * 99, lod, r(3) < 0.75 ? F.COPA : F.COPA2))
   })
   scatter(-H + 6, -H + 6, H - 6, H - 6, 9, 21, (x, z, r) => {
     const gv = grove(x, z)
     if (!ok(x, z, 1) || gv < 0.32 || gv > 0.5 || r(1) < 0.35) return
-    F.arvoreMedia(c, x, z, 5.5 + r(2) * 2.5, r(3) * 99, lod, r(4) < 0.6 ? F.COPA2 : F.COPA)
+    A(x, z, () => F.arvoreMedia(c, x, z, 5.5 + r(2) * 2.5, r(3) * 99, lod, r(4) < 0.6 ? F.COPA2 : F.COPA))
   })
   // ── rochedos: perto do caminho (o "perto" de cada vista) e em grupos ──
   scatter(-H + 4, -H + 4, H - 4, H - 4, 7, 31, (x, z, r) => {
     if (!ok(x, z, 0.4)) return
     const nearPath = P.dWalk(x, z) < 8
     if (r(1) > (nearPath ? 0.32 : 0.12)) return
-    F.rochedo(c, x, z, (nearPath ? 1.1 : 0.8) + r(2) * (nearPath ? 1.4 : 2.4), r(3) * 99)
+    A(x, z, () => F.rochedo(c, x, z, (nearPath ? 1.1 : 0.8) + r(2) * (nearPath ? 1.4 : 2.4), r(3) * 99), 1.5)
   })
   // ── arena do chefe: anel de rochedos altos e menires (o cenário sobe em volta) ──
   for (let k = 0; k < 9; k++) {
     const a = (k / 9) * Math.PI * 2 + 0.3
     const x = P.arena.x + Math.cos(a) * (P.arena.r + 3), z = P.arena.z + Math.sin(a) * (P.arena.r + 3)
     if (P.dWalk(x, z) < 3.4) continue
-    if (k % 2) F.menir(c, x, z, 3.5 + (k % 3), a + Math.PI, k, lod)
-    else F.rochedo(c, x, z, 1.6 + (k % 3) * 0.5, 50 + k)
+    if (k % 2) A(x, z, () => F.menir(c, x, z, 3.5 + (k % 3), a + Math.PI, k, lod))
+    else A(x, z, () => F.rochedo(c, x, z, 1.6 + (k % 3) * 0.5, 50 + k), 1.5)
   }
   // ── arbustos e flores acesas: beira do caminho, das clareiras e da lagoa ──
   scatter(-H + 3, -H + 3, H - 3, H - 3, 3.4, 41, (x, z, r) => {
     if (!P.livre(x, z, 0.2) || cliffIn(x, z)) return
     const edge = P.dWalk(x, z) < 6 || P.aberto(x, z) > 0.05
     if (r(1) > (edge ? 0.3 : 0.08)) return
-    F.moita(c, x, z, 0.5 + r(2) * 0.6, r(3) * 99, lod)
+    A(x, z, () => F.moita(c, x, z, 0.5 + r(2) * 0.6, r(3) * 99, lod), 0.5)
   })
   scatter(-H + 3, -H + 3, H - 3, H - 3, 2.6, 43, (x, z, r) => {
     if (P.dWalk(x, z) < 2.7 || cliffIn(x, z) || P.beira(x, z) < 2) return
@@ -140,22 +171,22 @@ export function montar(lod = 0): Cena {
     if (dl < lagoa.r + 0.6) return
     const want = P.dWalk(x, z) < 5 ? 0.2 : dl < lagoa.r + 6 ? 0.3 : P.aberto(x, z) > 0.2 ? 0.05 : 0.015
     if (r(1) > want) return
-    F.buque(c, x, z, 0.42 + r(2) * 0.3, r(3) * 99)
+    A(x, z, () => F.buque(c, x, z, 0.42 + r(2) * 0.3, r(3) * 99), 0.3)
   })
   if (!lod)
     scatter(-H + 3, -H + 3, H - 3, H - 3, 2.8, 51, (x, z, r) => {
       if (P.dWalk(x, z) < 2.6 || cliffIn(x, z) || Math.hypot(x - lagoa.x, z - lagoa.z) < lagoa.r + 0.5) return
       if (r(1) > (P.dWalk(x, z) < 5 ? 0.6 : 0.2)) return
-      F.capim(c, x, z, 0.35 + r(2) * 0.35, r(3) * 99)
+      A(x, z, () => F.capim(c, x, z, 0.35 + r(2) * 0.35, r(3) * 99), 0.2)
     })
   // troncos caídos (um em cada clareira, na beira) — só fora da zona do bando
   for (const cl of P.clareiras) {
     const a = Math.atan2(cl.z, cl.x) + 1.2
     const x = cl.x + Math.cos(a) * (cl.r + 3), z = cl.z + Math.sin(a) * (cl.r + 3)
-    if (P.livre(x, z, 1.5) && !cliffIn(x, z)) F.troncoCaido(c, x, z, 5, a, cl.setor, lod)
+    if (P.livre(x, z, 1.5) && !cliffIn(x, z)) A(x, z, () => F.troncoCaido(c, x, z, 5, a, cl.setor, lod), 2)
   }
   // a árvore colossal da lagoa (o fim do desvio)
-  F.arvoreLua(c, lagoa.x + 8, lagoa.z + 9, 24, 777, lod)
+  A(lagoa.x + 8, lagoa.z + 9, () => F.arvoreLua(c, lagoa.x + 8, lagoa.z + 9, 24, 777, lod))
   // o caminho de LAJES soltas da cena 3 (geometria 3 cm acima: a junta é o chão aparecendo), no desvio também
   // (polimento 14/11: sem lajes nas cenas 1 e 2 — a ref é trilha de terra)
   // roda de balizas maiores em volta da arena do chefe (o fim de fase da Gincana)
@@ -170,8 +201,8 @@ export function portal(c: Cena, p: XZ, q: XZ, lod: number, lua: boolean) {
   const w = 4.4
   for (const s of [-1, 1]) {
     const x = p[0] + sx * w * s, z = p[1] + sz * w * s
-    if (lua) F.menir(c, x, z, 6.5, ang, 90 + s, lod)
-    else F.arvoreLua(c, x + sx * 2 * s, z + sz * 2 * s, 20, 300 + s, lod, F.COPA2)
+    if (lua) c.assentar(x, z, () => F.menir(c, x, z, 6.5, ang, 90 + s, lod))
+    else c.assentar(x + sx * 2 * s, z + sz * 2 * s, () => F.arvoreLua(c, x + sx * 2 * s, z + sz * 2 * s, 20, 300 + s, lod, F.COPA2))
   }
   if (!lua) return
   // crescente aceso entre os menires (no glow, sem colisão: o vão é livre)
