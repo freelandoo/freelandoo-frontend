@@ -37,9 +37,10 @@ export interface ChaoDetalhe {
   /**
    * RELEVO (fora do chão, só médio/alto): grão de rocha/casca em tudo que não é chão (pedras, troncos,
    * paredões) e, com `folha`, uma segunda textura nas superfícies de cor VIVA (copas, musgo).
-   * `m` = metros por repetição; `forca` como a do chão.
+   * `m` = metros por repetição; `forca` como a do chão. `limpaTronco`: só o MUITO claro (luminância > 0,8 —
+   * o tronco liso da árvore feita por campo, `sdf.ts`) fica limpo; pedra e paredão seguem com o grão.
    */
-  relevo?: { tex: string; m: number; forca: number; limpaClaro?: boolean }
+  relevo?: { tex: string; m: number; forca: number; limpaClaro?: boolean; limpaTronco?: boolean }
   folha?: { tex: string; m: number; forca: number }
 }
 
@@ -52,8 +53,9 @@ export const CHAO_DETALHE: Readonly<Record<string, ChaoDetalhe>> = {
     perto: 6,
     largo: 41,
     forca: 0.52,
-    relevo: { tex: "/meu-mundo/chao/v1/floresta-relevo.webp", m: 5, forca: 0.22 },
-    folha: { tex: "/meu-mundo/chao/v1/floresta-folha.webp", m: 4.5, forca: 0.25 },
+    // 02/12: árvore por campo (lisa) — o grão de rocha no tronco virava "mármore" e a folha a 0,25 virava esponja na copa lisa
+    relevo: { tex: "/meu-mundo/chao/v1/floresta-relevo.webp", m: 5, forca: 0.22, limpaTronco: true },
+    folha: { tex: "/meu-mundo/chao/v1/floresta-folha.webp", m: 4.5, forca: 0.12 },
   },
   // Cânion: terra rachada (`cracked_red_ground`)
   // relevo: arenito em camadas (`cliff_side`) nas mesas, rochas e troncos
@@ -100,6 +102,7 @@ class ChaoDefines extends MaterialDefines {
   CHAOUMA = false
   CHAORELEVO = false
   CHAORELLIMPA = false
+  CHAORELTRONCO = false
   CHAOFOLHA = false
 }
 
@@ -122,6 +125,7 @@ class ChaoDetalhePlugin extends MaterialPluginBase {
     defines.CHAOLIMPA = this.cfg.limpaClaro !== false
     defines.CHAORELEVO = !!this.relevo
     defines.CHAORELLIMPA = !!this.relevo && !!this.cfg.relevo?.limpaClaro
+    defines.CHAORELTRONCO = !!this.relevo && !!this.cfg.relevo?.limpaTronco
     defines.CHAOFOLHA = !!this.relevo && !!this.folha
   }
 
@@ -194,6 +198,9 @@ class ChaoDetalhePlugin extends MaterialPluginBase {
     float relM = (1.0 - chaoM) * chaoK.w;
 #if defined(CHAORELLIMPA) && defined(VERTEXCOLOR)
     relM *= 1.0 - smoothstep(0.45, 0.68, dot(vColor.rgb, vec3(0.299, 0.587, 0.114)));
+#endif
+#if defined(CHAORELTRONCO) && defined(VERTEXCOLOR)
+    relM *= 1.0 - smoothstep(0.7, 0.84, dot(vColor.rgb, vec3(0.299, 0.587, 0.114)));
 #endif
     vec2 relP = abs(chaoN.y) > 0.72 ? vPositionW.xz : vec2(vPositionW.x + vPositionW.z, vPositionW.y * 1.2);
     float relD = texture2D(chaoRel, relP * chaoR.x).r;

@@ -5,9 +5,10 @@
 //
 // Contrato: (c, x, z, …, lod). Peças redondas (árvore, rochedo) não têm frente; `seed` varia a forma.
 
-import { type RGB, type V3 } from "../kit"
+import { type Geo, type RGB, type V3 } from "../kit"
 import type { Cena } from "../kit-cena"
-import { blob, face, LAJE_ESP, lajeEspessa, mix, mul, rnd, tube, type Foliage } from "../kit-natureza"
+import { blob, face, LAJE_ESP, lajeEspessa, mix, mul, rnd, sunK, tube, type Foliage } from "../kit-natureza"
+import { ao, normais, relax, ruido, sdChain, sdEllipsoid, simplificar, smax, smin, surfaceNets, type Field, type Malha } from "../sdf"
 
 // ── paleta (recortes do inventário, ajustada ao luar do jogo) ──
 export const LAVANDA: RGB = [0.96, 0.96, 1] // tronco ao luar (lado claro)
@@ -16,76 +17,235 @@ export const LAVANDA_S: RGB = [0.7, 0.7, 0.9] // tronco à sombra
 export const COPA: Foliage = { dark: [0.07, 0.44, 0.48], mid: [0.1, 0.68, 0.6], hi: [0.46, 0.98, 0.84] }
 export const COPA_FUNDO: Foliage = { dark: [0.07, 0.38, 0.5], mid: [0.1, 0.56, 0.64], hi: [0.36, 0.84, 0.86] }
 
-/** Cor do tronco por faceta: alterna claro e sombra (o facetado da ref) e escurece no pé (contato). */
-const casca = (k: number, y: number, h: number): RGB => mul(k % 2 ? LAVANDA : mix(LAVANDA, LAVANDA_S, 0.55), 0.78 + 0.22 * Math.min(1, y / (h * 0.3)))
-
 /**
- * ÁRVORE DA LUA (inventário `arvore-media`; silhueta refeita no polimento 14/11 pelas refs 1–3):
- * tronco CURTO, grosso e TORTO (pende para um lado e volta), pé em cone com RAÍZES que se espalham em dois
- * trechos; a ~40% da altura abre em 3 GALHOS GROSSOS em leque, cada um em dois trechos (sobe e abre); cada
- * galho segura um TUFO de copa ACHATADO (largo e baixo, como nuvem) com lombos menores na beira e por cima,
- * mais um tufo no alto do meio. A copa inteira é mais LARGA que alta e deixa os galhos claros à vista por
- * baixo. Devolve as pontas dos galhos (as lanternas penduram ali).
+ * ÁRVORE DA LUA — feita por CAMPO DE DISTÂNCIA (`../sdf`, a técnica da arcada 3D da Allineare), 02/12.
+ * A silhueta é a do polimento 14/11 (refs 1–3): tronco CURTO, grosso e TORTO; RAÍZES que se espalham e
+ * se FUNDEM no pé (contraforte, sem espeto); forquilha a ~40% em 3 GALHOS GROSSOS de dois trechos que
+ * saem do tronco sem emenda; copa em TUFOS ACHATADOS (um por galho + um no alto), cada tufo uma
+ * "couve-flor" de lombos unidos suavemente, mais larga que alta, com os galhos claros à vista por baixo.
+ *
+ * Como: casca e copa são DOIS campos (cada um com a sua cor). Surface Nets tira a malha, a normal vem do
+ * gradiente (liso com poucos triângulos), relaxamento leve, e a oclusão lida do campo escurece as dobras
+ * da copa e as forquilhas. A malha sai na escala de 12 m e fica GUARDADA por (variante, nível): cada
+ * árvore da cena é uma cópia girada e escalada (8 variantes × giro livre).
+ *
+ * PARTES (rodadas de foto: `shots-copia.js arvore-media`)
+ * 1. tronco + raízes (campo da casca) — contraforte fundido, pé escuro (contato), veio vertical
+ * 2. galhos grossos (no mesmo campo: forquilha lisa) — a ponta fina fica DENTRO do tufo
+ * 3. copa (campo das folhas) — tufo achatado + lombos na beira e por cima + ruído; dobra escura por AO
+ * 4. raminhos finos por baixo da copa (tubo do kit, só perto) — o "desenho" claro sob o tufo da ref
  */
-export function arvoreLua(c: Cena, x: number, z: number, h = 12, seed = 1, lod = 0, folhas: Foliage = COPA, perto = true) {
-  const eco = lod > 0 || !perto // longe do caminho: mesma silhueta, ~1/3 das peças
-  const g = c.geo(x, z)
-  const k = h / 12
-  const r = (q: number) => rnd(seed, q)
-  const lados = lod ? 4 : eco ? 5 : 7
-  // tronco torto: pende para `la` e volta um pouco antes da forquilha
-  const la = r(1) * 6.28, lean = (0.5 + r(2) * 0.8) * k
+type NivelArv = 0 | 1 | 2 // 0 perto do caminho · 1 longe do caminho · 2 lod 1
+/** Passo da grade fina (m, na árvore de 12 m): casca, copa. Uma amostragem só por variante. */
+const PASSO_ARV: [number, number] = [0.5, 0.7]
+/** Triângulos que ficam depois de simplificar: casca, copa (a antiga facetada: 486 / 258 / 124 no total). */
+const TRI_ARV: Record<NivelArv, [number, number]> = { 0: [250, 280], 1: [150, 150], 2: [110, 90] }
+/** Variantes guardadas (cada árvore da cena é uma delas, girada e escalada). */
+const VARIANTES_ARV = 6
+
+interface ArvForma {
+  casca: Field
+  copa: Field
+  tudo: Field
+  lombos: { c: V3; r: V3 }[]
+  pontas: V3[]
+  ramos: [V3, V3][]
+  fina?: { casca: Malha; copa: Malha }
+}
+interface ArvMalha {
+  casca: Malha
+  copa: Malha
+  /** tom da casca (0–1, já com AO e pé escuro) e da copa (0 = sombra funda … 1 = topo ao luar) */
+  tomCasca: Float32Array
+  tomCopa: Float32Array
+  pontas: V3[]
+  ramos: [V3, V3][]
+}
+const ARV_FORMA = new Map<number, ArvForma>()
+const ARV_CACHE = new Map<string, ArvMalha>()
+
+/** Cadeia com esfera envolvente: longe dela, a distância à esfera basta (corte barato, como por dente na arcada). */
+function cadeia(pts: V3[], radii: number[], k: number) {
+  const c: V3 = [0, 0, 0]
+  for (const p of pts) for (let a = 0; a < 3; a++) c[a] += p[a] / pts.length
+  let R = 0
+  pts.forEach((p, i) => (R = Math.max(R, Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) + radii[i])))
+  return (x: number, y: number, z: number, dAtual: number, folga: number) => {
+    const far = Math.hypot(x - c[0], y - c[1], z - c[2]) - R
+    return far > dAtual + folga ? far : sdChain(x, y, z, pts, radii, k)
+  }
+}
+
+/** O ESQUELETO e os dois campos da variante `v` (escala de 12 m). */
+function formaArvore(v: number): ArvForma {
+  const r = (q: number) => rnd(v, q)
+  const la = r(1) * 6.28, lean = 0.5 + r(2) * 0.8
   const dx = Math.cos(la) * lean, dz = Math.sin(la) * lean
-  const p1: V3 = [x + dx * 0.25, h * 0.1, z + dz * 0.25]
-  const p2: V3 = [x + dx, h * 0.25, z + dz]
-  const fork: V3 = [x + dx * 0.65, h * 0.4, z + dz * 0.65]
-  // cada trecho começa um pouco ANTES da emenda e mais gordo: o tubo torto não abre fenda
-  tube(g, [x, 0, z], p1, 2.0 * k, 1.3 * k, lados, (j) => casca(j, 0, h), false)
-  tube(g, [p1[0], p1[1] - 0.4 * k, p1[2]], p2, 1.4 * k, 1.1 * k, lados, (j) => casca(j, h * 0.15, h), false)
-  tube(g, [p2[0], p2[1] - 0.45 * k, p2[2]], fork, 1.2 * k, 0.95 * k, lados, (j) => casca(j, h, h), false)
-  // raízes que se espalham: saem altas do tronco, descem abrindo e rastejam até ~3,4 m
-  const nr = lod ? 3 : eco ? 4 : 5
-  for (let i = 0; i < nr; i++) {
-    const a = (i / nr) * Math.PI * 2 + r(3) * 2 + (r(60 + i) - 0.5) * 0.5
-    const ca = Math.cos(a), sa = Math.sin(a)
-    const L = (2.6 + r(64 + i) * 1.2) * k
-    tube(g, [x + ca * 0.5 * k, 2.6 * k, z + sa * 0.5 * k], [x + ca * 1.6 * k, 0.55 * k, z + sa * 1.6 * k], 0.66 * k, 0.42 * k, 4, (j) => casca(j + i, 1, h), false)
-    if (!lod) tube(g, [x + ca * 1.5 * k, 0.6 * k, z + sa * 1.5 * k], [x + ca * L, 0, z + sa * L], 0.42 * k, 0.12 * k, 4, (j) => casca(j + i, 0.2, h), false)
+  const p1: V3 = [dx * 0.25, 1.2, dz * 0.25]
+  const p2: V3 = [dx, 3, dz]
+  const fork: V3 = [dx * 0.65, 4.8, dz * 0.65]
+  const tronco = cadeia([[0, -0.6, 0], p1, p2, fork], [1.3, 1.0, 0.86, 0.74], 0.5)
+  // raízes: saem altas do tronco, descem abrindo e somem no chão (a ponta fica enterrada)
+  const raizes: ReturnType<typeof cadeia>[] = []
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + r(3) * 2 + (r(60 + i) - 0.5) * 0.5
+    const ca = Math.cos(a), sa = Math.sin(a), L = 2.8 + r(64 + i) * 1.3
+    raizes.push(cadeia([[ca * 0.3, 2.6, sa * 0.3], [ca * 1.35, 0.7, sa * 1.35], [ca * L, -0.7, sa * L]], [0.66, 0.46, 0.3], 0.4))
   }
-  // galhos grossos em leque, cada um com o seu tufo de copa
-  const nb = lod ? 2 : 3
-  const a0 = r(4) * 6.28
+  // 3 galhos grossos em leque (dois trechos) + 1 guia no meio; a ponta fina fica dentro da copa
+  const galhos: ReturnType<typeof cadeia>[] = []
   const pontas: V3[] = []
-  for (let i = 0; i < nb; i++) {
-    const a = a0 + (i / nb) * Math.PI * 2 + (r(5 + i) - 0.5) * 0.7
+  const angs: number[] = []
+  const a0 = r(4) * 6.28
+  for (let i = 0; i < 3; i++) {
+    const a = a0 + (i / 3) * Math.PI * 2 + (r(5 + i) - 0.5) * 0.7
     const ca = Math.cos(a), sa = Math.sin(a)
-    const R = h * (0.26 + r(10 + i) * 0.08)
-    const mid: V3 = [fork[0] + ca * R * 0.42, h * 0.56, fork[2] + sa * R * 0.42]
-    const tip: V3 = [fork[0] + ca * R, h * (0.68 + r(14 + i) * 0.04), fork[2] + sa * R]
-    if (eco) tube(g, fork, tip, 0.56 * k, 0.2 * k, 4, (j) => casca(j, h, h), false)
-    else {
-      tube(g, fork, mid, 0.64 * k, 0.44 * k, 5, (j) => casca(j + i, h, h), false)
-      tube(g, [mid[0] - ca * 0.2 * k, mid[1] - 0.3 * k, mid[2] - sa * 0.2 * k], tip, 0.46 * k, 0.2 * k, 5, (j) => casca(j + i, h, h), false)
-    }
+    const R = 12 * (0.26 + r(10 + i) * 0.08)
+    const mid: V3 = [fork[0] + ca * R * 0.42, 6.7, fork[2] + sa * R * 0.42]
+    const tip: V3 = [fork[0] + ca * R, 12 * (0.68 + r(14 + i) * 0.04), fork[2] + sa * R]
+    galhos.push(cadeia([fork, mid, tip], [0.62, 0.46, 0.3], 0.3))
     pontas.push(tip)
-    // tufo achatado em cima da ponta do galho
-    const cy = tip[1] + h * 0.07
-    blob(g, [tip[0], cy, tip[2]], [h * 0.22, h * 0.135, h * 0.22], folhas, seed + i * 7)
-    if (lod) continue
-    // lombos na beira (dois, um de cada lado) e um por cima, puxado para o meio
-    for (const s of eco ? [1] : [-1, 1]) {
-      const b = a + s * (0.85 + r(20 + i) * 0.3)
-      const bx = tip[0] + Math.cos(b) * h * 0.17, bz = tip[2] + Math.sin(b) * h * 0.17
-      blob(g, [bx, cy - h * 0.025, bz], [h * 0.135, h * 0.095, h * 0.135], folhas, seed + 30 + i * 3 + s)
-      if (!eco) tube(g, tip, [bx, cy - h * 0.06, bz], 0.16 * k, 0.05 * k, 3, () => LAVANDA, false)
-    }
-    if (!eco) blob(g, [tip[0] - ca * h * 0.07, cy + h * 0.085, tip[2] - sa * h * 0.07], [h * 0.15, h * 0.08, h * 0.15], folhas, seed + 50 + i)
+    angs.push(a)
   }
-  // tufo do alto, no meio (fecha a copa por cima)
-  blob(g, [fork[0], h * 0.86, fork[2]], [h * 0.22, h * 0.135, h * 0.22], folhas, seed + 90)
-  if (!eco) tube(g, fork, [fork[0], h * 0.78, fork[2]], 0.4 * k, 0.14 * k, 4, (j) => casca(j, h, h), false)
-  c.block(x, z, 1.1 * k, 1.1 * k, h)
-  return pontas
+  galhos.push(cadeia([fork, [fork[0] + 0.2, 7.4, fork[2] - 0.1], [fork[0], 9.6, fork[2]]], [0.46, 0.34, 0.28], 0.3))
+
+  const casca: Field = (x, y, z) => {
+    let d = tronco(x, y, z, Infinity, 0)
+    for (const rz of raizes) d = smin(d, rz(x, y, z, d, 1.1), 1.1)
+    for (const g of galhos) d = smin(d, g(x, y, z, d, 0.7), 0.7)
+    // veio da casca: sulcos verticais rasos (só perto da superfície: longe o sinal não muda)
+    return d > 0.4 || d < -0.4 ? d : d + ruido(x * 1.6, y * 0.22, z * 1.6) * 0.12
+  }
+
+  // copa: CÚPULA de cachos (ref: beira mais baixa, meio e topo; vão escuro entre os cachos).
+  // um miolo achatado preenche por dentro; os cachos ficam na casca da cúpula e saltam para fora
+  const cc: V3 = [fork[0], 9.0, fork[2]]
+  const lombos: { c: V3; r: V3 }[] = [{ c: [cc[0], cc[1] + 0.3, cc[2]], r: [4.6, 2.0, 4.6] }]
+  const anel = (n: number, raio: number, y: number, rr: number, fase: number) => {
+    for (let j = 0; j < n; j++) {
+      const b = a0 + fase + (j / n) * Math.PI * 2 + (rnd(v, j, 3 + fase) - 0.5) * 0.5
+      const q = rr * (0.85 + rnd(v, j, 5 + fase) * 0.3), dist = raio * (0.92 + rnd(v, j, 4 + fase) * 0.16)
+      lombos.push({ c: [cc[0] + Math.cos(b) * dist, cc[1] + y + (rnd(v, j, 6 + fase) - 0.5) * 0.5, cc[2] + Math.sin(b) * dist], r: [q, q * 0.74, q] })
+    }
+  }
+  anel(8, 5.2, -0.2, 1.75, 0) // beira, mais baixa
+  anel(5, 3.2, 1.3, 1.75, 0.6) // meio
+  anel(2, 1.0, 2.4, 1.6, 1.9) // topo
+  const copa: Field = (x, y, z) => {
+    let d = Infinity
+    for (const l of lombos) {
+      const e = sdEllipsoid(x - l.c[0], y - l.c[1], z - l.c[2], l.r[0], l.r[1], l.r[2])
+      d = d === Infinity ? e : smin(d, e, 0.22)
+    }
+    if (d < 0.8 && d > -0.8) d += ruido(x * 0.7 + v, y * 0.7, z * 0.7) * 0.3 + ruido(x * 1.7, y * 1.7 + v, z * 1.7) * 0.14
+    // fundo da copa cortado reto e macio: deixa os galhos claros à vista por baixo (ref)
+    return smax(d, cc[1] - 1.35 - y, 0.9)
+  }
+  // o chão também fecha (oclusão no pé do tronco)
+  const tudo: Field = (x, y, z) => Math.min(casca(x, y, z), copa(x, y, z), y + 0.05)
+
+  // raminhos finos por baixo da copa (tubo do kit, só perto): do galho até a beira, abaixo do fundo
+  const ramos: [V3, V3][] = []
+  pontas.forEach((p, i) => {
+    for (const s of [-1, 1]) {
+      const b = angs[i] + s * (0.85 + rnd(v, 20 + i) * 0.3)
+      ramos.push([[p[0] * 0.8 + fork[0] * 0.2, p[1] - 0.6, p[2] * 0.8 + fork[2] * 0.2], [p[0] + Math.cos(b) * 1.5, p[1] + 0.1, p[2] + Math.sin(b) * 1.5]])
+    }
+  })
+  return { casca, copa, tudo, lombos, pontas, ramos }
+}
+
+function caixa(f: Field, min: V3, max: V3, passo: number) {
+  return relax(surfaceNets(f, min, max, passo), 1, 0.3)
+}
+
+function montarArvore(v: number, nivel: NivelArv): ArvMalha {
+  let F = ARV_FORMA.get(v)
+  if (!F) ARV_FORMA.set(v, (F = formaArvore(v)))
+  const [stC, stF] = PASSO_ARV
+  // malha FINA uma vez por variante; cada nível sai dela por simplificação
+  if (!F.fina) {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, y1 = -Infinity
+    for (const l of F.lombos) {
+      x0 = Math.min(x0, l.c[0] - l.r[0]); x1 = Math.max(x1, l.c[0] + l.r[0])
+      z0 = Math.min(z0, l.c[2] - l.r[2]); z1 = Math.max(z1, l.c[2] + l.r[2]); y1 = Math.max(y1, l.c[1] + l.r[1])
+    }
+    F.fina = {
+      casca: caixa(F.casca, [-6, -0.4, -6], [6, 11, 6], stC),
+      copa: caixa(F.copa, [x0 - 1.2, 6.2, z0 - 1.2], [x1 + 1.2, y1 + 1.2, z1 + 1.2], stF),
+    }
+  }
+  // em CADEIA: fina → perto → longe → lod (cada um simplifica o anterior, que é menor)
+  const [tC, tF] = TRI_ARV[nivel]
+  const antes = nivel > 0 ? arvoreCache(v, (nivel - 1) as NivelArv) : null
+  const mCasca = simplificar(antes ? antes.casca : F.fina.casca, tC)
+  mCasca.n = normais(F.casca, mCasca.p, stC * 0.5)
+  const mCopa = simplificar(antes ? antes.copa : F.fina.copa, tF)
+  mCopa.n = normais(F.copa, mCopa.p, stF * 0.5)
+
+  const tomCasca = new Float32Array(mCasca.p.length / 3)
+  for (let k = 0; k < tomCasca.length; k++) {
+    const x = mCasca.p[k * 3], y = mCasca.p[k * 3 + 1], z = mCasca.p[k * 3 + 2]
+    const o = ao(F.tudo, x, y, z, mCasca.n[k * 3], mCasca.n[k * 3 + 1], mCasca.n[k * 3 + 2], 0.35, 0.9)
+    const pe = 0.62 + 0.38 * Math.min(1, Math.max(0, y + 0.1) / 2.2) // contato no chão
+    tomCasca[k] = o * pe
+  }
+  const tomCopa = new Float32Array(mCopa.p.length / 3)
+  for (let k = 0; k < tomCopa.length; k++) {
+    const x = mCopa.p[k * 3], y = mCopa.p[k * 3 + 1], z = mCopa.p[k * 3 + 2]
+    const nx = mCopa.n[k * 3], ny = mCopa.n[k * 3 + 1], nz = mCopa.n[k * 3 + 2]
+    const o = ao(F.tudo, x, y, z, nx, ny, nz, 0.45, 1.1)
+    const alto = Math.min(1, Math.max(0, (y - 6.6) / 5)) // de baixo da copa até o topo
+    // tom do PRÓPRIO cacho (topo claro, base escura): é o que faz cada cacho ler separado (ref)
+    let lt = 0.5, best = Infinity
+    for (const l of F.lombos) {
+      const e = sdEllipsoid(x - l.c[0], y - l.c[1], z - l.c[2], l.r[0], l.r[1], l.r[2])
+      if (e < best) { best = e; lt = 0.5 + 0.5 * Math.max(-1, Math.min(1, (y - l.c[1]) / l.r[1])) }
+    }
+    const t = 0.08 + 0.36 * lt + 0.26 * (0.5 + 0.5 * ny) + 0.3 * alto + ruido(x * 0.5, y * 0.5, z * 0.5 + v) * 0.14
+    tomCopa[k] = Math.max(0, Math.min(1, t)) * (0.35 + 0.65 * o)
+  }
+  return { casca: mCasca, copa: mCopa, tomCasca, tomCopa, pontas: F.pontas, ramos: nivel === 0 ? F.ramos : [] }
+}
+
+function arvoreCache(v: number, nivel: NivelArv) {
+  const key = v + "|" + nivel
+  let m = ARV_CACHE.get(key)
+  if (!m) ARV_CACHE.set(key, (m = montarArvore(v, nivel)))
+  return m
+}
+
+/** Copia a malha guardada para o bloco: escala `s`, giro `rot`, posição (x, z), cor por vértice pelo tom. */
+function despejar(g: Geo, m: Malha, tom: Float32Array, x: number, z: number, s: number, rot: number, cor: (t: number, y: number) => RGB) {
+  const ca = Math.cos(rot), sa = Math.sin(rot)
+  const base = g.count
+  for (let k = 0; k < tom.length; k++) {
+    const px = m.p[k * 3], py = m.p[k * 3 + 1], pz = m.p[k * 3 + 2]
+    const nx = m.n[k * 3], ny = m.n[k * 3 + 1], nz = m.n[k * 3 + 2]
+    const n: V3 = [nx * ca - nz * sa, ny, nx * sa + nz * ca]
+    g.v([x + (px * ca - pz * sa) * s, py * s, z + (px * sa + pz * ca) * s], n, mul(cor(tom[k], py), sunK(n)))
+  }
+  for (let k = 0; k < m.i.length; k++) g.i.push(base + m.i[k])
+}
+
+/** Cor da copa pelo tom: sombra funda → meio → topo ao luar (a paleta do tema). */
+const corCopa = (f: Foliage) => (t: number): RGB => (t < 0.5 ? mix(mul(f.dark, 0.7), f.mid, t * 2) : mix(f.mid, f.hi, t * 2 - 1))
+const corCasca = (t: number, y: number): RGB => mul(mix(LAVANDA_S, LAVANDA, 0.35 + 0.65 * t), 0.62 + 0.38 * t + (y > 6 ? 0.04 : 0))
+
+export function arvoreLua(c: Cena, x: number, z: number, h = 12, seed = 1, lod = 0, folhas: Foliage = COPA, perto = true) {
+  const nivel: NivelArv = lod > 0 ? 2 : perto ? 0 : 1
+  const v = (Math.abs(Math.floor(seed)) % VARIANTES_ARV) + 1
+  const m = arvoreCache(v, nivel)
+  const s = h / 12
+  const rot = rnd(seed, 97) * Math.PI * 2
+  const g = c.geo(x, z)
+  despejar(g, m.casca, m.tomCasca, x, z, s, rot, corCasca)
+  despejar(g, m.copa, m.tomCopa, x, z, s, rot, corCopa(folhas))
+  const ca = Math.cos(rot), sa = Math.sin(rot)
+  const W = (p: V3): V3 => [x + (p[0] * ca - p[2] * sa) * s, p[1] * s, z + (p[0] * sa + p[2] * ca) * s]
+  for (const [a, b] of m.ramos) tube(g, W(a), W(b), 0.16 * s, 0.05 * s, 3, () => LAVANDA, false)
+  c.block(x, z, 1.1 * s, 1.1 * s, h)
+  return m.pontas.map(W)
 }
 
 // ── peças 2–4: rochedo com musgo, flor da lua, tufo prateado ──
