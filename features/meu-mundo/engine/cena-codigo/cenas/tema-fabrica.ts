@@ -18,7 +18,7 @@
 import { type RGB, type V3 } from "../kit"
 import type { Cena } from "../kit-cena"
 import { caixa } from "../kit-cidade"
-import { blob, face, mix, mul, rnd, tube } from "../kit-natureza"
+import { blob, face, mix, mul, rnd, strata, tube } from "../kit-natureza"
 import * as P from "../pecas/fabrica"
 import { quadro } from "../pecas/orbital"
 
@@ -44,6 +44,8 @@ export const AMBAR: RGB = [1, 0.7, 0.25]
 export const FOGO: RGB = [1, 0.5, 0.12]
 export const FUMACA = { dark: [0.62, 0.58, 0.62] as RGB, mid: [0.82, 0.78, 0.8] as RGB, hi: [0.96, 0.94, 0.94] as RGB }
 export const BANDEIRA: RGB = [0.56, 0.16, 0.14]
+/** Pilha de chapas das pedras de subir (02/12): chapa, ferro e tijolo em camadas. */
+export const PILHA_CHAPA = strata([[CHAPA, 0.5], [FERRO, 0.18], [CHAPA_CL, 0.4], [TIJOLO_ESC, 0.3], [CHAPA_ESC, 0.35]], 20, 6)
 /** Teto de triângulos das cenas da Fábrica: fidelidade acima do orçamento de celular (o Alex, 11/11). */
 export const TRI_BLOCO = { perto: 16000, longe: 6000, fundo: 6000 }
 
@@ -215,7 +217,7 @@ export function ruaDeGalpoes(c: Cena, at: (t: number) => { x: number; z: number;
       const r = Math.max(w, d) * 0.55
       if (!cabe(livre, x, z, w, d, ang) || feitos.some((f) => Math.hypot(f.x - x, f.z - z) < f.r + r)) continue
       feitos.push({ x, z, r })
-      galpao(c, x, z, w, d, h, ang, seed + n, lod, rnd(seed, n, 11) < 0.55, true) // a rua: tijolo a tijolo
+      c.assentar(x, z, () => galpao(c, x, z, w, d, h, ang, seed + n, lod, rnd(seed, n, 11) < 0.55, true), r * 0.8) // a rua: tijolo a tijolo (no chão do morro)
       n++
     }
   }
@@ -248,11 +250,17 @@ export function faixasCaminho(c: Cena, path: readonly (readonly [number, number]
     for (let i = 0; i < n; i++) {
       // tracejado: 3 de cada 4 pedaços
       const t0 = i / n, t1 = (i + (tracejado ? 0.78 : 1)) / n
-      const p0x = ax + (bx - ax) * t0, p0z = az + (bz - az) * t0, p1x = ax + (bx - ax) * t1, p1z = az + (bz - az) * t1
-      const g = c.geo((p0x + p1x) / 2, (p0z + p1z) / 2)
-      for (const s of [-1, 1]) {
-        const o0 = off * s, o1 = (off + w) * s
-        face(g, [[p0x + sx * o0, 0.03, p0z + sz * o0], [p1x + sx * o0, 0.03, p1z + sz * o0], [p1x + sx * o1, 0.03, p1z + sz * o1], [p0x + sx * o1, 0.03, p0z + sz * o1]], cor, [0, 1, 0])
+      const g = c.geo(ax + (bx - ax) * (t0 + t1) / 2, az + (bz - az) * (t0 + t1) / 2)
+      // cada canto na altura do chão (relevo, 02/12): o traço vai em pedaços de até 2 m que acompanham a rampa
+      const V = (x: number, z: number): V3 => [x, c.height(x, z) + 0.03, z]
+      const m = Math.max(1, Math.ceil(((t1 - t0) * L) / 2))
+      for (let j = 0; j < m; j++) {
+        const u0 = t0 + ((t1 - t0) * j) / m, u1 = t0 + ((t1 - t0) * (j + 1)) / m
+        const p0x = ax + (bx - ax) * u0, p0z = az + (bz - az) * u0, p1x = ax + (bx - ax) * u1, p1z = az + (bz - az) * u1
+        for (const s of [-1, 1]) {
+          const o0 = off * s, o1 = (off + w) * s
+          face(g, [V(p0x + sx * o0, p0z + sz * o0), V(p1x + sx * o0, p1z + sz * o0), V(p1x + sx * o1, p1z + sz * o1), V(p0x + sx * o1, p0z + sz * o1)], cor, [0, 1, 0])
+        }
       }
     }
   }

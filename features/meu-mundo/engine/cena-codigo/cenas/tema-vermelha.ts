@@ -33,6 +33,8 @@ export const LAVA = VU.LAVA
 export const LAVA_CL = VU.LAVA_CL
 export const LAVA_ESC = VU.LAVA_ESC
 export const BASALTO = VU.BASALTO
+/** Rocha das pedras de subir (02/12): o basalto do Vulcão. */
+export const ROCHA = VU.ROCHA
 
 // ═══════════════ AJUDANTES DAS 3 CENAS ═══════════════
 
@@ -69,12 +71,12 @@ export function bosques(c: Cena, P: Planta, ok: (x: number, z: number, pad: numb
     const mancha = smooth(0.38, 0.62, noise(x * 0.045, seed * 0.37, z * 0.045))
     if (r(1) > mancha * 0.85 * dens || !ok(x, z, 1.6)) return
     const perto = P.dWalk(x, z) < 16
-    arvoreRubra(c, x, z, 9 + r(2) * 5, Math.floor(r(3) * 9999), lod, copaDe(Math.floor(r(4) * 9999)), perto)
+    c.assentar(x, z, () => arvoreRubra(c, x, z, 9 + r(2) * 5, Math.floor(r(3) * 9999), lod, copaDe(Math.floor(r(4) * 9999)), perto))
   })
   scatter(-78, -78, 78, 78, 7, seed + 1, (x, z, r) => {
     if (!ok(x, z, 0.6) || r(1) > 0.22) return
-    if (r(2) < 0.45) tocoQueimado(c, x, z, 0.8 + r(3) * 0.6, Math.floor(r(4) * 999), lod)
-    else folhico(c, x, z, 1.6 + r(5) * 1.6, Math.floor(r(6) * 999), FOLHAS[Math.floor(r(7) * 3)], lod)
+    if (r(2) < 0.45) c.assentar(x, z, () => tocoQueimado(c, x, z, 0.8 + r(3) * 0.6, Math.floor(r(4) * 999), lod), 0.6)
+    else c.assentar(x, z, () => folhico(c, x, z, 1.6 + r(5) * 1.6, Math.floor(r(6) * 999), FOLHAS[Math.floor(r(7) * 3)], lod), 1.2)
   })
 }
 
@@ -96,13 +98,13 @@ export function beiraDeGuerra(c: Cena, P: Planta, ok: (x: number, z: number, pad
         const nx = dz * s, nz = -dx * s
         if (k % 2) {
           const x = ax + dx * acc + nx * 4.2, z = az + dz * acc + nz * 4.2
-          if (ok(x, z, 0.3)) estandarte(c, x, z, 4.4 + rnd(seed, k) * 1.2, Math.atan2(-nx, -nz), seed + k, lod)
+          if (ok(x, z, 0.3)) c.assentar(x, z, () => estandarte(c, x, z, 4.4 + rnd(seed, k) * 1.2, Math.atan2(-nx, -nz), seed + k, lod), 0.4)
         } else {
           const n = 2 + Math.floor(rnd(seed, k, 2) * 2)
           for (let j = 0; j < n; j++) {
             const off = 4 + rnd(seed, k, j + 3) * 2.5, adv = (rnd(seed, k, j + 7) - 0.5) * 3
             const x = ax + dx * (acc + adv) + nx * off, z = az + dz * (acc + adv) + nz * off
-            if (ok(x, z, 0.1)) armaCravada(c, x, z, rnd(seed, k, j + 11) * 6.28, seed * 31 + k * 5 + j, lod)
+            if (ok(x, z, 0.1)) c.assentar(x, z, () => armaCravada(c, x, z, rnd(seed, k, j + 11) * 6.28, seed * 31 + k * 5 + j, lod), 0.3)
           }
         }
       }

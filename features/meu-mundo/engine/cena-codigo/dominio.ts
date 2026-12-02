@@ -266,12 +266,12 @@ export function relevo(c: Cena, P: Planta, o: { seed?: number; altura?: number; 
     if (P.dWalk(x, z) < rr * 0.9) continue
     ms.push({ x, z, r: rr, h: hh })
   }
-  const planos: { x: number; z: number; r: number; borda: number }[] = Object.values(c.pontos).map((p) => ({ x: p.x, z: p.z, r: 4.5, borda: 7 }))
-  planos.push({ x: P.arena.x, z: P.arena.z, r: P.arena.r + 1, borda: 6 })
+  const planos: { x: number; z: number; r: number; borda: number }[] = Object.values(c.pontos).map((p) => ({ x: p.x, z: p.z, r: 4.5, borda: 14 }))
+  planos.push({ x: P.arena.x, z: P.arena.z, r: P.arena.r + 1, borda: 18 })
   // clareiras (a zona do bando: luta, anel e emblema de luz no chão) ficam planas
   for (const cl of P.clareiras) planos.push({ x: cl.x, z: cl.z, r: cl.r + 1, borda: 20 }) // borda longa: o morro desce até ela em rampa de andar
   const K = P.castelo
-  if (K) planos.push({ x: K.x, z: K.z, r: Math.hypot(K.w, K.d) / 2 + 4, borda: 8 })
+  if (K) planos.push({ x: K.x, z: K.z, r: Math.hypot(K.w, K.d) / 2 + 4, borda: 24 }) // o platô desce devagar até a trilha
   const h = morros({ morros: ms, onda: 0.5 * A, planos, fora: o.fora })
   c.height = h
   return h

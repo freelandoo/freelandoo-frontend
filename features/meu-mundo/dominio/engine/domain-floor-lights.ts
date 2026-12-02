@@ -223,15 +223,11 @@ export function buildDomainFloorLights(scene: Scene, cena: Cena, o: { low: boole
       const emit = (ta: number, tb: number) => {
         const a = ta + 2.5, b = tb - 2.5
         if (b - a < 4.5) return
-        // em pedaços de ~4,5 m, cada um inclinado com a rampa do chão (relevo, 02/12)
-        const n = Math.max(1, Math.round((b - a) / 4.5)), seg = (b - a) / n
-        for (let i = 0; i < n; i++) {
-          const s0 = a + i * seg, s1 = s0 + seg, mid = (s0 + s1) / 2
-          const cx = ax + dx * mid, cz = az + dz * mid
-          const y0 = hAt(ax + dx * s0, az + dz * s0), y1 = hAt(ax + dx * s1, az + dz * s1)
-          const frame = Matrix.RotationX(-Math.atan2(y1 - y0, seg)).multiply(Matrix.RotationY(ang)).multiply(Matrix.Translation(cx, (y0 + y1) / 2, cz))
-          fl.strip(frame, 1.35, seg, 0.03, seg)
-        }
+        const mid = (a + b) / 2
+        const cx = ax + dx * mid, cz = az + dz * mid
+        const frame = Matrix.RotationY(ang).multiply(Matrix.Translation(cx, 0, cz))
+        // cada canto na altura do chão (relevo, 02/12)
+        fl.strip(frame, 1.35, b - a, 0.035, 4.5, hAt)
       }
       for (let t = 0; t <= L; t += 1) {
         const x = ax + dx * t, z = az + dz * t

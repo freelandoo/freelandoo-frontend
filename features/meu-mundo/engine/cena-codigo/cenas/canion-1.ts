@@ -13,7 +13,7 @@
 import { noise, type RGB } from "../kit"
 import { Cena, blocked, distPath, ground, river, scatter, type XZ } from "../kit-cena"
 import { mix, mul, smooth } from "../kit-natureza"
-import { AREA, H, aoLongoDaBorda, planta, trilha } from "../dominio"
+import { AREA, H, aoLongoDaBorda, planta, pedrasDaTrilha, relevo, trilha } from "../dominio"
 import * as T from "./tema-canion"
 import * as F from "./tema-fabrica"
 import * as P2 from "../pecas/canion"
@@ -39,39 +39,44 @@ export function montar(lod = 0): Cena {
   const c = new Cena("canion-1", lod, 32, -16)
   const P = planta(c, { path: CAMINHO, desvios: [DESVIO], setores: [1, 2, 3], boss: 3, tZonas: [0.33, 0.56], tArena: 0.82 })
   // balizas neon em pares pela trilha (o pilarete do Rolê / o marco da Gincana, na pele do Domínio)
-  balizasDoCaminho(c, P, "canion", lod, { meia: 2.35 })
   const dRio = (x: number, z: number) => distPath(x, z, RIO)
+  // ── relevo (02/12, pedido do Alex): morrinhos que a trilha sobe e desce; pontos, clareiras, arena e castelo planos ──
+  const morro = relevo(c, P, { seed: 41, fora: (x, z) => smooth(RIO_W / 2 + 1.5, RIO_W / 2 + 12, dRio(x, z)) })
+  const height = (x: number, z: number) => morro(x, z) + -0.75 * smooth(RIO_W / 2 + 2.5, RIO_W / 2 - 0.5, dRio(x, z))
+  c.height = height
+  /** Põe o objeto no chão do morro (pé em x, z). */
+  const A = <T>(x: number, z: number, fn: () => T, r?: number) => c.assentar(x, z, fn, r)
+  balizasDoCaminho(c, P, "canion", lod, { meia: 2.35 })
   const mesas: { inside: (x: number, z: number, k?: number) => boolean }[] = []
   const add = (ms: { inside: (x: number, z: number, k?: number) => boolean }[]) => mesas.push(...ms)
 
   // ── marcos ──
   const ar = P.at(0.18)
   P.reserva(ar.x, ar.z, 9)
-  T.arcoNatural(c, ar.x, ar.z, ar.ang, 6, 11, lod)
+  A(ar.x, ar.z, () => T.arcoNatural(c, ar.x, ar.z, ar.ang, 6, 11, lod))
   mesas.push({ inside: (x, z, k = 1) => Math.hypot(x - ar.x, z - ar.z) < 7.5 * k && distPath(x, z, CAMINHO) > 3 })
   for (const [i, s] of [[0, -1], [0, 1], [1, -1], [1, 1]] as const) {
     const p = i ? CAMINHO[CAMINHO.length - 1] : CAMINHO[0], q = i ? CAMINHO[CAMINHO.length - 2] : CAMINHO[1]
     const ang = Math.atan2(q[0] - p[0], q[1] - p[1])
     const x = p[0] + Math.cos(ang) * 4.6 * s, z = p[1] - Math.sin(ang) * 4.6 * s
-    T.blocoVerm(c, x, z, 1.6, 10 + i * 2 + s)
-    T.blocoVerm(c, x + Math.cos(ang) * 1.2 * s, z - Math.sin(ang) * 1.2 * s, 1.1, 20 + i * 2 + s)
+    A(x, z, () => T.blocoVerm(c, x, z, 1.6, 10 + i * 2 + s))
+    A(x + Math.cos(ang) * 1.2 * s, z - Math.sin(ang) * 1.2 * s, () => T.blocoVerm(c, x + Math.cos(ang) * 1.2 * s, z - Math.sin(ang) * 1.2 * s, 1.1, 20 + i * 2 + s))
   }
   // agulha atrás da arena (o chefe tem cenário alto em volta)
-  T.agulha(c, P.arena.x - 14, P.arena.z + 6, 22, 5, lod)
+  A(P.arena.x - 14, P.arena.z + 6, () => T.agulha(c, P.arena.x - 14, P.arena.z + 6, 22, 5, lod))
 
   // ── borda: maciços de arenito e o rio a leste ──
   aoLongoDaBorda(19, 8, (x, z, _a, k) => {
     if (P.dWalk(x, z) < 17 || dRio(x, z) < RIO_W / 2 + 8 || x > 60) return
-    add(T.macico(c, x, z, 0.85 + noise(x * 0.1, 1, z * 0.1) * 0.6, k * 3 + 1, lod))
+    add(A(x, z, () => T.macico(c, x, z, 0.85 + noise(x * 0.1, 1, z * 0.1) * 0.6, k * 3 + 1, lod)))
   })
   // maciços no meio (escondem um trecho do outro e dão o "meio" de cada vista)
   for (const [x, z, s] of [[-20, -16, 1.1], [16, -24, 0.8], [-8, 28, 1], [24, 30, 0.7], [-60, -12, 1]] as const)
-    if (P.livre(x, z, 9 * s)) add(T.macico(c, x, z, s, Math.round(x + z) + 99, lod))
+    if (P.livre(x, z, 9 * s)) add(A(x, z, () => T.macico(c, x, z, s, Math.round(x + z) + 99, lod)))
   T.fundoCanion(c, 4)
   P2.horizonteCanion(c, 4, meta.nevoa, false)
 
   const inMesa = (x: number, z: number, k = 1.12) => mesas.some((m) => m.inside(x, z, k))
-  const height = (x: number, z: number) => -0.75 * smooth(RIO_W / 2 + 2.5, RIO_W / 2 - 0.5, dRio(x, z))
   const color = (x: number, z: number): RGB => {
     let col = mix(T.CAPIM, T.CAPIM_SECO, smooth(0.35, 0.7, noise(x * 0.1 + 5, 0.3, z * 0.1)))
     col = mix(col, T.CAPIM_ESC, smooth(0.62, 0.8, noise(x * 0.23, 7.7, z * 0.23)) * 0.6)
@@ -87,27 +92,29 @@ export function montar(lod = 0): Cena {
 
   const ok = (x: number, z: number, pad: number) => P.livre(x, z, pad) && !inMesa(x, z) && dRio(x, z) > RIO_W / 2 + 1 + pad
   // bosques de outono por máscara (2 espécies + arbustos), blocos vermelhos perto do caminho
+  // ── PEDRAS DE SUBIR (02/12): escadinhas de 3 pedras na beira da trilha e pedras soltas de um pulo ──
+  pedrasDaTrilha(c, P, { strata: T.ARENITO, top: T.CAPIM, seed: 510 })
   scatter(-H + 4, -H + 4, H - 4, H - 4, 6, 11, (x, z, r) => {
     if (!ok(x, z, 0.8) || noise(x * 0.07 + 3, 5.5, z * 0.07) < 0.43) return
-    T.arvoreOutono(c, x, z, 4 + r(2) * 2.6, r(4) * 99, lod)
+    A(x, z, () => T.arvoreOutono(c, x, z, 4 + r(2) * 2.6, r(4) * 99, lod))
   })
   scatter(-H + 4, -H + 4, H - 4, H - 4, 6, 31, (x, z, r) => {
     if (!ok(x, z, 0.4)) return
     const near = P.dWalk(x, z) < 8 || inMesa(x, z, 1.4)
     if (r(1) > (near ? 0.35 : 0.08)) return
-    T.blocoVerm(c, x, z, 0.6 + r(2) * 1.4, r(3) * 99)
+    A(x, z, () => T.blocoVerm(c, x, z, 0.6 + r(2) * 1.4, r(3) * 99))
   })
   scatter(-H + 3, -H + 3, H - 3, H - 3, 3.4, 23, (x, z, r) => {
     if (!ok(x, z, 0.2)) return
     const near = inMesa(x, z, 1.35) || noise(x * 0.07 + 3, 5.5, z * 0.07) > 0.36 || P.dWalk(x, z) < 5
     if (!near || r(1) < 0.6) return
-    T.arbusto(c, x, z, 0.45 + r(2) * 0.5, r(4) * 99, lod)
+    A(x, z, () => T.arbusto(c, x, z, 0.45 + r(2) * 0.5, r(4) * 99, lod))
   })
   if (!lod)
     scatter(-H + 3, -H + 3, H - 3, H - 3, 2.6, 51, (x, z, r) => {
       if (P.dWalk(x, z) < 2.6 || inMesa(x, z, 1.02) || dRio(x, z) < RIO_W / 2 + 0.8) return
       if (r(1) > (P.dWalk(x, z) < 5 ? 0.5 : 0.12)) return
-      T.pampa(c, x, z, 0.5 + r(2) * 0.5, r(3) * 99)
+      A(x, z, () => T.pampa(c, x, z, 0.5 + r(2) * 0.5, r(3) * 99))
     })
   // a BEIRA das refs: rocha vermelha, arbusto amarelo e pampa colados no caminho (2,6–5 m), em grupos
   F.aoLongoDoCaminho(CAMINHO, 1, (x, z, dx, dz, dist) => {
@@ -116,16 +123,16 @@ export function montar(lod = 0): Cena {
       const q = (d * 7 + (s > 0 ? 3 : 0)) % 17
       if (q === 0) {
         const rx = x + nx * 4.6 * s, rz = z + nz * 4.6 * s
-        if (P.livre(rx, rz, 0.9) && !blocked(c, rx, rz, 1)) T.blocoVerm(c, rx, rz, 1.3 + (d % 3) * 0.35, d * 3 + s)
+        if (P.livre(rx, rz, 0.9) && !blocked(c, rx, rz, 1)) A(rx, rz, () => T.blocoVerm(c, rx, rz, 1.3 + (d % 3) * 0.35, d * 3 + s))
       } else if (q === 5 || q === 11) {
         const bx = x + nx * 3.4 * s, bz = z + nz * 3.4 * s
-        if (P.livre(bx, bz, -0.6) && !blocked(c, bx, bz, 0.3)) T.arbusto(c, bx, bz, 0.55, d * 5 + s, lod)
+        if (P.livre(bx, bz, -0.6) && !blocked(c, bx, bz, 0.3)) A(bx, bz, () => T.arbusto(c, bx, bz, 0.55, d * 5 + s, lod))
       } else if (q === 8 && !lod) {
         const px = x + nx * 3 * s, pz = z + nz * 3 * s
-        if (P.livre(px, pz, -0.9) && !blocked(c, px, pz, 0.2)) T.pampa(c, px, pz, 0.8, d + s)
+        if (P.livre(px, pz, -0.9) && !blocked(c, px, pz, 0.2)) A(px, pz, () => T.pampa(c, px, pz, 0.8, d + s))
       } else if (q === 14) {
         const sx2 = x + nx * 3.1 * s, sz2 = z + nz * 3.1 * s
-        if (P.livre(sx2, sz2, -0.8) && !blocked(c, sx2, sz2, 0.3)) T.blocoVerm(c, sx2, sz2, 0.45, d * 11 + s, false)
+        if (P.livre(sx2, sz2, -0.8) && !blocked(c, sx2, sz2, 0.3)) A(sx2, sz2, () => T.blocoVerm(c, sx2, sz2, 0.45, d * 11 + s, false))
       }
     }
   })

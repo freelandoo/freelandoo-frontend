@@ -919,7 +919,8 @@ export function placasCaminho(c: Cena, x0: number, z0: number, x1: number, z1: n
       for (let k = 0; k < n; k++) {
         const a = ((k + (r(4 + k) - 0.5) * 0.3) / n) * Math.PI * 2 + r(12) * 6
         const rr = R * (0.88 + r(20 + k) * 0.1)
-        pts.push([cx0 + Math.cos(a) * rr, LAJE_ESP, cz0 + Math.sin(a) * rr])
+        const px = cx0 + Math.cos(a) * rr, pz = cz0 + Math.sin(a) * rr
+        pts.push([px, c.height(px, pz) + LAJE_ESP, pz]) // na altura do chão (relevo, 02/12)
       }
       const cor = tons[Math.floor(r(40) * tons.length)]
       const g = c.geo(cx0, cz0)
@@ -927,7 +928,7 @@ export function placasCaminho(c: Cena, x0: number, z0: number, x1: number, z1: n
       if (!lod && r(41) > 0.35) {
         // rachadura fina: um fio claro atravessando
         const a = r(42) * Math.PI, L = R * 0.7
-        const yr = LAJE_ESP + 0.006 // rachadura logo acima do topo
+        const yr = c.height(cx0, cz0) + LAJE_ESP + 0.006 // rachadura logo acima do topo
         const p0: V3 = [cx0 - Math.cos(a) * L, yr, cz0 - Math.sin(a) * L], p1: V3 = [cx0 + Math.cos(a) * L * 0.4, yr, cz0 + Math.sin(a) * L * 0.4]
         const nx = -Math.sin(a) * 0.035, nz = Math.cos(a) * 0.035
         face(g, [[p0[0] - nx, yr, p0[2] - nz], [p1[0] - nx, yr, p1[2] - nz], [p1[0] + nx, yr, p1[2] + nz], [p0[0] + nx, yr, p0[2] + nz]], mix(cor, [1, 1, 1], 0.7), [0, 1, 0])

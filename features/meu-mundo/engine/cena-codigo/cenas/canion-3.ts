@@ -8,7 +8,7 @@
 import { noise, type RGB, type V3 } from "../kit"
 import { Cena, ground, scatter, type XZ } from "../kit-cena"
 import { face, mix, mul, smooth, tube } from "../kit-natureza"
-import { AREA, H, aoLongoDaBorda, planta, trilha } from "../dominio"
+import { AREA, H, aoLongoDaBorda, planta, pedrasDaTrilha, relevo, trilha } from "../dominio"
 import { casteloZephyra } from "../pecas/castelo-zephyra"
 import * as T from "./tema-canion"
 import * as F from "./tema-fabrica"
@@ -32,24 +32,28 @@ export function montar(lod = 0): Cena {
   const c = new Cena("canion-3", lod, 32, -16)
   // pegada da CIDADELA copiada (pecas/castelo-zephyra.ts): 62 m com os faróis; pátio 18 (o salão da deusa)
   const P = planta(c, { path: CAMINHO, setores: [8, 9, 10], boss: 9, deus: 10, tZonas: [0.28], castelo: { w: 62, d: 40, patio: 18 } })
+  // ── relevo (02/12, pedido do Alex): morrinhos que a trilha sobe e desce; pontos, clareiras, arena e castelo planos ──
+  const height = relevo(c, P, { seed: 43 })
+  /** Põe o objeto no chão do morro (pé em x, z). */
+  const A = <T>(x: number, z: number, fn: () => T, r?: number) => c.assentar(x, z, fn, r)
   // balizas neon em pares pela trilha (o pilarete do Rolê / o marco da Gincana, na pele do Domínio)
   balizasDoCaminho(c, P, "canion", lod, { meia: 2.75 })
   const K = P.castelo!
   casteloZephyra(c, K, lod)
-  T.raio(c, K.x - 18, K.z, 60, 24, 3)
-  T.raio(c, K.x + 22, K.z - 4, 56, 20, 4)
+  A(K.x - 18, K.z, () => T.raio(c, K.x - 18, K.z, 60, 24, 3))
+  A(K.x + 22, K.z - 4, () => T.raio(c, K.x + 22, K.z - 4, 56, 20, 4))
 
   const mesas: { inside: (x: number, z: number, k?: number) => boolean }[] = []
   aoLongoDaBorda(19, 8, (x, z, _a, k) => {
     if (P.dWalk(x, z) < 17 || (Math.abs(x - K.x) < K.w / 2 + 5 && Math.abs(z - K.z) < K.d / 2 + 5)) return
-    if (k % 3 === 0) T.agulha(c, x, z, 18 + noise(x * 0.2, 1, z * 0.2) * 16, k, lod)
-    else mesas.push(...T.macico(c, x, z, 0.8 + noise(x * 0.1, 1, z * 0.1) * 0.6, k * 3 + 9, lod))
+    if (k % 3 === 0) A(x, z, () => T.agulha(c, x, z, 18 + noise(x * 0.2, 1, z * 0.2) * 16, k, lod))
+    else mesas.push(...A(x, z, () => T.macico(c, x, z, 0.8 + noise(x * 0.1, 1, z * 0.1) * 0.6, k * 3 + 9, lod)))
   })
   // torres-moinho em ruína dos dois lados da estrada (o "meio" das vistas)
   for (const [t, s, h] of [[0.12, 1, 9], [0.3, -1, 11], [0.48, 1, 10], [0.64, -1, 12]] as const) {
     const p = P.at(t)
     const x = p.x + p.dz * 11 * s, z = p.z - p.dx * 11 * s
-    if (P.livre(x, z, 3)) T.moinho(c, x, z, h, Math.atan2(p.x - x, p.z - z), t * 100, lod)
+    if (P.livre(x, z, 3)) A(x, z, () => T.moinho(c, x, z, h, Math.atan2(p.x - x, p.z - z), t * 100, lod))
   }
   T.fundoCanion(c, 15)
   P2.horizonteCanion(c, 15, meta.nevoa, true)
@@ -67,7 +71,7 @@ export function montar(lod = 0): Cena {
     col = trilha(col, x, z, P, laje, 2.6, T.LAJE_ESC)
     return mul(col, 0.95 + 0.1 * noise(x * 0.9, 2.2, z * 0.9))
   }
-  ground(c, { x0: -H, z0: -H, x1: H, z1: H, step: lod ? 4 : 2, color })
+  ground(c, { x0: -H, z0: -H, x1: H, z1: H, step: lod ? 4 : 2, color, height })
   ground(c, { x0: -200, z0: -200, x1: 200, z1: 200, step: 40, color: (x, z) => mul(mix(T.CAPIM, T.TERRA_VERM, noise(x * 0.03, 1, z * 0.03) * 0.6), 0.85), fundo: true, y: -0.05, hole: [-H, -H, H, H] })
 
   const ok = (x: number, z: number, pad: number) => P.livre(x, z, pad) && !inMesa(x, z)
@@ -76,54 +80,56 @@ export function montar(lod = 0): Cena {
   // o CORREDOR: pedestais aos pares a cada 12 m (a 3,9 m), bloquetes de pedra na beira (3,4 m), e logo atrás
   // as rochas vermelhas com cristal e arbustos; um arco em ruína de vez em quando
   let nArco = 0
+  // ── PEDRAS DE SUBIR (02/12): escadinhas de 3 pedras na beira da trilha e pedras soltas de um pulo ──
+  pedrasDaTrilha(c, P, { strata: T.ARENITO, top: T.CAPIM, seed: 530 })
   F.aoLongoDoCaminho(CAMINHO, 1, (x, z, dx, dz, dist) => {
     const nx = dz, nz = -dx
     const d = Math.round(dist)
     for (const s of [-1, 1]) {
       if (d % 12 === 0) {
         const px = x + nx * 3.9 * s, pz = z + nz * 3.9 * s
-        if (ok(px, pz, -1.6)) T.pedestal(c, px, pz, dist + s, lod)
+        if (ok(px, pz, -1.6)) A(px, pz, () => T.pedestal(c, px, pz, dist + s, lod))
       } else if (d % 2 === 0) {
         const bx = x + nx * 3.6 * s, bz = z + nz * 3.6 * s
-        if (ok(bx, bz, -1.8)) P2.bloquete(c, bx, bz, 1.2 + ((d * 7 + s) % 5) * 0.12, Math.atan2(dx, dz), d * 3 + s, lod)
+        if (ok(bx, bz, -1.8)) A(bx, bz, () => P2.bloquete(c, bx, bz, 1.2 + ((d * 7 + s) % 5) * 0.12, Math.atan2(dx, dz), d * 3 + s, lod))
       }
       if (d % 9 === 4) {
         const rx = x + nx * 6.2 * s, rz = z + nz * 6.2 * s
         if (ok(rx, rz, 0.6)) {
-          T.blocoVerm(c, rx, rz, 1.4 + ((d + s) % 3) * 0.4, d * 5 + s)
-          T.cristal(c, rx - dx * 1.6, rz - dz * 1.6, 1.1 + ((d * 3) % 4) * 0.2, d + s, lod)
+          A(rx, rz, () => T.blocoVerm(c, rx, rz, 1.4 + ((d + s) % 3) * 0.4, d * 5 + s))
+          A(rx - dx * 1.6, rz - dz * 1.6, () => T.cristal(c, rx - dx * 1.6, rz - dz * 1.6, 1.1 + ((d * 3) % 4) * 0.2, d + s, lod))
         }
       }
       if (d % 7 === 2) {
         const ax2 = x + nx * 5.2 * s, az2 = z + nz * 5.2 * s
-        if (ok(ax2, az2, 0.2)) T.arbusto(c, ax2, az2, 0.6, d * 9 + s, lod)
+        if (ok(ax2, az2, 0.2)) A(ax2, az2, () => T.arbusto(c, ax2, az2, 0.6, d * 9 + s, lod))
       }
       if (d % 37 === 18 && nArco++ < 3) {
         const ax3 = x + nx * 9 * s, az3 = z + nz * 9 * s
-        if (ok(ax3, az3, 2.6)) P2.arcoRuina(c, ax3, az3, Math.atan2(-nx * s, -nz * s), lod)
+        if (ok(ax3, az3, 2.6)) A(ax3, az3, () => P2.arcoRuina(c, ax3, az3, Math.atan2(-nx * s, -nz * s), lod))
       }
     }
   })
   scatter(-H + 4, -H + 4, H - 4, H - 4, 6, 35, (x, z, r) => {
     if (!ok(x, z, 0.4) || r(1) > (P.dWalk(x, z) < 8 ? 0.32 : 0.1)) return
-    T.blocoVerm(c, x, z, 0.6 + r(2) * 1.5, r(3) * 99)
+    A(x, z, () => T.blocoVerm(c, x, z, 0.6 + r(2) * 1.5, r(3) * 99))
   })
   scatter(-H + 4, -H + 4, H - 4, H - 4, 6, 36, (x, z, r) => {
     if (!ok(x, z, 0.3) || r(1) > (inMesa(x, z, 1.4) ? 0.35 : 0.05)) return
-    T.cristal(c, x, z, 0.7 + r(2) * 1.2, r(3) * 99, lod)
+    A(x, z, () => T.cristal(c, x, z, 0.7 + r(2) * 1.2, r(3) * 99, lod))
   })
   scatter(-H + 4, -H + 4, H - 4, H - 4, 6.5, 13, (x, z, r) => {
     if (!ok(x, z, 0.8) || noise(x * 0.07 + 1, 5.5, z * 0.07) < 0.56) return
-    T.arvoreOutono(c, x, z, 3.6 + r(2) * 2.2, r(4) * 99, lod)
+    A(x, z, () => T.arvoreOutono(c, x, z, 3.6 + r(2) * 2.2, r(4) * 99, lod))
   })
   scatter(-H + 3, -H + 3, H - 3, H - 3, 3.6, 25, (x, z, r) => {
     if (!ok(x, z, 0.2) || r(1) > (P.dWalk(x, z) < 6 ? 0.3 : 0.06)) return
-    T.arbusto(c, x, z, 0.45 + r(2) * 0.5, r(4) * 99, lod)
+    A(x, z, () => T.arbusto(c, x, z, 0.45 + r(2) * 0.5, r(4) * 99, lod))
   })
   if (!lod)
     scatter(-H + 3, -H + 3, H - 3, H - 3, 2.8, 53, (x, z, r) => {
       if (P.dWalk(x, z) < 3 || inMesa(x, z, 1.02) || r(1) > (P.dWalk(x, z) < 6 ? 0.4 : 0.1)) return
-      T.pampa(c, x, z, 0.5 + r(2) * 0.5, r(3) * 99)
+      A(x, z, () => T.pampa(c, x, z, 0.5 + r(2) * 0.5, r(3) * 99))
     })
   // roda de balizas maiores em volta da arena do chefe (o fim de fase da Gincana)
   balizasDaArena(c, P, "canion", lod)

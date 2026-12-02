@@ -550,8 +550,11 @@ export function estradaLajes(c: Cena, path: readonly (readonly [number, number])
         if (!dentroOk(cxp, czp)) continue
         const r = rnd(seed, fi, q + 10)
         const cor = r < 0.15 ? PEDRA_ESC : r < 0.6 ? PEDRA : mix(PEDRA, CREME, 0.6)
-        const y = LAJE_ESP
-        const Pt = (tt: number, uu: number): V3 => [ax + dx * tt + nx * uu, y, az + dz * tt + nz * uu]
+        // cada canto na altura do chão (relevo, 02/12)
+        const Pt = (tt: number, uu: number): V3 => {
+          const px = ax + dx * tt + nx * uu, pz = az + dz * tt + nz * uu
+          return [px, c.height(px, pz) + LAJE_ESP, pz]
+        }
         const g = geoEm(c, cxp, czp)
         lajeEspessa(g, [Pt(t0, u0), Pt(t1, u0), Pt(t1, u1), Pt(t0, u1)], [cor, mix(cor, CREME, 0.25), cor, mul(cor, 0.94)], mul(cor, 0.6))
       }

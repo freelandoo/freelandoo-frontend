@@ -18,7 +18,7 @@
 import { type RGB } from "../kit"
 import { Cena, distPath, ground, scatter, type XZ } from "../kit-cena"
 import { mix, smooth } from "../kit-natureza"
-import { AREA, H, aoLongoDaBorda, planta } from "../dominio"
+import { AREA, H, aoLongoDaBorda, planta, pedrasDaTrilha, relevo } from "../dominio"
 import * as T from "./tema-vermelha"
 import { balizasDaArena, balizasDoCaminho } from "../neon-dominio"
 
@@ -41,15 +41,21 @@ const BRACO: XZ[] = [[71, -18], [62, -12], [56, -20], [52, -18]]
 export function montar(lod = 0): Cena {
   const c = new Cena("vermelha-1", lod, 32, -16)
   const P = planta(c, { path: CAMINHO, setores: [1, 2, 3], boss: 3, tZonas: [0.24, 0.5], tArena: 0.82 })
-  balizasDoCaminho(c, P, "vermelha", lod, { meia: 2.35 })
   const lava = (x: number, z: number) => Math.min(distPath(x, z, LAVA), distPath(x, z, BRACO))
+  // ── relevo (02/12, pedido do Alex): morrinhos que a trilha sobe e desce; pontos, clareiras, arena e castelo planos ──
+  const morro = relevo(c, P, { seed: 81, fora: (x, z) => smooth(4.5, 13, lava(x, z)) })
+  const height = (x: number, z: number) => morro(x, z) + -0.5 * smooth(5, 2.5, lava(x, z))
+  c.height = height
+  /** Põe o objeto no chão do morro (pé em x, z). */
+  const A = <T>(x: number, z: number, fn: () => T, r?: number) => c.assentar(x, z, fn, r)
+  balizasDoCaminho(c, P, "vermelha", lod, { meia: 2.35 })
   const ok = T.okDe(c, P, (x, z) => lava(x, z) > 6)
 
   // borda: paredões de basalto e colunas, entre eles o bosque fecha
   aoLongoDaBorda(17, 7, (x, z, _a, k) => {
     if (P.dWalk(x, z) < 15 || lava(x, z) < 8) return
-    if (k % 3 === 0) T.paredao(c, { x, z, rx: 6 + (k % 4), rz: 5 + (k % 3), h: 8 + (k % 5) * 2, seed: k, lod })
-    else if (k % 3 === 1) T.colunas(c, x, z, 3, 7, k, lod)
+    if (k % 3 === 0) A(x, z, () => T.paredao(c, { x, z, rx: 6 + (k % 4), rz: 5 + (k % 3), h: 8 + (k % 5) * 2, seed: k, lod }), 3)
+    else if (k % 3 === 1) A(x, z, () => T.colunas(c, x, z, 3, 7, k, lod))
   })
   T.fundoFloresta(c, 7)
   T.fundoVulcao(c, 4, [-40, 175], T.NEVOA)
@@ -60,7 +66,6 @@ export function montar(lod = 0): Cena {
     col = mix(col, [0.05, 0.03, 0.03], smooth(6, 3.5, d))
     return mix(col, [0.5, 0.14, 0.04], smooth(5, 3, d) * 0.45)
   })
-  const height = (x: number, z: number) => -0.5 * smooth(5, 2.5, lava(x, z))
   ground(c, { x0: -H, z0: -H, x1: H, z1: H, step: lod ? 4 : 2, color, height })
   ground(c, { x0: -200, z0: -200, x1: 200, z1: 200, step: 40, color: () => T.CHAO_ESC, fundo: true, y: -0.05, hole: [-H, -H, H, H] })
   T.rioLava(c, LAVA, 7)
@@ -72,15 +77,17 @@ export function montar(lod = 0): Cena {
   for (const z0 of P.clareiras) {
     for (let k = 0; k < 3; k++) {
       const a = k * 2.1 + z0.setor, x = z0.x + Math.cos(a) * (z0.r + 1.5), z = z0.z + Math.sin(a) * (z0.r + 1.5)
-      if (ok(x, z, 0.4)) T.braseiro(c, x, z, 1.1, lod)
+      if (ok(x, z, 0.4)) A(x, z, () => T.braseiro(c, x, z, 1.1, lod))
     }
   }
   // bosques e o miúdo do chão
   T.bosques(c, P, ok, lod, 21)
   // pedras de basalto soltas
+  // ── PEDRAS DE SUBIR (02/12): escadinhas de 3 pedras na beira da trilha e pedras soltas de um pulo ──
+  pedrasDaTrilha(c, P, { strata: T.ROCHA, seed: 910 })
   scatter(-H + 4, -H + 4, H - 4, H - 4, 9, 34, (x, z, r) => {
     if (!ok(x, z, 1) || r(1) > 0.18) return
-    T.pedraEsc(c, x, z, 0.8 + r(2) * 1.4, r(3) * 99)
+    A(x, z, () => T.pedraEsc(c, x, z, 0.8 + r(2) * 1.4, r(3) * 99))
   })
   // lajes de basalto na trilha e nas clareiras
   T.lajesPretas(c, -H, -H, H, H, 1.9, 41, (x, z) => P.dWalk(x, z) < 4.2 || P.aberto(x, z) > 0.6, lod)

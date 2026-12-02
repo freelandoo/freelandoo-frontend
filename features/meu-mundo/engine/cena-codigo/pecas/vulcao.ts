@@ -777,7 +777,8 @@ export function lajesPoligonais(c: Cena, x0: number, z0: number, x1: number, z1:
       for (let k = 0; k < n; k++) {
         const a = ((k + (r(4 + k) - 0.5) * 0.25) / n) * Math.PI * 2 + (n === 6 ? Math.PI / 6 : r(12) * 6)
         const rr = R * (0.9 + r(20 + k) * 0.08)
-        pts.push([cx + Math.cos(a) * rr, LAJE_ESP, cz + Math.sin(a) * rr])
+        const px = cx + Math.cos(a) * rr, pz = cz + Math.sin(a) * rr
+        pts.push([px, c.height(px, pz) + LAJE_ESP, pz]) // na altura do chão (relevo, 02/12)
       }
       const cor = tons[Math.floor(r(40) * 4)]
       const g = c.geo(cx, cz)

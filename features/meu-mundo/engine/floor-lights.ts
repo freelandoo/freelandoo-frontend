@@ -246,17 +246,28 @@ export class FloorLights {
    * z ao longo, para a frente = +z), largura `w`, comprimento `L`, altura local `y`.
    * Cada `period` metros repete o período do atlas (a seta e os pontinhos).
    */
-  strip(frame: Matrix, w: number, L: number, y: number, period = 6) {
+  strip(frame: Matrix, w: number, L: number, y: number, period = 6, ground?: (x: number, z: number) => number) {
     if (w < 0.6 || L < 0.6) return
     const n = Math.max(1, Math.round(L / period))
     const seg = L / n
-    const P = (x: number, z: number) => Vector3.TransformCoordinates(new Vector3(x, y, z), frame)
+    // com `ground` (relevo dos Domínios, 02/12): cada canto na altura do chão + y, e cada período em
+    // pedaços de ~1,2 m para a faixa dobrar com o morro (a textura continua com o mesmo período)
+    const P = (x: number, z: number) => {
+      const p = Vector3.TransformCoordinates(new Vector3(x, ground ? 0 : y, z), frame)
+      if (ground) p.y = ground(p.x, p.z) + y
+      return p
+    }
     const u0 = 0.004
     const u1 = 0.496
+    const m = ground ? Math.max(1, Math.ceil(seg / 1.2)) : 1
     for (let k = 0; k < n; k++) {
-      const z0 = -L / 2 + k * seg
-      const z1 = z0 + seg
-      this.quad(P(-w / 2, z0), P(w / 2, z0), P(w / 2, z1), P(-w / 2, z1), [u0, 0.004], [u1, 0.004], [u1, 0.996], [u0, 0.996])
+      for (let j = 0; j < m; j++) {
+        const z0 = -L / 2 + k * seg + (seg * j) / m
+        const z1 = z0 + seg / m
+        const v0 = 0.004 + (0.992 * j) / m
+        const v1 = 0.004 + (0.992 * (j + 1)) / m
+        this.quad(P(-w / 2, z0), P(w / 2, z0), P(w / 2, z1), P(-w / 2, z1), [u0, v0], [u1, v0], [u1, v1], [u0, v1])
+      }
     }
   }
 

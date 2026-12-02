@@ -68,6 +68,8 @@ export class Cena {
   castelo: { x: number; z: number; w: number; d: number; patio: { x0: number; z0: number; x1: number; z1: number } } | null = null
   /** Altura do chão desenhado (a `ground` registra; `morros` faz o relevo). Defina ANTES de assentar objetos. */
   height: (x: number, z: number) => number = () => 0
+  /** Dentro de um `assentar` (o de fora é quem sobe a peça). */
+  private assentando = false
   constructor(
     readonly name: string,
     /** 0 = perto (tudo); 1 = longe (sem capim, árvore de 1 bolha, mesa sem prateleira). */
@@ -104,6 +106,8 @@ export class Cena {
    * baixo dele (a base enterra do lado de cima em vez de flutuar do lado de baixo).
    */
   assentar<T>(x: number, z: number, fn: () => T, r = 0.9): T {
+    // dentro de outro assentar: quem está por fora já sobe tudo (não sobe duas vezes)
+    if (this.assentando) return fn()
     const H = this.height
     const y = Math.min(H(x, z), H(x + r, z), H(x - r, z), H(x, z + r), H(x, z - r))
     if (Math.abs(y) < 1e-4) return fn()
@@ -111,7 +115,15 @@ export class Cena {
     const marks = new Map(geos.map((g) => [g, g.p.length]))
     const nb = this.blockers.length
     const porta = this.portaCaixa
-    const out = fn()
+    this.assentando = true
+    let out: T
+    try {
+      out = fn()
+    } finally {
+      this.assentando = false
+    }
+    // a peça que devolve um ponto (o topo do poste, onde a corda/cabo prende) devolve-o já no chão do morro
+    if (Array.isArray(out) && out.length === 3 && out.every((v) => typeof v === "number")) out = [out[0], out[1] + y, out[2]] as T
     for (const g of [...this.cells.values(), ...this.glows.values(), this.portaGeo, this.portaLuz]) {
       if (g.fixa) continue
       for (let k = (marks.get(g) ?? 0) + 1; k < g.p.length; k += 3) g.p[k] += y

@@ -18,7 +18,7 @@
 
 import { noise, type RGB } from "../kit"
 import type { Cena } from "../kit-cena"
-import { mix, rnd } from "../kit-natureza"
+import { mix, rnd, strata } from "../kit-natureza"
 import * as P from "../pecas/gelo"
 
 export const CEU: RGB = [0.56, 0.76, 0.96]
@@ -31,6 +31,8 @@ export const GELO_CL: RGB = [0.78, 0.95, 1]
 export const MAR: RGB = [0.16, 0.82, 1]
 export const MAR_CL: RGB = [0.6, 0.94, 1]
 export const MAR_ESC: RGB = [0.04, 0.56, 0.9]
+/** Pedra de gelo das pedras de subir (02/12): azul fundo com veios claros. */
+export const PEDRA_GELO = strata([[GELO_ESC, 1.1], [GELO, 0.5], [NEVE_SOMBRA, 0.25], [GELO_ESC, 0.8], [GELO_CL, 0.3]], 20, 5)
 /** Luz da caverna (cena 2): clara e quase branca, para os corais não virarem cinza. */
 export const LUZ_CAVERNA = { hemi: 1.25, sol: 0.6, ceu: [0.94, 0.98, 1] as RGB, chao: [0.5, 0.74, 0.86] as RGB, solCor: [0.9, 0.98, 1] as RGB }
 /** Teto de triângulos das cenas do Mar de Gelo: FIDELIDADE acima do orçamento de celular (o Alex, 11/11). */

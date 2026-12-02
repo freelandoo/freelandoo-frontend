@@ -120,7 +120,8 @@ export function fissuras(c: Cena, at: (t: number) => { x: number; z: number; dx:
       const L = 0.5 + rnd(seed, i, k + 4) * 0.7
       const nx = x + Math.cos(a) * L, nz = z + Math.sin(a) * L
       const wx = -Math.sin(a) * 0.05, wz = Math.cos(a) * 0.05
-      face(G, [[x - wx, 0.03, z - wz], [nx - wx, 0.03, nz - wz], [nx + wx, 0.03, nz + wz], [x + wx, 0.03, z + wz]], LAVA, [0, 1, 0])
+      const y0 = c.height(x, z) + 0.03, y1 = c.height(nx, nz) + 0.03 // no chão do morro (relevo, 02/12)
+      face(G, [[x - wx, y0, z - wz], [nx - wx, y1, nz - wz], [nx + wx, y1, nz + wz], [x + wx, y0, z + wz]], LAVA, [0, 1, 0])
       x = nx
       z = nz
       a += (rnd(seed, i, k + 9) - 0.5) * 1.8
@@ -215,8 +216,11 @@ export function corredor(c: Cena, path: readonly XZ[], ok: (x: number, z: number
           if (pula(x, z) || !ok(x, z, sz * 0.85)) continue // a caixa da rocha tem meia largura 0,8 s
           // refs 2 e 3: o paredão é de COLUNAS hexagonais de basalto; ref 1: rocha angulosa
           // grupos largos e em degraus (sz × 1,7): com 2,4 viravam torres finas e altas, como prédios
-          if (colunas) P.colunasHex(c, x, z, sz * 0.8, sz * 1.7, seed * 1000 + k * 3 + Math.round(off), lod)
-          else P.rocha(c, x, z, sz, seed * 1000 + k * 3 + Math.round(off), lod, true)
+          // no chão do morro (relevo, 02/12)
+          c.assentar(x, z, () => {
+            if (colunas) P.colunasHex(c, x, z, sz * 0.8, sz * 1.7, seed * 1000 + k * 3 + Math.round(off), lod)
+            else P.rocha(c, x, z, sz, seed * 1000 + k * 3 + Math.round(off), lod, true)
+          }, sz * 0.7)
         }
         // beira: 1 objeto a cada 2 passos, a 4,5–6,5 m
         if (k % 2 === 0) {

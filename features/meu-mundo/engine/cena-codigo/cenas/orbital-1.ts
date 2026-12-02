@@ -8,7 +8,7 @@
 import { type RGB } from "../kit"
 import { Cena, blocked, ground, scatter, type XZ } from "../kit-cena"
 import { mix } from "../kit-natureza"
-import { AREA, H, planta } from "../dominio"
+import { AREA, H, pedrasDaTrilha, planta } from "../dominio"
 import * as O from "./tema-orbital"
 import * as C from "../pecas/orbital"
 import { avenida, chaoAvenida, horizonte, quadras } from "./avenida-orbital"
@@ -63,6 +63,8 @@ export function montar(lod = 0): Cena {
     }
   }
   // miolo das quadras (sobra entre lojas e borda): árvores redondas esparsas
+  // ── PEDRAS DE SUBIR (02/12): escadinhas de 3 pedras na beira da trilha e pedras soltas de um pulo ──
+  pedrasDaTrilha(c, P, { strata: O.PEDRA_ILHA, top: O.MARMORE, seed: 1010 })
   scatter(-H + 4, -H + 4, H - 4, H - 4, 7, 31, (x, z, r) => {
     if (!ok(x, z, 1) || r(1) > 0.12) return
     C.arvoreRedonda(c, x, z, 5 + r(3) * 1.5, r(4) * 99, lod)
