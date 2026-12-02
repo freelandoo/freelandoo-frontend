@@ -86,13 +86,15 @@ const nextConfig = {
       // entradas casando o mesmo caminho deixam a ordem decidir qual vale — e
       // essa ordem não está escrita em lugar nenhum. Aqui cada caminho casa
       // com exatamente uma regra.
-      { source: "/:path((?!site-preview|(?:russamaisrussa|mf)(?:/|$)).*)", headers: securityHeaders },
+      { source: "/:path((?!site-preview|(?:russamaisrussa|mf|allineare)(?:/|$)).*)", headers: securityHeaders },
       { source: "/site-preview/:path*", headers: previewHeaders },
       // Sites externos aparecem em iframe na tela Site da comunidade (lib/external-sites.ts).
       { source: "/russamaisrussa", headers: previewHeaders },
       { source: "/russamaisrussa/:path*", headers: previewHeaders },
       { source: "/mf", headers: previewHeaders },
       { source: "/mf/:path*", headers: previewHeaders },
+      { source: "/allineare", headers: previewHeaders },
+      { source: "/allineare/:path*", headers: previewHeaders },
     ]
   },
   // Tree-shaking de barris grandes: framer-motion (29 arquivos) e date-fns não
@@ -172,6 +174,11 @@ const nextConfig = {
         // Railway com basePath /mf, até o cliente ter domínio (aí vira 308, como GS/RH/VivaAr).
         { source: "/mf", destination: "https://mf-refrigeracao-production.up.railway.app/mf" },
         { source: "/mf/:path*", destination: "https://mf-refrigeracao-production.up.railway.app/mf/:path*" },
+        // Allineare Odontologia (SITES/allineare-odontologia): site 3D com API própria (avaliações,
+        // formulário, busca), serviço allineare-odontologia no Railway com basePath /allineare,
+        // até a clínica ter domínio (aí vira 308, como GS/RH/VivaAr). Em pré-lançamento: noindex.
+        { source: "/allineare", destination: "https://allineare-odontologia-production.up.railway.app/allineare" },
+        { source: "/allineare/:path*", destination: "https://allineare-odontologia-production.up.railway.app/allineare/:path*" },
         // Projeto Trancoso: pitch estático da Tenka em public/trancoso (SITES/trancoso-tenka, tools/publicar.sh).
         { source: "/trancoso", destination: "/trancoso/index.html" },
       ],
