@@ -118,11 +118,12 @@ const ASSETS = {
     // 2026-11-07 (-m58l): raposa adulta e raposa jovem fêmea com ombro, cotovelo e pulso onde o Alex marcou
     // na silhueta (`sh_joint` + `el`/`wr` no build_deuses.py; na adulta também o tornozelo, dentro da bota).
     ...byClanBody((b) => (b === "raposa_adulto" || b === "raposa_f" ? `avatar-${b}-m58l.glb` : b === "raposa_adulta" ? `avatar-${b}-m58k.glb` : b === "vampiro" || b === "vampira_adulta" ? `avatar-${b}-m58j.glb` : b === "vampira" || b === "raposa" ? `avatar-${b}-m58i.glb` : `avatar-${b}-m58h.glb`)),
-    // -p2 (02/12, revisão com os idles): braço/antebraço limpos, cabeça rígida e saia sem rasgo (build_deuses.py)
-    ...byNpcBody((b) => `avatar-${b}-p2.glb`),
+    // -p2 (02/12, revisão com os idles): braço/antebraço limpos, cabeça rígida e saia sem rasgo; -p3: mão sem tronco
+    // (clean_hand), braço que cai para a frente medido na malha (auto_arm_fwd), manga/cabelo fora do rígido (build_deuses.py)
+    ...byNpcBody((b) => `avatar-${b}-p3.glb`),
     // 25/11 (Alex: "todos ficam adultos, como a raposa e o vampiro"): o corpo jovem até a virada
     // (characters/rules.ts speciesBody); mesma receita dos deuses, altura de jovem da espécie.
-    ...byYoung((b) => `avatar-${b}-p2.glb`),
+    ...byYoung((b) => `avatar-${b}-p3.glb`),
   } satisfies Record<BodyId, string>,
   // Malha leve de cada corpo (mm3d-19, `pipeline/build_avatar_lod.js`):
   // ~1,5 mil triângulos, MESMOS ossos na mesma ordem — usa o esqueleto do
@@ -158,8 +159,8 @@ const ASSETS = {
   // IDLES de verdade (02/12, pipeline/build_idles_mocap.py; Alex: "eles precisam de idles"): 10
   // clipes de parado do Mixamo. ~340 KB por conjunto (20 fps + meshopt). Se falhar, fica o Idle de sempre.
   idles: {
-    sergio: "anim-idles-sergio-m80.glb",
-    ekaterina: "anim-idles-ekaterina-m80.glb",
+    sergio: "anim-idles-sergio-m82.glb",
+    ekaterina: "anim-idles-ekaterina-m82.glb",
   },
   // Bicicleta, skate e patins — no referencial do veículo; só a rua baixa
   // estes arquivos. mm3d-22 (pipeline/build_ride_mocap.py): SkateRide (o
@@ -348,13 +349,15 @@ const REST_CLIPS = ["Lie", "Sleep", "TiredIdle", "TiredWalk", "InjuredIdle", "In
  */
 export const IDLE_CLIPS = ["IdleBreath", "IdleShift", "IdleLook", "IdleHappy", "IdleNervous", "IdleBored", "IdleAngry", "IdleWarrior", "IdleSad", "IdleOld"] as const
 export type IdleClip = (typeof IDLE_CLIPS)[number]
-/** Qual parado: `base` toca sempre (sem = IdleBreath); `extra` entra mais vezes nas variações. */
+/** Variações do parado: `base` (velho, triste) e `extra` (personalidade) entram mais vezes — o de sempre é IdleBreath. */
 export interface IdleStyle {
   base?: IdleClip
   extra?: IdleClip
 }
 /** Variação: uma a cada 9–20 s parado; no máximo 12 s cada. */
 const IDLE_GAP: [number, number] = [9, 20]
+/** 02/12 (Alex: "o de respiração tem que ser padrão em todo mundo, os outros aparecem se deixar no idle por mais de 1 minuto"). */
+const IDLE_CALM = 60
 const IDLE_VAR_MAX = 12
 const RIDE_CLIPS = ["BikeA", "BikeB", "BikePedal", "SkateRide", "SkatePush", "SkatesGlide", "SkatesStride"] as const
 const PAINT_CLIPS = ["PIdle", "PFire", "PWalk", "PRun", "PStrafe", "Air", "AirSide", "Air2", "Punch"] as const
@@ -1077,9 +1080,75 @@ export class AvatarRig {
         })
       }
     }
+    const legs = (["Left", "Right"] as const).map((s) => [this.node(`mixamorig:${s}UpLeg`), this.node(`mixamorig:${s}Leg`), this.node(`mixamorig:${s}Foot`)])
+    if (legs.every((l) => l.every((n) => n?.rotationQuaternion))) {
+      this.feetLegs = legs as TransformNode[][]
+      this.feetObs = root.getScene().onAfterAnimationsObservable.add(() => this.plantFeet())
+    }
   }
 
   private armObs: Observer<Scene> | null = null
+
+  /**
+   * Pés no chão no PARADO (02/12, Alex: "os pés se mexem e não podem, tem que ficar no chão,
+   * tem que ter a física, parece que flutuam"). Os idles são do Sergio e cada corpo tem a
+   * proporção dele: o pé que o build travou no Sergio andava 1–9 cm nos NPCs. Ao entrar no
+   * parado (peso ≥ 0,9) o tornozelo fica preso onde está (no espaço da raiz) e, depois das
+   * animações, a perna alcança esse ponto por IK; ao sair (peso < 0,5) solta.
+   */
+  private feetObs: Observer<Scene> | null = null
+  private feetLock: (Vector3 | null)[] | null = null
+  private feetLegs: TransformNode[][] | null = null
+  private plantFeet() {
+    if (this.frozen || this.disposed) return
+    let w = 0
+    for (const c of IDLE_CLIPS) {
+      const g = this.peek(c)
+      if (g?.isPlaying) w += g.weight
+    }
+    if (w < 0.5) {
+      this.feetLock = null
+      return
+    }
+    const legs = this.feetLegs!
+    const rw = this.root.getWorldMatrix()
+    if (!this.feetLock) {
+      if (w < 0.9) return
+      const inv = rw.clone().invert()
+      this.feetLock = legs.map(([, , c]) => {
+        freshWorld(c)
+        return Vector3.TransformCoordinates(c.getAbsolutePosition(), inv)
+      })
+      return
+    }
+    const k = Math.min(1, w)
+    const T = this.feetLock.map((t) => (t ? Vector3.TransformCoordinates(t, rw) : null))
+    // Perna que não alcança (o clipe ergue o quadril: "olha em volta" sobe ~5 cm) = pé no ar.
+    // O quadril desce o que falta, antes do IK.
+    let short = 0
+    for (let i = 0; i < legs.length; i++) {
+      const t = T[i]
+      if (!t) continue
+      const [a, b, c] = legs[i]
+      freshWorld(c)
+      const A = a.getAbsolutePosition()
+      const reach = (Vector3.Distance(A, b.getAbsolutePosition()) + Vector3.Distance(b.getAbsolutePosition(), c.getAbsolutePosition())) * 0.985 // folga: joelho reto não dobra
+      short = Math.max(short, Vector3.Distance(A, t) - reach)
+    }
+    const hips = this.node("mixamorig:Hips")
+    const hp = hips?.parent as TransformNode | null
+    if (short > 0 && hips && hp) {
+      const down = Vector3.TransformNormal(new Vector3(0, -short * k, 0), hp.getWorldMatrix().clone().invert())
+      hips.position.addInPlace(down)
+      hips.computeWorldMatrix(true)
+    }
+    for (let i = 0; i < legs.length; i++) {
+      const t = T[i]
+      if (!t) continue
+      const [a, b, c] = legs[i]
+      reachBone(a, b, c, t, k)
+    }
+  }
 
   /**
    * Punhos do guidão no mundo, pedidos a cada quadro (null = sem bike). Depois
@@ -1369,6 +1438,8 @@ export class AvatarRig {
   private idleVar: IdleClip | null = null
   private idleVarLeft = 0
   private idleNext = IDLE_GAP[0] * (0.4 + Math.random() * 0.8)
+  /** Segundos parado sem interrupção: as variações só depois de IDLE_CALM. */
+  private idleStill = 0
 
   /** Tem os parados de verdade (o arquivo dos idles carregou)? */
   get hasIdles() {
@@ -1377,9 +1448,11 @@ export class AvatarRig {
 
   /** O parado deste quadro (null = sem o arquivo: o Idle de sempre). */
   private idleNow(dt: number): IdleClip | null {
-    const base: IdleClip = this.idleStyle?.base ?? "IdleBreath"
+    const base: IdleClip = "IdleBreath"
     // `in` não cria o clipe preguiçoso; ler cria (e o põe na mistura)
     if (!(base in this.groups) || !this.groups[base]) return null
+    this.idleStill += dt
+    if (this.idleStill < IDLE_CALM && !this.idleVar) return base
     if (this.idleVar) {
       this.idleVarLeft -= dt
       if (this.idleVarLeft > 0) return this.idleVar
@@ -1388,8 +1461,8 @@ export class AvatarRig {
     }
     this.idleNext -= dt
     if (this.idleNext > 0) return base
-    const extra = this.idleStyle?.extra
-    const pool = (["IdleShift", "IdleLook", ...(extra ? [extra, extra] : [])] as IdleClip[]).filter((c) => c !== base && c in this.groups)
+    const { base: own, extra } = this.idleStyle ?? {}
+    const pool = (["IdleShift", "IdleLook", ...(extra ? [extra, extra] : []), ...(own ? [own, own, own] : [])] as IdleClip[]).filter((c) => c !== base && c in this.groups)
     const pick = pool[Math.floor(Math.random() * pool.length)]
     if (!pick) {
       this.idleNext = IDLE_GAP[1]
@@ -1404,9 +1477,9 @@ export class AvatarRig {
 
   /** Saiu do parado: a próxima variação recomeça a contar. */
   private idleReset() {
-    if (this.idleVar === null && this.idleNext > 3) return
+    this.idleStill = 0
     this.idleVar = null
-    this.idleNext = 3 + Math.random() * 6
+    this.idleNext = Math.random() * 8 // os NPCs parados juntos não variam todos no mesmo segundo
   }
 
   /**
@@ -1723,6 +1796,8 @@ export class AvatarRig {
     this.armObs = null
     this.gripObs?.remove()
     this.gripObs = null
+    this.feetObs?.remove()
+    this.feetObs = null
     for (const clip of this.clips) this.groups[clip]!.dispose()
     this.entries.dispose()
     this.lib.release()

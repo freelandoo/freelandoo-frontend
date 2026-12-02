@@ -22,7 +22,7 @@ const NPC_IDLE: Record<string, IdleStyle> = {
 }
 export const npcIdleStyle = (id: string | null | undefined): IdleStyle | null => (id ? NPC_IDLE[id] ?? null : null)
 
-/** Abaixo disto (0–100) de saciedade ou humor, o parado vira o triste. */
+/** Abaixo disto (0–100) de saciedade ou humor, o triste entra nas variações (depois de 1 min parado). */
 const SAD_BELOW = 30
 
 let style: IdleStyle | null = null
