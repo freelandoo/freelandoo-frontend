@@ -27,7 +27,15 @@ export function categoryOf(it: LifeItem): FridgeCategory {
  * Foto do card: `public/meu-mundo/geladeira/v2/<id>.webp` (512×768, 2:3, selo da classe no canto —
  * 17/11). Arte original em MEU MUNDO 3D/arte/comidas-thumb (a v1 4:3 em arte/geladeira-v2).
  */
-export const thumbOf = (id: string) => `/meu-mundo/geladeira/v2/${id}.webp`
+// 03/12/2026: a comida dos deuses (o banquete do Céu) usa a foto do par da Raposa até as fotos próprias
+// chegarem (prompts em MEU MUNDO 3D/arte/comidas-deuses/PROMPTS.md). Foto salva = tirar o id daqui.
+const GOD_THUMB_STANDIN: Record<string, string> = {
+  ambrosia_dourada: "salmao_legumes", faisao_celeste: "frango_salada", prato_salao_dourado: "prato_integral", figos_ouro: "bowl_frutas",
+  ovos_fenix: "omelete_legumes", creme_nuvem: "iogurte_aveia", sopa_estrelas: "sopa_legumes", prato_banquete: "prato_feito",
+  torta_celeste: "hamburguer", pernil_celeste: "pizza", espeto_trovao: "cachorro_quente", bolinho_ambrosia: "coxinha",
+  doce_ouro: "chocolate", caldo_nuvem: "miojo", lascas_ouro: "salgadinho", biscoito_estrela: "biscoito_recheado", espumante_uva_ouro: "refrigerante",
+}
+export const thumbOf = (id: string) => `/meu-mundo/geladeira/v2/${GOD_THUMB_STANDIN[id] ?? id}.webp`
 
 export interface CategoryCard {
   id: FridgeCategory

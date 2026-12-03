@@ -6,6 +6,7 @@
 // 403 voltam como estado, e a tela não carrega o motor 3D sem resposta válida.
 
 import { serverErrorText } from "./server-errors"
+import { setMyDiet } from "./classes"
 import { setGuideFridge } from "./guide"
 import type { BuildingsState } from "./buildings"
 import { meuMundoCheckoutCoupon } from "@/lib/share-coupon"
@@ -202,7 +203,12 @@ export const postEndVisit = (token: string, id: string) =>
 
 // ═══ mm3d-13: vida do hóspede (tela de STATUS) ═══════════════════════════════
 /** Hóspede + carteira + diário + linha do tempo + catálogo (a tela de STATUS). */
-export const getLife = (token: string) => call<LifeFull>(token, "GET", "/life")
+// 03/12: guarda a dieta do personagem ativo (as falas da alma dizem o nome da comida dele)
+export const getLife = (token: string) =>
+  call<LifeFull>(token, "GET", "/life").then((r) => {
+    if (r.ok) setMyDiet(r.data.diet)
+    return r
+  })
 
 // ═══ mm3d-59: luta conferida pelo servidor, recibos e XP de aventura ═══════
 export type FightOrigin = "laminas" | "boxe" | "mob" | "tutorial" | "domain" | "god"

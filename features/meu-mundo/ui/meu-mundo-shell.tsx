@@ -100,6 +100,7 @@ import {
   BODY_IDS,
   type BodyId,
   type CenterPayload,
+  type Diet,
   type HousePayload,
   type InboxCounts,
   type LifeNeed,
@@ -214,7 +215,7 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
   // mm3d-59: Mochila/Armeiro/Forja (null = fechado; senão a aba que abre)
   const [gearTab, setGearTab] = useState<null | "bag" | "forge" | "refine">(null)
   // B5: a Loja única (gaveta, caixa do supermercado e o Armeiro da missão)
-  const [shop, setShop] = useState<null | { tab: ShopTab; shelf?: GearShelf; atMarket?: boolean }>(null)
+  const [shop, setShop] = useState<null | { tab: ShopTab; shelf?: GearShelf; atMarket?: boolean; counter?: Diet }>(null)
   // mm3d-59: luta de treino do prólogo e quando reconferir a missão
   const [tutorialFight, setTutorialFight] = useState(false)
   // (2026-11-08: o Hall das Lâminas saiu da gaveta — virou o Hall da Fama da própria Arena)
@@ -799,7 +800,7 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
           onServerMessage={onServerMessage}
           blocked={overlayOpen}
           onOpenStatus={setStatusBody}
-          onOpenMarket={() => setShop({ tab: "food", atMarket: true })}
+          onOpenMarket={(_body, counter) => setShop({ tab: "food", atMarket: true, counter })}
           suspended={suspended}
           menuExtras={menuExtras}
           {...scenePlayer}
@@ -1041,6 +1042,7 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
           initialTab={shop.tab}
           initialShelf={shop.shelf}
           atMarket={!!shop.atMarket}
+          counter={shop.counter}
           onClose={() => {
             setShop(null)
             bumpQuest()

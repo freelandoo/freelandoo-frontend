@@ -46,7 +46,7 @@ import { isNpcId, npcNameKey, type NpcId } from "../npcs"
 import { lockOf } from "../buildings"
 import { bldTx, useBuildings } from "./buildings/use-buildings"
 import { useOffstage, useRoomLink } from "./offstage"
-import type { BodyId, CenterGate, CenterPayload, CenterPlace, GameStats, Interactable, InteriorDef, NetStatus, VisitState } from "../types"
+import type { BodyId, CenterGate, CenterPayload, CenterPlace, Diet, GameStats, Interactable, InteriorDef, NetStatus, VisitState } from "../types"
 
 // Minijogos dos locais (mm3d-20): só baixam (three.js incluso) quando alguém vai jogar.
 const PlaceScreen = dynamic(() => import("./place/place-screen").then((m) => m.PlaceScreen), { ssr: false })
@@ -166,7 +166,7 @@ export interface CenterSceneProps extends ScenePlayerProps {
   blocked?: boolean
   onOpenStatus?: (body: BodyId) => void
   /** O caixa do supermercado (mm3d-37c): abre o STATUS no Mercado, comprando. */
-  onOpenMarket?: (body: BodyId) => void
+  onOpenMarket?: (body: BodyId, counter?: Diet) => void
   /** Outra tela 3D por cima (hospital, mm3d-26): a sala segue ligada, o desenho para. */
   suspended?: boolean
   /** Entradas da casca na gaveta (mm3d-30): Itens e a caixa de entrada. */
@@ -792,7 +792,7 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
           look={look}
           placeName={placeName(insidePlace)}
           onExit={closeInside}
-          onOpenMarket={onOpenMarket ? () => onOpenMarket(body) : undefined}
+          onOpenMarket={onOpenMarket ? (counter) => onOpenMarket(body, counter) : undefined}
         />
       )}
       {minigame === "interior" && inside && insidePlace && !inside.interior && (

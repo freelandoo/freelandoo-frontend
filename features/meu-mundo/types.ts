@@ -442,6 +442,8 @@ export interface LifeSummary {
   wallet: { coins: number; polens?: number | null }
   /** O que a sala desenha: o corpo do personagem ativo. */
   avatar?: BodyId
+  /** 03/12: o que o personagem ativo come (null = tudo). Servidor antigo não manda (undefined). */
+  diet?: Diet | null
 }
 
 
@@ -468,8 +470,8 @@ export interface LifeItem {
   heal?: number
   /** Crédito de refeição (1 quita; fração = lanche; 0 não conta). */
   meal?: number
-  /** VS5 (2026-11-15): de quem é — "carne" (Raposa), "sangue" (Vampiro), null = de todos. Servidor antigo não manda. */
-  diet?: "carne" | "sangue" | null
+  /** VS5 (2026-11-15): de quem é — "carne" (Raposa), "sangue" (Vampiro), "deus" (03/12, o banquete do Céu), null = de todos. Servidor antigo não manda. */
+  diet?: Diet | null
   /** 17/11: classe de raridade (E…S), mesma escala das armas. Servidor antigo não manda. */
   rank?: "E" | "D" | "C" | "B" | "A" | "S" | "SS" | "SSR" | "legendary" | "divine"
 }
@@ -602,6 +604,9 @@ export interface InteriorSeat {
   use?: PlaceUse
 }
 
+/** 03/12: quem come o quê — Raposa e humanos carne; Vampiro e monstros sangue; deuses o banquete do Céu. */
+export type Diet = "carne" | "sangue" | "deus"
+
 /** O que se faz num ponto de um prédio do centro (mm3d-37). */
 export type PlaceUse = "train" | "study" | "pray" | "order" | "market" | "seller" | "police" | "forge" | "refine" | "armory" | "weapons" | "cryo" | "lab" | "summon" | "mix" | "tickets"
 
@@ -625,6 +630,8 @@ export interface InteriorSpot {
   anim: string | null
   kind: string
   center: Vec2
+  /** 03/12: o caixa do Empório vende a comida de uma dieta. */
+  diet?: Diet
 }
 
 /** NPC do prédio (mm3d-37): atendente em pé ou o vendedor sentado. */

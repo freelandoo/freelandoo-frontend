@@ -19,12 +19,12 @@ import { getToken } from "@/lib/auth"
 import { getLife, postLifeActivity, postLifeOrder } from "../../data"
 import { POSE_OF_ANIM, type PlacePose } from "../../engine/avatars"
 import type { PlaceState } from "../../engine/place-game"
-import type { BodyId, InteriorDef, LifeItem, PlaceUse } from "../../types"
+import type { BodyId, Diet, InteriorDef, LifeItem, PlaceUse } from "../../types"
 import { effectsOf, thumbOf } from "../fridge/fridge-logic"
 import { ShopCard } from "../shop/shop-card"
 import { AetherCarousel } from "../kit/aether-carousel"
 import { AetherButton } from "../kit/aether-modal"
-import { canEatItem, clanOfBody, dietOfClan, myClan } from "../../classes"
+import { canEatItem, dietOfLife } from "../../classes"
 import { effectText } from "../fridge/shelf"
 import { queueLesson } from "../guide/lessons"
 import { itemName } from "../status/status-pages"
@@ -55,8 +55,8 @@ export interface PlaceScreenProps {
   body: BodyId
   look?: string
   onExit: () => void
-  /** O caixa do supermercado (mm3d-37c): o Mercado do STATUS, comprando. */
-  onOpenMarket?: () => void
+  /** O caixa do supermercado (mm3d-37c): o Mercado do STATUS, comprando. 03/12: `counter` = a dieta do caixa. */
+  onOpenMarket?: (counter?: Diet) => void
 }
 
 /** O que está em andamento aqui dentro (null = nada). */
@@ -88,7 +88,7 @@ export function PlaceScreen({ placeId, placeName, interior, body, look = "", onE
   const [toast, setToast] = useState<{ text: string; tone: "ouro" | "magenta" } | null>(null)
   const doingRef = useRef<Doing | null>(null)
   // Cardápio do balcão (mm3d-37c): itens do lugar e as moedas (null = buscando).
-  const [menu, setMenu] = useState<{ items: LifeItem[]; coins: number; hidden: number; diet: "carne" | "sangue" | null } | null>(null)
+  const [menu, setMenu] = useState<{ items: LifeItem[]; coins: number; hidden: number; diet: Diet | null } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [sellerOpen, setSellerOpen] = useState(false)
   const [gearTab, setGearTab] = useState<GearTab | null>(null)
@@ -163,7 +163,8 @@ export function PlaceScreen({ placeId, placeName, interior, body, look = "", onE
     const ids = r.data.catalog.menus?.[placeId] ?? []
     const all = ids.map((id) => r.data.catalog.items.find((it) => it.id === id)).filter((it): it is LifeItem => !!it)
     // VS5: Banco de Sangue serve o Vampiro, Açougue a Raposa; o resto só vê o que é de todos
-    const diet = dietOfClan(clanOfBody(r.data.avatar) ?? myClan())
+    // 03/12: a dieta do personagem ativo (deus, monstro e humano também)
+    const diet = dietOfLife(r.data)
     const items = all.filter((it) => canEatItem(it, diet))
     setMenu({ items, coins: r.data.wallet.coins, hidden: all.length - items.length, diet })
   }
@@ -220,7 +221,7 @@ export function PlaceScreen({ placeId, placeName, interior, body, look = "", onE
       return
     }
     if (use === "order") return void openMenu()
-    if (use === "market" && onOpenMarket) return onOpenMarket()
+    if (use === "market" && onOpenMarket) return onOpenMarket(state.kind === "spot" ? state.spot.diet : undefined)
     if (use === "seller") return setSellerOpen(true)
     if (use === "cryo") return setLab("cryo")
     if (use === "lab") return setLab("talk")
@@ -296,9 +297,11 @@ export function PlaceScreen({ placeId, placeName, interior, body, look = "", onE
                 <p className="text-[13px] opacity-80">{t("pvMenuCoins", "Suas moedas: {n}. Ele come aqui mesmo — vale a refeição.").replace("{n}", String(Math.floor(menu.coins)))}</p>
                 {menu.hidden > 0 && (
                   <p className="text-[12px] opacity-80">
-                    {menu.diet === "carne"
-                      ? t("pvDietNote_raposa", "Aqui é o Banco de Sangue: Raposa só toma a água da fonte. A carne fica no Açougue.")
-                      : t("pvDietNote_vampiro", "Aqui é o Açougue: Vampiro só toma a água da fonte. O sangue fica no Banco de Sangue.")}
+                    {menu.diet === "deus"
+                      ? t("pvDietNote_deus", "Aqui os deuses só tomam a água da fonte. O banquete do Céu fica no caixa dos Deuses, no Empório.")
+                      : menu.diet === "carne"
+                        ? t("pvDietNote_raposa", "Aqui é o Banco de Sangue: Raposa só toma a água da fonte. A carne fica no Açougue.")
+                        : t("pvDietNote_vampiro", "Aqui é o Açougue: Vampiro só toma a água da fonte. O sangue fica no Banco de Sangue.")}
                   </p>
                 )}
                 {/* 24/11/2026: cardápio em cartas só com a arte + nome (como a Loja); tocar abre o detalhe com preço e efeitos */}

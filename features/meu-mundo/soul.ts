@@ -5,7 +5,7 @@
 // covarde, comilão, bondoso, competitivo), quanto ele gosta do dono, o que mais
 // gosta e mais odeia, e o apelido com que ele chama o dono.
 
-import { myClan, type Clan } from "./classes"
+import { myClan, myDiet, type Clan } from "./classes"
 
 export type Temper = "psicopata" | "covarde" | "comilao" | "bondoso" | "competitivo"
 export type SoulAct = "training" | "studying" | "working" | "praying" | "sleeping" | "fight" | "minigame"
@@ -82,10 +82,34 @@ const BLOOD_SHORT: Record<string, [string, string]> = {
   refrigerante: ["soulFoodSoda_vampiro", "Soda de sangue"],
 }
 
-/** Nome curto da comida (é também o apelido que ele usa: "Ei, Bolinho!"); o Vampiro diz o par de sangue. */
+/** 03/12: o par do Céu de cada comida (o deus gosta e chama pelo nome do banquete). */
+const GOD_SHORT: Record<string, [string, string]> = {
+  salmao_legumes: ["soulFoodSalmon_deus", "Ambrosia"],
+  frango_salada: ["soulFoodChicken_deus", "Faisão"],
+  prato_integral: ["soulFoodWholegrain_deus", "Prato dourado"],
+  bowl_frutas: ["soulFoodFruit_deus", "Figo de ouro"],
+  omelete_legumes: ["soulFoodOmelette_deus", "Ovo de fênix"],
+  iogurte_aveia: ["soulFoodYogurt_deus", "Creme de nuvem"],
+  sopa_legumes: ["soulFoodSoup_deus", "Sopa de estrelas"],
+  prato_feito: ["soulFoodPF_deus", "Banquete"],
+  hamburguer: ["soulFoodBurger_deus", "Torta celeste"],
+  pizza: ["soulFoodPizza_deus", "Pernil dourado"],
+  cachorro_quente: ["soulFoodHotdog_deus", "Espeto do trovão"],
+  coxinha: ["soulFoodCoxinha_deus", "Bolinho de ambrosia"],
+  chocolate: ["soulFoodChocolate_deus", "Doce de ouro"],
+  miojo: ["soulFoodNoodles_deus", "Caldo de nuvem"],
+  salgadinho: ["soulFoodChips_deus", "Lascas de ouro"],
+  biscoito_recheado: ["soulFoodCookie_deus", "Biscoito de estrela"],
+  refrigerante: ["soulFoodSoda_deus", "Espumante"],
+}
+
+/** Nome curto da comida (é também o apelido que ele usa: "Ei, Bolinho!"); o Vampiro diz o par de sangue,
+ * o deus o do Céu (03/12: a dieta do personagem ativo, vinda do servidor; sem ela, a da classe). */
 export function foodShort(id: string, t: Tr, clan: Clan | null = myClan()) {
-  const blood = clan === "vampiro" ? BLOOD_SHORT[id] : null
-  if (blood) return t(blood[0], blood[1])
+  const d = myDiet()
+  const diet = d !== undefined ? d : clan === "vampiro" ? "sangue" : null
+  const pair = diet === "deus" ? GOD_SHORT[id] : diet === "sangue" ? BLOOD_SHORT[id] : null
+  if (pair) return t(pair[0], pair[1])
   const m: Record<string, [string, string]> = {
     salmao_legumes: ["soulFoodSalmon", "Truta"],
     frango_salada: ["soulFoodChicken", "Coelho"],

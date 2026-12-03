@@ -19,7 +19,7 @@ import { Loader2 } from "lucide-react"
 import { getToken } from "@/lib/auth"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { getCharacters, getLife, getMonsters, postLifeBuy, type GearItem, type MonsterTrophy, type Receipt, type TrophyKind } from "../../data"
-import type { BodyId, CharactersResult, LifeFull, LifeItem } from "../../types"
+import type { BodyId, CharactersResult, Diet, LifeFull, LifeItem } from "../../types"
 import { AetherButton, AetherModal } from "../kit/aether-modal"
 import { AetherCarousel, AetherTabs, type CarouselItem } from "../kit/aether-carousel"
 import { AE, rankOf } from "../kit/aether-tokens"
@@ -29,7 +29,7 @@ import { useWorkshop } from "../gear/use-workshop"
 import { effectText } from "../fridge/shelf"
 import { effectsOf, thumbOf } from "../fridge/fridge-logic"
 import { itemName } from "../status/status-pages"
-import { canEatItem, clanOfBody, dietOfClan, myClan } from "../../classes"
+import { canEatItem, dietOfLife } from "../../classes"
 import { PORTRAIT, WOLF_PORTRAIT } from "../portraits"
 import { SPECIES, YOUNG_SPECIES, type SpeciesDef } from "../../characters/rules"
 import { speciesName } from "../../characters/names"
@@ -86,6 +86,7 @@ export default function ShopPanel({
   onChanged,
   onOpenWorkshop,
   only,
+  counter,
 }: {
   onClose: () => void
   /** Balcão de uma prateleira só (Arsenal: Davi = cajados, Dora = espadas): sem abas, só essa prateleira. */
@@ -96,6 +97,8 @@ export default function ShopPanel({
   initialShelf?: GearShelf
   /** Aberta pelo caixa do supermercado: a aba de comidas compra. */
   atMarket?: boolean
+  /** 03/12: o caixa do Empório que abriu (um por dieta: Raposa, Vampiro, deuses) — mostra a comida dele. */
+  counter?: Diet
   onReceipt?: (receipt: Receipt) => void
   /** Comprou comida (a geladeira/carteira mudou). */
   onChanged?: () => void
@@ -233,12 +236,14 @@ export default function ShopPanel({
     }
     if (!life) return []
     const fridge = life.fridge ?? {}
-    // VS5: o Empório mostra só o que a sua classe come (e o que é de todos); o servidor confere
-    const diet = dietOfClan(clanOfBody(life.avatar) ?? myClan())
+    // VS5: o Empório mostra só o que o seu personagem come (e o que é de todos); o servidor confere.
+    // 03/12: aberto por um caixa, mostra a comida daquele caixa (e a de todos); o que não é da sua dieta não compra.
+    const diet = dietOfLife(life)
     return life.catalog.items
-      .filter((it) => foodGroup(it) === food && canEatItem(it, diet))
+      .filter((it) => foodGroup(it) === food && (counter ? !it.diet || it.diet === counter : canEatItem(it, diet)))
       .map((it) => {
         const poor = life.wallet.coins < it.price
+        const notMine = !canEatItem(it, diet)
         const n = fridge[it.id] ?? 0
         return {
           key: it.id,
@@ -268,8 +273,12 @@ export default function ShopPanel({
                     </AetherButton>
                   </>
                 ) : (
-                  <AetherButton disabled={foodBusy || poor || life.character.status !== "alive"} onClick={() => setConfirm(it.id)}>
-                    {poor ? t("mkNoCoins", "Moedas insuficientes") : t("mkBuyPrice", "Comprar · {n} moedas").replace("{n}", String(it.price))}
+                  <AetherButton disabled={foodBusy || poor || notMine || life.character.status !== "alive"} onClick={() => setConfirm(it.id)}>
+                    {notMine
+                      ? t("mkNotYourDiet", "Não é da dieta do seu personagem")
+                      : poor
+                        ? t("mkNoCoins", "Moedas insuficientes")
+                        : t("mkBuyPrice", "Comprar · {n} moedas").replace("{n}", String(it.price))}
                   </AetherButton>
                 ))}
             </ShopCard>
@@ -278,7 +287,7 @@ export default function ShopPanel({
       })
     // buyFood muda a cada render, mas só lê estado já listado aqui
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, gearItems, confirm, monsters, chars, life, food, atMarket, foodBusy, t])
+  }, [tab, gearItems, confirm, monsters, chars, life, food, atMarket, foodBusy, counter, t])
 
   const tabs = [
     { id: "gear" as const, label: t("shopTabGear", "Equipamento") },
@@ -309,9 +318,13 @@ export default function ShopPanel({
     { id: "shields", label: t("shopShields", "Escudos") },
   ]
   const onlyLabel = only ? shelfTabs.find((x) => x.id === only)?.label : undefined
+  // 03/12: o nome do caixa do Empório
+  const counterLabel = counter
+    ? { carne: t("mkCounter_carne", "Caixa da Raposa"), sangue: t("mkCounter_sangue", "Caixa do Vampiro"), deus: t("mkCounter_deus", "Caixa dos Deuses") }[counter]
+    : undefined
   return (
     <AetherModal
-      title={onlyLabel ?? t("shopTitle", "Loja")}
+      title={onlyLabel ?? counterLabel ?? t("shopTitle", "Loja")}
       eyebrow={coins != null ? t("stCoins", "{n} moedas").replace("{n}", String(coins)) : undefined}
       onClose={onClose}
       width={720}

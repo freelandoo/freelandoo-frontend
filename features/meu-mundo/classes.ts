@@ -6,6 +6,7 @@
 // Espelho de src/utils/meuMundoClans.js do backend.
 
 import { YOUNG_SPECIES, YOUNG_SUFFIX } from "./characters/rules"
+import type { Diet } from "./types"
 
 export const CLANS = ["raposa", "vampiro"] as const
 export type Clan = (typeof CLANS)[number]
@@ -34,7 +35,18 @@ export function setMyClan(c: Clan | null) {
 }
 
 /** VS5: o que a classe come (Raposa: carne; Vampiro: sangue; sem classe = tudo). O servidor confere. */
-export const dietOfClan = (c: Clan | null | undefined): "carne" | "sangue" | null => (c === "vampiro" ? "sangue" : c === "raposa" ? "carne" : null)
+export const dietOfClan = (c: Clan | null | undefined): Diet | null => (c === "vampiro" ? "sangue" : c === "raposa" ? "carne" : null)
+
+// 03/12/2026: a dieta é do PERSONAGEM ativo (deuses = "deus", monstros = sangue, humanos = carne) e vem
+// do servidor em /life (`diet`). Guardada aqui para as falas (soul.ts); servidor antigo não manda.
+let dietNow: Diet | null | undefined = undefined
+export const myDiet = () => dietNow
+export function setMyDiet(d: Diet | null | undefined) {
+  if (d !== undefined) dietNow = d
+}
+/** A dieta de quem joga: a do servidor; sem ela, a da classe do corpo (ou do jogador). */
+export const dietOfLife = (life: { diet?: Diet | null; avatar?: string | null }): Diet | null =>
+  life.diet !== undefined ? life.diet : dietOfClan(clanOfBody(life.avatar) ?? myClan())
 export const canEatItem = (it: { diet?: string | null }, diet: string | null) => !it.diet || !diet || it.diet === diet
 
 /** Classe de um corpo de classe (null = deuses e os outros personagens). */
