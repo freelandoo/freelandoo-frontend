@@ -382,8 +382,18 @@ export interface LifeCharacter {
     gained: { strength: number; intelligence: number }
     pct: number
   }
-  /** Fôlego de corrida: segundos cheios e segundos para encher. */
-  stamina?: { maxS: number; refillS: number }
+  /** Fôlego de corrida: segundos cheios e segundos para encher. `spent` = sem energia, não corre. */
+  stamina?: { maxS: number; refillS: number; spent?: boolean }
+  /**
+   * SEM ENERGIA (03/12/2026, mig 478): zerou acordado — não luta nem entra em minijogo, vai para casa,
+   * anda devagar e perde saúde até dormir. `grace` = lutas que o café ainda dá. null = normal.
+   */
+  spent?: { at: string; grace: number; coffee: boolean; coffeeFights: number } | null
+  /**
+   * IDADE PELA EXPERIÊNCIA (03/12/2026): dias de vida + vitórias ÷ dayWins. Adulto em adultAt, velho em
+   * oldAt (perto da morte); selo de qualidade = chegou a velho com ≥ dayWins vitórias por dia.
+   */
+  age?: { stage: "young" | "adult" | "old"; days: number; wins: number; adultAt: number; oldAt: number; dayWins: number; quality: boolean; oldSince: string | null; final: boolean }
   /** Necessidades de agora, da mais urgente para a mais leve. */
   needs?: LifeNeed[]
   /** VS1 (2026-11-14): males com nome do mundo, o grave primeiro (o servidor decide). Servidor antigo não manda. */
@@ -408,7 +418,7 @@ export interface LifeMeal {
 /** VS1/VS3: ids neutros; o nome sai da classe (ui/status/life-voice.ts: Raposa = chama, Vampiro = sangue). */
 export type LifeAilmentId = "cinza" | "corrosao" | "desgaste" | "exausto" | "doente" | "lesao"
 export type LifeAilment = { id: LifeAilmentId; level: 1 | 2 }
-export type LifeNeedId = "hospital" | "unwell" | "exhausted" | "starving" | "hungry" | "sleep" | "tired" | "stressed" | "aging" | "fridge_empty"
+export type LifeNeedId = "hospital" | "unwell" | "exhausted" | "starving" | "hungry" | "sleep" | "tired" | "stressed" | "aging" | "fridge_empty" | "spent" | "old"
 
 /** level: 1 emergência, 2 saúde/exaustão, 3 fome intensa, 4 sono, 5 leves. */
 export interface LifeNeed {
@@ -416,6 +426,8 @@ export interface LifeNeed {
   level: number
   hours?: number
   meal?: number | null
+  /** spent: lutas que o café ainda dá */
+  grace?: number
 }
 
 /** Estoque da geladeira (mig 301): itemId → quantidade. */
@@ -1089,6 +1101,10 @@ export interface CharacterSummary {
   activeDays: number
   /** Dias treinados com a pessoa (sem os 15 anos de chegada); a mistura pede 1 ou mais. */
   trainedDays?: number
+  /** 03/12/2026: idade pela experiência — velho (perto da morte), selo de qualidade e morto guardado pela Nívea. Servidor antigo não manda. */
+  age?: { stage: "young" | "adult" | "old"; quality: boolean; final: boolean }
+  /** 03/12/2026: a nota dele na mistura (selo 15%, velho 5%, longe da morte 2,5%). */
+  mixGrade?: "quality" | "old" | "young"
   lifeLeftDays: number
   lineage: number
   origin: string

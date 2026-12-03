@@ -204,10 +204,19 @@ function causeLabel(c: string | null, t: Tr, clan: Clan | null = null) {
     } as Record<string, string>
   )[c] ?? c
 }
-/** Funeral e herança (mm3d-34) na tela de morte: o que o servidor decidiu em `afterlife`. */
+/**
+ * Na tela de morte. 03/12/2026 (Alex): sem funeral nem herança — a Nívea leva o corpo para o freezer
+ * com metade dos status (só para a mistura) e chega um hóspede novo. Servidor antigo: o funeral.
+ */
 function afterlifeLines(c: LifeCharacter, coins: number, t: Tr): { funeral: string; heir: string; button: string } | null {
   const a = c.afterlife
   if (!a) return null
+  if (c.age)
+    return {
+      funeral: t("stNivea", "A Nívea leva o corpo para o freezer do Laboratório: ele perde 50% dos status."),
+      heir: t("stNiveaMix", "Lá ele só serve para a mistura. Um novo hóspede chega agora."),
+      button: t("stNiveaButton", "Chamar a Nívea e receber novo hóspede"),
+    }
   if (a.natural && a.inherit)
     return {
       funeral: t("stFuneralFree", "Morreu de velhice: a Freelandoo pagou o funeral."),
@@ -1134,6 +1143,59 @@ function statOrigin(key: StatRow["key"], life: LifeFull, adv: AdvXp | null | und
   ]
 }
 
+/**
+ * IDADE PELA EXPERIÊNCIA (03/12/2026, regra do Alex): jovem → adulto → velho pelo que ele vive e luta
+ * (dias + vitórias ÷ 20). Velho = perto da morte (pede a criogenia); chegou lá com ≥ 20 vitórias por
+ * dia = SELO DE QUALIDADE, que vale mais na mistura. Servidor antigo não manda `age`: nada aparece.
+ */
+function AgePlate({ life, t }: { life: LifeFull; t: Tr }) {
+  const a = life.character.age
+  if (!a) return null
+  const stage = a.stage === "old" ? t("agOld", "Velho") : a.stage === "adult" ? t("agAdult", "Adulto") : t("agYoung", "Jovem")
+  const next = a.stage === "young" ? a.adultAt : a.oldAt
+  const pct = Math.max(0, Math.min(100, Math.round((100 * a.days) / Math.max(1, next))))
+  return (
+    <MiniPlate title={t("agTitle", "Idade pela experiência")}>
+      <div className={`${archivo.className} text-[13px] leading-snug`} style={{ color: EVO.branco }}>
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-semibold uppercase">{stage}</span>
+          {a.quality && (
+            <span className="px-2 py-0.5 text-[11px] font-bold uppercase" style={{ background: EVO.douradoClaro, color: "#000" }}>
+              {t("agSeal", "Selo de qualidade")}
+            </span>
+          )}
+        </div>
+        {a.stage !== "old" && (
+          <>
+            <div className="mt-1 h-1.5 w-full bg-white/10">
+              <div className="h-full" style={{ width: `${pct}%`, background: EVO.douradoClaro }} />
+            </div>
+            <p className="mt-1" style={{ color: EVO.mudo }}>
+              {(a.stage === "young" ? t("agToAdult", "{d} de {n} dias para virar adulto") : t("agToOld", "{d} de {n} dias para ficar velho"))
+                .replace("{d}", String(Math.floor(a.days)))
+                .replace("{n}", String(next))}
+            </p>
+            <p className="mt-1" style={{ color: EVO.mudo }}>
+              {t("agRule", "Cada dia conta 1 e cada {w} vitórias contam mais 1. Chegar a velho com {w} vitórias por dia dá o selo de qualidade.").replace(/{w}/g, String(a.dayWins))}
+            </p>
+          </>
+        )}
+        {a.stage === "old" && (
+          <p className="mt-1 font-semibold" style={{ color: EVO.perigo }}>
+            {t("agNearDeath", "Pode morrer a qualquer momento: leve para a criogenia.")}
+          </p>
+        )}
+        <p className="mt-1" style={{ color: EVO.mudo }}>
+          {t("agMix", "Na mistura ele vale {p}% dos status.").replace(
+            "{p}",
+            a.stage === "old" ? (a.quality ? "15" : "5") : "2,5",
+          )}
+        </p>
+      </div>
+    </MiniPlate>
+  )
+}
+
 function SheetPage(props: PageProps) {
   const { life, t, adv, loadout, compact } = props
   const rows = useStatRows(life, adv?.level, t, loadout?.gear?.bag)
@@ -1153,6 +1215,7 @@ function SheetPage(props: PageProps) {
       )}
       <NowBlock {...props} />
       <VitalsBlock {...props} />
+      <AgePlate life={life} t={t} />
     </>
   )
   const right = (
@@ -1279,6 +1342,7 @@ function RecordPage(props: PageProps) {
   if (props.compact)
     return (
       <div className="flex flex-col gap-3 pb-3">
+        <AgePlate life={props.life} t={props.t} />
         <CertificatePage {...props} />
         <ArchiveStatusPage {...props} />
       </div>
@@ -1287,6 +1351,7 @@ function RecordPage(props: PageProps) {
     <div className="grid h-full grid-cols-2 gap-4 overflow-hidden">
       <CertificatePage {...props} />
       <div className="min-h-0 overflow-y-auto pr-1">
+        <AgePlate life={props.life} t={props.t} />
         <ArchiveStatusPage {...props} />
       </div>
     </div>

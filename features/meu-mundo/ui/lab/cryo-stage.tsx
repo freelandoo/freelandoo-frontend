@@ -26,7 +26,7 @@ import type { CharacterSummary, CharactersResult, FragmentOffer } from "../../ty
 /** Dias treinados (03/12/2026): o servidor manda; resposta antiga sem o campo = 0. */
 const trained = (c: CharacterSummary) => c.trainedDays ?? 0
 const canMix = (c: CharacterSummary) => trained(c) >= FUSION.MIN_DAYS
-import { FUSION, mixInherit, mixOutlook, mixSpecies } from "../../characters/rules"
+import { FUSION, MIX_GRADE, mixGrade, mixInherit, mixOutlook, mixPercent, mixSpecies, type MixGrade } from "../../characters/rules"
 import { speciesName } from "../../characters/names"
 import { temperLabel, type Temper } from "../../soul"
 import { CharacterStage } from "../../engine/character-stage"
@@ -539,6 +539,16 @@ function useAttrNames(t: Tr): Record<string, string> {
 const temperOf = (x: string | null | undefined, t: Tr) => (x ? (temperLabel(x as Temper, t) ?? x) : "—")
 const fmt = (n: number | undefined) => (Math.round((n ?? 0) * 10) / 10).toLocaleString()
 
+/** 03/12/2026: a nota do personagem na mistura (o servidor manda; servidor antigo = longe da morte). */
+const gradeOf = (c: CharacterSummary): MixGrade => c.mixGrade ?? mixGrade(c.age)
+const gradePct = (g: MixGrade) => `${(MIX_GRADE[g] * 100).toLocaleString("pt-BR")}%`
+function gradeLabel(c: CharacterSummary, t: Tr) {
+  const g = gradeOf(c)
+  const who = c.age?.final ? t("cryFinal", "Falecido") : g === "young" ? t("cryNotNear", "Longe da morte") : t("cryOld", "Velho")
+  const seal = g === "quality" ? ` · ${t("agSeal", "Selo de qualidade")}` : ""
+  return `${who}${seal} · ${gradePct(g)}`
+}
+
 function Pick({ c, on, disabled, onClick, t }: { c: CharacterSummary; on: boolean; disabled?: boolean; onClick: () => void; t: Tr }) {
   const ice = c.status === "capsule"
   return (
@@ -561,6 +571,9 @@ function Pick({ c, on, disabled, onClick, t }: { c: CharacterSummary; on: boolea
             trained(c) === 1 ? t("cryTrained1", "1 dia treinado") : t("cryTrainedN", "{n} dias treinados").replace("{n}", String(trained(c))),
             c.power != null ? t("chPower", "Poder {n}").replace("{n}", String(c.power)) : null,
           ].join(" · ")}
+        </span>
+        <span className="mt-0.5 block text-[11.5px] font-semibold leading-snug" style={{ color: gradeOf(c) === "quality" ? MM.gold : ICE.frost }}>
+          {gradeLabel(c, t)}
         </span>
       </span>
     </button>
@@ -626,11 +639,12 @@ function MixPanel({ t, data, busy, onMix, onClose }: { t: Tr; data: CharactersRe
   const [pick, setPick] = useState<string | null>(null)
   const A = chars.find((c) => c.id === a) ?? null
   const B = chars.find((c) => c.id === b) ?? null
-  const inheritK = data.characters.lab?.inherit ?? FUSION.INHERIT
   const options = A && B ? mixSpecies(A.species, B.species) : []
   // a espécie: a escolhida, ou a única possível
   const species = options.length === 1 ? options[0] : pick && options.includes(pick) ? pick : null
-  const inherit = A ? mixInherit(A.peaks) : null
+  // 03/12/2026 (Alex): a % vem da qualidade dos dois e vale sobre o maior atributo de cada um
+  const pct = A && B ? mixPercent(gradeOf(A), gradeOf(B)) : 0
+  const inherit = A && B ? mixInherit(A.peaks, B.peaks, pct) : null
   const outlook = inherit ? mixOutlook(inherit) : null
   const aName = A ? A.petName || speciesName(A.species, t) : ""
 
@@ -648,7 +662,7 @@ function MixPanel({ t, data, busy, onMix, onClose }: { t: Tr; data: CharactersRe
   return (
     <IcePanel t={t} title={t("pvMix", "Misturar personagens")} icon={<FlaskConical className="h-6 w-6" style={{ color: ICE.glow }} />} onClose={onClose}>
       <p className="mt-1 text-[13px]" style={{ color: EVO.mudo }}>
-        {t("cryMixIntro3", "Escolha dois personagens que você já treinou (1 dia ou mais). O primeiro passa a personalidade e 20% de cada atributo dele; você escolhe a espécie do filho entre as dos dois. Os dois somem e o filho sai andando com você, com 15 anos.")}
+        {t("cryMixIntro4", "Escolha dois personagens que você já treinou (1 dia ou mais). O filho leva uma parte do maior atributo dos dois, pela qualidade de cada um: velho com selo de qualidade 15%, velho sem selo 5%, longe da morte 2,5% (dois com selo = 30%). O primeiro passa a personalidade; você escolhe a espécie entre as dos dois. Os dois somem e o filho sai andando com você, com 15 anos.")}
       </p>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -680,7 +694,7 @@ function MixPanel({ t, data, busy, onMix, onClose }: { t: Tr; data: CharactersRe
         </div>
       )}
 
-      {A && outlook && <MixOutlookBox t={t} outlook={outlook} names={names} aName={aName} />}
+      {A && B && outlook && <MixOutlookBox t={t} outlook={outlook} names={names} />}
 
       {A && B && inherit && (
         <div className="mt-4 space-y-3 p-3" style={{ background: "rgba(0,0,0,.28)", border: `1px solid ${ICE.line}`, borderRadius: MM.radius.card }}>
@@ -700,7 +714,10 @@ function MixPanel({ t, data, busy, onMix, onClose }: { t: Tr; data: CharactersRe
             {t("cryTemperFirst", "Personalidade: {p}, a de {s}.").replace("{p}", temperOf(A.temper, t)).replace("{s}", aName)}
           </p>
           <p className="text-[13px]" style={{ color: EVO.branco }}>
-            {t("cryInheritFirst", "Herança ({p} de cada atributo de {s})").replace("{p}", `${Math.round(inheritK * 100)}%`).replace("{s}", aName)}
+            {t("cryInheritBoth", "Herança: {p} do maior atributo dos dois ({a} + {b})")
+              .replace("{p}", `${(pct * 100).toLocaleString("pt-BR")}%`)
+              .replace("{a}", gradePct(gradeOf(A)))
+              .replace("{b}", gradePct(gradeOf(B)))}
             {outlook ? ` · ${t("cryOutlookTotalShort", "{p} de status acima do padrão (esperado)").replace("{p}", pctText(outlook.total.pct))}` : ""}
           </p>
           <p className="text-[12.5px]" style={{ color: "#FFB4A8" }}>
@@ -722,7 +739,7 @@ const pctText = (p: number) => `${p >= 0 ? "+" : ""}${Math.round(p * 100).toLoca
  * personagem novo chega, o mínimo garantido do filho, o esperado e a chance de a herança passar do
  * padrão. A conta é a da regra (characters/rules.ts mixOutlook).
  */
-function MixOutlookBox({ t, outlook, names, aName }: { t: Tr; outlook: ReturnType<typeof mixOutlook>; names: Record<string, string>; aName: string }) {
+function MixOutlookBox({ t, outlook, names }: { t: Tr; outlook: ReturnType<typeof mixOutlook>; names: Record<string, string> }) {
   const tot = outlook.total
   const up = tot.pct > 0.005
   return (
@@ -733,7 +750,7 @@ function MixOutlookBox({ t, outlook, names, aName }: { t: Tr; outlook: ReturnTyp
             {t("cryOutlookTitle", "O filho em cima do padrão")}
           </div>
           <div className="text-[12px]" style={{ color: EVO.mudo }}>
-            {t("cryOutlookSub", "Herança de {s} comparada com quem chega sem mistura").replace("{s}", aName)}
+            {t("cryOutlookSub2", "A herança dos dois comparada com quem chega sem mistura")}
           </div>
         </div>
         <div className={`${teko.className} text-[34px] leading-none`} style={{ color: up ? MM.gold : ICE.frost }}>

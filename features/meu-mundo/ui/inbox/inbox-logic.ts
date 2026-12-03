@@ -42,6 +42,8 @@ export const NEED_EXPRESSION: Record<LifeNeedId, Expression> = {
   stressed: "stressed",
   aging: "exhausted",
   fridge_empty: "worried",
+  spent: "exhausted",
+  old: "worried",
 }
 
 /**
@@ -61,6 +63,9 @@ export const NEED_EMOTION: Record<LifeNeedId, Emotion> = {
   aging: "tired",
   // mm3d-72: "Putz! A geladeira tá vazia! Ah, meu Deus!"
   fridge_empty: "sad",
+  // 03/12/2026: sem energia (vai dormir) e velho (pede a criogenia)
+  spent: "tired",
+  old: "sad",
 }
 
 /** Emoção para as notificações do servidor (necessidade usa a tabela acima). */
@@ -173,6 +178,9 @@ export function noticeText(n: MMNotice, t: Tr): { title: string; line: string | 
 }
 
 export function needTitle(id: LifeNeedId, t: Tr, hours?: number, temper?: Temper | null): string {
+  // 03/12/2026 (Alex): os dois avisos de regra falam igual para todos (nada de personalidade aqui)
+  if (id === "spent") return t("needSpent", "Fiquei sem energia! Preciso dormir agora — acordado eu perco saúde.")
+  if (id === "old") return t("needOld", "Me leva pra criogenia, que eu estou próximo da morte.")
   // cada personalidade reclama do seu jeito (banter-text.json); sem personalidade, a frase padrão
   const voice = needVoice(id, temper, t)
   if (voice) return voice
@@ -219,6 +227,12 @@ function lifeTitle(code: string, t: Tr, generation?: number): string {
       return t("ntOldIllnessGone", "Um mal antigo passou: estou curado.")
     case "adult":
       return t("ntAdult", "Virei adulto! Fiquei 20% mais forte, rápido e esperto, e a saúde voltou a 100.")
+    case "old":
+      return t("ntOld", "Fiquei velho: posso morrer a qualquer momento. Me leva pra criogenia!")
+    case "spent":
+      return t("ntSpent", "Minha energia acabou. Fui para casa: preciso dormir.")
+    case "nivea":
+      return t("ntNivea", "A Nívea levou seu personagem para o freezer. Ele perdeu 50% dos status.")
     case "born":
       return t("ntBorn", "Um novo hóspede chegou (geração {n}).").replace("{n}", String(generation ?? 1))
     default:

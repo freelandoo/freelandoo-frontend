@@ -61,7 +61,7 @@ import PolensSheet, { PolensReturn } from "./polens/polens-sheet"
 import ShareModal from "./share/share-modal"
 import GachaPanel from "./gacha/gacha-panel"
 import { getMeuMundoInvite } from "@/lib/share-coupon"
-import { postInviteClaim } from "../data"
+import { postInviteClaim, postLifeNewcomer } from "../data"
 import PlayerCard from "./player-card/player-card"
 import ChatPanel, { type ChatView } from "./chat/chat-panel"
 import { bubbleText, bumpUnread, confirmLine, dropPending, mergeLines, newClientId, pendingLine, type Line } from "./chat/chat-logic"
@@ -114,6 +114,8 @@ import { setBanterBody } from "../banter"
 import { clanOfBody, setMyClan } from "../classes"
 import { useChatter } from "./inbox/use-chatter"
 import { uiSound, type UiCue } from "../engine/audio"
+import { SpentGlow } from "./spent-glow"
+import { DeathWake } from "./death-wake"
 
 const isHouse = (p: ScenePayload): p is HousePayload => (p as HousePayload).scene === "house"
 const isCenter = (p: ScenePayload): p is CenterPayload => (p as CenterPayload).scene === "center"
@@ -152,6 +154,9 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
   // o PODER (B7) na barra grande do HUD: do login e de cada "life" da sala
   const [power, setPower] = useState<number | null>(() => initial.life?.character.power ?? null)
   const onLife = stay.onLife
+  // MORREU (03/12/2026): ele aparece na cama; "Levantar" mostra a Nívea levando o corpo (death-wake.tsx)
+  const [dead, setDead] = useState(() => initial.life?.character.status === "dead")
+  const [deadBusy, setDeadBusy] = useState(false)
   // Sino e caixa (mm3d-30): contadores do servidor + o que a sala empurrou.
   const [counts, setCounts] = useState<InboxCounts | null>(null)
   const [pushed, setPushed] = useState<MMNotice[]>([])
@@ -351,6 +356,28 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
     [run, t, errText],
   )
 
+  // SEM ENERGIA (03/12/2026, Alex: "se chegar a zero tem que ir dormir, aparece em casa já"): o aviso
+  // "spent" da vida leva para dentro de casa — do centro, primeiro para a frente da casa; da rua do
+  // próprio bairro, direto para dentro (o servidor libera a porta só para quem está sem energia).
+  const spentNeed = needs.find((n) => n.id === "spent") ?? null
+  const spentTried = useRef<string | null>(null)
+  useEffect(() => {
+    if (!spentNeed || asleep) {
+      spentTried.current = null
+      return
+    }
+    if (busy) return
+    const k = sceneKeyOf(scene)
+    if (spentTried.current === k) return
+    if (isCenter(scene)) {
+      spentTried.current = k
+      goHome()
+    } else if (!isHouse(scene) && !scene.me.visitor) {
+      spentTried.current = k
+      enterHouse(scene.me.house)
+    }
+  }, [spentNeed, asleep, busy, scene, goHome, enterHouse])
+
   // Ao entrar: os contadores e, no máximo, as 2 notificações frescas (10 min)
   // que ainda valem card — nunca a fila do tempo offline.
   const refreshCounts = useCallback(async (withFresh = false) => {
@@ -435,6 +462,7 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
         if (typeof p?.power === "number") setPower(p.power)
         if (p?.soul && typeof p.soul.temper === "string") setSoul(p.soul)
         if (typeof p?.activity === "string") setAsleep(p.activity === "sleeping")
+        if (typeof p?.status === "string") setDead(p.status === "dead")
         setLifeTick((n) => n + 1)
         onLife(p?.status)
         onJailLife(p?.activity, p?.until)
@@ -826,6 +854,29 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
           onOpenStatus={() => setStatusBody(scene.me.body)}
         />
       )}
+
+      {/* Morreu (03/12/2026): a cama e a Nívea */}
+      {dead && (
+        <DeathWake
+          busy={deadBusy}
+          onConfirm={() => {
+            const token = getToken()
+            if (!token || deadBusy) return
+            setDeadBusy(true)
+            void postLifeNewcomer(token)
+              .then((r) => {
+                if (r.ok) {
+                  setDead(false)
+                  reload()
+                } else say(r.error)
+              })
+              .finally(() => setDeadBusy(false))
+          }}
+        />
+      )}
+
+      {/* Sem energia (03/12/2026): brilho vermelho e o aviso até ele dormir */}
+      {spentNeed && !asleep && <SpentGlow grace={spentNeed.grace ?? 0} />}
 
       {/* Prisão (mm3d-37f): a cela até a vida soltar; depois, a porta da delegacia */}
       {jailUp && jail.interior && (

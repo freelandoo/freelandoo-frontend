@@ -230,19 +230,51 @@ export function fusionTemper(temperA: string | null | undefined, temperB: string
   return opts[Math.floor(r() * opts.length) % opts.length]
 }
 
+// ═══ MISTURA PELA QUALIDADE (03/12/2026, regra do Alex) ═══ — quanto o filho leva depende de
+// como cada pai viveu (a idade pela experiência, back meuMundoLife.js AGE):
+//  • velho com SELO DE QUALIDADE (chegou a velho com ≥ 20 vitórias por dia) = 15%;
+//  • velho sem selo (ou levado pela Nívea sem selo) = 5%;
+//  • quem ainda não está perto da morte (jovem ou adulto) = 2,5%.
+// A soma dos dois vale sobre o MAIOR de cada atributo entre os pais: dois com selo = 30%, um com
+// selo e um velho sem = 20%, dois velhos sem selo = 10%, dois longe da morte = 5%.
+export type MixGrade = "quality" | "old" | "young"
+export const MIX_GRADE: Readonly<Record<MixGrade, number>> = Object.freeze({ quality: 0.15, old: 0.05, young: 0.025 })
+export interface AgeLike {
+  stage?: string | null
+  quality?: boolean | null
+  final?: boolean | null
+}
+/** A nota de um pai na mistura: velho (ou já morto) com selo, velho sem selo, ou longe da morte. */
+export function mixGrade(age: AgeLike | null | undefined): MixGrade {
+  const near = !!age && (age.stage === "old" || !!age.final)
+  if (!near) return "young"
+  return age && age.quality ? "quality" : "old"
+}
+/** A porcentagem dos atributos que o filho leva (a soma das notas dos dois, 4 casas). */
+export function mixPercent(a: MixGrade, b: MixGrade): number {
+  return Math.round(((MIX_GRADE[a] || 0) + (MIX_GRADE[b] || 0)) * 10000) / 10000
+}
+
 // ═══ MISTURA NO LABORATÓRIO (pedido do Alex, 09/11; refeita em 02/12/2026) ═══
 // Mistura = a FUSÃO de dois personagens da pessoa com pelo menos 1 dia treinado (canMix; até 02/12 eram só adultos) (a genética comprada saiu do jogo em 02/12/2026).
 // Os dois somem (ficam no histórico) e nasce um filho, que sai andando com 15 anos (arrivalGrowth).
 // RESULTADO FIXO, sem sorteio (decisão do Alex, 09/11 — nada de "caixa de sorteio paga"):
-//  • o PRIMEIRO escolhido passa a PERSONALIDADE dele (temperamento e traços, iguais) e 20% de
-//    cada ATRIBUTO dele (o pico);
+//  • o PRIMEIRO escolhido passa a PERSONALIDADE dele (temperamento e traços, iguais); os ATRIBUTOS
+//    são a porcentagem da qualidade (mixPercent, 03/12/2026) sobre o maior pico dos dois;
 //  • a ESPÉCIE do filho é escolhida pela pessoa entre as dos dois (mixSpecies), antes de
 //    confirmar — a tela já mostra o resultado exato;
 //  • tudo vai para a certidão de nascimento (quantas misturas, de quem, quanto).
 
-/** O que o filho herda do PRIMEIRO: 20% do pico de cada atributo dele (2 casas). */
-export function mixInherit(peaksFirst: Record<string, number> | null | undefined): Record<string, number> {
-  return fusionInherit(peaksFirst, null)
+/** O que o filho herda: `pct` (mixPercent) do MAIOR pico entre os dois pais, por atributo (2 casas). */
+export function mixInherit(peaksA: Record<string, number> | null | undefined, peaksB: Record<string, number> | null | undefined, pct: number): Record<string, number> {
+  const out: Record<string, number> = {}
+  const p = Math.max(0, Number(pct) || 0)
+  for (const k of FUSION_ATTRS) {
+    const a = Number((peaksA && peaksA[k]) || 0)
+    const b = Number((peaksB && peaksB[k]) || 0)
+    out[k] = r2(p * Math.max(a, b))
+  }
+  return out
 }
 
 /** Espécies que o filho pode ter (as dos dois, sem repetir) — a pessoa escolhe uma. */
