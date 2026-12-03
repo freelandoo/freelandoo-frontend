@@ -1,19 +1,11 @@
 import type { Metadata } from "next"
-import {
-  LandingHeader,
-  LandingFooter,
-  HeroSection,
-  MoneyPathCards,
-  FeatureCarousel,
-  FeatureBento,
-  FinalCTA,
-} from "@/components/home/landing"
-import { RevealMount } from "@/components/home/landing/RevealMount"
+import { LandingFooter } from "@/components/home/landing"
+import { HomeV2 } from "@/components/home/v2/HomeV2"
 import { safeJsonLd } from "@/lib/json-ld"
 
-const TITLE = "Freelandoo — Venda serviços, cursos e produtos, e ganhe como afiliado"
+const TITLE = "Freelandoo — A rede social que paga quem participa"
 const DESCRIPTION =
-  "A Freelandoo conecta quem quer ganhar dinheiro com quem precisa aprender, criar, comprar e empreender. Ofereça serviços, crie cursos de graça, venda produtos, abra sua lojinha, divulgue como influenciador e ganhe indicando."
+  "Mostre seu trabalho para quem está perto, converse com todo mundo que está online, venda nas comunidades e jogue o Meu Mundo 3D. Rede social, mercado local, delivery de condomínio e carteira numa conta só."
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -62,21 +54,8 @@ export default function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLdOrg) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLdSite) }} />
 
-      <LandingHeader />
-      <main className="flex-1 overflow-x-clip">
-        {/* 1 · Hero principal */}
-        <HeroSection />
-        {/* 2 · Escolha seu caminho (5 caminhos de renda) */}
-        <MoneyPathCards />
-        {/* 3 · Carrossel "tudo que você precisa para ganhar mais" */}
-        <FeatureCarousel />
-        {/* 4 · Grade numerada de recursos 01-13 */}
-        <FeatureBento />
-        {/* 5 · CTA final */}
-        <FinalCTA />
-      </main>
+      <HomeV2 />
       <LandingFooter />
-      <RevealMount />
     </>
   )
 }

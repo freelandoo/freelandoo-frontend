@@ -19,7 +19,7 @@ const COLS: { title: string; tk: string; links: { label: string; href: string; k
     tk: "footerColNavegar",
     links: [
       { label: "Como funciona", href: LINKS.comoFunciona, k: "navComoFunciona" },
-      { label: "Recursos", href: "#recursos", k: "navRecursos" },
+      { label: "Recursos", href: "#inovacoes", k: "navRecursos" },
       { label: "Preços", href: LINKS.precos, k: "navPrecos" },
       { label: "Marketplace", href: LINKS.marketplace, k: "navMarketplace" },
     ],
