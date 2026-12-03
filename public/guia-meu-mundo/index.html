@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Every Meu Mundo 3D mechanic explained with the real numbers, plus a screenshot of every screen.">
+<meta property="og:title" content="The Meu Mundo Handbook">
+<meta property="og:image" content="https://www.freelandoo.com.br/guia-meu-mundo/img/hero.jpg">
+<title>The Meu Mundo Handbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: sticky index on the left (a scrolling strip on phones) + chapters with screenshot grids and rule cards with the real numbers. One look only: brass on dark iron, like the game UI. */
+:root{
+  --ferro:#101217; --painel:#181b22; --painel2:#1f232c; --linha:#2c313c;
+  --texto:#ece6d8; --apagado:#a59f92; --latao:#e0ae4a; --latao2:#f2c96b; --eter:#46c1b2; --perigo:#e2685a;
+  --f-titulo:"Cinzel","Trajan Pro",Georgia,serif; --f-texto:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --f-num:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{background:var(--ferro);color:var(--texto);font:15px/1.6 var(--f-texto)}
+a{color:var(--latao2)}
+a:focus-visible,button:focus-visible,figure:focus-visible{outline:2px solid var(--eter);outline-offset:2px}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px;max-width:1280px;margin:0 auto;padding-block:32px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+nav.idx{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;display:flex;flex-direction:column;gap:2px;font-size:13.5px}
+nav.idx b{font:600 11px var(--f-texto);letter-spacing:.14em;text-transform:uppercase;color:var(--apagado);margin-bottom:8px}
+nav.idx a{color:var(--apagado);text-decoration:none;padding:5px 10px;border-left:2px solid var(--linha)}
+nav.idx a:hover{color:var(--texto);border-left-color:var(--latao)}
+main{min-width:0;display:flex;flex-direction:column;gap:72px}
+header.capa{display:grid;gap:20px}
+.capa .eyebrow{font:600 12px var(--f-texto);letter-spacing:.18em;text-transform:uppercase;color:var(--eter)}
+h1{font:800 clamp(34px,5vw,58px)/1.05 var(--f-titulo);margin:0;color:var(--latao2);text-wrap:balance}
+.capa p{max-width:68ch;margin:0;color:var(--apagado);font-size:16.5px}
+.capa img{border:1px solid var(--linha);width:100%;display:block}
+section{display:flex;flex-direction:column;gap:22px;scroll-margin-top:24px}
+h2{font:600 clamp(24px,3vw,32px)/1.15 var(--f-titulo);margin:0;color:var(--latao2);text-wrap:balance;display:flex;gap:14px;align-items:baseline}
+h2 small{font:500 12px var(--f-num);color:var(--apagado);letter-spacing:.06em}
+h3{font:600 17px/1.3 var(--f-texto);margin:0;color:var(--texto)}
+.lead{max-width:70ch;margin:0;color:var(--apagado);font-size:16px}
+p{margin:0}
+.txt{max-width:70ch;display:flex;flex-direction:column;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.grid.dois{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+figure{margin:0;background:var(--painel);border:1px solid var(--linha);cursor:zoom-in;display:flex;flex-direction:column}
+figure img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:top}
+figure.alto img{aspect-ratio:auto}
+figcaption{padding:9px 12px 11px;font-size:13px;color:var(--apagado);line-height:1.45}
+figcaption b{color:var(--texto);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.ficha{background:var(--painel);border:1px solid var(--linha);padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.ficha h3{color:var(--latao2)}
+.ficha ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;color:var(--texto)}
+.ficha li::marker{color:var(--latao)}
+.n{font-family:var(--f-num);font-size:.92em;color:var(--eter);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tabela{overflow-x:auto;border:1px solid var(--linha)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:560px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--linha);vertical-align:top}
+th{font:600 11px var(--f-texto);letter-spacing:.1em;text-transform:uppercase;color:var(--apagado);background:var(--painel2)}
+td.num{font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--eter);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.resposta{border:1px solid var(--latao);background:var(--painel2);padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.resposta .sim{font:600 12px var(--f-texto);letter-spacing:.14em;text-transform:uppercase;color:var(--perigo)}
+.resposta .ok{color:var(--eter)}
+.aviso{font-size:13px;color:var(--apagado);border-left:2px solid var(--linha);padding-left:12px;max-width:80ch}
+.jogo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start;padding-top:22px;border-top:1px solid var(--linha)}
+.jogo .figs{display:grid;gap:10px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font:500 11.5px var(--f-num);border:1px solid var(--linha);padding:3px 8px;color:var(--apagado)}
+dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}
+dialog::backdrop{background:rgba(5,6,9,.9)}
+dialog img{max-width:96vw;max-height:88vh;display:block;border:1px solid var(--linha)}
+dialog p{color:var(--texto);font-size:13.5px;padding:8px 2px;max-width:96vw}
+@media (max-width:900px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:20px}
+  nav.idx{position:static;flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:6px}
+  nav.idx b{display:none}
+  nav.idx a{white-space:nowrap;border-left:0;border-bottom:2px solid var(--linha)}
+  .jogo{grid-template-columns:minmax(0,1fr)}
+  .grid.dois{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:420px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body style="margin:0">
+
+<div class="wrap">
+<nav class="idx" aria-label="Chapters">
+  <b>Chapters</b>
+  <a href="#visao">Overview</a>
+  <a href="#personagem">Characters</a>
+  <a href="#comer">Eating</a>
+  <a href="#dormir">Sleep and energy</a>
+  <a href="#estresse">Stress and health</a>
+  <a href="#vida">Age, old age and Nívea</a>
+  <a href="#rotina">Train, study, work</a>
+  <a href="#moedas">Currencies</a>
+  <a href="#cidade">Neighborhood and downtown</a>
+  <a href="#luta">Combat</a>
+  <a href="#dominios">Domains</a>
+  <a href="#minijogos">Minigames</a>
+  <a href="#itens">Weapons and items</a>
+  <a href="#fragmentos">Fragments and Summons</a>
+  <a href="#laboratorio">Laboratory</a>
+  <a href="#vender">Can you sell characters?</a>
+  <a href="#progresso">Levels, quests and nectar</a>
+  <a href="#faltam">Screens not shown yet</a>
+</nav>
+
+<main>
+<header class="capa" id="visao">
+  <span class="eyebrow">Freelandoo · Meu Mundo 3D · rules as of Dec 3, 2026</span>
+  <h1>The Meu Mundo Handbook</h1>
+  <p>Every game mechanic explained with the numbers the server uses today, plus a screenshot of every screen. The server decides everything (hunger, sleep, fights, rewards); the device only draws. The game clock runs on Brasília time and 1 hour in the game is 1 real hour, so your character keeps living after you close the game.</p>
+  <figure data-cap="The city with the side menu open: Status, Chat, Items, Equipment, Inbox."><img src="img/hero.jpg" alt="Character on a downtown street at night, with the game menu open" loading="eager"></figure>
+</header>
+
+<section id="personagem">
+  <h2>Characters <small>species · growing up · freezer</small></h2>
+  <p class="lead">Every character is born with its own certificate: seed, personality, temperament, attributes and lifespan. You can own several, but only one walks around the city; the others stay frozen in the Laboratory freezer.</p>
+  <div class="grid">
+    <figure><img src="img/escolha.jpg" alt="Fox or Vampire screen"><figcaption><b>First choice.</b> Fox or Vampire, male or female, and a name.</figcaption></figure>
+    <figure><img src="img/st_ficha.jpg" alt="Status, profile sheet"><figcaption><b>Status · Sheet.</b> Power, HP, the 5 attributes, fertility and what the character likes and hates.</figcaption></figure>
+    <figure><img src="img/ficha3d.jpg" alt="Sheet with 3D stage"><figcaption><b>Sheet with 3D stage.</b> The character spins on a stage next to the numbers.</figcaption></figure>
+  </div>
+  <div class="cols">
+    <div class="ficha"><h3>Species</h3><ul>
+      <li><b>Classes:</b> Fox (eats meat) and Vampire (drinks blood).</li>
+      <li><b>Gods:</b> Aurion, Morkhan, Kragor, Zephyra, Maru, Íris, Noctis, Aeryn and Varkos.</li>
+      <li><b>Playable specials:</b> Cyborg and Lady of Claws. Knight, Golem and Brute only appear as monsters.</li>
+      <li>There are no skins. Switching characters means switching people: each has its own certificate, life and personality.</li>
+    </ul></div>
+    <div class="ficha"><h3>Growing up</h3><ul>
+      <li>Born at <span class="n">1.00 m</span> (gods <span class="n">1.40 m</span>) and reaches youth height after <span class="n">30 days</span> of active life.</li>
+      <li>Age counts by experience: <b>days alive + wins ÷ 20</b>. Becomes an <b>adult</b> at <span class="n">30</span> and <b>old</b> at <span class="n">60</span>.</li>
+      <li>On becoming an adult: <span class="n">+20%</span> on every attribute and health back to 100. Adult height: <span class="n">2.70 m</span>; gods <span class="n">3.20 m</span>.</li>
+      <li>An idle character ages by days alone; one who fights a lot ages faster. The sheet shows every character's age.</li>
+    </ul></div>
+    <div class="ficha"><h3>Personality</h3><ul>
+      <li>Comes from the seed: discipline, anxiety, optimism, appetite, resilience and metabolism, plus a temperament (for example, coward).</li>
+      <li>It changes dialogue, appetite and the fight rolls. Without personality, fights would be identical.</li>
+      <li>A new character never repeats the temperament of the one you are playing now.</li>
+      <li>Only 6 emotions show above the head: happy, sad, in love, angry, tired, sick (hunger shows as sad).</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="comer">
+  <h2>Eating <small>4 meals a day</small></h2>
+  <p class="lead">Hunger follows a fixed schedule. Eating on time avoids penalties; skipping a meal drains points little by little. The kind of food decides whether the body gains fat or muscle.</p>
+  <div class="grid">
+    <figure><img src="img/loja_comida.jpg" alt="Food shop"><figcaption><b>Market.</b> Healthy food, greasy food, tonics and teas. Every card has a grade from E to S.</figcaption></figure>
+    <figure><img src="img/mochila_comida.jpg" alt="Food backpack"><figcaption><b>Backpack · food.</b> What you buy is stored in your home fridge.</figcaption></figure>
+    <figure><img src="img/casa_cozinha.jpg" alt="Home kitchen"><figcaption><b>Home kitchen.</b> Near the fridge, <b>Open pantry</b> shows up.</figcaption></figure>
+    <figure><img src="img/despensa.jpg" alt="Pantry, categories"><figcaption><b>Pantry.</b> Pick a category: meals, snacks, drinks.</figcaption></figure>
+    <figure><img src="img/despensa_refeicoes.jpg" alt="Pantry, meals"><figcaption><b>Pantry · meals.</b> Cards for what you have stored; Enter eats.</figcaption></figure>
+    <figure><img src="img/st_alma.jpg" alt="Likes and hates"><figcaption><b>Likes and hates.</b> Each character has favorite foods; they give more mood.</figcaption></figure>
+  </div>
+  <div class="cols">
+    <div class="ficha"><h3>Schedule</h3><ul>
+      <li>Meals at <span class="n">10:00, 14:00, 18:00 and 22:00</span> (Brasília).</li>
+      <li>Each one accepts food from <span class="n">2 h before</span> to <span class="n">2 h after</span> with no penalty.</li>
+      <li>After that, the penalty builds up over <span class="n">2 h</span>: up to <span class="n">−25</span> fullness, <span class="n">−10</span> energy, <span class="n">+10</span> stress and <span class="n">−10</span> health.</li>
+      <li>Eating late stops the penalty, but what was lost does not come back. Drinks do not count as meals.</li>
+      <li>Above <span class="n">92</span> fullness the character refuses food: it is full.</li>
+    </ul></div>
+    <div class="ficha"><h3>Where to eat</h3><ul>
+      <li><b>Supermarket:</b> buy up to <span class="n">10</span> at a time for the fridge (maximum <span class="n">99</span> of each).</li>
+      <li><b>Butcher</b> (Fox) and <b>Blood Bank</b> (Vampire): order at the counter and eat on the spot.</li>
+      <li>Every new player gets a starter kit: 2 set meals, 1 herb rabbit, 2 porridges, 1 fruit basket, 2 waters and 2 coffees.</li>
+      <li>Every Fox food has a Vampire twin with the same numbers and price.</li>
+    </ul></div>
+    <div class="ficha"><h3>Body</h3><ul>
+      <li>Everyone is born very lean (8 to 10% body fat).</li>
+      <li>Eating adds fat; only <b>training</b> adds lean mass. Eating while idle only makes you fat.</li>
+      <li>In the game the body reacts 2× faster than in real life: <span class="n">3,850 kcal</span> = 1 kg.</li>
+      <li>Above <span class="n">25%</span> body fat, all health damage weighs <span class="n">1.2×</span>.</li>
+    </ul></div>
+  </div>
+  <div class="tabela"><table>
+    <thead><tr><th>Example (Fox)</th><th>Price</th><th>Grade</th><th>Meal</th><th>Effect</th></tr></thead>
+    <tbody>
+      <tr><td>Golden trout roasted in Sun Flame</td><td class="num">75</td><td>A</td><td class="num">1</td><td>Most nutritious, restores health instantly</td></tr>
+      <tr><td>Field rabbit with Lúmen herbs</td><td class="num">55</td><td>B</td><td class="num">1</td><td>40 g of protein, heals</td></tr>
+      <tr><td>Hunter's plate</td><td class="num">18</td><td>D</td><td class="num">1</td><td>The everyday one, 850 kcal</td></tr>
+      <tr><td>Game pie</td><td class="num">12</td><td>E</td><td class="num">1</td><td>Cheap, fatty (1,100 kcal), lots of mood</td></tr>
+      <tr><td>Fried game ball</td><td class="num">5</td><td>E</td><td class="num">0.4</td><td>Snack</td></tr>
+      <tr><td>Forge Mead (supplement)</td><td class="num">45</td><td>A</td><td class="num">0.2</td><td>Protein, 4 h training effect</td></tr>
+      <tr><td>Iron Elixir (anabolic)</td><td class="num">120</td><td>S</td><td class="num">—</td><td>7-day effect, +15 toxicity</td></tr>
+    </tbody>
+  </table></div>
+  <p class="aviso">Prices in Emeralds. Healthy food is expensive, junk is cheap, on purpose. Names are translated from the game screens; the Vampire eats the blood twin.</p>
+</section>
+
+<section id="dormir">
+  <h2>Sleep and energy <small>hours awake</small></h2>
+  <p class="lead">The game counts how many hours the character has been awake. Sleeping takes off 3 hours per hour slept. Logging off is not sleeping: time keeps passing.</p>
+  <div class="grid">
+    <figure><img src="img/st_rotina.jpg" alt="Status, routine"><figcaption><b>Status · Routine.</b> Pick the activity and for how many hours: sleep, lie down, study, train, work.</figcaption></figure>
+    <figure><img src="img/st_registro.jpg" alt="Status, log"><figcaption><b>Status · Log.</b> A diary of what happened to the character.</figcaption></figure>
+  </div>
+  <div class="tabela"><table>
+    <thead><tr><th>Activity</th><th>Energy/h</th><th>Fullness/h</th><th>Stress/h</th><th>Hours you can set</th></tr></thead>
+    <tbody>
+      <tr><td>Idle</td><td class="num">−4.5</td><td class="num">−6.5</td><td class="num">−1</td><td>—</td></tr>
+      <tr><td>Lying down</td><td class="num">+3</td><td class="num">−5</td><td class="num">−4</td><td class="num">1–24</td></tr>
+      <tr><td>Sleeping</td><td class="num">+12</td><td class="num">−3</td><td class="num">−3.5</td><td class="num">1–16</td></tr>
+      <tr><td>Studying</td><td class="num">−7</td><td class="num">−6.5</td><td class="num">+2.2</td><td class="num">1–72</td></tr>
+      <tr><td>Training</td><td class="num">−11</td><td class="num">−10</td><td class="num">−2.5</td><td class="num">1–72</td></tr>
+      <tr><td>Working</td><td class="num">−6.5</td><td class="num">−7</td><td class="num">+3</td><td class="num">1–72</td></tr>
+      <tr><td>Praying (church)</td><td class="num">−1.5</td><td class="num">−4</td><td class="num">−15</td><td class="num">1–3</td></tr>
+      <tr><td>Hospital</td><td class="num">+6</td><td class="num">0</td><td class="num">−2</td><td>until discharge</td></tr>
+      <tr><td>Jailed</td><td class="num">−3</td><td class="num">−5</td><td class="num">+2</td><td>15–30 min</td></tr>
+      <tr><td>Playing a minigame</td><td class="num">−8</td><td class="num">−8</td><td class="num">−1</td><td>for the active match time</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cols">
+    <div class="ficha"><h3>Sleep rules</h3><ul>
+      <li>After <span class="n">16 h</span> awake a warning shows up, and every extra hour adds stress.</li>
+      <li>Energy at zero for <span class="n">6 h</span> with no stimulant: the character passes out and sleeps <span class="n">8 h</span>.</li>
+      <li>Below <span class="n">25</span> energy it walks slowly (70%); exhausted, 42%.</li>
+      <li>Coffee, Bottled Steam and Spark Dust hold off sleep, but raise toxicity.</li>
+    </ul></div>
+    <div class="ficha"><h3>Out of energy</h3><ul>
+      <li>Energy hits zero while awake (routine, fight or minigame) and the screen gets a red border: the character goes home and cannot fight or play minigames until it sleeps.</li>
+      <li>One <b>coffee</b> unlocks <span class="n">3</span> fights, only once.</li>
+      <li>Staying awake like this costs <span class="n">3</span> health per hour and it can barely run.</li>
+      <li>It clears after sleeping and waking up with energy <span class="n">≥ 60</span>.</li>
+    </ul></div>
+    <div class="ficha"><h3>Automatic routine</h3><ul>
+      <li>Set 20 h of training? The character does not run a marathon: it sleeps when energy drops below <span class="n">12</span>, rests <span class="n">3 h</span> if stress goes over <span class="n">80</span>, eats in the meal windows and goes back to the task.</li>
+      <li>Once the day's useful hours are done, it lies down until 23:00, sleeps and resumes at 07:00.</li>
+    </ul></div>
+    <div class="ficha"><h3>Running stamina</h3><ul>
+      <li>It is separate from energy: running does not spend energy.</li>
+      <li><span class="n">45 s</span> of running + <span class="n">0.06 s</span> per Speed point; recharges in <span class="n">20 s</span>.</li>
+      <li>Tired, sick or hungry, stamina shrinks.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="estresse">
+  <h2>Stress, health and ailments <small>the Ash</small></h2>
+  <p class="lead">Stress rises with study, work and sleepless nights. Health drops when hunger, sleep and stress are neglected. Long neglect awakens the Ash, the lore's illness that sleeps in the blood of everyone who came out of a capsule.</p>
+  <div class="grid">
+    <figure><img src="img/st_males.jpg" alt="Sheet with ailments"><figcaption><b>Ailments on the sheet.</b> Each ailment has its own name per class (Fox: Ash in the flame; Vampire: Ash in the veins).</figcaption></figure>
+  </div>
+  <div class="cols">
+    <div class="ficha"><h3>Stress</h3><ul>
+      <li>From <span class="n">80</span> up the character is stressed and the routine stops to rest.</li>
+      <li>It drops while sleeping, lying down, training, and a lot while praying at church (<span class="n">−15/h</span>).</li>
+      <li>Gentle Ember Tea: <span class="n">−30</span> instantly and 8 h of calm.</li>
+      <li>Health below 35 keeps stress at "Tense" or higher.</li>
+    </ul></div>
+    <div class="ficha"><h3>Health and hospital</h3><ul>
+      <li>Health <span class="n">≤ 15</span>: admitted to the Infirmary. Discharged at <span class="n">60</span> with toxicity below 20.</li>
+      <li>Each admission takes <span class="n">8</span> vitality forever; a heart attack takes <span class="n">20</span>.</li>
+      <li>Admitted with vitality <span class="n">≤ 20</span>, the character does not survive.</li>
+      <li>Recovers <span class="n">3/h</span> sleeping or in hospital, only with hunger, sleep and stress under control.</li>
+    </ul></div>
+    <div class="ficha"><h3>The ailments</h3><ul>
+      <li><b>Ash:</b> the sum of time spent in a critical state (hunger, insomnia, stress, low health). Mild from 25, severe from 60.</li>
+      <li><b>Corrosion:</b> toxicity ≥ 30 (too many tonics).</li>
+      <li><b>Wear:</b> heart ≥ 60; near 100 comes the heart attack (−55 health).</li>
+      <li><b>Exhausted</b>, <b>Sick</b> (health ≤ 40) and <b>Injury</b>.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="vida">
+  <h2>Age, old age and Nívea <small>adult 30 · old 60</small></h2>
+  <p class="lead">Age is days alive plus wins ÷ 20. With <span class="n">20</span> wins a day a character is an adult in <span class="n">15</span> days and old in <span class="n">30</span>; with <span class="n">10</span> a day, in 20 and 40; idle, in 30 and 60. At 60 it becomes old and risks dying every day; the way out is cryogenics. Mistreated, the body wears out and it can die sooner.</p>
+  <div class="cols">
+    <div class="ficha"><h3>Wear</h3><ul>
+      <li>In a critical state wear speeds up: hunger <span class="n">12×</span>, sleep <span class="n">10×</span>, stress <span class="n">6×</span>, health <span class="n">10×</span> (by severity).</li>
+      <li>Food and sleep reduce future wear; they never give back what was already spent.</li>
+      <li>The old cap of <span class="n">730 days</span> remains as the absolute limit.</li>
+    </ul></div>
+    <div class="ficha"><h3>Old age</h3><ul>
+      <li>At <span class="n">60</span> a warning arrives: the character is old and has a <span class="n">20%</span> chance of dying each day.</li>
+      <li>Putting it in the freezer freezes the clock. Old characters are worth more in a mix (see Laboratory).</li>
+      <li>Reaching age <span class="n">30</span> on wins alone (600 wins) earns the <b>seal</b>, worth triple in a mix.</li>
+    </ul></div>
+    <div class="ficha"><h3>Death and Nívea</h3><ul>
+      <li>When the character dies, you wake up in bed, get up, and Nívea takes the body to the freezer with <span class="n">50%</span> of its attributes.</li>
+      <li>The dead never walk again: they only serve for mixing. There is no more funeral or inheritance.</li>
+      <li>You get a new character to keep playing.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="rotina">
+  <h2>Train, study and work <small>uncapped attributes</small></h2>
+  <p class="lead">Attributes go from tens to infinity. They rise fast at first and slowly after ~950, but never stop. With maximum training every day, 800 takes about a year.</p>
+  <div class="grid">
+    <figure><img src="img/centro_jogo.jpg" alt="Downtown"><figcaption><b>Downtown.</b> Gym, university, library, school and church are here.</figcaption></figure>
+  </div>
+  <div class="cols">
+    <div class="ficha"><h3>The 5 attributes</h3><ul>
+      <li><b>Strength:</b> hit damage. Trained on the weights.</li>
+      <li><b>Speed:</b> stride, attack rate and Jetpack speed. Trained on the treadmill.</li>
+      <li><b>Intelligence:</b> longer warning of enemy hits and stronger strikes. Study.</li>
+      <li><b>Dexterity:</b> saves stamina and recovers faster after a hit.</li>
+      <li><b>Accuracy:</b> trained on the punching bag (together with Speed).</li>
+    </ul></div>
+    <div class="ficha"><h3>Daily limits</h3><ul>
+      <li>Only the first <span class="n">5 h</span> of study and <span class="n">4 h</span> of training pay off; after that, 5%.</li>
+      <li>A daily budget per attribute, adding up gym, minigames and fights.</li>
+      <li>Without practice for 24 h it drops <span class="n">5/day</span> (Intelligence 1/day), but never below 60% of the record (Intelligence 90%).</li>
+      <li>Below the record, gains are doubled (muscle memory).</li>
+    </ul></div>
+    <div class="ficha"><h3>Places and equipment</h3><ul>
+      <li>Gym, library, school and church: free. University: <span class="n">8</span>/h and yields <span class="n">1.5×</span>.</li>
+      <li>Equipment has 5 tiers, unlocked by the attribute itself (<span class="n">0 · 150 · 300 · 500 · 750</span>), yielding <span class="n">1× to 1.6×</span>.</li>
+      <li><b>Work:</b> <span class="n">14</span> Emeralds/h, capped at <span class="n">150</span> a day.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="moedas">
+  <h2>Currencies <small>4 kinds</small></h2>
+  <div class="tabela"><table>
+    <thead><tr><th>Currency</th><th>What it is for</th><th>How to earn it</th></tr></thead>
+    <tbody>
+      <tr><td><b>Emerald Green</b></td><td>The game currency: food, classes, weapons, armor, fines</td><td>You start with <span class="n">500</span>; work (up to 150/day), fights, minigames, engagement on Freelandoo. <span class="n">1 Gold = 1,000</span> Emeralds</td></tr>
+      <tr><td><b>Gold</b></td><td>Freelandoo's real money (<span class="n">1 Gold = R$ 1</span>)</td><td>Purchase. Converts into Emeralds, but Emeralds never convert back into Gold</td></tr>
+      <tr><td><b>Ether Spark</b></td><td>1 pull in the Summons</td><td>Only by playing: Domain boss (2, plus 20 the first time), sectors 7–9, exchange shop. Never bought with Gold</td></tr>
+      <tr><td><b>Nectar</b></td><td>Delivered at the god's statue on Sunday</td><td>Your place in each game's weekly ranking</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="cidade">
+  <h2>Neighborhood and downtown <small>the open world</small></h2>
+  <p class="lead">Every player has a house in a neighborhood (Foxes and Vampires). Downtown holds the buildings. Buildings unlock as the trainer level goes up.</p>
+  <div class="grid">
+    <figure><img src="img/centro_aerea.jpg" alt="Downtown from above at night"><figcaption><b>Downtown at night.</b> Square, buildings and the Domain Portal.</figcaption></figure>
+    <figure><img src="img/bairro.jpg" alt="Neighborhood lots"><figcaption><b>Neighborhood.</b> Houses by lot; the house levels up with the seller.</figcaption></figure>
+    <figure><img src="img/bairro_jogo.jpg" alt="Walking in the neighborhood"><figcaption><b>Walking around.</b> One joystick walks and drives.</figcaption></figure>
+    <figure><img src="img/casa_frente.jpg" alt="Front of the house"><figcaption><b>Front of the house.</b> Enter the house or Change house. Next to it, a test robot walking by.</figcaption></figure>
+    <figure><img src="img/casa_dentro.jpg" alt="Inside the house"><figcaption><b>Inside the house.</b> Bedroom, bed and furniture, seen from above.</figcaption></figure>
+    <figure><img src="img/mapa_centro.jpg" alt="Downtown map"><figcaption><b>Downtown map.</b> Every building and "You are here".</figcaption></figure>
+    <figure><img src="img/estatua.jpg" alt="Neighborhood statue"><figcaption><b>God's statue.</b> Where nectar is delivered on Sunday.</figcaption></figure>
+    <figure><img src="img/criolab.jpg" alt="Cryolab"><figcaption><b>Cryogenics Laboratory.</b> Freezer, mixing and fragments.</figcaption></figure>
+    <figure><img src="img/forja.jpg" alt="Forge"><figcaption><b>Forge.</b> Builds and refines weapons and armor.</figcaption></figure>
+    <figure><img src="img/delegacia.jpg" alt="Police station"><figcaption><b>Police station.</b> Driving on the square: <span class="n">50</span> fine, repeat offense = <span class="n">15 min</span> in jail. Running someone over = <span class="n">30 min</span>.</figcaption></figure>
+    <figure><img src="img/mob_rua.jpg" alt="Street monster"><figcaption><b>Street monsters.</b> Only at night (18:00–06:00). The first player who sees one sets its level for everyone in that place.</figcaption></figure>
+    <figure><img src="img/mob_viu.jpg" alt="Monster warning"><figcaption><b>"A monster saw you".</b> If it catches you, the fight opens on its own.</figcaption></figure>
+  </div>
+  <div class="tabela"><table>
+    <thead><tr><th>Trainer level</th><th>What unlocks</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td>Laboratory, supermarket, Blood Bank, Butcher, gym, hospital, police station</td></tr>
+      <tr><td class="num">3 · 5 · 7 · 9</td><td>Obstacle Course · Jetpack · Race · Night Ride</td></tr>
+      <tr><td class="num">8</td><td>University, school, library, forge, armory, church</td></tr>
+      <tr><td class="num">10</td><td>Blade Arena (Hall of Fame) and the full Laboratory shop</td></tr>
+      <tr><td class="num">11 · 13</td><td>Colosseum · Paint</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="luta">
+  <h2>Combat <small>Blade Arena · Colosseum</small></h2>
+  <p class="lead">Every fight opens on a versus screen and only starts on the button. You move, attack in 3-hit combos and dodge. The enemy telegraphs every hit with a red ring on the ground. The server re-simulates the fight: the device saying "I won" is not enough on its own.</p>
+  <div class="grid">
+    <figure><img src="img/luta_hud.jpg" alt="Fight HUD"><figcaption><b>Fight HUD.</b> Both health bars, the 4 abilities, Dodge and Attack.</figcaption></figure>
+    <figure><img src="img/golpe.jpg" alt="Hit"><figcaption><b>Hit with impact.</b> Damage pops up above the head.</figcaption></figure>
+    <figure><img src="img/poder.jpg" alt="Ultimate"><figcaption><b>Ultimate.</b> Every character has its own cinematic.</figcaption></figure>
+    <figure><img src="img/laminas.jpg" alt="Blade Arena building"><figcaption><b>Blade Arena.</b> Fights against the machine and the Hall of Fame.</figcaption></figure>
+    <figure><img src="img/coliseu.jpg" alt="Colosseum"><figcaption><b>Colosseum.</b> Near the door, a <b>Fight</b> button over another player: both go into the same fight. No reward yet.</figcaption></figure>
+    <figure><img src="img/luta_versus.jpg" alt="Versus screen against Rust Wolves"><figcaption><b>Live: a monster caught up.</b> First comes the versus screen with the 5 attributes side by side. The fight only starts on the button; closing here already counts as a loss.</figcaption></figure>
+  </div>
+  <div class="cols">
+    <div class="ficha"><h3>How damage works</h3><ul>
+      <li>Power = sum of attributes + level HP + permanent equipment.</li>
+      <li>Attack is the strength of the hit, defense softens it; damage by pure ratio, no floor.</li>
+      <li>Every character has the same 4 abilities by the rules. Only the look changes.</li>
+      <li>Moves come from the character; the weapon changes model, trail and bonus.</li>
+    </ul></div>
+    <div class="ficha"><h3>Colosseum (player vs player)</h3><ul>
+      <li>Within <span class="n">14 m</span> of the door; target up to <span class="n">10 m</span> away.</li>
+      <li>Fights last up to <span class="n">6 min</span>; each hit takes at most <span class="n">35%</span> of health.</li>
+      <li>Leaving the room mid-fight = loss. Robots do not fight.</li>
+    </ul></div>
+    <div class="ficha"><h3>How tiring it is</h3><ul>
+      <li>Charged per fight, not per hour. Win: <span class="n">−4</span> energy and <span class="n">−3</span> stress (relief).</li>
+      <li>Loss: <span class="n">−10</span> energy and <span class="n">+6</span> stress; from the 3rd loss in a row that day, only the energy.</li>
+      <li>Rested and calm, up to <span class="n">1.3×</span> the attribute; exhausted and stressed, <span class="n">0.3×</span>.</li>
+    </ul></div>
+    <div class="ficha"><h3>Losing</h3><ul>
+      <li>Losing to a street monster lets Nívea steal nectar.</li>
+      <li>Adventure level is per character: switch and the new one starts at 1.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="dominios">
+  <h2>Domains <small>7 gods · 10 sectors</small></h2>
+  <p class="lead">Through the Portal on the square you enter each god's world: three open-world scenes, the last one with the castle. There are 10 sectors; sector 10 is the god. It is the main source of character fragments and Ether Sparks.</p>
+  <div class="grid">
+    <figure><img src="img/portal.jpg" alt="Domain Portal"><figcaption><b>Domain Portal.</b> The 10 sectors and the boss of each one.</figcaption></figure>
+    <figure><img src="img/dom_floresta.jpg" alt="Moon Forest"><figcaption><b>Moon Forest</b> (Noctis), part 1.</figcaption></figure>
+    <figure><img src="img/dom_canion.jpg" alt="Storm Canyon"><figcaption><b>Storm Canyon</b>, sector 5, boss.</figcaption></figure>
+    <figure><img src="img/dom_gelo.jpg" alt="Ice Sea"><figcaption><b>Ice Sea</b>, sector 10: the god's courtyard.</figcaption></figure>
+    <figure><img src="img/dom_vulcao.jpg" alt="Kragor's Volcano"><figcaption><b>Kragor's Volcano</b>, sector 8.</figcaption></figure>
+    <figure><img src="img/dom_orbital.jpg" alt="Orbital City"><figcaption><b>Orbital City</b> (Íris), part 1.</figcaption></figure>
+    <figure><img src="img/dom_mapa.jpg" alt="Domain map"><figcaption><b>Domain map.</b> The path, you and the god.</figcaption></figure>
+    <figure><img src="img/dom_deus.jpg" alt="Fight in the Domain"><figcaption><b>Enemy on the path.</b> Fight button.</figcaption></figure>
+  </div>
+  <div class="cols">
+    <div class="ficha"><h3>What drops</h3><ul>
+      <li>Sectors 3 and 7: fragments of the Domain amulet (40 build the amulet).</li>
+      <li>Sectors 7 and 8 (elite): <span class="n">25%</span> chance of 1 character fragment.</li>
+      <li>Sector 9 (guardian): 1 character fragment guaranteed.</li>
+      <li>Sector 10 (god): 1 god fragment per win, <span class="n">+5</span> the first time; Ether Sparks.</li>
+      <li>Every sector gives refining dust and weapon grade fragments.</li>
+    </ul></div>
+    <div class="ficha"><h3>The Domains</h3><ul>
+      <li>Moon Forest, Storm Canyon, Ice Sea, Kragor's Volcano, Orbital City, the Factory, and Varkos's Red Forest (the 7th).</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="minijogos">
+  <h2>Minigames <small>5 games · weekly ranking</small></h2>
+  <p class="lead">They all start on a stage screen with Train (solo, against bots) and Play. The room waits up to 1 minute and empty slots become bots. Scoring during the week puts you in the ranking that pays nectar on Sunday. Playing is tiring: each active hour costs about <span class="n">8</span> energy and <span class="n">8</span> fullness (training costs 11 and 10).</p>
+
+  <div class="jogo" id="jetpack">
+    <div class="txt">
+      <h3>Jetpack</h3>
+      <p>You fly nonstop through a steampunk tunnel. You cannot touch anything: floor, ceiling, walls, presses, pipes and gears knock you down. There are three controls: one side, the other side and the thruster (hold to rise, release to fall). The thruster burns fuel and the canisters along the way refill the tank.</p>
+      <p>It keeps getting faster. Speed depends on the Speed attribute. Six stages change only the tunnel, never the flight.</p>
+      <div class="tags"><span>always 4 players</span><span>6 stages</span><span>level 5</span></div>
+    </div>
+    <div class="figs">
+      <figure><img src="img/jet_play.jpg" alt="Jetpack in the arctic tunnel"><figcaption><b>In flight</b> in the arctic tunnel.</figcaption></figure>
+      <figure><img src="img/jet_treino.jpg" alt="Jetpack training"><figcaption><b>Training</b> with the tank and the distance.</figcaption></figure>
+      <figure><img src="img/jet_sel.jpg" alt="Jetpack stage select"><figcaption><b>Stage select.</b></figcaption></figure>
+    </div>
+  </div>
+
+  <div class="jogo" id="noturno">
+    <div class="txt">
+      <h3>Night Ride</h3>
+      <p>An endless run down a street at night, on a bike, skateboard or roller skates. Three lanes, coins to collect, and it keeps getting faster. Landing on top, cars and trucks become ground; a head-on crash ends the run; clipping the side is a stumble, and two stumbles within 5 seconds also end it.</p>
+      <p>The track has curves, climbs, banking and 360° loops.</p>
+      <div class="tags"><span>up to 4 players</span><span>6 routes</span><span>level 9</span></div>
+    </div>
+    <div class="figs">
+      <figure><img src="img/not_play.jpg" alt="Night Ride classic"><figcaption><b>On the street</b>, classic route.</figcaption></figure>
+      <figure><img src="img/not_play2.jpg" alt="Night Ride forge"><figcaption><b>Volcanic Forge route.</b></figcaption></figure>
+      <figure><img src="img/not_sel.jpg" alt="Route select"><figcaption><b>Route</b> and vehicle select.</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="jogo" id="corrida">
+    <div class="txt">
+      <h3>Anti-gravity Race</h3>
+      <p>Hovering ships glued to the track, on 6 circuits with big drops, loops, holographic tunnels, spirals and jumps. Over a crest it turns into flight; holding the throttle in the air lets you glide. Fall into a gap and you come back at the landing, stopped for a moment.</p>
+      <p>Boost from strips on the track and from capsules (up to 3 charges). Rivals follow the racing line with one ability each.</p>
+      <div class="tags"><span>6 circuits</span><span>level 7</span></div>
+    </div>
+    <div class="figs">
+      <figure><img src="img/cor_sel.jpg" alt="Circuit select"><figcaption><b>Circuit select.</b> No in-race screenshot yet.</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="jogo" id="paint">
+    <div class="txt">
+      <h3>Paint</h3>
+      <p>Two teams on towers of mirrored floating islands. You shoot paint with the pink Launcher: turquoise paint becomes a bridge, yellow becomes a step and the wall blocks. Climb the tower, rescue kittens and fight over the middle column. Lose to the Guardian and you are out of the match.</p>
+      <p>On PC the crosshair stays centered and the mouse turns the camera.</p>
+      <div class="tags"><span>1v1 · 2v2 · 3v3</span><span>11 maps</span><span>level 13</span></div>
+    </div>
+    <div class="figs">
+      <figure><img src="img/paint_play.jpg" alt="Paint on the Moon map"><figcaption><b>Match</b> on the Moon map.</figcaption></figure>
+      <figure><img src="img/paint_sel.jpg" alt="Paint map select"><figcaption><b>Map select.</b></figcaption></figure>
+    </div>
+  </div>
+
+  <div class="jogo" id="gincana">
+    <div class="txt">
+      <h3>Obstacle Course</h3>
+      <p>An obstacle race in the style of bean-shaped party games, with its own courses. Spinning bars, pendulums, gloves, balls, moving platforms, ice, launch mushrooms, fake doors and falling hexagons. You jump, dive and grab ledges; falling into the water sends you back to the last checkpoint.</p>
+      <div class="tags"><span>22 stages</span><span>level 3</span></div>
+    </div>
+    <div class="figs">
+      <figure><img src="img/ginc_play.jpg" alt="Obstacle Course Clock"><figcaption><b>Clock stage.</b></figcaption></figure>
+      <figure><img src="img/ginc_crosta.jpg" alt="Obstacle Course Crust"><figcaption><b>Crust stage</b>, with lava.</figcaption></figure>
+      <figure><img src="img/ginc_sel.jpg" alt="Obstacle Course select"><figcaption><b>Stage select.</b></figcaption></figure>
+    </div>
+  </div>
+
+  <div class="grid dois">
+    <figure><img src="img/ranking.jpg" alt="Weekly ranking"><figcaption><b>Weekly ranking.</b> 1st = <span class="n">10 L</span> of nectar; 2nd to 10th = <span class="n">4 L</span>, dropping <span class="n">0.25 L</span> per place; outside the top 10, anyone who scored gets <span class="n">1 L</span>. Liters add up across games.</figcaption></figure>
+  </div>
+</section>
+
+<section id="itens">
+  <h2>Weapons and items <small>grades E → Divine</small></h2>
+  <p class="lead">Weapons and armor have 10 grades: E, D, C, B, A, S, SS, SSR, Legendary and Divine. Everything is built from fragments only; there is no more crafting from materials.</p>
+  <div class="grid">
+    <figure><img src="img/mochila_armas.jpg" alt="Weapons backpack"><figcaption><b>Backpack · weapons.</b> Weapon details with Equip.</figcaption></figure>
+    <figure><img src="img/loja_forja.jpg" alt="Equipment shop"><figcaption><b>Equipment shop.</b> Swords, hammers, bows, firearms, shields.</figcaption></figure>
+    <figure><img src="img/receita.jpg" alt="Amulet recipe"><figcaption><b>Recipe.</b> What it does, what it needs and the Forge button.</figcaption></figure>
+  </div>
+  <div class="cols">
+    <div class="ficha"><h3>Refining a weapon</h3><ul>
+      <li>Levels <span class="n">1 to 90</span>, each with an XP bar. The bar doubles every 10 levels.</li>
+      <li>Each refine spends dust of that grade and rolls XP: loss (15%), normal (60%), good (20%), excellent (5%).</li>
+      <li>Refine once: you accept or decline. Refine 10 times: it auto-accepts whatever increases.</li>
+      <li>Stars go up by consuming an identical copy.</li>
+    </ul></div>
+    <div class="ficha"><h3>Building from fragments</h3><ul>
+      <li>Weapon grade fragments: E needs <span class="n">20</span>, +20 per grade, up to Divine <span class="n">200</span>.</li>
+      <li>Armor (helmet, chest, gloves, boots): from <span class="n">20</span> (E) to <span class="n">200</span> (Divine).</li>
+      <li>Leftover fragments turn into Refining Dust.</li>
+      <li>Claw Dust: <span class="n">35%</span> on every win.</li>
+    </ul></div>
+    <div class="ficha"><h3>Buying and reselling</h3><ul>
+      <li>All armor is on sale for Emeralds (E 800 … Divine 202.5 million).</li>
+      <li>Lúmen Armory: Davi sells staves, Dora sells swords.</li>
+      <li>Armor and fragments cannot be resold (value 0), so nobody profits by buying and recycling.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="fragmentos">
+  <h2>Fragments and Summons <small>the gacha</small></h2>
+  <p class="lead">Fragments are pieces of an item or a character. Collect enough and you assemble it. Summons are the gacha: each pull costs 1 Ether Spark and gives fragments only. Summoning starts at the Ether Fountain, in the neighborhood square.</p>
+  <div class="grid">
+    <figure><img src="img/gacha_painel.jpg" alt="Summons panel"><figcaption><b>Summons.</b> Three banners: Weapons, Armor and Characters. 1 or 10 pulls.</figcaption></figure>
+    <figure><img src="img/gacha_estrelas.jpg" alt="Opening in the sky"><figcaption><b>Opening.</b> The fountain gushes, each pull rises to the sky and lights a star.</figcaption></figure>
+    <figure><img src="img/gacha_cartas.jpg" alt="Revealed cards"><figcaption><b>The 10 cards</b> open over the stars.</figcaption></figure>
+    <figure><img src="img/gacha_armas.jpg" alt="Weapons summon"><figcaption><b>Weapons banner.</b> Grade fragments.</figcaption></figure>
+    <figure><img src="img/gacha_chances.jpg" alt="Odds table"><figcaption><b>Odds</b> shown on the screen itself.</figcaption></figure>
+  </div>
+  <div class="tabela"><table>
+    <thead><tr><th>Banner</th><th>Common</th><th>Rare</th><th>Epic</th><th>Top</th><th>Guarantees</th></tr></thead>
+    <tbody>
+      <tr><td><b>Weapons</b> and <b>Armor</b></td><td class="num">73%</td><td class="num">18%</td><td class="num">7%</td><td class="num">2%</td><td rowspan="2">Rare or better every <span class="n">10</span> pulls; Top guaranteed on the <span class="n">40th</span>. Counters per banner, kept on the server</td></tr>
+      <tr><td><b>Characters</b> (pick a target)</td><td class="num">80% · 1 frag.</td><td class="num">15% · 5</td><td class="num">4% · 5 (god)</td><td class="num">1% · 20</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cols">
+    <div class="ficha"><h3>Characters banner</h3><ul>
+      <li>Top gives <span class="n">20</span> fragments: 50% chance of being your chosen target.</li>
+      <li>Missed the target? The next Top is guaranteed on it.</li>
+      <li>Each weapon/armor prize is worth 1/10 of an item of that grade.</li>
+    </ul></div>
+    <div class="ficha"><h3>Where character fragments come from</h3><ul>
+      <li>Summons (Characters banner).</li>
+      <li>Domains: sector 7–8 elites, sector 9 guardian, the god at sector 10.</li>
+      <li>Invites: a new friend who plays 15 min within 14 days gives <span class="n">10</span> fragments of a character you choose (up to 30 invites in 30 days).</li>
+      <li>Laboratory fragment shop (level 10), for Emeralds.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="laboratorio">
+  <h2>Cryogenics Laboratory <small>freezer · mixing · awakening</small></h2>
+  <p class="lead">Rebuilt on Dec 2. Four things remain: Freezer, Mix characters, Use fragments and Fragment shop.</p>
+  <div class="grid">
+    <figure><img src="img/lab_porta.jpg" alt="Young Varkos at the Laboratory door"><figcaption><b>Live in the game, Dec 2.</b> Young Varkos at the Laboratory door, with the quest "Capsule Three" and the monster warning.</figcaption></figure>
+    <figure><img src="img/lab_dentro.jpg" alt="Inside the Laboratory"><figcaption><b>Inside the Laboratory.</b> Dr. Nívea, her assistant and the capsules.</figcaption></figure>
+    <figure><img src="img/lab_menu.jpg" alt="Laboratory menu"><figcaption><b>Talk to the cryogenicist.</b> Freezer, Mix characters, Use fragments and Fragment shop.</figcaption></figure>
+    <figure><img src="img/lab_freezer.jpg" alt="Freezer"><figcaption><b>Freezer.</b> Whoever walks with you in the middle, the others in line. Certificate and Freeze buttons.</figcaption></figure>
+    <figure><img src="img/lab_congelando.jpg" alt="Freezer notice"><figcaption><b>The freezer rule.</b> First, whoever walks with you goes into the freezer; then you mix or use fragments. You only leave here walking with someone.</figcaption></figure>
+    <figure><img src="img/lab_fragmentos.jpg" alt="Use fragments"><figcaption><b>Use fragments.</b> 200 for a special, 250 for a god; Awaken lights up when you have them all.</figcaption></figure>
+    <figure><img src="img/lab_misturar.jpg" alt="Mix characters"><figcaption><b>Mix.</b> Pick the first and the second; each one's age score adds to the child's %, and you choose the species.</figcaption></figure>
+    <figure><img src="img/criogenia.jpg" alt="Cryogenics"><figcaption><b>Cryogenics.</b> The active one in the center and the frozen ones below.</figcaption></figure>
+    <figure><img src="img/loja_frag.jpg" alt="Fragment shop"><figcaption><b>Fragment shop.</b> A bar of how many you have per character.</figcaption></figure>
+    <figure><img src="img/nivea_frag.jpg" alt="Nívea explains fragments"><figcaption><b>Nívea explains:</b> collect fragments, awaken in a capsule at 15 years old.</figcaption></figure>
+  </div>
+  <div class="cols">
+    <div class="ficha"><h3>Freezer</h3><ul>
+      <li><span class="n">5</span> slots. One character walks, the others sleep frozen (they do not age or get hungry).</li>
+      <li>To mix or awaken, first freeze the active one. You cannot leave the Laboratory without a character.</li>
+      <li>Switching = thawing another one.</li>
+    </ul></div>
+    <div class="ficha"><h3>Use fragments (Awaken)</h3><ul>
+      <li><span class="n">200</span> fragments awaken a special; <span class="n">250</span>, a god.</li>
+      <li>It is born young, at 15, and goes into a freezer slot.</li>
+      <li>9 can be awakened: Cyborg, Lady of Claws and 7 gods. No god is born an adult; it grows up like anyone else.</li>
+      <li>Owners of an old Capsule got <span class="n">100</span> fragments back.</li>
+    </ul></div>
+    <div class="ficha"><h3>Mixing</h3><ul>
+      <li>Two characters with at least 1 day of training (young ones count; so do those Nívea took to the freezer). Both disappear and a child is born.</li>
+      <li>Fixed result, no rolls: the first one picked passes on the personality. Each has a score by age: old with seal <span class="n">15%</span>, old <span class="n">5%</span>, far from death <span class="n">2.5%</span>.</li>
+      <li>The two scores add up, and the child gets that % on top of the higher value of each attribute between the two.</li>
+      <li>You choose the child's species from the two parents', before confirming.</li>
+      <li>The child walks out at 15.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="vender">
+  <h2>Can you sell characters?</h2>
+  <div class="resposta">
+    <span class="sim">Not today</span>
+    <p>There is no selling or trading of characters between players. The code only has a placeholder: the <b>char_market</b> key unlocks at trainer level 10, but it has no screen, route or rules. It is a slot reserved for a future market.</p>
+    <p>You also cannot sell character fragments or armor back to the shop: the resale value is 0 on purpose, so nobody profits by buying and dismantling.</p>
+    <p class="ok"><b>What you can do with a character today:</b> play with it, freeze and swap it in the freezer, mix two characters into a child, mix even those Nívea took to the freezer, and invite friends to earn fragments.</p>
+  </div>
+  <p class="aviso">A character market may come later. Whether it would use Emeralds or Gold, whether the character keeps its attributes and age, and whether there is a fee are still open questions, since it changes the whole economy.</p>
+</section>
+
+<section id="progresso">
+  <h2>Levels, quests, story and nectar</h2>
+  <div class="grid">
+    <figure><img src="img/abertura.jpg" alt="Title screen"><figcaption><b>Title screen.</b> "Click to start".</figcaption></figure>
+    <figure><img src="img/historia.jpg" alt="Story scene"><figcaption><b>Story scene.</b> The lore chapters.</figcaption></figure>
+    <figure><img src="img/quest.jpg" alt="Quest"><figcaption><b>Quest.</b> Steps, reward and Turn in.</figcaption></figure>
+    <figure><img src="img/tour.jpg" alt="Intro tour"><figcaption><b>Tour.</b> The guide explains the screen step by step (Skip / Next).</figcaption></figure>
+    <figure><img src="img/missao_card.jpg" alt="Quest card"><figcaption><b>Quest card.</b> "Capsule Three": checked steps, Hide arrow and Chapter story.</figcaption></figure>
+    <figure><img src="img/drawer.jpg" alt="Neighborhood menu"><figcaption><b>Neighborhood menu.</b> Status, chat, items, invite, camera, controls.</figcaption></figure>
+    <figure><img src="img/nectar.jpg" alt="Archive, Nectar"><figcaption><b>Archive · Nectar.</b> The lore of every system is kept here.</figcaption></figure>
+  </div>
+  <div class="cols">
+    <div class="ficha"><h3>Trainer level</h3><ul>
+      <li>It belongs to the account and does not reset when you switch characters.</li>
+      <li>Full XP from quests + a fraction of everything (minigames, fights, Domains, care, training), with a daily cap.</li>
+      <li>About <span class="n">400–490</span> XP per level. The 10 story chapters unlock from level 1 to 30, one chapter per week of play.</li>
+    </ul></div>
+    <div class="ficha"><h3>Adventure level</h3><ul>
+      <li>Belongs to each character and goes up by fighting. Switch characters and the new one starts at 1.</li>
+      <li>Stats and level have no cap.</li>
+    </ul></div>
+    <div class="ficha"><h3>Nectar</h3><ul>
+      <li>The week runs from Sunday 00:00 to Saturday 23:59 (Brasília).</li>
+      <li>The server closes the week and credits the liters; you deliver them at the god's statue on Sunday.</li>
+      <li>Up to <span class="n">90 L</span> a week for whoever is 1st in every game.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="faltam">
+  <h2>Screens not shown yet</h2>
+  <div class="txt">
+    <p>Most screenshots come from the project's test builds (the game running with test data) from November and December. The Laboratory, house, pantry, map, tour and versus shots were taken live in the game on Dec 2. Not shown yet:</p>
+    <ul>
+      <li>The Race in motion.</li>
+      <li>The mixing cinematic (its video is still in production).</li>
+      <li>Hospital, church, gym and university interiors.</li>
+      <li>The Colosseum with two players fighting.</li>
+    </ul>
+  </div>
+</section>
+</main>
+</div>
+
+<dialog id="zoom" aria-label="Enlarged screenshot"><img alt=""><p></p></dialog>
+<script>
+const dlg=document.getElementById('zoom'),zi=dlg.querySelector('img'),zp=dlg.querySelector('p');
+document.querySelectorAll('figure').forEach(f=>{
+  f.tabIndex=0;
+  const open=()=>{const im=f.querySelector('img');zi.src=im.src;zi.alt=im.alt;const c=f.querySelector('figcaption');zp.textContent=c?c.textContent:(f.dataset.cap||'');dlg.showModal();};
+  f.addEventListener('click',open);
+  f.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
+});
+dlg.addEventListener('click',()=>dlg.close());
+</script>
+</body>
+</html>
