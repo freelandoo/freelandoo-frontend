@@ -45,14 +45,21 @@ import { steamSkyline } from "./steampunk/neighborhood"
 import { SP } from "./steampunk/palette"
 import type { GearSpec } from "./steampunk/kit"
 import type { V3 } from "./steampunk/geo"
-import { centerBoundary, centerDomainPortal, centerFronts, centerGround, centerPlaza, centerPortal, centerStreets, type CenterCtx } from "./steampunk/center"
-import type { CenterLayout, CenterPlace, HouseCatalog, Interactable } from "../types"
+import { GATE_TINT, centerBoundary, centerDomainGate, centerFronts, centerGround, centerPlaza, centerPortal, centerStreets, type CenterCtx } from "./steampunk/center"
+import type { CenterGate, CenterLayout, CenterPlace, HouseCatalog, Interactable } from "../types"
 
 export interface CenterLabels {
   /** Nome do local já traduzido. */
   place: (p: CenterPlace) => string
   /** Letreiro do portal (volta para casa). */
   portal: string
+  /** 03/12: placa de cada portão dos Domínios ("I · Floresta da Lua"). */
+  gate?: (g: CenterGate) => string
+}
+
+/** Os nomes do atlas, na ordem das células: os locais, o portal e os portões dos Domínios. */
+export function centerSignNames(c: CenterLayout, labels: CenterLabels): string[] {
+  return [...c.places.map((p) => labels.place(p)), labels.portal, ...(c.domainGates ?? []).map((g) => (labels.gate ? labels.gate(g) : g.domain))]
 }
 
 // Blocos de reserva: alvenaria com um tom por zona (a identidade vem do modelo).
@@ -68,6 +75,8 @@ const ZONE: Record<CenterPlace["zone"], RGB> = {
 // a célula encolhe para caber todos.)
 const ATLAS_W = 1024
 const ATLAS_H = 2048
+/** 03/12: atlas das placas dos portões dos Domínios (7 células de ~146 px). */
+const GATE_ATLAS_H = 1024
 
 function cellH(n: number) {
   return Math.floor(ATLAS_H / n)
@@ -77,10 +86,10 @@ function cellH(n: number) {
  * Placa vitoriana: fundo grafite, filete duplo de latão, rebites nas pontas e
  * o nome em creme — cabe na célula diminuindo a fonte (traduções longas).
  */
-function drawLabels(tex: DynamicTexture, names: string[]) {
+function drawLabels(tex: DynamicTexture, names: string[], atlasH = ATLAS_H) {
   const ctx = tex.getContext() as unknown as CanvasRenderingContext2D
-  const H = cellH(names.length)
-  ctx.clearRect(0, 0, ATLAS_W, ATLAS_H)
+  const H = Math.floor(atlasH / Math.max(1, names.length))
+  ctx.clearRect(0, 0, ATLAS_W, atlasH)
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
   names.forEach((name, i) => {
@@ -153,7 +162,9 @@ function ventOf([x, y, z]: number[], placement: Matrix): V3 {
 export function buildCenterWorld(scene: Scene, c: CenterLayout, labels: CenterLabels, tier: QualityTier = "mid"): BuiltWorld {
   const mats = createSteamMaterials(scene, tier, { wall: true })
 
-  const names = [...c.places.map((p) => labels.place(p)), labels.portal]
+  const all = centerSignNames(c, labels)
+  const nMain = c.places.length + 1
+  const names = all.slice(0, nMain)
   const atlas = new DynamicTexture("mm-center-labels", { width: ATLAS_W, height: ATLAS_H }, scene, true)
   drawLabels(atlas, names)
   const H = cellH(names.length)
@@ -163,6 +174,17 @@ export function buildCenterWorld(scene: Scene, c: CenterLayout, labels: CenterLa
   signMat.specularColor = new Color3(0, 0, 0)
   signMat.emissiveColor = new Color3(0.42, 0.42, 0.42)
   signMat.backFaceCulling = false
+  // 03/12: as placas dos portões dos Domínios num atlas próprio (células de ~146 px na proporção
+  // da placa; no atlas dos prédios a célula encolheria e esticaria todos os letreiros)
+  const gates = c.domainGates ?? []
+  const gateNames = all.slice(nMain)
+  const gateAtlas = gates.length ? new DynamicTexture("mm-center-gate-labels", { width: ATLAS_W, height: GATE_ATLAS_H }, scene, true) : null
+  if (gateAtlas) drawLabels(gateAtlas, gateNames, GATE_ATLAS_H)
+  const GH = Math.floor(GATE_ATLAS_H / Math.max(1, gateNames.length))
+  const gateUV = (i: number): [number, number, number, number] => [0, 1 - ((i + 1) * GH) / GATE_ATLAS_H, 1, 1 - (i * GH) / GATE_ATLAS_H]
+  const gateMat = gateAtlas ? signMat.clone("mm-center-gate-signs") : null
+  if (gateMat && gateAtlas) gateMat.diffuseTexture = gateAtlas
+  const gateSigns = new GeoBuilder()
 
   // Visual premium E3 (o mesmo do bairro, E2): variação do chão + oclusão de contato numa textura só,
   // pela 2ª UV de mundo, nos 4 materiais de chão; desenhada quando a colisão do servidor existe.
@@ -202,7 +224,7 @@ export function buildCenterWorld(scene: Scene, c: CenterLayout, labels: CenterLa
   centerPlaza(ctx)
   centerBoundary(ctx)
   centerPortal(ctx, cellUV(c.places.length), BOARD_H)
-  centerDomainPortal(ctx)
+  gates.forEach((g, i) => centerDomainGate(ctx, gateSigns, g, gateUV(i), BOARD_H))
   centerFronts(ctx, cellUV, BOARD_Y, BOARD_H, boardWidth)
   steamSkyline(ctx, c.dims.bound)
 
@@ -221,8 +243,10 @@ export function buildCenterWorld(scene: Scene, c: CenterLayout, labels: CenterLa
     else if (g.vertexCount) meshes.push(g.build(`mm-center-${name}`, scene, m))
   }
   meshes.push(ctx.signs.build("mm-center-signs", scene, signMat))
+  if (gateMat && gates.length) meshes.push(gateSigns.build("mm-center-gate-signs", scene, gateMat))
   mats.freeze()
   signMat.freeze()
+  gateMat?.freeze()
 
   // ── Céu, dia e noite, o que mexe ───────────────────────────────────────────
   // céu panorâmico (engine/sky, região "centro"): arte de dia e de noite misturadas pela hora em `sky.set`
@@ -349,15 +373,17 @@ export function buildCenterWorld(scene: Scene, c: CenterLayout, labels: CenterLa
     place: p,
   }))
   interactables.push({ kind: "portal", id: c.portal.id, x: c.portal.x + 1.5, z: c.portal.z, radius: c.portal.radius })
-  // Lore v2 D1: o Portal dos Domínios (debaixo do anel)
-  if (c.domainPortal) interactables.push({ kind: "domains", id: c.domainPortal.id, x: c.domainPortal.x, z: c.domainPortal.z, radius: c.domainPortal.radius })
+  // 03/12: os portões dos Domínios no muro (debaixo de cada arco)
+  for (const g of c.domainGates ?? []) interactables.push({ kind: "domains", id: g.id, x: g.x, z: g.z, radius: g.radius, domain: g.domain, order: g.order })
 
   // Redemoinho dentro dos portais (acende quando alguém chega perto): Bairros (vão entre as torres,
-  // debaixo da viga) e Domínios (dentro do anel de pedra) — medidas de steampunk/center.ts
+  // debaixo da viga) e os portões dos Domínios (dentro do arco, na cor de cada um) — medidas de steampunk/center.ts
   const low = tier === "low"
   const portals: PortalVortex[] = [new PortalVortex(scene, { x: c.dims.portalX - 1, y: 2.95, z: 0, ang: Math.PI / 2, rx: 4.75, ry: 2.8, color: [1, 0.74, 0.34], low })]
-  const dp = c.domainPortal
-  if (dp) portals.push(new PortalVortex(scene, { x: dp.x, y: 2.55, z: dp.z, ang: Math.PI / 2, rx: dp.span - 0.27, ry: dp.span - 0.27, color: [0.72, 0.62, 1], low }))
+  for (const g of c.domainGates ?? []) {
+    const tint = GATE_TINT[g.domain] ?? [0.72, 0.62, 1]
+    portals.push(new PortalVortex(scene, { x: g.x, y: 2.75, z: g.z, ang: g.facing, rx: g.span - 0.27, ry: g.span - 0.27, color: [tint[0], tint[1], tint[2]], low, reach: 6 }))
+  }
 
   const noCatalog: HouseCatalog = { assetVersion: "centro", basePath: "", levels: [] }
   ;(window as unknown as { __mmCenter?: () => unknown }).__mmCenter = () => ({
@@ -375,7 +401,10 @@ export function buildCenterWorld(scene: Scene, c: CenterLayout, labels: CenterLa
     interactables,
     catalog: noCatalog,
     portals,
-    relabel: (next) => drawLabels(atlas, next),
+    relabel: (next) => {
+      drawLabels(atlas, next.slice(0, nMain))
+      if (gateAtlas) drawLabels(gateAtlas, next.slice(nMain), GATE_ATLAS_H)
+    },
     applyLevel: () => false,
     retryVisual: () => {},
     visual: () => null,
@@ -408,6 +437,8 @@ export function buildCenterWorld(scene: Scene, c: CenterLayout, labels: CenterLa
       ambient?.dispose()
       mats.dispose()
       signMat.dispose()
+      gateMat?.dispose()
+      gateAtlas?.dispose()
       atlas.dispose()
     },
   }

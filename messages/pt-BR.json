@@ -15860,7 +15860,10 @@
     "cryOld": "Velho",
     "cryMixIntro4": "Escolha dois personagens que você já treinou (1 dia ou mais). O filho leva uma parte do maior atributo dos dois, pela qualidade de cada um: velho com selo de qualidade 15%, velho sem selo 5%, longe da morte 2,5% (dois com selo = 30%). O primeiro passa a personalidade; você escolhe a espécie entre as dos dois. Os dois somem e o filho sai andando com você, com 15 anos.",
     "cryInheritBoth": "Herança: {p} do maior atributo dos dois ({a} + {b})",
-    "cryOutlookSub2": "A herança dos dois comparada com quem chega sem mistura"
+    "cryOutlookSub2": "A herança dos dois comparada com quem chega sem mistura",
+    "domGateLockCrossing": "Você não pode entrar. Vença {god}, o deus do Domínio {name}, antes.",
+    "domGateLockTrainer": "Você não pode entrar ainda: este portão abre no nível {n} do treinador.",
+    "domGateShut": "Fechado"
   },
   "Sports": {
     "eyebrow": "Esportes",

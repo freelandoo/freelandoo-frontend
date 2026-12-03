@@ -781,6 +781,21 @@ export interface CenterSpot {
   facing: number
 }
 
+/** 03/12: portão de um Domínio no muro do centro (arco a 1,4 m da cerca; pilares a ±span ao longo do muro). */
+export interface CenterGate extends Vec2 {
+  id: string
+  domain: string
+  /** 1 = o primeiro da travessia. */
+  order: number
+  side: "n" | "s" | "e" | "w"
+  /** Para onde o arco olha (para dentro da cidade). */
+  facing: number
+  radius: number
+  span: number
+  h: number
+  nameKey: string
+}
+
 export interface CenterLayout {
   id: string
   version: number
@@ -830,8 +845,8 @@ export interface CenterLayout {
   statueAssets?: StatueAssets | null
   arrival: CenterSpot
   portal: Vec2 & { id: string; radius: number; nameKey: string }
-  /** Lore v2 D1: o Portal dos Domínios (lado leste da praça; pilares a ±span em z). */
-  domainPortal?: Vec2 & { id: string; facing: number; radius: number; span: number; h: number; nameKey: string }
+  /** 03/12: os portões dos Domínios no muro da cidade (um por Domínio, `order` = ordem da travessia). */
+  domainGates?: CenterGate[]
   /** Lore v2 F4: os NPCs da praça. */
   npcs?: StreetNpc[]
   obstacles: Box2Def[]
@@ -923,8 +938,8 @@ export type Interactable =
   // Ponto de uso dentro de um prédio do centro (mm3d-37).
   | { kind: "spot"; id: string; x: number; z: number; radius: number; spot: InteriorSpot }
   | { kind: "portal"; id: string; x: number; z: number; radius: number }
-  // Lore v2 D1: o Portal dos Domínios (abre a tela da travessia).
-  | { kind: "domains"; id: string; x: number; z: number; radius: number }
+  // 03/12: o portão de um Domínio no muro da cidade (abre o mapa daquele Domínio, ou a recusa).
+  | { kind: "domains"; id: string; x: number; z: number; radius: number; domain: string; order: number }
   // gacha-v1b: a Fonte do Éter (abre as Convocações).
   | { kind: "fountain"; id: string; x: number; z: number; radius: number }
   // Lore v2 F4: conversar com um NPC (rua ou prédio).

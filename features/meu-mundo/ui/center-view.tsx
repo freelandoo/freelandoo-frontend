@@ -31,7 +31,7 @@ import { Chamfer, EVO, archivo } from "./status/evo-skin"
 import { CLIENT_RELEASE, Joystick, JumpButton, SAFE, SceneCurtain, VehicleIcon } from "./meu-mundo-view"
 import { FightBeacon } from "./guide/fight-beacon"
 import { PLACE_LESSON, queueLesson } from "./guide/lessons"
-import { type DomainId, fetchSession, getCenterInterior, postCorridaJoin, postGincanaJoin, postJetpackJoin, postNoturnoJoin, postPaintJoin } from "../data"
+import { type DomainId, type DomainsState, fetchSession, getCenterInterior, getDomains, postCorridaJoin, postGincanaJoin, postJetpackJoin, postNoturnoJoin, postPaintJoin } from "../data"
 import type { PaintJoin } from "../paint/ui/paint-view"
 import type { CorridaJoin } from "../corrida/ui/race-view"
 import type { NoturnoJoin } from "../noturno/ui/run-view"
@@ -46,7 +46,7 @@ import { isNpcId, npcNameKey, type NpcId } from "../npcs"
 import { lockOf } from "../buildings"
 import { bldTx, useBuildings } from "./buildings/use-buildings"
 import { useOffstage, useRoomLink } from "./offstage"
-import type { BodyId, CenterPayload, CenterPlace, GameStats, Interactable, InteriorDef, NetStatus, VisitState } from "../types"
+import type { BodyId, CenterGate, CenterPayload, CenterPlace, GameStats, Interactable, InteriorDef, NetStatus, VisitState } from "../types"
 
 // Minijogos dos locais (mm3d-20): só baixam (three.js incluso) quando alguém vai jogar.
 const PlaceScreen = dynamic(() => import("./place/place-screen").then((m) => m.PlaceScreen), { ssr: false })
@@ -59,6 +59,7 @@ const LaminasView = dynamic(() => import("../laminas/ui/laminas-view").then((m) 
 // Lore v2 D1: o Portal dos Domínios (tela da travessia) e a cena do Domínio
 const DomainPortal = dynamic(() => import("../dominio/ui/domain-portal").then((m) => m.DomainPortal), { ssr: false })
 import type { DomainStart } from "../dominio/ui/domain-portal"
+import { ROMAN, domainName, godName } from "../dominio/names"
 const DomainView = dynamic(() => import("../dominio/ui/domain-view").then((m) => m.DomainView), { ssr: false })
 
 /** Paint (mm3d-35): reserva numa sala do modo pedido (null = sem acesso). */
@@ -189,8 +190,13 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
   const [talk, setTalk] = useState<NpcId | null>(null)
   // Lore v2 N3: a tela de Morkhan (entrega do domingo) e a corrida que acende a pedra
   const [statue, setStatue] = useState<"aurion" | "morkhan" | null>(null)
-  // Lore v2 D1: a tela do portal aberta e o Domínio em que se entrou
-  const [portalOpen, setPortalOpen] = useState(false)
+  // Lore v2 D1: a tela do portal aberta e o Domínio em que se entrou. 03/12: um portão por
+  // Domínio no muro — `portalOpen` é o Domínio do portão (null = fechado).
+  const [portalOpen, setPortalOpen] = useState<DomainId | null>(null)
+  // o estado da travessia (GET /domains) para recusar o portão fechado já no "E"
+  const [domains, setDomains] = useState<DomainsState | null>(null)
+  const domainsRef = useRef<DomainsState | null>(null)
+  const [gateMsg, setGateMsg] = useState<string | null>(null)
   const [domainId, setDomainId] = useState<DomainId | null>(null)
   const [domainStart, setDomainStart] = useState<DomainStart | undefined>(undefined)
   const leaveDomain = useCallback(() => {
@@ -252,6 +258,58 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
     const id = window.setTimeout(() => setLockMsg(null), 2800)
     return () => window.clearTimeout(id)
   }, [lockMsg])
+  // 03/12: portões dos Domínios — o estado da travessia vem do servidor (quem decide é ele: o
+  // POST /domains/enter recusa igual); aqui só a recusa curta no "E" e o cadeado no botão.
+  const loadDomains = useCallback(async () => {
+    const token = getToken()
+    if (!token) return null
+    const r = await getDomains(token)
+    if (!r.ok) return null
+    domainsRef.current = r.data
+    setDomains(r.data)
+    return r.data
+  }, [])
+  const gateLock = useCallback(
+    (id: DomainId, st: DomainsState | null): string | null => {
+      const d = st?.domains.find((x) => x.id === id)
+      if (!d?.lock) return null
+      if (d.lock.code === "trainer") return t("domGateLockTrainer", "Você não pode entrar ainda: este portão abre no nível {n} do treinador.").replace("{n}", String(d.lock.level))
+      const from = d.lock.from
+      const prev = st?.domains.find((x) => x.id === from)
+      return t("domGateLockCrossing", "Você não pode entrar. Vença {god}, o deus do Domínio {name}, antes.")
+        .replace("{god}", prev ? godName(t, prev.god) : domainName(t, from))
+        .replace("{name}", domainName(t, from))
+    },
+    [t],
+  )
+  const openGateRef = useRef<(id: DomainId) => void>(() => {})
+  useEffect(() => {
+    openGateRef.current = (id) => {
+      // com o estado em mãos decide na hora; sem ele (ou para conferir), pergunta ao servidor
+      const known = domainsRef.current
+      if (known) {
+        const msg = gateLock(id, known)
+        if (msg) setGateMsg(msg)
+        else setPortalOpen(id)
+        void loadDomains()
+        return
+      }
+      void loadDomains().then((st) => {
+        const msg = gateLock(id, st)
+        if (msg) setGateMsg(msg)
+        else setPortalOpen(id)
+      })
+    }
+  }, [gateLock, loadDomains])
+  useEffect(() => {
+    if (!gateMsg) return
+    const id = window.setTimeout(() => setGateMsg(null), 3600)
+    return () => window.clearTimeout(id)
+  }, [gateMsg])
+  // na chegada ao centro e na volta de um Domínio (o que se venceu lá abre o próximo portão)
+  useEffect(() => {
+    if (status === "ready" && !domainId) void loadDomains()
+  }, [status, domainId, loadDomains])
   // Sem fôlego (mm3d-28): a sala parou a corrida até ele recuperar.
   const [winded, setWinded] = useState(false)
   const [drivingLot, setDrivingLot] = useState(0)
@@ -300,11 +358,13 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
   )
 
   const placeName = useCallback((p: CenterPlace) => t(p.nameKey, PLACE_PT[p.id] ?? p.id), [t])
-  const labelsRef = useRef({ place: placeName, portal: "" })
+  // 03/12: placa de cada portão dos Domínios ("I · Floresta da Lua")
+  const gateName = useCallback((g: CenterGate) => `${ROMAN[g.order - 1] ?? g.order} · ${domainName(t, g.domain)}`, [t])
+  const labelsRef = useRef({ place: placeName, portal: "", gate: gateName })
   const portalSign = t("centerPortalSign", "Bairros")
   useEffect(() => {
-    labelsRef.current = { place: placeName, portal: portalSign }
-  }, [placeName, portalSign])
+    labelsRef.current = { place: placeName, portal: portalSign, gate: gateName }
+  }, [placeName, portalSign, gateName])
   // 02/12: nome amarelo em cima de cada NPC (traduzido)
   const npcName = useCallback((id: string) => (isNpcId(id) ? npcTx(t, npcNameKey(id)) : id), [t])
   const npcNameRef = useRef(npcName)
@@ -312,8 +372,8 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
     npcNameRef.current = npcName
   }, [npcName])
   useEffect(() => {
-    if (status === "ready") gameRef.current?.relabel({ exit: portalSign, center: { place: placeName, portal: portalSign }, npc: npcName })
-  }, [status, placeName, portalSign, npcName])
+    if (status === "ready") gameRef.current?.relabel({ exit: portalSign, center: { place: placeName, portal: portalSign, gate: gateName }, npc: npcName })
+  }, [status, placeName, portalSign, npcName, gateName])
 
   // Página do jogo não rola.
   useEffect(() => {
@@ -343,7 +403,7 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
           parked: stage.takeParked(),
           payload,
           exitLabel: labelsRef.current.portal || "Bairros",
-          centerLabels: { place: (p) => labelsRef.current.place(p), portal: labelsRef.current.portal || "Bairros" },
+          centerLabels: { place: (p) => labelsRef.current.place(p), portal: labelsRef.current.portal || "Bairros", gate: (g) => labelsRef.current.gate(g) },
           npcName: (id) => npcNameRef.current(id),
           fetchSession: async () => {
             const token = getToken()
@@ -373,7 +433,7 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
             if (it.kind === "portal") cbRef.current.onGoHome()
             else if (it.kind === "monster") mobRef.current.fight(it)
             else if (it.kind === "statue") setStatue(it.god)
-            else if (it.kind === "domains") setPortalOpen(true)
+            else if (it.kind === "domains") openGateRef.current(it.domain as DomainId)
             else if (it.kind === "npc") {
               if (isNpcId(it.npc)) setTalk(it.npc)
             } else if (it.kind === "place") {
@@ -424,7 +484,7 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
   }, [statsOpen])
 
   useEffect(() => {
-    gameRef.current?.setBlocked(!!open || menuOpen || !!blocked || !!minigame || !!mob.encounter || !!talk || !!statue || portalOpen)
+    gameRef.current?.setBlocked(!!open || menuOpen || !!blocked || !!minigame || !!mob.encounter || !!talk || !!statue || !!portalOpen)
   }, [open, menuOpen, blocked, minigame, mob.encounter, talk, statue, portalOpen])
   // Lore v2 N3: Morkhan acende pelo estágio da corrida (a sala manda "statue" ao vivo)
   useEffect(() => {
@@ -465,7 +525,9 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
   const nearMob = nearby?.kind === "monster" ? nearby : null
   const nearNpc = nearby?.kind === "npc" && isNpcId(nearby.npc) ? nearby.npc : null
   const nearStatue = nearby?.kind === "statue" ? nearby.god : null
-  const nearDomains = nearby?.kind === "domains"
+  const nearDomains = nearby?.kind === "domains" ? nearby : null
+  // o portão fechado mostra o cadeado já no botão (o "E" explica por quê)
+  const nearGateLock = nearDomains ? gateLock(nearDomains.domain as DomainId, domains) : null
   const nearbyLabel = nearMob
     ? mob.label(nearMob)
     : nearNpc
@@ -481,7 +543,7 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
         : nearPortal
           ? t("backHome", "Voltar para casa")
           : nearDomains
-            ? t("centerDomains", "Portal dos Domínios")
+            ? `${domainName(t, nearDomains.domain)}${nearGateLock ? ` · ${t("domGateShut", "Fechado")}` : ""}`
           : nearPlace
             ? placeName(nearPlace)
             : ""
@@ -610,7 +672,7 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
               variant="primary"
               size="lg"
               kbd="E"
-              icon={nearMob || nearDomains ? <Swords className="h-5 w-5" /> : nearNpc ? <MessageCircle className="h-5 w-5" /> : nearStatue ? <Droplet className="h-5 w-5" /> : nearCar ? <VehicleIcon kind={nearby.kind === "car" ? nearby.vkind : drivingKind} className="h-5 w-5" /> : <Home className="h-5 w-5" />}
+              icon={nearGateLock ? <Lock className="h-5 w-5" /> : nearMob || nearDomains ? <Swords className="h-5 w-5" /> : nearNpc ? <MessageCircle className="h-5 w-5" /> : nearStatue ? <Droplet className="h-5 w-5" /> : nearCar ? <VehicleIcon kind={nearby.kind === "car" ? nearby.vkind : drivingKind} className="h-5 w-5" /> : <Home className="h-5 w-5" />}
               onClick={() => gameRef.current?.interact()}
               aria-label={nearbyLabel}
             >
@@ -782,14 +844,20 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
       {statue && <StatuePanel god={statue} onClose={() => setStatue(null)} />}
       {portalOpen && (
         <DomainPortal
-          onClose={() => setPortalOpen(false)}
+          only={portalOpen}
+          onClose={() => setPortalOpen(null)}
           onEnter={(id, start) => {
-            setPortalOpen(false)
+            setPortalOpen(null)
             setDomainStart(start)
             setDomainId(id)
             setMinigame("dominio")
           }}
         />
+      )}
+      {status === "ready" && gateMsg && (
+        <div className="pointer-events-none absolute inset-x-0 flex justify-center px-4" style={{ top: "calc(max(12px, env(safe-area-inset-top)) + 56px)" }}>
+          <EvoToast icon={<Lock className="h-4 w-4" />}>{gateMsg}</EvoToast>
+        </div>
       )}
       {status === "ready" && lockMsg && (
         <div className="pointer-events-none absolute inset-x-0 flex justify-center" style={{ top: "calc(max(12px, env(safe-area-inset-top)) + 56px)" }}>

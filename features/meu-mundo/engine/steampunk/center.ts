@@ -16,6 +16,8 @@
 //            aceso, lanternas nas quinas e saídas de vapor
 //   cerca    embasamento de pedra com gradil e pilares de tijolo, arbustos
 //   portal   torres de tijolo, viga treliçada, letreiro, engrenagem que gira
+//   portões  um por Domínio no muro (03/12): pilares, arco de pedra com filete na
+//            cor do Domínio, grade de ferro na linha do muro e a placa em cima
 //   fundo    silhuetas de fábrica além da cerca (steamSkyline do bairro)
 //
 // COLISÃO: no Centro a lista que vale é SEMPRE a do servidor (center-world.ts
@@ -26,7 +28,7 @@
 
 import { Matrix } from "@babylonjs/core/Maths/math.vector"
 import { frameOf, place, type GeoBuilder, type RGB } from "../geometry"
-import type { CenterLayout, CenterPlace, StatueDef } from "../../types"
+import type { CenterGate, CenterLayout, CenterPlace, StatueDef } from "../../types"
 import { SP, mix } from "./palette"
 import { facing, xf } from "./geo"
 import { boundaryWall, gauge, grate, lightPool, manhole, postLantern, steamBench, steamLamp, steamTree, valveWheel, type SteamCtx } from "./kit"
@@ -353,7 +355,24 @@ export function centerBoundary(ctx: CenterCtx) {
   const { c, props } = ctx
   const B = c.dims.bound
   const L = 2 * B + 1
-  const wall = (x: number, z: number, w: number, d: number) => boundaryWall(ctx, x, z, w, d)
+  // 03/12: o muro abre um vão em cada portão dos Domínios (a grade fica no vão; a colisão é a do servidor)
+  const gates = c.domainGates ?? []
+  const wall = (x: number, z: number, w: number, d: number) => {
+    const alongX = w >= d
+    const a0 = alongX ? x - w / 2 : z - d / 2
+    const a1 = alongX ? x + w / 2 : z + d / 2
+    const gaps = gates
+      .filter((g) => (alongX ? (g.side === "n" || g.side === "s") && Math.sign(g.z) === Math.sign(z) : (g.side === "e" || g.side === "w") && Math.sign(g.x) === Math.sign(x)))
+      .map((g) => (alongX ? g.x : g.z))
+      .filter((t) => t > a0 && t < a1)
+      .sort((p, q) => p - q)
+    let from = a0
+    for (const t of [...gaps, null]) {
+      const to = t === null ? a1 : t - gateHalf
+      if (to - from > 0.5) boundaryWall(ctx, alongX ? (from + to) / 2 : x, alongX ? z : (from + to) / 2, alongX ? to - from : w, alongX ? d : to - from)
+      if (t !== null) from = t + gateHalf
+    }
+  }
   wall(0, B, L, 1)
   wall(0, -B, L, 1)
   wall(B, 0, 1, L)
@@ -415,43 +434,76 @@ export function centerPortal(ctx: CenterCtx, uv: [number, number, number, number
   for (const z of [-1.4, 1.4]) props.gear(0.5, 0.1, 10, xf(x, 7.45, z, 0, undefined, 0, Math.PI / 2), SP.bronze, SP.brassDark)
 }
 
+/** Meia largura do vão do muro em cada portão (pilares a ±span + a espessura deles). */
+const gateHalf = 2.2 + 0.5
+
+/** Cor de cada Domínio (filete do arco, pedra no alto e redemoinho): a mesma das placas do mapa. */
+export const GATE_TINT: Record<string, RGB> = {
+  floresta: [0.25, 0.95, 0.77],
+  canion: [1, 0.48, 0.35],
+  gelo: [0.56, 0.85, 1],
+  fabrica: [0.9, 0.75, 0.44],
+  vulcao: [1, 0.35, 0.23],
+  orbital: [0.71, 0.55, 1],
+  vermelha: [0.88, 0.15, 0.17],
+}
+
+/** Largura da placa em cima do portão (m). */
+export const GATE_BOARD_W = 5.6
+
 /**
- * Lore v2 D1: o Portal dos Domínios, no lado leste da praça. Um anel de pedra em pé
- * (a "porta da lua") entre dois pilares de tijolo com cintas de ferro, o aro de latão
- * por dentro, um filete aceso e a engrenagem que gira no alto. Mesmo kit do portal dos
- * Bairros; a colisão são só os dois pilares (lista do servidor).
+ * 03/12 (pedido do Alex): o PORTÃO de um Domínio, no muro da cidade. No quadro do
+ * portão: X ao longo do muro, +Z para dentro da cidade, a linha do muro em Z = −1,4.
+ * Dois pilares de tijolo com cintas de ferro e lanterna, o arco de pedra com aro de
+ * latão e o filete aceso na cor do Domínio, viga, a placa com o nome virada para a
+ * cidade (`uv` = a célula do atlas), a pedra acesa no alto e a grade de ferro fechada
+ * no vão do muro (o redemoinho do center-world acende dentro do arco). Colisão: só os
+ * dois pilares (lista do servidor).
  */
-export function centerDomainPortal(ctx: CenterCtx) {
-  const p = ctx.c.domainPortal
-  if (!p) return
+export function centerDomainGate(ctx: CenterCtx, signs: GeoBuilder, g: CenterGate, uv: [number, number, number, number], boardH: number) {
   const { props, glow, pavers } = ctx
-  const R = p.span
-  const cy = 2.55
-  // laje do chão debaixo do anel e degrau baixo
-  pavers.box(1.8, 0.06, 2 * R + 1.6, place(p.x, 0.05, p.z), SP.stoneDark)
+  const f = frameOf(g.x, g.z, g.facing)
+  const R = g.span
+  const cy = 2.75
+  const tint = GATE_TINT[g.domain] ?? SP.lampGlass
+  // laje debaixo do arco, até a grade
+  pavers.box(2 * R + 1.6, 0.06, 2.6, place(0, 0.05, -0.3, 0, f), SP.stoneDark)
   for (const s of [-1, 1]) {
-    const z = p.z + s * R
-    props.box(1.2, 0.45, 1.2, place(p.x, 0.22, z), SP.stoneDark)
-    props.box(0.9, p.h - 0.6, 0.9, place(p.x, 0.45 + (p.h - 0.6) / 2, z), SP.brick)
-    for (const y of [1.3, 2.6, 3.7]) props.box(0.98, 0.1, 0.98, place(p.x, y, z), SP.iron)
-    props.box(1.08, 0.16, 1.08, place(p.x, p.h - 0.08, z), SP.stoneLight)
-    postLantern(ctx, p.x, p.h, z, 0.8)
+    const x = s * R
+    props.box(1.3, 0.5, 1.5, place(x, 0.25, -0.35, 0, f), SP.stoneDark)
+    props.box(1.0, g.h - 0.7, 1.2, place(x, 0.5 + (g.h - 0.7) / 2, -0.35, 0, f), SP.brick)
+    for (const y of [1.4, 2.8, 4.1]) props.box(1.08, 0.1, 1.28, place(x, y, -0.35, 0, f), SP.iron)
+    props.box(1.2, 0.18, 1.4, place(x, g.h - 0.11, -0.35, 0, f), SP.stoneLight)
+    // a lanterna em cima de cada pilar (no mundo: o quadro gira só o desenho)
+    const at = Matrix.Translation(x, 0, -0.35).multiply(f).asArray()
+    postLantern(ctx, at[12], g.h, at[14], 0.8)
   }
-  // o anel: pedra por fora, latão por dentro e o filete aceso
-  const ringAt = xf(p.x, cy, p.z, 0, undefined, 0, Math.PI / 2)
+  // o arco: pedra por fora, latão por dentro e o filete aceso na cor do Domínio
+  const ringAt = xf(0, cy, 0, 0, f, Math.PI / 2, 0)
   props.ring(2 * R + 0.4, 0.34, ringAt, SP.stone, 40, 6)
   props.ring(2 * R - 0.15, 0.12, ringAt, SP.brass, 40)
-  glow.with("flat", () => glow.ring(2 * R - 0.42, 0.05, ringAt, SP.lampGlass, 40))
-  // rebites de latão em volta do anel
+  glow.with("flat", () => glow.ring(2 * R - 0.42, 0.06, ringAt, tint, 40))
   for (let k = 0; k < 16; k++) {
     const a = (k / 16) * Math.PI * 2
-    props.cylinder(0.12, 0.08, xf(p.x - 0.2, cy + Math.sin(a) * (R + 0.08), p.z + Math.cos(a) * (R + 0.08), 0, undefined, 0, Math.PI / 2), SP.brassDark, 6)
+    props.cylinder(0.12, 0.08, xf(Math.cos(a) * (R + 0.08), cy + Math.sin(a) * (R + 0.08), 0.2, 0, f, Math.PI / 2, 0), SP.brassDark, 6)
   }
-  // engrenagem que gira no alto, sobre a viga entre os pilares
-  props.box(0.5, 0.22, 2 * R + 0.9, place(p.x, p.h + 0.02, p.z), SP.iron)
-  ctx.gears.push({ m: xf(p.x, p.h + 0.95, p.z, 0, undefined, 0, Math.PI / 2), r: 0.8, thick: 0.12, speed: 0.4 })
-  props.box(0.2, 0.7, 0.2, place(p.x, p.h + 0.45, p.z), SP.iron)
-  lightPool(ctx, p.x, p.z, 4.2, 0.07)
+  // viga e placa (virada para a cidade), com moldura de bronze e rosetas
+  props.box(2 * R + 1.3, 0.3, 0.6, place(0, g.h + 0.05, -0.35, 0, f), SP.iron)
+  const by = g.h + 0.95
+  props.box(GATE_BOARD_W + 0.36, boardH + 0.34, 0.12, place(0, by, -0.1, 0, f), SP.bronze)
+  props.box(GATE_BOARD_W + 0.16, boardH + 0.14, 0.14, place(0, by, -0.08, 0, f), SP.iron)
+  for (const s of [-1, 1]) props.cylinder(0.16, 0.05, xf(s * (GATE_BOARD_W / 2 + 0.05), by, 0.01, 0, f, Math.PI / 2, 0), SP.brass, 6)
+  signs.quad(GATE_BOARD_W, boardH, uv, place(0, by, 0.02, Math.PI, f))
+  // a pedra acesa do Domínio no alto, num suporte de ferro
+  props.box(0.22, 0.5, 0.22, place(0, by + boardH / 2 + 0.4, -0.1, 0, f), SP.iron)
+  glow.with("flat", () => glow.sphere(0.55, [1, 1.3, 1], place(0, by + boardH / 2 + 0.85, -0.1, 0, f), tint, 8))
+  // a grade de ferro fechada no vão do muro
+  const gw = 2 * R - 0.9
+  for (const y of [0.4, 1.7, 2.9]) props.box(gw, 0.08, 0.12, place(0, y, -1.4, 0, f), SP.iron)
+  const bars = Math.round(gw / 0.32)
+  for (let i = 0; i <= bars; i++) props.panel(0.05, 3.1, place(-gw / 2 + (gw * i) / bars, 1.65, -1.4, 0, f), SP.iron)
+  props.ring(1.5, 0.06, xf(0, 1.7, -1.35, 0, f, Math.PI / 2, 0), SP.brass, 18)
+  lightPool(ctx, g.x, g.z, 4, 0.08)
 }
 
 /** Na frente de cada prédio: laje, capacho de latão e a moldura do letreiro. */

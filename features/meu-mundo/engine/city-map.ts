@@ -7,7 +7,7 @@
 // interface (ui/map/) só lê: consulta a posição ~8×/s enquanto o radar está
 // na tela; nada roda por quadro. Coordenadas do mundo (m): +x leste, +z norte.
 
-import type { CenterLayout, CenterPlace, NeighborhoodPayload } from "../types"
+import type { CenterGate, CenterLayout, CenterPlace, NeighborhoodPayload } from "../types"
 
 export type MapShape =
   | { kind: "ground" | "lawn" | "plaza" | "walk" | "pave" | "road" | "parking" | "build" | "house" | "myhouse"; x: number; z: number; w: number; d: number; rot: number; r?: number }
@@ -252,7 +252,7 @@ const PLACE_ICON: Record<string, string> = {
 }
 
 /** Mapa do centro (mm3d-17/60q) a partir do payload. `label` traduz o id do prédio. */
-export function centerMapModel(c: CenterLayout, label: (p: CenterPlace) => string, portalLabel: string): CityMapModel {
+export function centerMapModel(c: CenterLayout, label: (p: CenterPlace) => string, portalLabel: string, gateLabel?: (g: CenterGate) => string): CityMapModel {
   const d = c.dims
   const L = c.limit ?? 66
   const shapes: MapShape[] = [{ kind: "ground", x: 0, z: 0, w: 2 * L, d: 2 * L, rot: 0 }]
@@ -281,6 +281,8 @@ export function centerMapModel(c: CenterLayout, label: (p: CenterPlace) => strin
     pins.push({ id: p.id, icon: PLACE_ICON[p.id] ?? "pin", label: label(p), x: p.center.x, z: p.center.z })
   }
   if (c.portal) pins.push({ id: "portal", icon: "portal", label: portalLabel, x: c.portal.x, z: c.portal.z })
+  // 03/12: os portões dos Domínios no muro
+  for (const g of c.domainGates ?? []) pins.push({ id: g.id, icon: "portal", label: gateLabel ? gateLabel(g) : g.domain, x: g.x, z: g.z })
   return { kind: "centro", bounds: { x0: -L, x1: L, z0: -L, z1: L }, shapes, pins }
 }
 

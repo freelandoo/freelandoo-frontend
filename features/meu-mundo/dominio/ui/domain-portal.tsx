@@ -29,27 +29,16 @@ import { anton } from "../../ui/hud/fight-plate"
 import { archivo } from "../../ui/status/evo-skin"
 import { PORTRAIT } from "../../ui/portraits"
 import type { BodyId } from "../../types"
+import { ROMAN, domainName, godName } from "../names"
 
 type Tr = (key: string, fallback: string) => string
 
-const NAME_PT: Record<DomainId, string> = {
-  floresta: "Floresta da Lua",
-  canion: "Cânion das Tempestades",
-  gelo: "Mar de Gelo",
-  fabrica: "Fábrica de Bronze",
-  vulcao: "Vulcão de Kragor",
-  orbital: "Cidade Orbital",
-  vermelha: "Floresta Vermelha",
-}
-const GOD_PT: Record<string, string> = { noctis: "Noctis", zephyra: "Zéphyra", maru: "Marú", aeryn: "Aeryn", kragor: "Kragor", iris: "Íris", varkos: "Varkos" }
 /** Cor do tema (placa vencida, filete do capítulo). */
 const TINT: Record<DomainId, string> = { floresta: "#3FF2C4", canion: "#FF7A59", gelo: "#8FD8FF", fabrica: "#E5BE70", vulcao: "#FF5A3A", orbital: "#B48CFF", vermelha: "#E0262B" }
-const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"]
 /** Placa do chefe: rubi (a mesma família do botão de luta da cidade, etapa 12). */
 const BOSS = { plate: "linear-gradient(180deg, #C2243A 0%, #8E1B2A 60%, #5A0F19 100%)", rim: "#FF526A" }
 
-export const domainName = (t: Tr, id: DomainId | string) => t(`domName_${id}`, NAME_PT[id as DomainId] ?? id)
-export const godName = (t: Tr, god: string) => t(`domGod_${god}`, GOD_PT[god] ?? god)
+export { domainName, godName }
 
 /** D2: as criaturas da lore (historia/v2/04-mundo-exploravel.md). */
 const FOE_PT: Record<string, string> = {
@@ -164,7 +153,11 @@ function calmMotion() {
   return document.documentElement.getAttribute("data-mm-fx") === "low" || window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
-export function DomainPortal({ onClose, onEnter }: { onClose: () => void; onEnter: (id: DomainId, start: DomainStart) => void }) {
+/**
+ * 03/12: `only` = aberto pelo portão de UM Domínio no muro da cidade — o mapa daquele Domínio,
+ * sem a fileira dos outros nem os cards do admin (cada portão leva ao seu).
+ */
+export function DomainPortal({ onClose, onEnter, only }: { onClose: () => void; onEnter: (id: DomainId, start: DomainStart) => void; only?: DomainId }) {
   const t = useTranslations("MeuMundo") as Tr
   const [state, setState] = useState<DomainsState | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -179,14 +172,14 @@ export function DomainPortal({ onClose, onEnter }: { onClose: () => void; onEnte
     const r = await getDomains(token)
     if (r.ok) {
       setState(r.data)
-      // o portal "leva ao primeiro": abre no primeiro aberto e não atravessado
-      const first = r.data.domains.find((d) => d.open && !d.crossed) ?? r.data.domains[0]
+      // o portal "leva ao primeiro": abre no primeiro aberto e não atravessado (no portão: o dele)
+      const first = (only && r.data.domains.find((d) => d.id === only)) || r.data.domains.find((d) => d.open && !d.crossed) || r.data.domains[0]
       if (first) {
         setCur(first.id)
         setPick(defaultPick(first))
       }
     } else setError(r.error)
-  }, [])
+  }, [only])
   useEffect(() => {
     void load()
   }, [load])
@@ -202,14 +195,15 @@ export function DomainPortal({ onClose, onEnter }: { onClose: () => void; onEnte
     setPick(defaultPick(d))
   }
 
+  const title = only ? domainName(t, only) : t("centerDomains", "Portal dos Domínios")
   return (
-    <div className={`${archivo.className} fixed inset-0 z-[90] flex flex-col`} role="dialog" aria-modal="true" aria-label={t("centerDomains", "Portal dos Domínios")}>
+    <div className={`${archivo.className} fixed inset-0 z-[90] flex flex-col`} role="dialog" aria-modal="true" aria-label={title}>
       <style>{PORTAL_CSS}</style>
       {/* a praça segue viva atrás: só sombra em cima (barra + capítulos) e embaixo (painel) */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[42%]" style={{ background: "linear-gradient(180deg, rgba(8,10,13,0.92) 0%, rgba(8,10,13,0.7) 55%, rgba(8,10,13,0) 100%)" }} />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%]" style={{ background: "linear-gradient(0deg, rgba(8,10,13,0.94) 0%, rgba(8,10,13,0.75) 50%, rgba(8,10,13,0) 100%)" }} />
       <TopBar
-        title={t("centerDomains", "Portal dos Domínios")}
+        title={title}
         onBack={onClose}
         extra={
           state ? (
@@ -230,7 +224,7 @@ export function DomainPortal({ onClose, onEnter }: { onClose: () => void; onEnte
             <Loader2 className="h-6 w-6 animate-spin" aria-label={t("domEntering", "Entrando…")} />
           )}
         </div>
-      ) : state.bypass && !fullMap ? (
+      ) : state.bypass && !fullMap && !only ? (
         <AdminGodCards
           domains={state.domains}
           t={t}
@@ -242,7 +236,7 @@ export function DomainPortal({ onClose, onEnter }: { onClose: () => void; onEnte
         />
       ) : (
         <>
-          <ChapterRail domains={state.domains} cur={dom.id} t={t} onPick={choose} />
+          {!only && <ChapterRail domains={state.domains} cur={dom.id} t={t} onPick={choose} />}
           <DomainTitle d={dom} t={t} />
           <Track key={dom.id} d={dom} t={t} pick={pick} onPick={setPick} next={state.domains[state.domains.indexOf(dom) + 1] ?? null} />
           {pick && (

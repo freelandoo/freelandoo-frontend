@@ -16446,7 +16446,10 @@
     "cryOld": "Old",
     "cryMixIntro4": "Pick two characters you have already trained (1 day or more). The child gets a share of the higher attribute of the two, by each one's quality: old with the quality seal 15%, old without the seal 5%, far from death 2.5% (two with the seal = 30%). The first passes on their personality; you choose the species from theirs. Both disappear and the child walks with you, at 15.",
     "cryInheritBoth": "Inheritance: {p} of the higher attribute of the two ({a} + {b})",
-    "cryOutlookSub2": "The two's inheritance compared with someone who arrives without a mix"
+    "cryOutlookSub2": "The two's inheritance compared with someone who arrives without a mix",
+    "domGateLockCrossing": "You can't enter. Defeat {god}, the god of the {name} Domain, first.",
+    "domGateLockTrainer": "You can't enter yet: this gate opens at trainer level {n}.",
+    "domGateShut": "Closed"
   },
   "Sports": {
     "eyebrow": "Sports",

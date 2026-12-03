@@ -26,7 +26,7 @@ import { SceneInstrumentation } from "@babylonjs/core/Instrumentation/sceneInstr
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color"
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector"
 import { buildWorld } from "./world"
-import { buildCenterWorld, type CenterLabels } from "./center-world"
+import { buildCenterWorld, centerSignNames, type CenterLabels } from "./center-world"
 import { CenterMobs } from "./center-mobs"
 import { CharShadows, isSceneryMesh } from "./char-shadows"
 import { SceneBloom, wantsSceneBloom } from "./bloom-cena"
@@ -515,7 +515,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
   // mm3d-60r: o mapa (radar + modal) desta cena e onde eu estou
   const mapOf = (l: SceneLabels) =>
     centerP
-      ? centerMapModel(centerP.center, (p) => (l.center ? l.center.place(p) : p.id), l.center?.portal ?? l.exit)
+      ? centerMapModel(centerP.center, (p) => (l.center ? l.center.place(p) : p.id), l.center?.portal ?? l.exit, l.center?.gate)
       : bairroMapModel(payload as NeighborhoodPayload, { home: l.map?.home ?? "Minha casa", plaza: l.map?.plaza ?? "Praça", exit: l.exit })
   // o destino do guia vai junto (estrela no radar), arredondado ao meio metro
   let guideAt: { x: number; z: number } | null = null
@@ -1253,7 +1253,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     relabel(l) {
       if (disposed) return
       const portal = l.center?.portal ?? l.exit
-      world.relabel(centerP ? [...centerP.center.places.map((p) => (l.center ? l.center.place(p) : p.id)), portal] : [l.exit])
+      world.relabel(centerP ? centerSignNames(centerP.center, l.center ?? { place: (p) => p.id, portal }) : [l.exit])
       dropMap = setCityMap(mapOf(l), whereOnMap)
       labelNpcs(l.npc)
     },
