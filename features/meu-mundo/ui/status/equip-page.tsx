@@ -19,6 +19,7 @@ import { WeaponStars } from "../gear/weapon-marks"
 import type { GearBonus } from "../../laminas/sim/fight"
 import type { BodyId } from "../../types"
 import type { CharacterStage } from "../../engine/character-stage"
+import { BACKDROP, StageBackdrop } from "../kit/stage-backdrop"
 import { playSample, preloadSamples, uiSound } from "../../engine/audio"
 import { ItemImage, type ItemCategory } from "../kit/item-image"
 import { RANK, RANK_ORDER, rankOf } from "../kit/aether-tokens"
@@ -291,12 +292,13 @@ export function EquipPage({
       className="relative w-full shrink-0 overflow-hidden"
       style={{
         height: stageH,
-        // o palco da Ficha (sheet-stage.tsx), centrado: facho de cima sobre o corpo e chão aceso
-        background:
-          "radial-gradient(ellipse 30% 40% at 50% 84%, rgba(255,214,138,0.22) 0%, rgba(255,214,138,0) 70%), linear-gradient(100deg, rgba(0,0,0,0) 34%, rgba(255,226,170,0.10) 44%, rgba(255,226,170,0.04) 56%, rgba(0,0,0,0) 66%), radial-gradient(ellipse at 50% 20%, #1d2530 0%, #0b0e13 70%)",
+        // o arsenal (arte em palcos/v2) com o facho de cima sobre o corpo e o chão aceso
+        background: "#0b0e13",
         boxShadow: "inset 0 0 0 1px #8A6430",
       }}
     >
+      <StageBackdrop ids={[BACKDROP.equip]} active={BACKDROP.equip} position="50% 72%" shade={0.45} sizes="(max-width: 900px) 100vw, 900px" />
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 30% 40% at 50% 84%, rgba(255,214,138,0.18) 0%, rgba(255,214,138,0) 70%)" }} />
       {flat || !body ? (
         // eslint-disable-next-line @next/next/no-img-element -- retrato local (nível low / sem WebGL)
         <img src={portrait} alt="" decoding="async" draggable={false} className="absolute bottom-0 left-1/2 h-[90%] -translate-x-1/2 object-cover object-top" style={{ aspectRatio: "4 / 5" }} />

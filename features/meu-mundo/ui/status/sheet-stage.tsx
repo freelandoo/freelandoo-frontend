@@ -17,6 +17,7 @@ import { TYPE } from "../kit/type-scale"
 import { archivo } from "./evo-skin"
 import type { BodyId } from "../../types"
 import type { CharacterStage } from "../../engine/character-stage"
+import { BACKDROP, StageBackdrop } from "../kit/stage-backdrop"
 
 type Tr = (k: string, fb: string) => string
 type Tab = "body" | "soul"
@@ -106,12 +107,14 @@ export function SheetStage({
       className="relative w-full shrink-0 overflow-hidden"
       style={{
         height,
-        // palco escuro com o facho vindo de cima, sobre o corpo
-        background:
-          "radial-gradient(ellipse 34% 46% at 66% 100%, rgba(255,214,138,0.20) 0%, rgba(255,214,138,0) 70%), linear-gradient(100deg, rgba(0,0,0,0) 52%, rgba(255,226,170,0.10) 60%, rgba(255,226,170,0.04) 72%, rgba(0,0,0,0) 80%), radial-gradient(ellipse at 60% 20%, #1d2530 0%, #0b0e13 70%)",
+        // o salão de treino (arte em palcos/v2) com o facho vindo de cima, sobre o corpo
+        background: "#0b0e13",
         boxShadow: "inset 0 0 0 1px #8A6430",
       }}
     >
+      <StageBackdrop ids={[BACKDROP.sheet]} active={BACKDROP.sheet} position="62% 75%" shade={0.5} sizes="(max-width: 900px) 100vw, 900px" />
+      {/* à esquerda escurece mais: o texto fica legível sobre a arte */}
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(8,10,14,0.78) 0%, rgba(8,10,14,0.35) 45%, rgba(8,10,14,0) 65%), radial-gradient(ellipse 34% 46% at 66% 100%, rgba(255,214,138,0.18) 0%, rgba(255,214,138,0) 70%)" }} />
       {flat ? (
         // eslint-disable-next-line @next/next/no-img-element -- retrato local (nível low / sem WebGL)
         <img src={portrait} alt="" decoding="async" draggable={false} className="absolute bottom-0 h-[92%] object-cover object-top" style={{ right: "4%", aspectRatio: "4 / 5" }} />

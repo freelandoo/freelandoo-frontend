@@ -28,6 +28,7 @@ import { PORTRAIT } from "../portraits"
 import { CLANS, YOUNG_BODY, type Clan, type Sex } from "../../classes"
 import { postClanChoose, postLifeNickname, postLifePetName } from "../../data"
 import type { CharacterStage } from "../../engine/character-stage"
+import { BACKDROP, StageBackdrop } from "../kit/stage-backdrop"
 import TEXT from "../talk/npc-text.json"
 
 const ACCENT: Record<Clan, string> = { raposa: "#FF7A1F", vampiro: "#E0213B" }
@@ -154,14 +155,18 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
     <div
       className="fixed inset-0 overflow-hidden"
       style={{
-        // sem arte de fundo por enquanto: só o escuro, com a cor da classe escolhida subindo do chão
-        background: clan
-          ? `radial-gradient(ellipse 42% 30% at 50% 72%, ${ACCENT[clan]}2E 0%, rgba(0,0,0,0) 70%), radial-gradient(ellipse at 50% 30%, #161B22 0%, #0A0C10 75%)`
-          : "radial-gradient(ellipse at 50% 30%, #161B22 0%, #0A0C10 75%)",
+        // a arte do lado escolhido (Raposa de dia, Vampiro sob a lua de sangue) por baixo do palco
+        background: "#0A0C10",
         color: MM.text,
-        transition: "background 400ms ease",
       }}
     >
+      <StageBackdrop
+        ids={[BACKDROP.clanNone, BACKDROP.clanRaposa, BACKDROP.clanVampiro]}
+        active={clan === "raposa" ? BACKDROP.clanRaposa : clan === "vampiro" ? BACKDROP.clanVampiro : BACKDROP.clanNone}
+        position="50% 70%"
+        shade={0.42}
+        topShade={0.7}
+      />
       {/* o palco: o personagem de pé, girando quando se arrasta */}
       {flat ? (
         body && (

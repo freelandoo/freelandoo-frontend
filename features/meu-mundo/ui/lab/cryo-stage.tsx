@@ -30,6 +30,7 @@ import { FUSION, MIX_GRADE, mixGrade, mixInherit, mixOutlook, mixPercent, mixSpe
 import { speciesName } from "../../characters/names"
 import { temperLabel, type Temper } from "../../soul"
 import { CharacterStage } from "../../engine/character-stage"
+import { BACKDROP, StageBackdrop } from "../kit/stage-backdrop"
 import { PORTRAIT } from "../portraits"
 import { EvoButton, EvoToast } from "../hud/hud-kit"
 import { EVO, archivo, teko } from "../status/evo-skin"
@@ -297,8 +298,9 @@ export default function CryoStage({ t, initial = "cryo", onClose }: { t: Tr; ini
 
   return (
     <div className={`${archivo.className} fixed inset-0 z-[95] select-none overflow-hidden bg-black`}>
-      {/* sem arte de fundo por enquanto: o escuro gelado, com um facho frio sobre o pedestal */}
-      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse 38% 34% at 50% 60%, rgba(115,224,255,.16) 0%, rgba(115,224,255,0) 70%), radial-gradient(ellipse at 50% 25%, #10212D 0%, ${ICE.deep} 45%, #05090D 100%)` }} />
+      {/* o freezer do laboratório: as cápsulas criogênicas em pé, com um facho frio sobre o pedestal */}
+      <StageBackdrop ids={[BACKDROP.cryo]} active={BACKDROP.cryo} position="50% 58%" shade={0.4} />
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 38% 34% at 50% 60%, rgba(115,224,255,.14) 0%, rgba(115,224,255,0) 70%)" }} />
       <canvas
         ref={canvasRef}
         onPointerDown={onDown}
@@ -927,7 +929,9 @@ function ResultModal({ t, c, outcome, onDone }: { t: Tr; c: CharacterSummary; ou
         className="relative grid max-h-[94dvh] w-full max-w-[820px] grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] overflow-y-auto max-[640px]:grid-cols-1"
         style={{ background: `linear-gradient(180deg, ${ICE.panel}, ${ICE.deep})`, border: `1px solid ${MM.gold}`, borderRadius: MM.radius.card, boxShadow: "0 0 36px rgba(242,183,5,.22)" }}
       >
-        <div className="relative h-[420px] max-[640px]:h-[300px]" style={{ background: "radial-gradient(ellipse 60% 45% at 50% 78%, rgba(115,224,255,.22) 0%, rgba(0,0,0,0) 70%)" }}>
+        <div className="relative h-[420px] overflow-hidden max-[640px]:h-[300px]">
+          <StageBackdrop ids={[BACKDROP.cryo]} active={BACKDROP.cryo} position="50% 62%" shade={0.3} sizes="(max-width: 760px) 100vw, 760px" />
+          <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 60% 45% at 50% 78%, rgba(115,224,255,.22) 0%, rgba(0,0,0,0) 70%)" }} />
           <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" aria-label={speciesName(c.species, t)} />
         </div>
         <div className="p-4">
