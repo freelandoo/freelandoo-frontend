@@ -131,7 +131,7 @@ interface ProfileHeadCardProps {
   /**
    * ── Encaixes da CONTA ────────────────────────────────────────────────────
    * O /account desenhava o próprio headcard, e por isso as duas telas
-   * divergiam a cada feature (U2b do CLAUDE.md). Agora é este componente nas
+   * divergiam a cada feature. Agora é este componente nas
    * duas, e o que era exclusivo de lá entra por estes encaixes — todos
    * OPCIONAIS, então o headcard de um perfil comum não muda de forma.
    *

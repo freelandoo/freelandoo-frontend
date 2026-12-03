@@ -3,7 +3,7 @@
 //
 // Vão DIRETO no Railway (`getPublicBackendUrl`), nunca pelo proxy `/api/*`:
 // o feed e as abas são abertos e relidos várias vezes por sessão, e cada batida
-// no proxy vira invocação cobrada na Vercel (regra 6 do CLAUDE.md).
+// no proxy vira invocação cobrada na Vercel (regra das chamadas recorrentes).
 
 import { getToken } from "@/lib/auth"
 import { getPublicBackendUrl } from "@/lib/backend-public"
