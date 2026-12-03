@@ -24,12 +24,22 @@ const V3 = "/meu-mundo/retratos/v3"
 const V3_BODIES = ["garras", "raposa_f", "vampiro_adulto", "cavaleiro", "vampira", "vampira_adulta", "maru", "morkhan", "zephyra", "golem", "iris", "vampiro", "kragor", "aeryn", "varkos", "brutamontes", "aurion", "noctis", "raposa_adulta", "raposa", "raposa_adulto", "ciborgue", ...YOUNG_BODIES] as const
 const v3Portraits = Object.fromEntries(V3_BODIES.map((b) => [b, `${V3}/${b}.webp`])) as Record<(typeof V3_BODIES)[number], string>
 const v3Faces = Object.fromEntries(V3_BODIES.map((b) => [b, `${V3}/${b}-rosto.webp`])) as Record<(typeof V3_BODIES)[number], string>
+/**
+ * 03/12/2026: os retratos que ainda eram 3D/realistas foram redesenhados em ANIME (mesmo personagem, mesma pose
+ * e mesmo cenário; só o traço muda, como o Aurion e o Varkos jovens). Fonte: MEU MUNDO 3D/arte/anime-v4.
+ */
+const V4 = "/meu-mundo/retratos/v4"
+const V4_BODIES = ["aeryn", "aeryn_jovem", "aurion", "brutamontes", "cavaleiro", "ciborgue", "ciborgue_jovem", "garras", "garras_jovem", "golem", "iris", "kragor", "kragor_jovem", "maru", "maru_jovem", "morkhan", "noctis", "noctis_jovem", "raposa_adulta", "raposa_adulto", "vampira_adulta", "vampiro_adulto", "varkos", "zephyra", "zephyra_jovem"] as const
+for (const b of V4_BODIES) {
+  ;(v3Portraits as Record<string, string>)[b] = `${V4}/${b}.webp`
+  ;(v3Faces as Record<string, string>)[b] = `${V4}/${b}-rosto.webp`
+}
 /** 22/11: NPCs com retrato próprio publicado em v3 (`<body>.webp` + `-rosto`). */
 // 22/11: retratos próprios (ChatGPT, arte/retratos-npcs); quem falta usa o do povo
 const NPC_V3 = new Set<NpcBody>(["npc_academia_raposa", "npc_acougueiro", "npc_aluna", "npc_aluno", "npc_anselmo", "npc_arauto", "npc_atendente_sangue", "npc_bento", "npc_beppe", "npc_cliente_raposa", "npc_cliente_vampiro", "npc_criogenista", "npc_davi", "npc_dora", "npc_fiel_vampiro", "npc_fulvo", "npc_juca", "npc_kaio", "npc_leitor", "npc_nara", "npc_neide", "npc_nivea", "npc_pipa", "npc_quirino", "npc_ronaldo", "npc_rosalia", "npc_sacerdotisa", "npc_salvia", "npc_tiburcio", "npc_tito", "npc_universitaria"])
 const KIN_BODY = { rm: "raposa_adulto", rf: "raposa_adulta", vm: "vampiro_adulto", vf: "vampira_adulta" } as const
 /** O Lobo (monstro da luta, sem corpo de jogador). */
-export const WOLF_PORTRAIT = `${V3}/lobo.webp`
+export const WOLF_PORTRAIT = `${V4}/lobo.webp`
 // 2026-11-14: o personagem padrão e a feminina saíram (e os retratos deles); o de reserva é o Sergio.
 const SERGIO_FACE = `${V2}/sergio-rosto.webp`
 // Ekaterina (mm3d-30): retrato no Coliseu neon e expressões próprias.
@@ -64,7 +74,7 @@ const FACE: Record<BodyId, string> = {
 export const faceOf = (body: BodyId | null | undefined) => FACE[body ?? "sergio"] ?? SERGIO_FACE
 
 /** Para quem só tem a URL do retrato 4:5 (Portrait redondo do STATUS). */
-export const faceForPortrait = (src: string) => (src === EKATERINA ? EKATERINA_FACE : src === PORTRAIT.sergio ? FACE.sergio : src.startsWith(`${V3}/`) ? src.replace(/\.webp$/, "-rosto.webp") : src.replace(/\/(deus|classe)-([a-z0-9_]+)\.webp$/, "/$1-$2-rosto.webp"))
+export const faceForPortrait = (src: string) => (src === EKATERINA ? EKATERINA_FACE : src === PORTRAIT.sergio ? FACE.sergio : src.startsWith(`${V3}/`) || src.startsWith(`${V4}/`) ? src.replace(/\.webp$/, "-rosto.webp") : src.replace(/\/(deus|classe)-([a-z0-9_]+)\.webp$/, "/$1-$2-rosto.webp"))
 
 export type Expression =
   | "worried"

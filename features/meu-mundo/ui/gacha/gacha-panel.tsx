@@ -38,6 +38,7 @@ import { RankSeal } from "../kit/rank-seal"
 import { teko } from "../status/evo-skin"
 import GachaReveal, { TIER_RANK, type RevealItemInfo } from "./gacha-reveal"
 import { CharacterShowcase, ShowcaseStrip } from "./character-showcase"
+import { CHARACTER_ARTS, SET_ARTS, WEAPON_ARTS, characterArt, pieceSetArt, type GachaArt } from "./gacha-art"
 
 type Tr = (key: string, fallback: string) => string
 type Tab = GachaBanner | "history"
@@ -201,9 +202,23 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
   const banner = tab !== "history" ? rules?.banners.find((b) => b.id === tab) ?? null : null
   const st = tab !== "history" ? states?.[tab] ?? null : null
 
+  // 03/12/2026: arte do banner = topo do painel E fundo da janela. Sem alvo, a vitrine roda a cada 5 s.
+  const [spin, setSpin] = useState(0)
+  useEffect(() => {
+    const iv = window.setInterval(() => setSpin((n) => n + 1), 5000)
+    return () => window.clearInterval(iv)
+  }, [])
+  const art: GachaArt | null = useMemo(() => {
+    const pick = (list: GachaArt[]) => (list.length ? list[spin % list.length] : null)
+    if (tab === "weapons") return pick(WEAPON_ARTS)
+    if (tab === "protections") return pieceSetArt(targets.protections) ?? pick(SET_ARTS)
+    if (tab === "characters") return characterArt(targets.characters) ?? pick(CHARACTER_ARTS)
+    return null
+  }, [tab, spin, targets.protections, targets.characters])
+
   return (
     <>
-      <AetherModal title={t("gaTitle", "Convocações")} eyebrow={t("gaEyebrow", "Fragmentos de éter")} onClose={onClose} width={720} z={88}>
+      <AetherModal title={t("gaTitle", "Convocações")} eyebrow={t("gaEyebrow", "Fragmentos de éter")} onClose={onClose} width={720} z={88} backdrop={art}>
         <div className="flex flex-wrap gap-1.5" role="tablist">
           {(["weapons", "protections", "characters", "history"] as Tab[]).map((id) => {
             const Icon = id === "history" ? History : BANNER_ICON[id]
@@ -245,6 +260,7 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
             t={t}
             rules={rules!}
             banner={banner}
+            art={art}
             st={st}
             spark={spark}
             tickets={tickets}
@@ -292,6 +308,7 @@ function BannerView({
   t,
   rules,
   banner,
+  art,
   st,
   spark,
   tickets,
@@ -307,6 +324,7 @@ function BannerView({
   t: Tr
   rules: GachaRules
   banner: GachaBannerRules
+  art: GachaArt | null
   st: GachaState
   spark: number
   tickets: number
@@ -336,10 +354,35 @@ function BannerView({
 
   return (
     <div className="mt-3">
-      <h3 className={`${teko.className} text-[26px] uppercase leading-none tracking-[0.06em]`} style={{ color: AE.gold }}>
-        {t(BANNER_TITLE[banner.id][0], BANNER_TITLE[banner.id][1])}
-      </h3>
-      <p className="mt-1 text-[13px] leading-snug" style={{ color: "#C9CED6" }}>{t(BANNER_TEXT[banner.id][0], BANNER_TEXT[banner.id][1])}</p>
+      {/* key art do banner (16:9): o lado esquerdo da arte é escuro e limpo para o título */}
+      <div className="relative w-full overflow-hidden" style={{ aspectRatio: "16 / 9", background: AE.well, boxShadow: `inset 0 0 0 1px ${art?.rank ? RANK[art.rank].color : AE.brassLine}` }}>
+        {art && (
+          // eslint-disable-next-line @next/next/no-img-element -- arte local do jogo, troca com o alvo
+          <img
+            key={art.src}
+            src={art.small}
+            srcSet={`${art.small} 1024w, ${art.src} 1672w`}
+            sizes="(max-width: 760px) 100vw, 680px"
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+            style={{ animation: "mm-ga-in 480ms cubic-bezier(0.22,1,0.36,1)" }}
+          />
+        )}
+        <div aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(6,8,12,0.88) 0%, rgba(6,8,12,0.55) 38%, rgba(6,8,12,0) 62%)" }} />
+        <div className="absolute inset-y-0 left-0 flex w-[56%] flex-col justify-end p-3 max-[520px]:w-[70%] max-[520px]:p-2">
+          {art?.rank && (
+            <div className="mb-1">
+              <RankSeal rank={art.rank} t={t} size="sm" />
+            </div>
+          )}
+          <h3 className={`${teko.className} text-[30px] uppercase leading-none tracking-[0.06em] max-[520px]:text-[22px]`} style={{ color: AE.gold, textShadow: "2px 2px 0 #000" }}>
+            {t(BANNER_TITLE[banner.id][0], BANNER_TITLE[banner.id][1])}
+          </h3>
+          <p className="mt-1 text-[13px] leading-snug max-[520px]:hidden" style={{ color: "#E2E6EC", textShadow: "1px 1px 0 #000" }}>{t(BANNER_TEXT[banner.id][0], BANNER_TEXT[banner.id][1])}</p>
+        </div>
+        <style>{`@keyframes mm-ga-in{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}@media (prefers-reduced-motion: reduce){[style*="mm-ga-in"]{animation:none!important}}`}</style>
+      </div>
+      <p className="mt-2 hidden text-[13px] leading-snug max-[520px]:block" style={{ color: "#C9CED6" }}>{t(BANNER_TEXT[banner.id][0], BANNER_TEXT[banner.id][1])}</p>
 
       {/* garantias */}
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">

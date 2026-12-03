@@ -30,6 +30,7 @@ export function AetherModal({
   footer,
   width = 560,
   z = 80,
+  backdrop,
 }: {
   title: string
   eyebrow?: string
@@ -39,6 +40,8 @@ export function AetherModal({
   /** Largura máxima no computador (px). No celular ocupa a tela com as margens seguras. */
   width?: number
   z?: number
+  /** 03/12/2026: arte que cobre a janela inteira atrás do modal (Convocações). Trocar = esmaece para a nova. */
+  backdrop?: { src: string; small: string } | null
 }) {
   const t = useTranslations("MeuMundo")
   const id = useId()
@@ -90,7 +93,7 @@ export function AetherModal({
       className="fixed inset-0 flex items-end justify-center sm:items-center"
       style={{
         zIndex: z,
-        background: "rgba(6, 8, 12, 0.38)",
+        background: backdrop ? "#06080C" : "rgba(6, 8, 12, 0.38)",
         paddingTop: "max(12px, env(safe-area-inset-top))",
         paddingBottom: "max(12px, env(safe-area-inset-bottom))",
         paddingLeft: "max(12px, env(safe-area-inset-left))",
@@ -101,6 +104,23 @@ export function AetherModal({
         if (e.target === e.currentTarget) onClose()
       }}
     >
+      {backdrop && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- arte local do jogo cobrindo a janela */}
+          <img
+            key={backdrop.src}
+            src={backdrop.src}
+            srcSet={`${backdrop.small} 1024w, ${backdrop.src} 1672w`}
+            sizes="100vw"
+            alt=""
+            aria-hidden
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+            style={{ animation: "mm-ae-bd 520ms ease-out" }}
+          />
+          <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse at center, rgba(6,8,12,0.35) 0%, rgba(6,8,12,0.7) 100%)" }} />
+          <style>{`@keyframes mm-ae-bd{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion: reduce){[style*="mm-ae-bd"]{animation:none!important}}`}</style>
+        </>
+      )}
       <motion.div
         ref={box}
         role="dialog"
