@@ -293,7 +293,7 @@ export interface NeighborhoodPayload {
 
 export type LifeTrained = "intelligence" | "strength" | "speed"
 /** mm3d-59: os atributos de prática (B7: + acurácia, que ainda nada treina). */
-export type PracticeAttr = "strength" | "intelligence" | "dexterity" | "speed" | "accuracy"
+export type PracticeAttr = "strength" | "intelligence" | "dexterity" | "speed" | "accuracy" | "vigor"
 
 export type LifeActivity = "idle" | "lying" | "sleeping" | "studying" | "training" | "working" | "hospital" | "praying" | "jail"
 
@@ -327,9 +327,11 @@ export interface LifeCharacter {
     dexterity?: number
     /** B7 (mig 334): acurácia (0–1000), nasce em 0; entra no Poder. Servidor antigo não manda. */
     accuracy?: number
+    /** 2026-12-03: vigor = pontos de HP dos minijogos (cada ponto = +1 de vida máxima). Servidor antigo não manda. */
+    vigor?: number
     /** Maior valor já alcançado e o piso que não se perde mais (0–1000). */
-    peaks: Record<LifeTrained, number> & { dexterity?: number; accuracy?: number }
-    floors: Record<LifeTrained, number> & { dexterity?: number; accuracy?: number }
+    peaks: Record<LifeTrained, number> & { dexterity?: number; accuracy?: number; vigor?: number }
+    floors: Record<LifeTrained, number> & { dexterity?: number; accuracy?: number; vigor?: number }
     /** mm3d-59: orçamento de prática do dia (pontos-base gastos / teto). */
     budgetToday?: Partial<Record<PracticeAttr, { used: number; cap: number }>>
     /** Horas que ainda rendem hoje (estudo e treino têm teto por dia). */

@@ -40,7 +40,8 @@ export function ReceiptLines({ receipt, delay = 550 }: { receipt: Receipt; delay
     const n = Number(raw)
     const meta = ATTR_META[k as keyof typeof ATTR_META]
     if (!meta || Math.abs(n) < 0.005) continue
-    lines.push({ key: k, icon: meta.icon, label: t(meta.labelKey, meta.label), value: fmtDelta(n, 2), color: FLOAT_COLOR[k as keyof typeof FLOAT_COLOR] ?? meta.color })
+    // derrota no minijogo multiplayer tira pontos: o número sai em vermelho
+    lines.push({ key: k, icon: meta.icon, label: t(meta.labelKey, meta.label), value: fmtDelta(n, 2), color: FLOAT_COLOR[k as keyof typeof FLOAT_COLOR] ?? meta.color, valueColor: n < 0 ? SP.red : undefined })
   }
   for (const [k, raw] of Object.entries(receipt.deltas.vitals || {})) {
     const n = Number(raw)

@@ -45,7 +45,7 @@ export interface PowerFightRule {
 
 export interface PowerInput {
   /** Atributos como a vida guarda (sem o bônus do nível). Ausente = 0. */
-  attrs: Partial<Record<PowerAttr, number>>
+  attrs: Partial<Record<PowerAttr, number>> & { vigor?: number }
   /** Nível de aventura (ausente/0 = 1). */
   level: number
   gear?: PowerGear | null
@@ -91,7 +91,8 @@ export function powerScore(rule: PowerFightRule, input: PowerInput): { total: nu
     total += v
   }
   const level = Math.max(1, Math.round(num(input.level) || 1))
-  const hp = num(rule.heroLevelScale(level).hp)
+  // 2026-12-03: o vigor (HP dos minijogos) soma na parcela do HP
+  const hp = num(rule.heroLevelScale(level).hp) + num(input.attrs?.vigor)
   parts.hp = Math.round(hp)
   total += hp
   const gear = input.gear || {}

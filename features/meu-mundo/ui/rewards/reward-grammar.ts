@@ -12,6 +12,9 @@ export const ATTR_META = {
   intelligence: { icon: "✶", labelKey: "attrIntelligence", label: "Inteligência", color: "#3FA9FF" },
   dexterity: { icon: "◈", labelKey: "attrDexterity", label: "Destreza", color: AE.aether },
   speed: { icon: "➹", labelKey: "attrSpeed", label: "Velocidade", color: "#C6FF4D" },
+  // 2026-12-03: os minijogos também dão acurácia e HP (vigor)
+  accuracy: { icon: "⌖", labelKey: "attrAccuracy", label: "Acurácia", color: "#FFAD24" },
+  vigor: { icon: "♥", labelKey: "stHp", label: "HP", color: "#FF168A" },
 } as const
 
 /** `up` = qual direção é boa para quem joga. */

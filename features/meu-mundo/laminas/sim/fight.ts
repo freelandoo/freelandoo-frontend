@@ -37,7 +37,11 @@ export interface Stats {
   speed: number
   intelligence: number
   dexterity: number
+  /** 2026-12-03: pontos de HP que os minijogos dão (cada ponto = +1 de vida máxima). Ausente = 0. */
+  vigor?: number
 }
+/** Vida a mais pelo vigor (inteira; nunca negativa). */
+export const vigorHp = (s: { vigor?: number } | null | undefined) => Math.max(0, Math.round(Number(s?.vigor) || 0))
 const BASE_STATS: Stats = { strength: 300, speed: 300, intelligence: 300, dexterity: 300 }
 
 // ── o jogador ──────────────────────────────────────────────────────────────
@@ -975,7 +979,7 @@ export function heroSheet(body: string | null | undefined, level: number, stats:
     // ataque (100 + nível), senão o piso de 10% mataria mais rápido a cada nível.
     const rate = 100 + levelRate(level)
     return {
-      hp: Math.round(((rate * hp) / 100 + flatOf(cls, "hp")) * (1 + g.hp) * pctOf(cls, "hp")),
+      hp: Math.round(((rate * hp) / 100 + flatOf(cls, "hp")) * (1 + g.hp) * pctOf(cls, "hp")) + vigorHp(stats),
       atk: ((rate * atk) / 100 + flatOf(cls, "atk")) * (1 + g.dmg) * pctOf(cls, "atk"),
       def: ((rate * def) / 100 + flatOf(cls, "def")) * (1 + g.def) * pctOf(cls, "def"),
       acc: (((100 + f.strength) * acc) / 100 + flatOf(cls, "acc")) * (1 + g.acc) * pctOf(cls, "acc"),
@@ -983,7 +987,7 @@ export function heroSheet(body: string | null | undefined, level: number, stats:
     }
   }
   return {
-    hp: Math.round((h.hp * (1 + g.hp) * hp) / 100),
+    hp: Math.round((h.hp * (1 + g.hp) * hp) / 100) + vigorHp(stats),
     atk: ((100 + levelRate(level)) * (1 + g.dmg) * atk) / 100,
     def: ((100 + levelRate(level)) * (1 + g.def) * def) / 100,
     acc: ((100 + f.strength) * (1 + g.acc) * acc) / 100,
@@ -1165,7 +1169,7 @@ export class Fight {
       this.fx = { ...this.fx, stamK: this.fx.stamK * this.stamCls }
     }
     this.rate = { acc: Math.max(1, sheet.acc), spd: Math.max(1, sheet.spd), atk: sheet.atk, def: sheet.def }
-    const hpMax = this.rated ? sheet.hp : this.hero.hp
+    const hpMax = this.rated ? sheet.hp : this.hero.hp + vigorHp(stats)
     this.me = {
       x: 0,
       z: -5,

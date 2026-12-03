@@ -146,7 +146,8 @@ function GainBurst({ b, t, onDone }: { b: Bundle; t: T; onDone: () => void }) {
     if (b.xp > 0) nums.push({ key: "xp", kind: "xp", text: `+${b.xp}`, label: t("rewardXpShort", "XP") })
     for (const [k, v] of Object.entries(b.attrs)) {
       const m = ATTR_META[k as keyof typeof ATTR_META]
-      if (m && Math.abs(v) >= 0.005) nums.push({ key: k, kind: k as FloatKind, text: fmtDelta(v, 2), label: t(m.labelKey, m.label) })
+      // status que caiu (derrota no minijogo multiplayer) sai em vermelho
+      if (m && Math.abs(v) >= 0.005) nums.push({ key: k, kind: k as FloatKind, color: v < 0 ? FLOAT_TONE.bad : undefined, text: fmtDelta(v, 2), label: t(m.labelKey, m.label) })
     }
     // o bom primeiro: o tubo acende na cor do primeiro número
     const vitals = Object.entries(b.vitals).sort(([ka, a], [kb, c]) => Number(toneOf(ka, a) === "bad") - Number(toneOf(kb, c) === "bad"))

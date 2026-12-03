@@ -62,6 +62,8 @@ export const FLOAT_COLOR = {
   dexterity: "#20E3F0",
   intelligence: "#4F8BFF",
   speed: "#C6FF4D",
+  accuracy: "#FFAD24",
+  vigor: "#FF168A",
   energy: "#B75AFF",
   health: "#2BE08A",
   stress: "#FF4D6D",
