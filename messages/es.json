@@ -3523,7 +3523,12 @@
     "details.sportLabel": "Deporte del post",
     "details.sportNone": "Sin deporte (solo en General)",
     "details.topicLabel": "Tema del post",
-    "details.topicNone": "Sin tema (solo en Todos)"
+    "details.topicNone": "Sin tema (solo en Todos)",
+    "audio.searchSmart": "Busca por tema: facturas, navidad, ex, funk…",
+    "audio.clearSearch": "Limpiar búsqueda",
+    "audio.typeMore": "Escribe al menos 3 letras para buscar.",
+    "audio.noExact": "Ninguna con ese nombre — mira las parecidas:",
+    "audio.related": "Relacionadas"
   },
   "Chamado": {
     "titleService": "Abrir solicitud de servicio",

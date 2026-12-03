@@ -3543,7 +3543,12 @@
     "details.sportLabel": "Post sport",
     "details.sportNone": "No sport (All feed only)",
     "details.topicLabel": "Post topic",
-    "details.topicNone": "No topic (only in All)"
+    "details.topicNone": "No topic (only in All)",
+    "audio.searchSmart": "Search by theme: bills, christmas, ex, funk…",
+    "audio.clearSearch": "Clear search",
+    "audio.typeMore": "Type at least 3 letters to search.",
+    "audio.noExact": "None with that name — see similar ones:",
+    "audio.related": "Related"
   },
   "Chamado": {
     "titleService": "Open a service request",

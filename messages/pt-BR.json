@@ -3520,7 +3520,12 @@
     "details.sportLabel": "Esporte do post",
     "details.sportNone": "Sem esporte (só no Geral)",
     "details.topicLabel": "Tema do post",
-    "details.topicNone": "Sem tema (só em Todos)"
+    "details.topicNone": "Sem tema (só em Todos)",
+    "audio.searchSmart": "Busque por tema: boleto, natal, ex, funk…",
+    "audio.clearSearch": "Limpar busca",
+    "audio.typeMore": "Digite pelo menos 3 letras para buscar.",
+    "audio.noExact": "Nenhuma com esse nome — veja as parecidas:",
+    "audio.related": "Relacionadas"
   },
   "Chamado": {
     "titleService": "Abrir chamado de serviço",
