@@ -8,6 +8,10 @@
 //   2. céu    — cada giro vira um feixe que SOBE ao céu e acende uma ESTRELA da cor da faixa; cada estrela
 //               abre a carta do FRAGMENTO ganho em cima dela (a melhor estrela é maior; no Topo, halo dourado);
 //   3. resumo — a lista inteira: fragmento, classe, quantidade, saldo e quanto falta para usar.
+//   3b. fileira — 03/12/2026 (Alex: "criar a animação com brilhos na hora que vem os fragmentos", 3º anexo): depois
+//               do céu, as cartas em pé lado a lado (a melhor primeiro), cada uma nasce de uma COLUNA DE LUZ da cor
+//               da faixa; Épico e Topo soltam faíscas e o Topo tem halo dourado; estrelas embaixo e "Novo" no que
+//               a pessoa ainda não tinha. Só desenha o recibo (gacha-lineup.tsx).
 // Pular vai direto ao resumo. Movimento reduzido = resumo com um fade. Aba escondida = resumo.
 // Vídeo opcional (gacha-media.ts): se o clipe existir e tocar, as cartas abrem no `revealAt` nos mesmos lugares;
 // qualquer falha cai na fonte. O canvas fica numa caixa de até 960×720 (DPR ≤ 1,5).
@@ -23,9 +27,10 @@ import { RankSeal } from "../kit/rank-seal"
 import { archivo, teko } from "../status/evo-skin"
 import { clipFor, GACHA_MEDIA_TIMEOUT_MS, sourceOf } from "./gacha-media"
 import { GachaSky, skySlots } from "./gacha-sky"
+import GachaLineup from "./gacha-lineup"
 
 type Tr = (key: string, fallback: string) => string
-type Stage = "sky" | "summary"
+type Stage = "sky" | "cards" | "summary"
 
 /** Cor de cada faixa (a dos Personagens não tem classe: usa a classe equivalente). */
 export const TIER_RANK: Record<GachaTier, Rank> = { common: "C", rare: "A", epic: "SS", top: "legendary" }
@@ -81,10 +86,14 @@ export default function GachaReveal({
     setStage("summary")
   }, [])
 
-  /** Todas abertas: um tempo para ver o céu e segue ao resumo (ou "Ver resumo"). */
+  /** Todas abertas: um tempo para ver o céu e segue à fileira de cartas (03/12). */
   const finish = useCallback(() => {
     setAllOpen(true)
-    later(2600, () => setStage("summary"))
+    later(1300, () => {
+      vref.current?.pause()
+      setVideo("off")
+      setStage("cards")
+    })
   }, [])
 
   /** Vídeo: as cartas abrem no revealAt, nos lugares das estrelas. */
@@ -202,15 +211,20 @@ export default function GachaReveal({
           {allOpen && (
             <button
               type="button"
-              onClick={toSummary}
+              onClick={() => {
+                clear()
+                setStage("cards")
+              }}
               className={`${teko.className} absolute bottom-[4%] left-1/2 -translate-x-1/2 px-4 py-1.5 text-[18px] uppercase`}
               style={{ background: AE.goldPlate, color: "#1a1200", boxShadow: "3px 3px 0 #000" }}
             >
-              {t("gaSeeSummary", "Ver resumo")}
+              {t("gaSeeCards", "Ver as cartas")}
             </button>
           )}
         </div>
       )}
+
+      {stage === "cards" && <GachaLineup t={t} pull={pull} info={info} onDone={toSummary} />}
 
       {/* 4: o resumo — a lista inteira, nada escondido atrás da melhor carta */}
       {stage === "summary" && <Summary t={t} pull={pull} info={info} onClose={onClose} onUse={onUse} />}

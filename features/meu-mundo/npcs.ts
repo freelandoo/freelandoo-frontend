@@ -14,6 +14,8 @@ import type { BodyId, PlaceUse } from "./types"
 export type NpcId = "nivea" | "delegado" | "raposa_velha" | "vampiro_velho" | "vizinha_raposa" | "vizinho_vampiro" | "sacerdotisa" | "arauto" | "forjador" | "armeiro" | "bibliotecaria" | "ciborgue" | "fulvo" | "pipa" | "cavaleiro"
   // 17/11: donos de loja e gente dos prédios do centro (1ª fala maior, de lore; depois a de sempre)
   | "atendente_sangue" | "acougueiro" | "caixa" | "armeira" | "secretaria" | "professor" | "professora" | "recepcionista" | "personal" | "padre"
+  // 03/12/2026: o Doutor do Laboratório (ao lado da Nívea) vende os Tickets de Faísca por Gold
+  | "doutor"
 
 /** Onde a pessoa está na história quando abre a conversa. */
 export interface TalkMoment {
@@ -193,6 +195,18 @@ export const NPCS: Record<NpcId, NpcDef> = {
       { id: "idle", idle: true, lines: [{ key: "idle_1" }] },
     ],
     shop: "weapons",
+  },
+  // 03/12/2026 (Alex: "colocar pro doutor do lado da Nívea vender"): só ambiente; depois da conversa abre a
+  // vitrine dos Tickets de Faísca (ui/lab/ticket-shop.tsx). O corpo é o do assistente que já ficava ali.
+  doutor: {
+    body: "npc_criogenista",
+    look: "",
+    ambient: true,
+    conversations: [
+      { id: "primeira", first: true, lines: [{ key: "primeira_1" }, { key: "primeira_2" }] },
+      { id: "idle", idle: true, lines: [{ key: "idle_1" }, { key: "idle_2" }, { key: "idle_3" }] },
+    ],
+    shop: "tickets",
   },
   // C3 (cap. 5): a bibliotecária guarda o livro do Ninho (para quem não entra nas
   // Matas, o Vampiro). No passo "ninho" ela o entrega; o servidor só grava a leitura

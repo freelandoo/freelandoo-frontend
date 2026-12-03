@@ -1407,7 +1407,23 @@ export interface GachaBannerRules {
   topConsolidated: number
   targets?: { id: string; rank?: GearRank; kind?: "special" | "god"; frag: string; capsule?: string }[]
 }
-export interface GachaRules { version: string; currency: string; costPerPull: number; times: number[]; pity: { rare: number; top: number }; banners: GachaBannerRules[] }
+/** 03/12/2026: o Doutor vende o Ticket de Faísca (o giro comprado com Gold). */
+export interface GachaShopPack { id: string; tickets: number; gold: number }
+/** Consumo de energia por hora (luta = por luta); o deus gasta × godMult em tudo. */
+export interface GachaEnergyRow { idle: number; working: number; studying: number; training: number; minigame: number; fightWin: number; fightLoss: number; sleeping: number }
+export interface GachaRules {
+  version: string
+  currency: string
+  /** 03/12: o Ticket de Faísca (aparelho antigo/servidor antigo: ausente) */
+  ticket?: string
+  payOrder?: string[]
+  shop?: GachaShopPack[]
+  energy?: { godMult: number; special: GachaEnergyRow; god: GachaEnergyRow }
+  costPerPull: number
+  times: number[]
+  pity: { rare: number; top: number }
+  banners: GachaBannerRules[]
+}
 export interface GachaState { banner: GachaBanner; sinceRare: number; sinceTop: number; guaranteed: boolean; target: string | null; pulls: number; toRare: number; toTop: number }
 export interface GachaResult { item: string; qty: number; tier: GachaTier; rank?: GearRank; character?: string; featured?: boolean; pity: "rare" | "top" | null }
 export interface GachaPullResult {
@@ -1416,13 +1432,24 @@ export interface GachaPullResult {
   target: string | null
   version: string
   cost: number
+  /** 03/12: quanto saiu de cada pilha (Faísca primeiro, Ticket depois) */
+  paid?: Record<string, number>
   results: GachaResult[]
   best: GachaTier
   before: { sinceRare: number; sinceTop: number; guaranteed: boolean }
   after: { sinceRare: number; sinceTop: number; guaranteed: boolean; target: string | null; pulls: number }
 }
-export type GachaPullOut = { receipt: Receipt & { result: GachaPullResult }; replay: boolean; bag?: GearBag; state?: GachaState; spark?: number }
-export const getGacha = (token: string) => call<{ rules: GachaRules; spark: number; states: GachaState[] }>(token, "GET", "/gacha")
+export type GachaPullOut = { receipt: Receipt & { result: GachaPullResult }; replay: boolean; bag?: GearBag; state?: GachaState; spark?: number; tickets?: number }
+export const getGacha = (token: string) => call<{ rules: GachaRules; spark: number; tickets?: number; states: GachaState[] }>(token, "GET", "/gacha")
+/** 03/12/2026: comprar Tickets de Faísca com o Doutor (Gold). A chave é o recibo: repetir nunca cobra de novo. */
+export type GachaTicketsOut = {
+  receipt: Receipt & { result: { pack: string; tickets: number; gold: number; item: string } }
+  replay: boolean
+  tickets: number
+  spark: number
+  gold: number | null
+}
+export const postGachaTickets = (token: string, pack: string, key: string) => call<GachaTicketsOut>(token, "POST", "/gacha/tickets", { pack, key })
 export const postGachaPull = (token: string, banner: GachaBanner, times: number, key: string, target: string | null, version?: string) =>
   call<GachaPullOut>(token, "POST", "/gacha/pull", { banner, times, key, ...(target ? { target } : {}), ...(version ? { version } : {}) })
 /** Recupera um giro pela chave (recarregou a página / caiu a rede). Nunca sorteia de novo. */

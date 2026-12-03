@@ -28,6 +28,7 @@ import {
   Snowflake,
   Sparkles,
   Swords,
+  Ticket,
   UtensilsCrossed,
 } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
@@ -83,6 +84,9 @@ function actionOf(use: PlaceUse, t: Tr): { label: string; icon: ReactNode } {
       return { label: t("pvSummon", "Usar fragmentos"), icon: <Sparkles className="h-5 w-5" /> }
     case "mix":
       return { label: t("pvMix", "Misturar personagens"), icon: <FlaskConical className="h-5 w-5" /> }
+    // 03/12/2026: o balcão do Doutor
+    case "tickets":
+      return { label: t("pvTickets", "Comprar Tickets de Faísca"), icon: <Ticket className="h-5 w-5" /> }
   }
 }
 

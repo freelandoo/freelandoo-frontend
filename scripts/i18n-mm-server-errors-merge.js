@@ -313,6 +313,10 @@ const ROWS = [
   // 02/12/2026: o Laboratório refeito — "Usar fragmentos" (200 especial / 250 deus)
   ["Esse personagem ainda não pode ser despertado", "That character can't be woken yet", "Ese personaje todavía no puede ser despertado"],
   ["Fragmentos insuficientes", "Not enough fragments", "Fragmentos insuficientes"],
+  // 03/12/2026: o Doutor vende Tickets de Faísca por Gold
+  ["Pacote de tickets desconhecido", "Unknown ticket pack", "Paquete de tickets desconocido"],
+  ["Gold insuficiente", "Not enough Gold", "Gold insuficiente"],
+  ["Você já tem o máximo de Tickets de Faísca", "You already have the most Spark Tickets", "Ya tienes el máximo de Tickets de Chispa"],
 ]
 const MENU = { menuLanguage: ["Idioma", "Language", "Idioma"] }
 const LOCALES = ["pt-BR", "en", "es"]

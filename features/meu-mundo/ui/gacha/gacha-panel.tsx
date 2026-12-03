@@ -11,7 +11,7 @@
 //   • a abertura (gacha-reveal) só começa com o recibo na mão. Sem simular vitória.
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { History, Loader2, Shield, Sparkles, Sword, Users } from "lucide-react"
+import { History, Loader2, Shield, Sparkles, Sword, Ticket, Users } from "lucide-react"
 import { getToken } from "@/lib/auth"
 import {
   getGacha,
@@ -37,6 +37,7 @@ import { AE, RANK, type Rank } from "../kit/aether-tokens"
 import { RankSeal } from "../kit/rank-seal"
 import { teko } from "../status/evo-skin"
 import GachaReveal, { TIER_RANK, type RevealItemInfo } from "./gacha-reveal"
+import { CharacterShowcase, ShowcaseStrip } from "./character-showcase"
 
 type Tr = (key: string, fallback: string) => string
 type Tab = GachaBanner | "history"
@@ -78,6 +79,8 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
   const [rules, setRules] = useState<GachaRules | null>(null)
   const [states, setStates] = useState<Record<GachaBanner, GachaState> | null>(null)
   const [spark, setSpark] = useState(0)
+  // 03/12/2026: Tickets de Faísca (comprados com o Doutor); o giro gasta a Faísca primeiro
+  const [tickets, setTickets] = useState(0)
   const [items, setItems] = useState<Map<string, GearItem>>(new Map())
   const [bag, setBag] = useState<GearBag | null>(null)
   const [targets, setTargets] = useState<Record<GachaBanner, string | null>>({ weapons: null, protections: null, characters: null })
@@ -103,6 +106,7 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
     if (!r.ok) return setFailed(r.error)
     setRules(r.data.rules)
     setSpark(r.data.spark)
+    setTickets(r.data.tickets ?? 0)
     const map = Object.fromEntries(r.data.states.map((s) => [s.banner, s])) as Record<GachaBanner, GachaState>
     setStates(map)
     setTargets((cur) => ({
@@ -153,6 +157,7 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
         setRetry(null)
         if (r.data.state) setStates((s) => (s ? { ...s, [p.banner]: r.data.state! } : s))
         if (typeof r.data.spark === "number") setSpark(r.data.spark)
+        if (typeof r.data.tickets === "number") setTickets(r.data.tickets)
         if (r.data.bag) setBag(r.data.bag)
         setReveal(r.data.receipt.result)
         return
@@ -225,6 +230,8 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
           <span className="ml-auto flex items-center gap-1 text-[13px]" style={{ color: AE.goldSoft }} aria-live="polite">
             <Sparkles className="h-4 w-4" style={{ color: AE.gold }} />
             {t("gaSpark", "{n} Faísca(s) de Éter").replace("{n}", String(spark))}
+            <Ticket className="ml-2 h-4 w-4" style={{ color: AE.gold }} />
+            {t("gaTickets", "{n} Ticket(s)").replace("{n}", String(tickets))}
           </span>
         </div>
 
@@ -240,6 +247,7 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
             banner={banner}
             st={st}
             spark={spark}
+            tickets={tickets}
             target={targets[banner.id]}
             setTarget={(v) => setTargets((x) => ({ ...x, [banner.id]: v }))}
             info={info}
@@ -286,6 +294,7 @@ function BannerView({
   banner,
   st,
   spark,
+  tickets,
   target,
   setTarget,
   info,
@@ -300,6 +309,7 @@ function BannerView({
   banner: GachaBannerRules
   st: GachaState
   spark: number
+  tickets: number
   target: string | null
   setTarget: (v: string | null) => void
   info: (id: string) => RevealItemInfo
@@ -312,6 +322,12 @@ function BannerView({
   const [showRates, setShowRates] = useState(false)
   const needTarget = banner.target === "required" && !target
   const cost = (n: number) => n * rules.costPerPull
+  // 03/12: a Faísca é gasta primeiro; o Ticket completa (o servidor decide igual: rules/gacha.js payPlan)
+  const plan = (n: number) => {
+    const fromSpark = Math.min(spark, cost(n))
+    return { spark: fromSpark, ticket: cost(n) - fromSpark }
+  }
+  const afford = (n: number) => spark + tickets >= cost(n)
   const tierName = (tier: string) => t(`gaTier_${tier}`, tier === "common" ? "Comum" : tier === "rare" ? "Raro" : tier === "epic" ? "Épico" : "Topo")
   const protTargets = useMemo(() => {
     const list = banner.targets ?? []
@@ -336,24 +352,21 @@ function BannerView({
         </p>
       )}
 
-      {/* alvo */}
+      {/* alvo — 03/12/2026: a faixa de rostos e a FICHA de quem pode sair (vida, ataque…, consumo de energia) */}
       {banner.id === "characters" && (
         <div className="mt-3">
           <span className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: "#9AA3AE" }}>{t("gaTargetChar", "Seu alvo")}</span>
-          <div className="mt-1 grid grid-cols-4 gap-1.5 sm:grid-cols-6">
-            {(banner.targets ?? []).map((c) => {
-              const body = speciesBody(c.id, "m", "young") as BodyId | null
-              const on = target === c.id
-              return (
-                <button key={c.id} type="button" onClick={() => setTarget(c.id)} aria-pressed={on} className="flex flex-col items-center p-1" style={{ background: on ? AE.steelHi : AE.steel, boxShadow: `inset 0 0 0 ${on ? 2 : 1}px ${on ? AE.gold : AE.brassLine}` }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={(body && PORTRAIT[body]) || PORTRAIT.sergio} alt="" loading="lazy" className="aspect-square w-full object-cover" />
-                  <span className="mt-0.5 line-clamp-1 text-[10px]" style={{ color: on ? AE.gold : AE.goldSoft }}>{speciesName(c.id, t)}</span>
-                  <span className="text-[9px]" style={{ color: "#9AA3AE" }}>{info(c.frag).have}/{info(c.frag).need ?? "?"}</span>
-                </button>
-              )
-            })}
+          <div className="mt-1">
+            <ShowcaseStrip t={t} targets={banner.targets ?? []} current={target} onPick={(id) => setTarget(id)} have={(frag) => info(frag)} />
           </div>
+          {(() => {
+            const sel = (banner.targets ?? []).find((c) => c.id === target)
+            return sel ? (
+              <div className="mt-2">
+                <CharacterShowcase t={t} rules={rules} target={sel} have={info(sel.frag)} />
+              </div>
+            ) : null
+          })()}
         </div>
       )}
       {banner.id === "protections" && (
@@ -402,7 +415,7 @@ function BannerView({
             <li>{t("gaRuleTop", "O {n}º giro sem Topo é Topo. Com essa garantia, o Topo sai em {p}% dos giros em média.").replace("{n}", String(rules.pity.top)).replace("{p}", banner.topConsolidated.toLocaleString(undefined, { maximumFractionDigits: 2 }))}</li>
             <li>{t("gaRuleSeparate", "Cada Convocação tem o seu contador, que não zera quando o catálogo muda.")}</li>
             <li>{t("gaRuleOnlyFrag", "Todo prêmio é fragmento. Cada prêmio vale 1/10 da peça daquela classe.")}</li>
-            <li>{t("gaRuleSpark", "Faísca de Éter só se ganha jogando (Domínios e Loja de troca); não se compra com Gold nem Esmeralda.")}</li>
+            <li>{t("gaRuleSpark2", "Faísca de Éter só se ganha jogando (Domínios e Loja de troca). O Ticket de Faísca o Doutor vende por Gold no Laboratório; cada um vale 1 giro. A Faísca é gasta primeiro.")}</li>
           </ul>
         </div>
       )}
@@ -410,12 +423,13 @@ function BannerView({
       {/* giro com custo explícito e confirmação */}
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
         {needTarget && <span className="text-[12px]" style={{ color: "#FF6B78" }}>{t("gaNeedTarget", "Escolha o alvo primeiro.")}</span>}
+        {!afford(1) && <span className="text-[12px]" style={{ color: AE.muted }}>{t("gaNoSpark", "Sem Faísca nem Ticket: o Doutor vende Tickets no Laboratório de Criogenia.")}</span>}
         {confirm == null ? (
           rules.times.map((n) => (
             <button
               key={n}
               type="button"
-              disabled={busy || needTarget || spark < cost(n)}
+              disabled={busy || needTarget || !afford(n)}
               onClick={() => setConfirm(n)}
               className={`${teko.className} px-4 py-2 text-[19px] uppercase disabled:opacity-40`}
               style={{ background: n === 1 ? AE.brassPlate : AE.goldPlate, color: n === 1 ? AE.gold : "#1a1200", boxShadow: "3px 3px 0 #000" }}
@@ -426,7 +440,13 @@ function BannerView({
         ) : (
           <div className="flex flex-wrap items-center gap-2 p-2" style={{ background: AE.steel, boxShadow: `inset 0 0 0 1px ${AE.gold}` }}>
             <span className="text-[13px]" style={{ color: AE.goldSoft }}>
-              {t("gaConfirm", "Gastar {c} Faísca(s) de Éter ({a} → {b})?").replace("{c}", String(cost(confirm))).replace("{a}", String(spark)).replace("{b}", String(spark - cost(confirm)))}
+              {plan(confirm).ticket === 0
+                ? t("gaConfirm", "Gastar {c} Faísca(s) de Éter ({a} → {b})?").replace("{c}", String(cost(confirm))).replace("{a}", String(spark)).replace("{b}", String(spark - cost(confirm)))
+                : t("gaConfirmMix", "Gastar {s} Faísca(s) e {k} Ticket(s) ({a} → {b} Tickets)?")
+                    .replace("{s}", String(plan(confirm).spark))
+                    .replace("{k}", String(plan(confirm).ticket))
+                    .replace("{a}", String(tickets))
+                    .replace("{b}", String(tickets - plan(confirm).ticket))}
             </span>
             <button type="button" onClick={() => setConfirm(null)} className={`${teko.className} px-3 py-1 text-[17px] uppercase`} style={{ background: AE.iron, color: AE.goldSoft, boxShadow: `inset 0 0 0 1px ${AE.brassLine}` }}>
               {t("gaCancel", "Cancelar")}
