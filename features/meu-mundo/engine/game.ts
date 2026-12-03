@@ -537,6 +537,8 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       const e = nb!.exit
       return e ? { x: e.x, z: e.z, key: "exit", via: "exit" } : null
     }
+    // 03/12: o ponto tocado no mapa (a busca do caminho encosta no lugar livre mais perto)
+    if (spec.to === "point") return { x: spec.x, z: spec.z, key: `pt-${spec.key}`, r: 2.6, via: "direct" }
     if (spec.to === "mob") {
       const m = mobs.nearest(local.x, local.z)
       return m ? { x: m.x, z: m.z, key: `mob-${m.id}`, r: 3, via: "direct" } : null

@@ -281,3 +281,36 @@
     animation: none;
   }
 }
+
+/* 03/12: pino que marca caminho (toque) e a estrela do destino no mapa grande */
+.pinGo {
+  pointer-events: auto;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+.pinGo:hover .pinBadge,
+.pinGo:focus-visible .pinBadge {
+  outline: 2px solid #ffc94a;
+  outline-offset: 2px;
+}
+.goal {
+  display: block;
+  width: 22px;
+  height: 22px;
+  background: #ffc94a;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  filter: drop-shadow(0 0 0 #3b230e) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+.goClear {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  color: #2e1b09;
+  background: linear-gradient(180deg, #ffd68a, #c9921c);
+  font-weight: 800;
+}

@@ -24,11 +24,13 @@ export type GuideSpec =
   | { to: "eat" }
   /** A geladeira de casa (já tem comida comprada): centro → portal, bairro → casa, casa → geladeira. */
   | { to: "fridge" }
+  /** 03/12: um ponto que a pessoa tocou no mapa (ou um pino sem destino próprio), na cena dele. */
+  | { to: "point"; x: number; z: number; scene: GuideScene; key: string }
 
 export interface GuideTarget {
   spec: GuideSpec
-  /** Quem pediu (a seta da missão cede para a do tour/monstro e volta depois). */
-  by: "quest" | "tour" | "mob"
+  /** Quem pediu (a seta da missão cede para a do tour/monstro e volta depois; o mapa = a pessoa escolheu). */
+  by: "quest" | "tour" | "mob" | "map"
 }
 
 export interface GuideStatus {
@@ -44,9 +46,9 @@ export interface GuideStatus {
 
 const IDLE: GuideStatus = { d: null, arrived: false, via: "direct", mob: null }
 
-// camadas: o monstro passa na frente do tour, que passa na frente da missão
-const layers: Record<GuideTarget["by"], GuideSpec | null> = { quest: null, tour: null, mob: null }
-const ORDER: GuideTarget["by"][] = ["mob", "tour", "quest"]
+// camadas: o destino escolhido no mapa passa na frente de tudo (03/12); depois o monstro, o tour e a missão
+const layers: Record<GuideTarget["by"], GuideSpec | null> = { quest: null, tour: null, mob: null, map: null }
+const ORDER: GuideTarget["by"][] = ["map", "mob", "tour", "quest"]
 let hidden = false
 let status: GuideStatus = IDLE
 const targetListeners = new Set<() => void>()
@@ -54,6 +56,7 @@ const statusListeners = new Set<() => void>()
 
 /** A cena onde cada destino mora. */
 export function sceneOf(spec: GuideSpec): GuideScene | null {
+  if (spec.to === "point") return spec.scene
   if (spec.to === "home" || spec.to === "aurion" || spec.to === "exit" || spec.to === "fridge") return "bairro"
   if (spec.to === "mob" || spec.to === "eat") return null
   return "centro"
@@ -75,6 +78,9 @@ export function getGuide(): GuideTarget | null {
   }
   return null
 }
+
+/** O destino de uma camada (mesmo escondido). */
+export const guideOf = (by: GuideTarget["by"]) => layers[by]
 
 /** Quem está apontando agora (mesmo com a seta escondida). */
 export function guideLayer(): GuideTarget["by"] | null {

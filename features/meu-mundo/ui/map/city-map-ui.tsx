@@ -48,6 +48,7 @@ import { useGameCovered } from "../hud/game-cover"
 import { SteamFrame } from "../kit/steam/steam-frame"
 import { archivo, cinzel } from "../status/evo-skin"
 import { burnEdges, compass, drawMap, toScreen, type MapView } from "./draw-map"
+import { guideOf, guideStatus, onGuide, onGuideStatus, setGuide, setGuideHidden, type GuideSpec } from "../../engine/guide-target"
 import st from "./city-map.module.css"
 
 const ICONS: Record<string, ComponentType<LucideProps>> = {
@@ -86,6 +87,42 @@ const DOT: Record<NonNullable<MapPinT["tone"]>, string> = { boss: "#b8352a", god
 
 const sameMarks = (a: MapPos["marks"], b: MapPos["marks"]) =>
   (a?.length ?? 0) === (b?.length ?? 0) && (a ?? []).every((m, i) => b && Math.abs(m.x - b[i].x) < 0.05 && Math.abs(m.z - b[i].z) < 0.05)
+
+// 03/12 (pedido do Alex): tocar no mapa marca um DESTINO — a mesma seta, rastro e farol do guia
+// (camada "map", na frente da missão e do tour). Some ao chegar ou no "Tirar caminho".
+let pickedLabel: string | null = null
+function pickTarget(spec: GuideSpec, label: string) {
+  pickedLabel = label
+  setGuideHidden(false)
+  setGuide("map", spec)
+}
+export function clearMapTarget() {
+  pickedLabel = null
+  setGuide("map", null)
+}
+/** O destino escolhido no mapa (nome) enquanto ele vale. */
+function useMapTarget() {
+  const [on, setOn] = useState(() => (guideOf("map") ? pickedLabel : null))
+  useEffect(() => onGuide(() => setOn(guideOf("map") ? (pickedLabel ?? "") : null)), [])
+  return on
+}
+/** Chegou ao destino do mapa: o farol fica verde um instante e o destino sai. */
+function useClearOnArrival() {
+  useEffect(() => {
+    let timer = 0
+    const off = onGuideStatus(() => {
+      if (!guideOf("map") || !guideStatus().arrived || timer) return
+      timer = window.setTimeout(() => {
+        timer = 0
+        if (guideOf("map") && guideStatus().arrived) clearMapTarget()
+      }, 2500)
+    })
+    return () => {
+      off()
+      if (timer) window.clearTimeout(timer)
+    }
+  }, [])
+}
 
 /** Metros do centro até a borda do radar. */
 const RADAR_M = 40
@@ -129,6 +166,7 @@ export function CityMapHud({ hidden = false, ignoreCover = false }: { hidden?: b
   const [size, setSize] = useState(120)
   const show = !!model && !hidden && !drawerOpen && (ignoreCover || !covered)
   const pos = usePos(show || open)
+  useClearOnArrival()
   const ref = useRef<HTMLCanvasElement | null>(null)
 
   useEffect(() => {
@@ -272,6 +310,13 @@ export function CityMapHud({ hidden = false, ignoreCover = false }: { hidden?: b
 
 function CityMapModal({ model, pos, onClose }: { model: CityMapModel; pos: MapPos | null; onClose: () => void }) {
   const t = useTranslations("MeuMundo")
+  // marcar destino: no centro e no bairro (a cena do Domínio não tem o guia)
+  const canPick = model.kind === "centro" || model.kind === "bairro"
+  const target = useMapTarget()
+  const pick = (spec: GuideSpec, label: string) => {
+    pickTarget(spec, label)
+    onClose()
+  }
   const ref = useRef<HTMLCanvasElement | null>(null)
   const box = useRef<HTMLDivElement | null>(null)
   const [px, setPx] = useState(0)
@@ -356,23 +401,55 @@ function CityMapModal({ model, pos, onClose }: { model: CityMapModel; pos: MapPo
               </button>
             </header>
             <div ref={box} className="relative mx-3 mb-3 flex min-h-0 flex-1 items-center justify-center">
-              <div className={st.paper} style={{ width: px, height: px }}>
+              <div
+                className={st.paper}
+                style={{ width: px, height: px, cursor: canPick ? "crosshair" : undefined }}
+                onClick={(e) => {
+                  // tocar no papel (fora dos pinos): destino no ponto
+                  if (!canPick || !v) return
+                  const r = e.currentTarget.getBoundingClientRect()
+                  const wx = v.cx + (e.clientX - r.left - v.w / 2) / v.s
+                  const wz = v.cz - (e.clientY - r.top - v.h / 2) / v.s
+                  pick({ to: "point", x: Math.round(wx * 2) / 2, z: Math.round(wz * 2) / 2, scene: model.kind === "bairro" ? "bairro" : "centro", key: `${Math.round(wx)}:${Math.round(wz)}` }, t("mapPoint", "Ponto marcado"))
+                }}
+              >
                 <canvas ref={ref} className="absolute inset-0 h-full w-full" aria-hidden />
                 {v &&
                   model.pins.map((p) => {
                     const [x, y] = at(p.x, p.z)
                     const Icon = ICONS[p.icon] ?? MapPin
-                    return (
-                      <div key={p.id} className={st.pin} style={{ left: x, top: y }}>
+                    const body = (
+                      <>
                         <span className={st.pinBadge} data-home={p.id === "home" ? "" : undefined} data-tone={p.tone}>
                           <Icon className="h-[60%] w-[60%]" strokeWidth={2.2} />
                         </span>
                         <span className={`${archivo.className} ${st.pinLabel}`} data-wide={model.kind === "dominio" ? "" : undefined}>
                           {p.label}
                         </span>
-                      </div>
+                      </>
+                    )
+                    if (!canPick) return <div key={p.id} className={st.pin} style={{ left: x, top: y }}>{body}</div>
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={`${st.pin} ${st.pinGo}`}
+                        style={{ left: x, top: y }}
+                        aria-label={t("mapGoTo", "Marcar caminho até {name}").replace("{name}", p.label)}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          pick(p.go ?? { to: "point", x: p.x, z: p.z, scene: model.kind === "bairro" ? "bairro" : "centro", key: p.id }, p.label)
+                        }}
+                      >
+                        {body}
+                      </button>
                     )
                   })}
+                {v && pos?.guide && (
+                  <div className={st.pin} style={{ left: at(pos.guide.x, pos.guide.z)[0], top: at(pos.guide.x, pos.guide.z)[1] }} aria-hidden>
+                    <span className={st.goal} />
+                  </div>
+                )}
                 {v &&
                   pos?.marks?.map((mk) => {
                     const [x, y] = at(mk.x, mk.z)
@@ -395,6 +472,20 @@ function CityMapModal({ model, pos, onClose }: { model: CityMapModel; pos: MapPo
                 )}
               </div>
             </div>
+            {canPick && (
+              <footer className={`${archivo.className} flex min-h-[44px] items-center gap-3 px-4 pb-3 text-[13px] font-semibold`} style={{ color: "#F3E6C8" }}>
+                {target !== null ? (
+                  <>
+                    <span className="min-w-0 flex-1 truncate">{t("mapTargetOn", "Caminho marcado: {name}").replace("{name}", target || t("mapPoint", "Ponto marcado"))}</span>
+                    <button type="button" onClick={clearMapTarget} className={st.goClear}>
+                      {t("mapTargetClear", "Tirar caminho")}
+                    </button>
+                  </>
+                ) : (
+                  <span className="flex-1 opacity-80">{t("mapPickHint", "Toque num lugar do mapa: a seta mostra o caminho até lá.")}</span>
+                )}
+              </footer>
+            )}
           </div>
         </SteamFrame>
       </div>

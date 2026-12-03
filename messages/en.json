@@ -16454,7 +16454,12 @@
     "bagFragWeapons": "Weapons",
     "bagFragArmor": "Protection",
     "bagFragCharacters": "Characters",
-    "bagEmptyFragments": "No fragments here. Fight, summon and explore the Domains to collect them."
+    "bagEmptyFragments": "No fragments here. Fight, summon and explore the Domains to collect them.",
+    "mapPickHint": "Tap a place on the map: the arrow shows the way there.",
+    "mapGoTo": "Mark the way to {name}",
+    "mapTargetOn": "Way marked: {name}",
+    "mapTargetClear": "Clear the way",
+    "mapPoint": "Marked spot"
   },
   "Sports": {
     "eyebrow": "Sports",

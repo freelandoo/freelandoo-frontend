@@ -16434,7 +16434,12 @@
     "bagFragWeapons": "Armas",
     "bagFragArmor": "Protecciones",
     "bagFragCharacters": "Personajes",
-    "bagEmptyFragments": "No hay fragmentos aquí. Lucha, invoca y explora los Dominios para juntarlos."
+    "bagEmptyFragments": "No hay fragmentos aquí. Lucha, invoca y explora los Dominios para juntarlos.",
+    "mapPickHint": "Toca un lugar del mapa: la flecha muestra el camino hasta allí.",
+    "mapGoTo": "Marcar el camino hasta {name}",
+    "mapTargetOn": "Camino marcado: {name}",
+    "mapTargetClear": "Quitar camino",
+    "mapPoint": "Punto marcado"
   },
   "Sports": {
     "eyebrow": "Deportes",

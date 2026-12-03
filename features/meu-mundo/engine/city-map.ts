@@ -8,6 +8,7 @@
 // na tela; nada roda por quadro. Coordenadas do mundo (m): +x leste, +z norte.
 
 import type { CenterGate, CenterLayout, CenterPlace, NeighborhoodPayload } from "../types"
+import type { GuideSpec } from "./guide-target"
 
 export type MapShape =
   | { kind: "ground" | "lawn" | "plaza" | "walk" | "pave" | "road" | "parking" | "build" | "house" | "myhouse"; x: number; z: number; w: number; d: number; rot: number; r?: number }
@@ -28,6 +29,8 @@ export interface MapPin {
   z: number
   /** Cor do selo: chefe, deus, selado, vencido, saída (padrão = tinta). */
   tone?: "boss" | "god" | "sealed" | "done" | "exit"
+  /** 03/12: tocar no pino liga o guia até aqui (sem `go`, o pino leva ao ponto dele). */
+  go?: GuideSpec
 }
 
 /** Cores do pergaminho (Domínios: uma paleta por Domínio, `DOMAIN_MAP_PALETTE`). */
@@ -278,11 +281,11 @@ export function centerMapModel(c: CenterLayout, label: (p: CenterPlace) => strin
       const { x0: a, x1: b, z0, z1 } = p.rect
       shapes.push({ kind: "build", x: (a + b) / 2, z: (z0 + z1) / 2, w: b - a, d: z1 - z0, rot: 0 })
     }
-    pins.push({ id: p.id, icon: PLACE_ICON[p.id] ?? "pin", label: label(p), x: p.center.x, z: p.center.z })
+    pins.push({ id: p.id, icon: PLACE_ICON[p.id] ?? "pin", label: label(p), x: p.center.x, z: p.center.z, go: { to: "place", id: p.id } })
   }
-  if (c.portal) pins.push({ id: "portal", icon: "portal", label: portalLabel, x: c.portal.x, z: c.portal.z })
+  if (c.portal) pins.push({ id: "portal", icon: "portal", label: portalLabel, x: c.portal.x, z: c.portal.z, go: { to: "portal" } })
   // 03/12: os portões dos Domínios no muro
-  for (const g of c.domainGates ?? []) pins.push({ id: g.id, icon: "portal", label: gateLabel ? gateLabel(g) : g.domain, x: g.x, z: g.z })
+  for (const g of c.domainGates ?? []) pins.push({ id: g.id, icon: "portal", label: gateLabel ? gateLabel(g) : g.domain, x: g.x, z: g.z, go: { to: "point", x: g.x, z: g.z, scene: "centro", key: g.id } })
   return { kind: "centro", bounds: { x0: -L, x1: L, z0: -L, z1: L }, shapes, pins }
 }
 
@@ -317,9 +320,9 @@ export function bairroMapModel(p: NeighborhoodPayload, labels: { home: string; p
     const hz = lot.position.z + Math.cos(lot.rotationY) * back
     shapes.push({ kind: mine ? "myhouse" : "house", x: hx, z: hz, w: Math.min(5.4, lot.width * 0.7), d: Math.min(4.8, lot.depth * 0.45), rot: lot.rotationY })
   }
-  const pins: MapPin[] = [{ id: "plaza", icon: "statue", label: labels.plaza, x: 0, z: 0 }]
+  const pins: MapPin[] = [{ id: "plaza", icon: "statue", label: labels.plaza, x: 0, z: 0, go: { to: "aurion" } }]
   const home = nb.lots.find((l) => l.number === p.me.house)
-  if (home) pins.push({ id: "home", icon: "home", label: labels.home, x: home.position.x, z: home.position.z })
-  if (nb.exit) pins.push({ id: "exit", icon: "portal", label: labels.exit, x: nb.exit.x, z: nb.exit.z })
+  if (home) pins.push({ id: "home", icon: "home", label: labels.home, x: home.position.x, z: home.position.z, go: { to: "home" } })
+  if (nb.exit) pins.push({ id: "exit", icon: "portal", label: labels.exit, x: nb.exit.x, z: nb.exit.z, go: { to: "exit" } })
   return { kind: "bairro", bounds: { x0: -L, x1: L, z0: -L, z1: L }, shapes, pins }
 }
