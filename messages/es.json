@@ -16429,7 +16429,12 @@
     "cryOutlookSub2": "La herencia de los dos comparada con quien llega sin mezcla",
     "domGateLockCrossing": "No puedes entrar. Vence antes a {god}, el dios del Dominio {name}.",
     "domGateLockTrainer": "Todavía no puedes entrar: este portón se abre en el nivel {n} del entrenador.",
-    "domGateShut": "Cerrado"
+    "domGateShut": "Cerrado",
+    "bagTabFragments": "Fragmentos",
+    "bagFragWeapons": "Armas",
+    "bagFragArmor": "Protecciones",
+    "bagFragCharacters": "Personajes",
+    "bagEmptyFragments": "No hay fragmentos aquí. Lucha, invoca y explora los Dominios para juntarlos."
   },
   "Sports": {
     "eyebrow": "Deportes",

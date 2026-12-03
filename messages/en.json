@@ -16449,7 +16449,12 @@
     "cryOutlookSub2": "The two's inheritance compared with someone who arrives without a mix",
     "domGateLockCrossing": "You can't enter. Defeat {god}, the god of the {name} Domain, first.",
     "domGateLockTrainer": "You can't enter yet: this gate opens at trainer level {n}.",
-    "domGateShut": "Closed"
+    "domGateShut": "Closed",
+    "bagTabFragments": "Fragments",
+    "bagFragWeapons": "Weapons",
+    "bagFragArmor": "Protection",
+    "bagFragCharacters": "Characters",
+    "bagEmptyFragments": "No fragments here. Fight, summon and explore the Domains to collect them."
   },
   "Sports": {
     "eyebrow": "Sports",

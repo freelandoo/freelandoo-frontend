@@ -5,7 +5,9 @@
 // Antes eram duas telas: Itens (comida, vestuário, veículos, casa — GET /inventory) e
 // Equipamento (armas, proteções, materiais — GET /gear). Agora uma tela só:
 //   barra de cima (voltar · casa · "Mochila" · Esmeraldas + Gold com "+")
-//   fita de categorias em cima (Armas · Proteção · Materiais · Comida e tônicos · Roupas e casa)
+//   fita de categorias em cima (Armas · Proteção · Materiais · Fragmentos · Comida e tônicos · Roupas e casa)
+//   Fragmentos (03/12/2026, pedido do Alex) se dividem em Armas · Proteções · Personagens; os de preparo
+//   (que viram consumível) seguem em Materiais.
 //   grade de 5 colunas de casas quadradas; casa vazia aparece apagada (a grade não muda de forma);
 //   a raridade é a cor da FAIXA de baixo da casa; quantidade embaixo à direita; "E" = equipado
 //   tocar seleciona e abre o detalhe: folha que sobe de baixo no celular, coluna à direita no PC,
@@ -34,13 +36,20 @@ import { uiSound } from "../../engine/audio"
 import { effectsOf } from "../fridge/fridge-logic"
 import { effectText } from "../fridge/shelf"
 
-type Tab = "weapons" | "armor" | "materials" | "food" | "things"
+type Tab = "weapons" | "armor" | "materials" | "fragments" | "food" | "things"
 const TABS: [Tab, string, string][] = [
   ["weapons", "bagTabWeapons", "Armas"],
   ["armor", "bagTabArmor", "Proteção"],
   ["materials", "bagTabMaterials", "Materiais"],
+  ["fragments", "bagTabFragments", "Fragmentos"],
   ["food", "bagTabFood", "Comida e tônicos"],
   ["things", "bagTabThings", "Roupas e casa"],
+]
+type FragKind = "weapons" | "armor" | "characters"
+const FRAG_KINDS: [FragKind, string, string][] = [
+  ["weapons", "bagFragWeapons", "Armas"],
+  ["armor", "bagFragArmor", "Proteções"],
+  ["characters", "bagFragCharacters", "Personagens"],
 ]
 /** Casas por linha e o mínimo de casas na grade (as vazias completam). */
 const COLS = 5
@@ -56,9 +65,24 @@ interface Cell {
   fresh: boolean
   gear?: GearItem
   slot?: Slot
+  /** Fragmento: para qual divisão da aba ele vai. */
+  frag?: FragKind
 }
 
 const tabOfGear = (g: GearItem): Tab => (g.category === "weapon" ? "weapons" : g.slot ? "armor" : "materials")
+/** Divisão do fragmento: personagem (desperta no Laboratório), arma (de classe ou de uma arma) ou proteção (peça vestível); null = fica em Materiais. */
+function fragKindOf(g: GearItem, byId: Map<string, GearItem>): FragKind | null {
+  const f = g.category === "fragment" ? g.fragment : undefined
+  if (!f) return null
+  if (f.character) return "characters"
+  if (f.of) {
+    const target = byId.get(f.of)
+    if (!target) return null
+    if (target.category === "weapon") return "weapons"
+    return target.slot ? "armor" : null
+  }
+  return f.rank ? "weapons" : null
+}
 /** E6: o slot vem do catálogo (um só por peça). */
 const slotsFor = (item: GearItem): GearSlot[] => (item.slot ? [item.slot] : [])
 
@@ -89,6 +113,7 @@ export default function BagPanel({
   const [gold, setGold] = useState<number | null>(null)
   const [tab, setTab] = useState<Tab>(slotFilter && slotFilter !== "weapon" ? "armor" : "weapons")
   const [onlySlot, setOnlySlot] = useState<GearSlot | null>(slotFilter)
+  const [fragKind, setFragKind] = useState<FragKind>("weapons")
   const [pick, setPick] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<string | null>(null)
 
@@ -118,14 +143,18 @@ export default function BagPanel({
 
   const slots = useMemo(() => (inv ? buildSlots(inv.inventory, inv.items, inv.fridge ?? {}) : []), [inv])
   const cells = useMemo(() => {
-    const out: Record<Tab, Cell[]> = { weapons: [], armor: [], materials: [], food: [], things: [] }
+    const out: Record<Tab, Cell[]> = { weapons: [], armor: [], materials: [], fragments: [], food: [], things: [] }
     if (catalog && bag) {
       const equipped = new Set(Object.values(bag.equipped))
+      const byId = new Map(catalog.items.map((g) => [g.id, g]))
       for (const g of catalog.items) {
         const own = bag.owned[g.id]
         if (!own) continue
         if (onlySlot && g.slot !== onlySlot) continue
-        out[tabOfGear(g)].push({ key: "g:" + g.id, name: nameOf(g, t), qty: g.stack ? own.qty : null, rarity: rankOf(g), equipped: equipped.has(g.id), fresh: false, gear: g })
+        const frag = fragKindOf(g, byId)
+        const cell: Cell = { key: "g:" + g.id, name: nameOf(g, t), qty: g.stack ? own.qty : null, rarity: rankOf(g), equipped: equipped.has(g.id), fresh: false, gear: g }
+        if (frag) out.fragments.push({ ...cell, frag })
+        else out[tabOfGear(g)].push(cell)
       }
     }
     for (const s of slots) {
@@ -135,7 +164,12 @@ export default function BagPanel({
     return out
   }, [catalog, bag, slots, t, onlySlot])
 
-  const list = cells[tab]
+  const fragCount = useMemo(() => {
+    const n: Record<FragKind, number> = { weapons: 0, armor: 0, characters: 0 }
+    for (const c of cells.fragments) if (c.frag) n[c.frag]++
+    return n
+  }, [cells])
+  const list = tab === "fragments" ? cells.fragments.filter((c) => c.frag === fragKind) : cells[tab]
   const filled = Math.max(MIN_CELLS, Math.ceil(list.length / COLS) * COLS)
   const selected = list.find((c) => c.key === pick) ?? null
   const loading = (tab === "food" || tab === "things" ? !inv && !invError : !catalog || !bag) && !error
@@ -210,10 +244,34 @@ export default function BagPanel({
                     <span className="sr-only">{t("bagClearSlot", "Mostrar todos")}</span>
                   </button>
                 )}
+                {tab === "fragments" && (
+                  <div className="mb-3 flex flex-wrap gap-1" role="group" aria-label={t("bagTabFragments", "Fragmentos")}>
+                    {FRAG_KINDS.map(([id, key, fb]) => {
+                      const on = fragKind === id
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => {
+                            setFragKind(id)
+                            setPick(null)
+                            setConfirm(null)
+                          }}
+                          className={`${TX.label} inline-flex min-h-9 items-center gap-1.5 px-3 font-bold uppercase transition-transform duration-100 active:scale-[0.97]`}
+                          style={{ background: on ? AE.well : "transparent", color: on ? AE.goldSoft : AE.muted, boxShadow: on ? `inset 0 0 0 1px ${AE.gold}` : `inset 0 0 0 1px ${AE.brassLine}`, clipPath: chamfer(AE.cut.chip) }}
+                        >
+                          {t(key, fb)}
+                          {fragCount[id] > 0 && <span className="tabular-nums" style={{ opacity: 0.7 }}>{fragCount[id]}</span>}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
                 {list.length === 0 && (
                   <p className={`${TX.body} mb-3 flex items-center gap-2`} style={{ color: AE.muted }}>
                     <PackageOpen className="h-5 w-5 shrink-0" style={{ color: AE.goldSoft }} />
-                    {tab === "food" ? t("bagEmptyFood", "Nada aqui. O Empório vende comida e tônicos.") : tab === "things" ? t("bagEmptyThings", "Nada aqui ainda.") : t("gearBagEmpty", "Mochila vazia. Lute e jogue para ganhar materiais.")}
+                    {tab === "food" ? t("bagEmptyFood", "Nada aqui. O Empório vende comida e tônicos.") : tab === "things" ? t("bagEmptyThings", "Nada aqui ainda.") : tab === "fragments" ? t("bagEmptyFragments", "Nenhum fragmento aqui. Lute, convoque e explore os Domínios para juntar.") : t("gearBagEmpty", "Mochila vazia. Lute e jogue para ganhar materiais.")}
                   </p>
                 )}
                 <ul className="grid gap-2" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }} aria-label={t("bagTitle", "Mochila")}>
