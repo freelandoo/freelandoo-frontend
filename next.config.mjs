@@ -183,6 +183,8 @@ const nextConfig = {
         { source: "/allineare/:path*", destination: "https://allineare-odontologia-production.up.railway.app/allineare/:path*" },
         // Projeto Trancoso: pitch estático da Tenka em public/trancoso (SITES/trancoso-tenka, tools/publicar.sh).
         { source: "/trancoso", destination: "/trancoso/index.html" },
+        // Manual interno da Freelandoo (receita, comunidades e features): HTML estático em public/manual, noindex.
+        { source: "/manual", destination: "/manual/index.html" },
       ],
     }
   },
