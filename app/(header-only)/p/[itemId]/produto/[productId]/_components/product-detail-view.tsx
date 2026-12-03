@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ChevronLeft, ChevronRight, Loader2, MessageCircle, Package, ShoppingCart, Store } from "lucide-react"
+import { ChevronLeft, ChevronRight, ExternalLink, Loader2, MessageCircle, Package, ShoppingCart, Store } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { BuyProductDialog } from "./buy-product-dialog"
@@ -34,6 +34,14 @@ interface Product {
   delivery_mode?: "shipping" | "local_pickup"
   /** Preço que o COMPRADOR paga (preço do vendedor + taxas) — é o que o checkout cobra. */
   pricing?: { display_price_cents?: number } | null
+  /**
+   * Mig 479: `own` = negociado com o vendedor pelas mensagens; `link` = comprado
+   * em outra loja pelo link do vendedor; `sale` = checkout pela Freelandoo.
+   */
+  listing_kind?: "own" | "link" | "sale"
+  external_url?: string | null
+  external_store?: string | null
+  price_seen_at?: string | null
 }
 
 function formatBRL(cents: number, locale: string) {
@@ -110,7 +118,14 @@ export function ProductDetailView({ profileId, productId }: { profileId: string;
     )
   }
 
-  const outOfStock = product.stock_quantity <= 0
+  const kind = product.listing_kind || "own"
+  const isLink = kind === "link" && !!product.external_url
+  const outOfStock = !isLink && product.stock_quantity <= 0
+  const store = product.external_store || t("otherStore", "outra loja")
+  const seenOn = product.price_seen_at
+    ? new Date(product.price_seen_at).toLocaleDateString(locale, { day: "2-digit", month: "2-digit" })
+    : null
+  const contactHref = `/mensagens?with=${encodeURIComponent(profileId)}`
   const media = product.media || []
   const cover = media[activeMedia]
   const description = product.description?.trim() || ""
@@ -192,7 +207,11 @@ export function ProductDetailView({ profileId, productId }: { profileId: string;
             {formatBRL(buyerPrice, locale)}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {outOfStock ? (
+            {isLink ? (
+              seenOn
+                ? t("priceSeenOn", "Preço visto em {date} ({store}) — pode ter mudado.").replace("{store}", store).replace("{date}", seenOn)
+                : t("priceAtStoreNote", "Preço da loja ({store}) — pode ter mudado.").replace("{store}", store)
+            ) : outOfStock ? (
               <span className="font-semibold text-amber-400">{t("outOfStock", "Esgotado")}</span>
             ) : (
               <>{t("inStockLabel", "Em estoque:")} <span className="font-semibold text-foreground">{product.stock_quantity}</span></>
@@ -205,47 +224,112 @@ export function ProductDetailView({ profileId, productId }: { profileId: string;
             </div>
           )}
 
-          {/* SÓ RETIRADA (mig 264): a Loja voltou sem frete. Quem compra paga
-              aqui e combina a retirada com o vendedor na conversa que abre
-              sozinha depois do pagamento. */}
-          <div className="mt-8 border-2 border-[#0B0B0D] bg-[#F2B705]/15 p-4">
-            <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <Store className="h-4 w-4" aria-hidden /> {t("localPickupTitle", "Retirada combinada com o vendedor")}
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {t(
-                "pickupOnlyDesc",
-                "Sem frete: você paga pela Freelandoo e, assim que o pagamento cair, abrimos uma conversa com o vendedor para combinar onde e quando retirar.",
+          {kind === "sale" ? (
+            <>
+              {/* SÓ RETIRADA (mig 264): quem compra paga aqui e combina a
+                  retirada com o vendedor na conversa que abre depois. */}
+              <div className="mt-8 border-2 border-[#0B0B0D] bg-[#F2B705]/15 p-4">
+                <h2 className="flex items-center gap-2 text-sm font-semibold">
+                  <Store className="h-4 w-4" aria-hidden /> {t("localPickupTitle", "Retirada combinada com o vendedor")}
+                </h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {t(
+                    "pickupOnlyDesc",
+                    "Sem frete: você paga pela Freelandoo e, assim que o pagamento cair, abrimos uma conversa com o vendedor para combinar onde e quando retirar.",
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBuyOpen(true)}
+                disabled={outOfStock}
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 border-2 border-[#0B0B0D] bg-[#F2B705] px-6 py-3 text-sm font-bold uppercase tracking-wider text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <ShoppingCart className="h-4 w-4" aria-hidden />
+                {outOfStock
+                  ? t("outOfStock", "Esgotado")
+                  : t("buyWithTotal", "Comprar — {total}").replace("{total}", formatBRL(buyerPrice, locale))}
+              </button>
+              <Link
+                href={contactHref}
+                className="mt-3 inline-flex w-full items-center justify-center gap-2 border-2 border-[#0B0B0D] px-6 py-3 text-sm font-semibold transition hover:bg-[#0B0B0D]/5"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden />
+                {t("talkToSeller", "Falar com vendedor")}
+              </Link>
+            </>
+          ) : isLink ? (
+            <>
+              {/* Mig 479: produto de outra loja. O link é o do vendedor (de
+                  afiliado ou não) — a compra acontece lá. */}
+              <div className="mt-8 border-2 border-[#0B0B0D] bg-[#F2B705]/15 p-4">
+                <h2 className="flex items-center gap-2 text-sm font-semibold">
+                  <Store className="h-4 w-4" aria-hidden /> {t("soldAtStoreTitle", "Compra na loja: {store}").replace("{store}", store)}
+                </h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {t(
+                    "soldByStoreDesc",
+                    "Você compra direto na loja, pelo link de quem indicou. A Freelandoo não participa da venda: preço, entrega e troca são com a loja.",
+                  )}
+                </p>
+              </div>
+              <a
+                href={product.external_url || "#"}
+                target="_blank"
+                rel="noopener noreferrer nofollow sponsored"
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 border-2 border-[#0B0B0D] bg-[#F2B705] px-6 py-3 text-sm font-bold uppercase tracking-wider text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D] transition hover:opacity-90"
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden />
+                {t("viewAtStoreDot", "Ver na loja · {store}").replace("{store}", store)}
+              </a>
+              <Link
+                href={contactHref}
+                className="mt-3 inline-flex w-full items-center justify-center gap-2 border-2 border-[#0B0B0D] px-6 py-3 text-sm font-semibold transition hover:bg-[#0B0B0D]/5"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden />
+                {t("askWhoRecommended", "Perguntar a quem indicou")}
+              </Link>
+            </>
+          ) : (
+            <>
+              {/* Mig 479: o vendedor tem o produto (novo ou usado). Quem se
+                  interessa conversa com ele; a Freelandoo não cobra nada. */}
+              <div className="mt-8 border-2 border-[#0B0B0D] bg-[#F2B705]/15 p-4">
+                <h2 className="flex items-center gap-2 text-sm font-semibold">
+                  <MessageCircle className="h-4 w-4" aria-hidden /> {t("dealWithSellerTitle", "Negociado direto com o vendedor")}
+                </h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {t(
+                    "dealWithSellerDesc",
+                    "Fale com o vendedor pelas mensagens e combinem pagamento, entrega ou retirada. A Freelandoo não participa do pagamento — combine com cuidado e prefira ver o produto antes de pagar.",
+                  )}
+                </p>
+              </div>
+              {outOfStock ? (
+                <span className="mt-6 inline-flex w-full items-center justify-center gap-2 border-2 border-[#0B0B0D] px-6 py-3 text-sm font-bold uppercase tracking-wider opacity-50">
+                  {t("outOfStock", "Esgotado")}
+                </span>
+              ) : (
+                <Link
+                  href={contactHref}
+                  className="mt-6 inline-flex w-full items-center justify-center gap-2 border-2 border-[#0B0B0D] bg-[#F2B705] px-6 py-3 text-sm font-bold uppercase tracking-wider text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D] transition hover:opacity-90"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden />
+                  {t("imInterested", "Tenho interesse")}
+                </Link>
               )}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setBuyOpen(true)}
-            disabled={outOfStock}
-            className="mt-6 inline-flex w-full items-center justify-center gap-2 border-2 border-[#0B0B0D] bg-[#F2B705] px-6 py-3 text-sm font-bold uppercase tracking-wider text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <ShoppingCart className="h-4 w-4" aria-hidden />
-            {outOfStock
-              ? t("outOfStock", "Esgotado")
-              : t("buyWithTotal", "Comprar — {total}").replace("{total}", formatBRL(buyerPrice, locale))}
-          </button>
-          <Link
-            href={`/mensagens?with=${encodeURIComponent(profileId)}`}
-            className="mt-3 inline-flex w-full items-center justify-center gap-2 border-2 border-[#0B0B0D] px-6 py-3 text-sm font-semibold transition hover:bg-[#0B0B0D]/5"
-          >
-            <MessageCircle className="h-4 w-4" aria-hidden />
-            {t("talkToSeller", "Falar com vendedor")}
-          </Link>
+            </>
+          )}
         </div>
       </div>
 
-      <BuyProductDialog
-        open={buyOpen}
-        onClose={() => setBuyOpen(false)}
-        product={{ ...product, price_amount: buyerPrice }}
-      />
+      {kind === "sale" && (
+        <BuyProductDialog
+          open={buyOpen}
+          onClose={() => setBuyOpen(false)}
+          product={{ ...product, price_amount: buyerPrice }}
+        />
+      )}
     </main>
   )
 }

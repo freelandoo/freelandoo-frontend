@@ -92,7 +92,9 @@ export function ProfilePublicProductsSection({ profileId }: ProfilePublicProduct
           const img = getCoverUrl(p)
           const { integer, cents } = formatPriceParts(p.price_amount)
           const desc = p.description?.trim()
-          const outOfStock = p.stock_quantity <= 0
+          // Mig 479: produto por link não tem estoque (quem vende é a outra loja).
+          const isLink = p.listing_kind === "link"
+          const outOfStock = !isLink && p.stock_quantity <= 0
 
           return (
             <li
@@ -107,6 +109,11 @@ export function ProfilePublicProductsSection({ profileId }: ProfilePublicProduct
                   {outOfStock && (
                     <span className="absolute left-2 top-2 z-10 rounded-full border border-[#0B0B0D] bg-[#0B0B0D]/85 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#F1EDE2]">
                       {t("outOfStock", "Esgotado")}
+                    </span>
+                  )}
+                  {isLink && (
+                    <span className="absolute right-2 top-2 z-10 max-w-[70%] truncate rounded-full border border-[#0B0B0D] bg-[#F1EDE2] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#0B0B0D]">
+                      {p.external_store || t("otherStore", "Outra loja")}
                     </span>
                   )}
                   {img ? (

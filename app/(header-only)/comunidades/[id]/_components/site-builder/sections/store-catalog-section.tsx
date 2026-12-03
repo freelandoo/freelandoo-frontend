@@ -8,13 +8,17 @@
 // lugar no primeiro reajuste. Do site é só a APRESENTAÇÃO (quantos por linha,
 // título e subtítulo, que vivem na casca).
 //
-// ⚠️ O PREÇO É O QUE O COMPRADOR PAGA (`price_cents` vem já com as taxas que a
-// Loja repassa), e o clique leva à página do produto NA FREELANDOO, por
-// endereço ABSOLUTO: o site também é servido no domínio do cliente, onde uma
-// rota relativa `/p/...` não existe. É lá que moram frete, estoque e checkout —
-// este site não tem como concluir uma compra.
+// ⚠️ O PREÇO É O QUE O COMPRADOR PAGA (`price_cents` já vem certo do servidor:
+// com as taxas da Loja só no produto `sale`). O clique leva à página do
+// produto NA FREELANDOO, por endereço ABSOLUTO: o site também é servido no
+// domínio do cliente, onde uma rota relativa `/p/...` não existe. Lá está o
+// "Tenho interesse" (produto `own`, mig 479).
+//
+// Produto por LINK (mig 479) vai direto para a outra loja, pelo link do
+// vendedor — passar pela página da Freelandoo seria um clique a mais antes de
+// comprar num lugar que não é ela.
 
-import { ImageOff, ShoppingBag } from "lucide-react"
+import { ExternalLink, ImageOff, MessageCircle, ShoppingBag } from "lucide-react"
 import type { ShowcaseProduct, SiteColorTheme, StoreCatalogData } from "@/types/community-site"
 
 /** Onde a Loja mora. Absoluto de propósito — ver o cabeçalho. */
@@ -49,6 +53,10 @@ export function StoreCatalogSection({
   labels: {
     perRow: string
     cta: string
+    /** Produto por link: "Ver na loja". */
+    ctaLink: string
+    /** Produto que o dono tem: "Tenho interesse". */
+    ctaInterest: string
     soldOut: string
     empty: string
     emptyHint: string
@@ -89,13 +97,18 @@ export function StoreCatalogSection({
       ) : (
         <div className={`grid gap-4 ${GRID[data.columns] || GRID[3]}`}>
           {products.map((p) => {
-            const href = `${PLATFORM_ORIGIN}/p/${p.provider_profile_id}/produto/${p.id_profile_product}`
+            const isLink = p.listing_kind === "link" && !!p.external_url
+            const href = isLink
+              ? (p.external_url as string)
+              : `${PLATFORM_ORIGIN}/p/${p.provider_profile_id}/produto/${p.id_profile_product}`
+            const CtaIcon = isLink ? ExternalLink : p.listing_kind === "sale" ? ShoppingBag : MessageCircle
+            const ctaText = isLink ? labels.ctaLink : p.listing_kind === "sale" ? labels.cta : labels.ctaInterest
             return (
               <a
                 key={p.id_profile_product}
                 href={editing ? undefined : href}
                 target={editing ? undefined : "_blank"}
-                rel="noopener"
+                rel={isLink ? "noopener noreferrer nofollow sponsored" : "noopener"}
                 className="group flex flex-col border-2"
                 style={{ borderColor: theme.textPrimary, background: theme.surface }}
               >
@@ -111,6 +124,11 @@ export function StoreCatalogSection({
                       {editing ? labels.noPhoto : null}
                     </div>
                   )}
+                  {isLink && p.external_store ? (
+                    <span className="absolute right-2 top-2 max-w-[70%] truncate border-2 px-1.5 py-0.5 text-[10px] font-black uppercase" style={{ borderColor: theme.textPrimary, background: theme.background, color: theme.textPrimary }}>
+                      {p.external_store}
+                    </span>
+                  ) : null}
                   {!p.in_stock ? (
                     <span className="absolute left-2 top-2 border-2 px-1.5 py-0.5 text-[10px] font-black uppercase" style={{ borderColor: theme.textPrimary, background: theme.background, color: theme.textPrimary }}>
                       {labels.soldOut}
@@ -126,7 +144,7 @@ export function StoreCatalogSection({
                     className="mt-3 inline-flex items-center justify-center gap-1.5 border-2 px-2 py-1.5 text-[11px] font-black uppercase tracking-[0.1em]"
                     style={{ borderColor: theme.textPrimary, background: theme.primary, color: theme.background }}
                   >
-                    <ShoppingBag className="h-3.5 w-3.5" /> {labels.cta}
+                    <CtaIcon className="h-3.5 w-3.5" /> {ctaText}
                   </span>
                 </div>
               </a>

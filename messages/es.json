@@ -1597,7 +1597,32 @@
     "classTitle": "Clasificación",
     "classSubtitle": "Prueba de economía, finanzas y cultura general con nota de 0 a 100, y un perfil de personalidad solo tuyo.",
     "birthDateLocked": "Para corregir la fecha, contacta al soporte.",
-    "payoutStatusOwed": "Reembolsado tras la transferencia (adeudado)"
+    "payoutStatusOwed": "Reembolsado tras la transferencia (adeudado)",
+    "listingKindStep": "¿Cómo vas a anunciarlo?",
+    "kindOwnTitle": "📦 Tengo el producto",
+    "kindOwnHint": "nuevo o usado — quien se interese te escribe",
+    "kindLinkTitle": "🔗 Enlace del producto",
+    "kindLinkHint": "de otra tienda, con tu enlace de afiliado",
+    "productLinkLabel": "Enlace del producto",
+    "pullFromLink": "Traer datos",
+    "linkHint": "Intentamos traer nombre, precio, foto y descripción de la página. Quien compra, compra en la tienda con tu enlace — Freelandoo no cobra nada.",
+    "pasteProductLink": "Pega el enlace del producto",
+    "linkReadError": "No pudimos leer ese enlace",
+    "fieldName": "nombre",
+    "fieldPrice": "precio",
+    "fieldPhoto": "foto",
+    "linkNothingFound": "Esta tienda no nos dejó leer la página. Completa nombre, precio y foto a mano — el enlace sigue valiendo.",
+    "linkMissingFields": "Trajimos lo que la tienda publica. Falta: {fields}. Revisa todo antes de guardar.",
+    "linkAllFound": "¡Listo! Revisa nombre, precio y foto antes de guardar — la tienda puede cambiar el precio.",
+    "chooseListingKind": "Elige cómo vas a anunciarlo",
+    "productSavedLinkPhotoFailed": "Producto guardado, pero no pudimos traer la foto de la tienda. Edita el producto y sube una foto.",
+    "otherStore": "Otra tienda",
+    "priceAtStoreLabel": "Precio en la tienda (R$)",
+    "priceLabelPlain": "Precio (R$)",
+    "storePhotoTapChange": "Foto de la tienda — toca para usar una tuya",
+    "howItSellsStep": "Cómo se hace la venta",
+    "howItSellsLink": "Quien quiera toca \"Ver en la tienda\" y compra allí, con tu enlace. Freelandoo no participa de la venta y no se queda con nada.",
+    "howItSellsOwn": "Quien se interese toca \"Me interesa\" y abre una conversación contigo aquí en Freelandoo. Pago, envío o retiro lo acuerdan directo — Freelandoo no cobra nada."
   },
   "Errors": {
     "generic": "Algo salió mal. Inténtalo de nuevo.",
@@ -2369,7 +2394,17 @@
     "pickupLineLabel": "Retiro",
     "pickupFree": "sin envío",
     "pickupContactTitle": "Tus datos (opcional: usamos los de tu cuenta)",
-    "pickupOnlyDesc": "Sin envío: pagas por Freelandoo y, en cuanto se confirme el pago, abrimos una conversación con el vendedor para acordar dónde y cuándo retirarlo."
+    "pickupOnlyDesc": "Sin envío: pagas por Freelandoo y, en cuanto se confirme el pago, abrimos una conversación con el vendedor para acordar dónde y cuándo retirarlo.",
+    "otherStore": "otra tienda",
+    "priceSeenOn": "Precio visto el {date} ({store}) — puede haber cambiado.",
+    "priceAtStoreNote": "Precio de la tienda ({store}) — puede haber cambiado.",
+    "soldAtStoreTitle": "Se compra en la tienda: {store}",
+    "soldByStoreDesc": "Compras directo en la tienda, con el enlace de quien lo recomendó. Freelandoo no participa de la venta: precio, envío y cambios son con la tienda.",
+    "viewAtStoreDot": "Ver en la tienda · {store}",
+    "askWhoRecommended": "Preguntar a quien lo recomendó",
+    "dealWithSellerTitle": "Se negocia directo con el vendedor",
+    "dealWithSellerDesc": "Escríbele al vendedor y acuerden pago, envío o retiro. Freelandoo no participa del pago — acuerda con cuidado y prefiere ver el producto antes de pagar.",
+    "imInterested": "Me interesa"
   },
   "Checkout": {
     "loadCheckoutError": "Error al cargar checkout",
@@ -4346,7 +4381,8 @@
     "priceOnRequest": "A presupuestar",
     "meuMundo": "Mi Mundo",
     "meuMundoDev": "En desarrollo",
-    "meuMundoAria": "Abrir Mi Mundo (en desarrollo)"
+    "meuMundoAria": "Abrir Mi Mundo (en desarrollo)",
+    "otherStore": "Otra tienda"
   },
   "Bees": {
     "chat": "Chat",
@@ -7073,7 +7109,9 @@
     "readyPriceMonthlyNote": "cuando el sitio salga al aire",
     "perMonthShort": "/mes",
     "readyRequestCtaPaid": "Pedir mi sitio · {price}",
-    "readyRequestHintPaid": "La creación se paga ahora y el pedido entra en la fila de los agentes en cuanto se acredita el pago. Nada cambia en tu sitio hasta que aceptes el nuevo."
+    "readyRequestHintPaid": "La creación se paga ahora y el pedido entra en la fila de los agentes en cuanto se acredita el pago. Nada cambia en tu sitio hasta que aceptes el nuevo.",
+    "storeCtaLink": "Ver en la tienda",
+    "storeCtaInterest": "Me interesa"
   },
   "SiteBooking": {
     "back": "Volver al sitio",

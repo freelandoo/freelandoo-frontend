@@ -1597,7 +1597,32 @@
     "classTitle": "Ranking test",
     "classSubtitle": "A test on economics, finance and general knowledge scored 0 to 100, plus a personality profile just for you.",
     "birthDateLocked": "To correct the date, contact support.",
-    "payoutStatusOwed": "Refunded after payout (owed)"
+    "payoutStatusOwed": "Refunded after payout (owed)",
+    "listingKindStep": "How will you list it?",
+    "kindOwnTitle": "📦 I have the product",
+    "kindOwnHint": "new or used — interested buyers message you",
+    "kindLinkTitle": "🔗 Product link",
+    "kindLinkHint": "from another store, with your affiliate link",
+    "productLinkLabel": "Product link",
+    "pullFromLink": "Fetch details",
+    "linkHint": "We try to bring the name, price, photo and description from the page. Buyers purchase at the store through your link — Freelandoo charges nothing.",
+    "pasteProductLink": "Paste the product link",
+    "linkReadError": "Couldn't read that link",
+    "fieldName": "name",
+    "fieldPrice": "price",
+    "fieldPhoto": "photo",
+    "linkNothingFound": "This store didn't let us read the page. Fill in the name, price and photo by hand — the link still works.",
+    "linkMissingFields": "We pulled what the store publishes. Missing: {fields}. Check everything before saving.",
+    "linkAllFound": "Done! Check the name, price and photo before saving — the store may change the price.",
+    "chooseListingKind": "Choose how you'll list it",
+    "productSavedLinkPhotoFailed": "Product saved, but we couldn't bring the store's photo. Edit the product and upload a photo.",
+    "otherStore": "Other store",
+    "priceAtStoreLabel": "Store price (R$)",
+    "priceLabelPlain": "Price (R$)",
+    "storePhotoTapChange": "Store photo — tap to use your own",
+    "howItSellsStep": "How the sale works",
+    "howItSellsLink": "Buyers tap \"View at store\" and purchase there, through your link. Freelandoo isn't part of the sale and keeps nothing.",
+    "howItSellsOwn": "Interested buyers tap \"I'm interested\" and open a chat with you here on Freelandoo. You agree on payment, delivery or pickup directly — Freelandoo charges nothing."
   },
   "Errors": {
     "generic": "Something went wrong. Please try again.",
@@ -2369,7 +2394,17 @@
     "pickupLineLabel": "Pickup",
     "pickupFree": "no shipping",
     "pickupContactTitle": "Your details (optional — we use your account's)",
-    "pickupOnlyDesc": "No shipping: you pay through Freelandoo and, once the payment clears, we open a conversation with the seller to agree on where and when to pick it up."
+    "pickupOnlyDesc": "No shipping: you pay through Freelandoo and, once the payment clears, we open a conversation with the seller to agree on where and when to pick it up.",
+    "otherStore": "another store",
+    "priceSeenOn": "Price seen on {date} ({store}) — it may have changed.",
+    "priceAtStoreNote": "Store price ({store}) — it may have changed.",
+    "soldAtStoreTitle": "Bought at the store: {store}",
+    "soldByStoreDesc": "You buy directly from the store, through the link of whoever recommended it. Freelandoo isn't part of the sale: price, delivery and returns are with the store.",
+    "viewAtStoreDot": "View at store · {store}",
+    "askWhoRecommended": "Ask who recommended it",
+    "dealWithSellerTitle": "Arranged directly with the seller",
+    "dealWithSellerDesc": "Message the seller and agree on payment, delivery or pickup. Freelandoo isn't part of the payment — be careful and prefer seeing the product before paying.",
+    "imInterested": "I'm interested"
   },
   "Checkout": {
     "loadCheckoutError": "Failed to load checkout",
@@ -4366,7 +4401,8 @@
     "priceOnRequest": "On request",
     "meuMundo": "My World",
     "meuMundoDev": "In development",
-    "meuMundoAria": "Open My World (in development)"
+    "meuMundoAria": "Open My World (in development)",
+    "otherStore": "Other store"
   },
   "Bees": {
     "chat": "Chat",
@@ -7093,7 +7129,9 @@
     "readyPriceMonthlyNote": "once the site goes live",
     "perMonthShort": "/mo",
     "readyRequestCtaPaid": "Order my site · {price}",
-    "readyRequestHintPaid": "Setup is paid now, and the order joins the agents' queue as soon as the payment clears. Nothing changes on your site until you accept the new one."
+    "readyRequestHintPaid": "Setup is paid now, and the order joins the agents' queue as soon as the payment clears. Nothing changes on your site until you accept the new one.",
+    "storeCtaLink": "View at store",
+    "storeCtaInterest": "I'm interested"
   },
   "SiteBooking": {
     "back": "Back to site",

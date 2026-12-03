@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Camera, GripVertical, ImagePlus, Loader2, Package, Save, Trash2, X } from "lucide-react"
+import { Camera, GripVertical, ImagePlus, Link2, Loader2, Package, Save, Trash2, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useTranslations, useLocale } from "@/components/i18n/I18nProvider"
 import { useTaxonomy } from "@/lib/i18n/taxonomy"
@@ -31,7 +31,6 @@ function detectPreset(h: string, w: string, l: string): string {
   const match = BOX_PRESETS.find(p => p.h === hN && p.w === wN && p.l === lN)
   return match?.id || "custom"
 }
-import { AffiliateOptInField } from "@/components/affiliate/affiliate-opt-in-field"
 import {
   swatchesFor,
   getAttributeSchema,
@@ -73,10 +72,21 @@ export interface ProfileProduct {
   id_collection?: number | null
   /** Destaque da vitrine: o que o site põe na frente (mig 271). */
   is_featured?: boolean
+  /**
+   * Jeito de anunciar (mig 479): `own` = o vendedor tem o produto e negocia
+   * pelas mensagens; `link` = produto de outra loja, comprado pelo link dele;
+   * `sale` = o checkout antigo (nenhum produto novo nasce assim).
+   */
+  listing_kind?: ListingKind
+  external_url?: string | null
+  external_store?: string | null
+  price_seen_at?: string | null
   created_at?: string
   updated_at?: string
   media?: ProfileProductMedia[]
 }
+
+export type ListingKind = "own" | "link" | "sale"
 
 export interface ProductCategoryOption {
   id_product_category: number
@@ -140,19 +150,22 @@ function ProductCardPreview({
   priceCents,
   stockQty,
   coverUrl,
+  storeLabel,
 }: {
   name: string
   description: string
   priceCents: number
   stockQty: number
   coverUrl: string | null
+  /** Produto por link: a loja de onde ele vem (e não há estoque a mostrar). */
+  storeLabel?: string | null
 }) {
   const t = useTranslations("Account")
   const locale = useLocale()
   const intlTag = INTL_TAG[locale] || "pt-BR"
   const { integer, cents } = formatPriceParts(priceCents, intlTag)
   const desc = description.trim()
-  const outOfStock = stockQty <= 0
+  const outOfStock = !storeLabel && stockQty <= 0
   const displayName = name.trim() || t("productNameFallback", "Nome do produto")
 
   return (
@@ -161,6 +174,11 @@ function ProductCardPreview({
         {outOfStock && (
           <span className="absolute left-2 top-2 z-10 rounded-full border border-[#0B0B0D] bg-[#0B0B0D]/85 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#F1EDE2]">
             {t("soldOut", "Esgotado")}
+          </span>
+        )}
+        {storeLabel && (
+          <span className="absolute right-2 top-2 z-10 max-w-[70%] truncate rounded-full border border-[#0B0B0D] bg-[#F1EDE2] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#0B0B0D]">
+            {storeLabel}
           </span>
         )}
         {coverUrl ? (
@@ -270,18 +288,18 @@ export function ProfileProductEditModal({
     delivery_mode: "local_pickup" as "shipping" | "local_pickup",
     id_collection: "" as string,
     is_featured: false,
+    listing_kind: "" as "" | ListingKind,
+    external_url: "",
   })
   const [attrs, setAttrs] = useState<ProductAttributes>({})
   const [saving, setSaving] = useState(false)
+  // Produto por link (mig 479): leitura do link e a foto que ele trouxe — que
+  // só vira mídia nossa (R2) depois de salvar, pelo servidor.
+  const [linkLoading, setLinkLoading] = useState(false)
+  const [linkStore, setLinkStore] = useState<string | null>(null)
+  const [linkNote, setLinkNote] = useState<string | null>(null)
+  const [remoteImageUrl, setRemoteImageUrl] = useState<string | null>(null)
   const [categories, setCategories] = useState<ProductCategoryOption[]>([])
-  const [pricingPreview, setPricingPreview] = useState<{
-    seller_amount_cents: number
-    service_fee_cents: number
-    processor_fee_cents: number
-    affiliate_commission_cents: number
-    display_price_cents: number
-  } | null>(null)
-
   const [mediaList, setMediaList] = useState<ProfileProductMedia[]>([])
   const [mediaLoading, setMediaLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -304,11 +322,12 @@ export function ProfileProductEditModal({
 
   const previewCoverUrl = useMemo(() => {
     if (pendingPreviewUrl) return pendingPreviewUrl
+    if (remoteImageUrl) return remoteImageUrl
     const cover =
       mediaList.find((m) => m.media_type === "image" || m.mime_type?.startsWith("image/")) ||
       mediaList[0]
     return cover?.url || cover?.media_url || cover?.thumbnail_url || null
-  }, [mediaList, pendingPreviewUrl])
+  }, [mediaList, pendingPreviewUrl, remoteImageUrl])
   const previewPriceCents = useMemo(() => {
     const cents = parsePriceReais(form.price_reais)
     return cents < 0 ? 0 : cents
@@ -337,7 +356,12 @@ export function ProfileProductEditModal({
       delivery_mode: "local_pickup",
       id_collection: defaultCollectionId != null ? String(defaultCollectionId) : "",
       is_featured: false,
+      listing_kind: "",
+      external_url: "",
     })
+    setLinkStore(null)
+    setLinkNote(null)
+    setRemoteImageUrl(null)
     setAttrs({})
     setForceCustomBox(false)
     setPendingFile(null)
@@ -372,7 +396,12 @@ export function ProfileProductEditModal({
       delivery_mode: SHIPPING_ENABLED && product.delivery_mode === "shipping" ? "shipping" : "local_pickup",
       id_collection: product.id_collection != null ? String(product.id_collection) : "",
       is_featured: product.is_featured === true,
+      listing_kind: product.listing_kind === "link" ? "link" : "own",
+      external_url: product.external_url || "",
     })
+    setLinkStore(product.listing_kind === "link" ? product.external_store || null : null)
+    setLinkNote(null)
+    setRemoteImageUrl(null)
     setAttrs(product.attributes && typeof product.attributes === "object" ? product.attributes : {})
     setForceCustomBox(
       product.delivery_mode !== "local_pickup" &&
@@ -403,35 +432,63 @@ export function ProfileProductEditModal({
     return () => { cancelled = true }
   }, [open])
 
-  // Preview do preço final ao comprador
-  useEffect(() => {
-    if (!open) return
-    const cents = parsePriceReais(form.price_reais)
-    if (cents < 0 || cents === 0) { setPricingPreview(null); return }
-    let cancelled = false
-    const t = window.setTimeout(async () => {
-      try {
-        const params = new URLSearchParams({ seller_cents: String(cents) })
-        if (form.affiliates_allowed) {
-          params.set("affiliates_allowed", "true")
-          if (form.affiliate_percent != null) {
-            params.set("affiliate_percent", String(form.affiliate_percent))
-          }
-        }
-        const r = await fetch(`/api/store/price-preview?${params.toString()}`, { headers: headers() })
-        const d = await r.json()
-        if (!cancelled && r.ok) setPricingPreview(d.pricing)
-      } catch { /* silencioso */ }
-    }, 300)
-    return () => { cancelled = true; window.clearTimeout(t) }
-  }, [open, form.price_reais, form.affiliates_allowed, form.affiliate_percent])
-
   const isEdit = product !== null
   const mediaUrl = (pid: number) =>
     `/api/profile/${profileId}/products/${pid}/media`
 
-  // Fluxo em etapas: categoria primeiro; o resto só aparece depois dela.
-  const showRest = form.id_product_category !== ""
+  // Fluxo em etapas: jeito de anunciar, depois categoria; o resto só aparece
+  // depois dela.
+  const isLink = form.listing_kind === "link"
+  const showCategory = form.listing_kind !== ""
+  const showRest = showCategory && form.id_product_category !== ""
+
+  async function pullFromLink() {
+    const url = form.external_url.trim()
+    if (!url) { onError?.(t("pasteProductLink", "Cole o link do produto")); return }
+    setLinkLoading(true)
+    setLinkNote(null)
+    try {
+      const res = await fetch(`/api/profile/${profileId}/products/link-preview`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ url }),
+      })
+      const d = await res.json().catch(() => ({}))
+      if (!res.ok || !d.preview) {
+        onError?.(d.error || t("linkReadError", "Não deu para ler esse link"))
+        return
+      }
+      const pv = d.preview as {
+        url: string; store: string | null; name: string | null; description: string | null
+        image_url: string | null; price_cents: number | null; found: boolean
+      }
+      setLinkStore(pv.store)
+      setForm((f) => ({
+        ...f,
+        external_url: pv.url || f.external_url,
+        name: pv.name || f.name,
+        description: pv.description || f.description,
+        price_reais: pv.price_cents != null ? (pv.price_cents / 100).toFixed(2).replace(".", ",") : f.price_reais,
+      }))
+      if (pv.image_url) setRemoteImageUrl(pv.image_url)
+      const missing = [
+        !pv.name && t("fieldName", "nome"),
+        pv.price_cents == null && t("fieldPrice", "preço"),
+        !pv.image_url && t("fieldPhoto", "foto"),
+      ].filter(Boolean)
+      setLinkNote(
+        !pv.found
+          ? t("linkNothingFound", "Essa loja não deixou a gente ler a página. Preencha nome, preço e foto à mão — o link continua valendo.")
+          : missing.length > 0
+            ? t("linkMissingFields", "Puxamos o que a loja publica. Falta: {fields}. Confira tudo antes de salvar.").replace("{fields}", missing.join(", "))
+            : t("linkAllFound", "Pronto! Confira nome, preço e foto antes de salvar — a loja pode mudar o preço."),
+      )
+    } catch {
+      onError?.(t("connectionErrorShort", "Erro de conexão"))
+    } finally {
+      setLinkLoading(false)
+    }
+  }
   const activeSchema = getAttributeSchema(
     categories.find((c) => String(c.id_product_category) === form.id_product_category)?.slug
   )
@@ -627,7 +684,12 @@ export function ProfileProductEditModal({
     const price_amount = parsePriceReais(form.price_reais)
     if (price_amount < 0) { onError?.(t("invalidPrice", "Preço inválido")); return }
 
-    const stock_quantity = parseInteger(form.stock_quantity)
+    if (form.listing_kind === "") { onError?.(t("chooseListingKind", "Escolha como vai anunciar")); return }
+    const external_url = form.external_url.trim()
+    if (isLink && !external_url) { onError?.(t("pasteProductLink", "Cole o link do produto")); return }
+
+    // Produto por link não tem estoque: quem vende é a outra loja.
+    const stock_quantity = isLink ? 1 : parseInteger(form.stock_quantity)
     if (stock_quantity < 0) { onError?.(t("invalidStock", "Estoque inválido")); return }
 
     const weight_grams = parseInteger(form.weight_grams)
@@ -661,10 +723,10 @@ export function ProfileProductEditModal({
       origin_zipcode_override: zipDigits || null,
       is_active: form.is_active,
       id_product_category: categoryId,
-      affiliates_allowed: form.affiliates_allowed,
-      affiliate_percent: form.affiliate_percent,
       delivery_mode: form.delivery_mode,
       attributes: attrs,
+      listing_kind: form.listing_kind,
+      external_url: isLink ? external_url : null,
       ...(collections
         ? {
             id_collection: form.id_collection ? Number(form.id_collection) : null,
@@ -684,6 +746,22 @@ export function ProfileProductEditModal({
       const d = await res.json()
       if (res.ok && d.product) {
         const saved = d.product as ProfileProduct
+        // A foto que o link trouxe (e a pessoa não trocou por uma dela): o
+        // servidor baixa e guarda no R2 — o navegador não consegue (CORS).
+        if (remoteImageUrl && !pendingFile) {
+          try {
+            const up = await fetch(`${mediaUrl(saved.id_profile_product)}/from-url`, {
+              method: "POST",
+              headers: headers(),
+              body: JSON.stringify({ url: remoteImageUrl }),
+            })
+            if (!up.ok) {
+              onError?.(t("productSavedLinkPhotoFailed", "Produto salvo, mas não deu para trazer a foto da loja. Edite o produto e envie uma foto."))
+            }
+          } catch {
+            onError?.(t("productSavedLinkPhotoFailed", "Produto salvo, mas não deu para trazer a foto da loja. Edite o produto e envie uma foto."))
+          }
+        }
         // Foto escolhida antes de salvar (modo criação): sobe agora.
         if (!product && pendingFile) {
           try {
@@ -758,6 +836,7 @@ export function ProfileProductEditModal({
                 priceCents={previewPriceCents}
                 stockQty={previewStock}
                 coverUrl={previewCoverUrl}
+                storeLabel={isLink ? linkStore || t("otherStore", "Outra loja") : null}
               />
               <span className="pointer-events-none absolute left-1/2 top-[28%] z-10 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border-2 border-[#0B0B0D] bg-[#F1EDE2]/95 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wider text-[#0B0B0D] shadow-[2px_2px_0_0_#0B0B0D] transition group-hover/preview:bg-[#F2B705]">
                 {uploading ? (
@@ -779,9 +858,66 @@ export function ProfileProductEditModal({
         </div>
 
         <div className="space-y-5 p-6">
-          {/* ── 1 · Categoria — botões, como no filtro do enxame ───────────── */}
+          {/* ── 1 · Como anunciar (mig 479) ──────────────────────────────── */}
+          <section className="space-y-3">
+            <StepTitle n={1} title={t("listingKindStep", "Como você vai anunciar?")} />
+            <div className="grid grid-cols-2 gap-1.5">
+              <KindCard
+                active={form.listing_kind === "own"}
+                title={t("kindOwnTitle", "📦 Tenho o produto comigo")}
+                hint={t("kindOwnHint", "novo ou usado — quem se interessar fala com você")}
+                onClick={() => {
+                  setForm((f) => ({ ...f, listing_kind: "own" }))
+                  setRemoteImageUrl(null)
+                  setLinkNote(null)
+                }}
+              />
+              <KindCard
+                active={isLink}
+                title={t("kindLinkTitle", "🔗 Link do produto")}
+                hint={t("kindLinkHint", "de outra loja, com o seu link de afiliado")}
+                onClick={() => setForm((f) => ({ ...f, listing_kind: "link" }))}
+              />
+            </div>
+            {isLink && (
+              <div className="space-y-2">
+                <label className="fl-label">{t("productLinkLabel", "Link do produto")}</label>
+                <div className="flex gap-1.5">
+                  <input
+                    type="url"
+                    inputMode="url"
+                    value={form.external_url}
+                    onChange={(e) => setForm((f) => ({ ...f, external_url: e.target.value }))}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void pullFromLink() } }}
+                    placeholder="https://"
+                    maxLength={2000}
+                    className="fl-input min-w-0 flex-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void pullFromLink()}
+                    disabled={linkLoading || !form.external_url.trim()}
+                    className="inline-flex shrink-0 items-center gap-1.5 border-2 border-[#0B0B0D] bg-[#F2B705] px-3 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#0B0B0D] shadow-[2px_2px_0_0_#0B0B0D] transition-transform hover:-translate-y-0.5 disabled:opacity-50"
+                  >
+                    {linkLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Link2 className="h-3.5 w-3.5" />}
+                    {t("pullFromLink", "Puxar dados")}
+                  </button>
+                </div>
+                {linkNote ? (
+                  <p className="border-2 border-[#0B0B0D]/15 bg-[#0B0B0D]/[0.03] p-2 text-[11px] text-[#5b554b]">{linkNote}</p>
+                ) : (
+                  <p className="text-[10px] text-[#8a8275]">
+                    {t("linkHint", "A gente tenta trazer nome, preço, foto e descrição da página. Quem compra, compra na loja pelo seu link — a Freelandoo não cobra nada.")}
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* ── 2 · Categoria — botões, como no filtro do enxame ───────────── */}
+          {showCategory && (
           <section>
-            <StepTitle n={1} title={t("categoryStep", "Categoria")} />
+            <StepTitle n={2} title={t("categoryStep", "Categoria")} />
             <div className="flex flex-wrap gap-1.5">
               {categories.length === 0 && (
                 <span className="text-xs text-[#8a8275]">{t("loadingCategories", "Carregando categorias…")}</span>
@@ -806,12 +942,13 @@ export function ProfileProductEditModal({
               ))}
             </div>
           </section>
+          )}
 
           {showRest && (
             <>
-              {/* ── 2 · Modelo — atributos da categoria (viram filtro na busca) ── */}
+              {/* ── 3 · Modelo — atributos da categoria (viram filtro na busca) ── */}
               <section>
-                <StepTitle n={2} title={t("modelStep", "Modelo")} hint={t("modelStepHint", "o comprador filtra por isso na busca")} />
+                <StepTitle n={3} title={t("modelStep", "Modelo")} hint={t("modelStepHint", "o comprador filtra por isso na busca")} />
                 {activeSchema.length > 0 ? (
                   <AttributeFieldsEditor schema={activeSchema} value={attrs} onChange={setAttrs} />
                 ) : (
@@ -819,9 +956,9 @@ export function ProfileProductEditModal({
                 )}
               </section>
 
-              {/* ── 3 · Valor e descrição ───────────────────────────────────── */}
+              {/* ── 4 · Valor e descrição ───────────────────────────────────── */}
               <section className="space-y-3">
-                <StepTitle n={3} title={t("priceDescStep", "Valor e descrição")} />
+                <StepTitle n={4} title={t("priceDescStep", "Valor e descrição")} />
                 <div>
                   <label className="fl-label">{t("nameLabel", "Nome")}</label>
                   <input
@@ -833,9 +970,11 @@ export function ProfileProductEditModal({
                     className="fl-input"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className={cn("grid gap-3", isLink ? "grid-cols-1" : "grid-cols-2")}>
                   <div>
-                    <label className="fl-label">{t("priceYouReceiveLabel", "Preço (R$) — você recebe")}</label>
+                    <label className="fl-label">
+                      {isLink ? t("priceAtStoreLabel", "Preço na loja (R$)") : t("priceLabelPlain", "Preço (R$)")}
+                    </label>
                     <input
                       type="text"
                       value={form.price_reais}
@@ -844,6 +983,7 @@ export function ProfileProductEditModal({
                       className="fl-input font-mono"
                     />
                   </div>
+                  {!isLink && (
                   <div>
                     <label className="fl-label">{t("stockUnitsLabel", "Estoque (unidades)")}</label>
                     <input
@@ -855,6 +995,7 @@ export function ProfileProductEditModal({
                       className="fl-input font-mono"
                     />
                   </div>
+                  )}
                 </div>
                 <div>
                   <label className="fl-label">{t("descriptionOptional", "Descrição (opcional)")}</label>
@@ -869,36 +1010,11 @@ export function ProfileProductEditModal({
             </>
           )}
 
-          {showRest && pricingPreview && pricingPreview.display_price_cents > 0 && (
-            <div className="rounded-lg border-2 border-[#E0A500]/40 bg-[#F2B705]/10 px-3 py-2">
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-[#b8860b]">
-                {t("finalPriceWithFees", "Preço final ao comprador (com taxas)")}
-              </p>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-mono text-lg font-bold text-[#0B0B0D] tabular-nums">
-                  {(pricingPreview.display_price_cents / 100).toLocaleString(intlTag, { style: "currency", currency: "BRL" })}
-                </span>
-                <span className="text-[10px] text-[#5b554b]">
-                  {t("serviceWord", "Serviço")} {(pricingPreview.service_fee_cents / 100).toLocaleString(intlTag, { style: "currency", currency: "BRL" })}
-                  {" · "}{t("cardMachineWord", "Maquininha")} {(pricingPreview.processor_fee_cents / 100).toLocaleString(intlTag, { style: "currency", currency: "BRL" })}
-                  {pricingPreview.affiliate_commission_cents > 0 && (
-                    <>
-                      {" · "}{t("affiliateWord", "Afiliado")} {(pricingPreview.affiliate_commission_cents / 100).toLocaleString(intlTag, { style: "currency", currency: "BRL" })}
-                    </>
-                  )}
-                </span>
-              </div>
-              <p className="mt-1 text-[10px] text-[#8a8275]">
-                {t("shippingAddedAtCheckout", "Frete (Melhor Envio) é somado em cima desse valor no checkout.")}
-              </p>
-            </div>
-          )}
-
-          {/* ── 4 · Foto ─────────────────────────────────────────────────── */}
+          {/* ── 5 · Foto ─────────────────────────────────────────────────── */}
           {showRest && (
             <section>
               <StepTitle
-                n={4}
+                n={5}
                 title={isEdit ? t("photosVideosStep", "Fotos e vídeos") : t("photoStep", "Foto")}
                 hint={isEdit ? t("dragReorderHint2", "arraste pra reordenar") : t("orTapPreview", "ou toque no cartão de pré-visualização lá em cima")}
               />
@@ -909,14 +1025,14 @@ export function ProfileProductEditModal({
                   disabled={uploading}
                   className={cn(
                     "flex w-full items-center gap-3 border-2 px-3 py-2.5 text-left transition-transform hover:-translate-y-0.5 disabled:opacity-60",
-                    pendingFile
+                    pendingFile || remoteImageUrl
                       ? "border-[#0B0B0D] bg-[#F2B705]/15 shadow-[2px_2px_0_0_#0B0B0D]"
                       : "border-dashed border-[#0B0B0D]/30 bg-white/50 hover:border-[#0B0B0D]",
                   )}
                 >
-                  {pendingPreviewUrl ? (
+                  {pendingPreviewUrl || remoteImageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={pendingPreviewUrl} alt="" className="h-12 w-12 shrink-0 rounded-lg border-2 border-[#0B0B0D] object-cover" />
+                    <img src={pendingPreviewUrl || remoteImageUrl || ""} alt="" className="h-12 w-12 shrink-0 rounded-lg border-2 border-[#0B0B0D] object-cover" />
                   ) : (
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-[#0B0B0D]/30 text-[#5b554b]">
                       {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
@@ -924,7 +1040,11 @@ export function ProfileProductEditModal({
                   )}
                   <span className="min-w-0">
                     <span className="block text-xs font-bold text-[#0B0B0D]">
-                      {pendingFile ? t("photoChosenTapChange", "Foto escolhida — toque pra trocar") : t("chooseProductPhoto", "Escolher a foto do produto")}
+                      {pendingFile
+                        ? t("photoChosenTapChange", "Foto escolhida — toque pra trocar")
+                        : remoteImageUrl
+                          ? t("storePhotoTapChange", "Foto da loja — toque pra usar uma sua")
+                          : t("chooseProductPhoto", "Escolher a foto do produto")}
                     </span>
                     <span className="block text-[10px] text-[#8a8275]">
                       {t("uploadsOnSave", "Sobe junto quando você salvar. Mais fotos e vídeos: edite o produto depois.")}
@@ -1005,178 +1125,15 @@ export function ProfileProductEditModal({
             </section>
           )}
 
-          {/* ── 5 · Entrega — tudo em botões ─────────────────────────────── */}
+          {/* ── 6 · Como a venda acontece (mig 479: a Loja não cobra) ───── */}
           {showRest && (
-            <section className="space-y-3">
-              <StepTitle n={5} title={t("deliveryStep", "Entrega")} />
-              <div className="flex flex-wrap gap-1.5">
-                <OptionChip
-                  label={t("pickupWithMe", "🤝 Retirar comigo")}
-                  active={form.delivery_mode === "local_pickup"}
-                  onClick={() => setForm((f) => ({ ...f, delivery_mode: "local_pickup" }))}
-                />
-                {SHIPPING_ENABLED && (
-                <OptionChip
-                  label={t("shipWithFreight", "📦 Enviar com frete")}
-                  active={form.delivery_mode === "shipping"}
-                  onClick={() => {
-                    setForm((f) => ({ ...f, delivery_mode: "shipping" }))
-                    if (!freightNoticeSeen.current) {
-                      freightNoticeSeen.current = true
-                      setFreightNoticeOpen(true)
-                    }
-                  }}
-                />
-                )}
+            <section>
+              <StepTitle n={6} title={t("howItSellsStep", "Como a venda acontece")} />
+              <div className="border-2 border-[#0B0B0D]/15 bg-[#0B0B0D]/[0.03] p-3 text-xs text-[#5b554b]">
+                {isLink
+                  ? t("howItSellsLink", "Quem gostar toca em \"Ver na loja\" e compra lá, pelo seu link. A Freelandoo não participa da venda e não fica com nada.")
+                  : t("howItSellsOwn", "Quem se interessar toca em \"Tenho interesse\" e abre uma conversa com você aqui na Freelandoo. Pagamento, entrega ou retirada vocês combinam direto — a Freelandoo não cobra nada.")}
               </div>
-
-              {form.delivery_mode === "local_pickup" ? (
-                <div className="rounded-lg border-2 border-[#0B0B0D]/15 bg-[#0B0B0D]/[0.03] p-3 text-xs text-[#5b554b]">
-                  {t("pickupOnlyInfo", "Toda venda na Loja é retirada com você, sem frete. O comprador paga pela Freelandoo e, assim que o pagamento cai, abrimos uma conversa entre vocês para combinar onde e quando retirar.")}
-                </div>
-              ) : (
-                <>
-                  <p className="text-[10px] text-[#8a8275]">
-                    {t("chooseBoxHint", "Escolha a caixa em que vai embalar (Correios / Melhor Envio). Se nenhuma serve, use Personalizada.")}
-                  </p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {BOX_PRESETS.map((p) => {
-                      const active = boxPresetId === p.id
-                      const localizedLabel = t(p.labelKey, p.label)
-                      const name = localizedLabel.replace(/\s*\(.*$/, "")
-                      const dims = localizedLabel.match(/\((.*)\)/)?.[1] ?? ""
-                      const hintText = p.hintKey ? t(p.hintKey, p.hint || "") : p.hint
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => {
-                            setForceCustomBox(false)
-                            setForm((f) => ({
-                              ...f,
-                              delivery_mode: "shipping",
-                              height_cm: String(p.h).replace(".", ","),
-                              width_cm: String(p.w).replace(".", ","),
-                              length_cm: String(p.l).replace(".", ","),
-                            }))
-                          }}
-                          className={cn(
-                            "border-2 px-2.5 py-2 text-left transition-transform hover:-translate-y-0.5",
-                            active
-                              ? "border-[#0B0B0D] bg-[#F2B705] shadow-[2px_2px_0_0_#0B0B0D]"
-                              : "border-[#0B0B0D]/25 bg-white/50 hover:border-[#0B0B0D]",
-                          )}
-                        >
-                          <span className="block text-[11px] font-extrabold text-[#0B0B0D]">{name}</span>
-                          <span className={cn("block text-[10px]", active ? "text-[#0B0B0D]/75" : "text-[#8a8275]")}>
-                            {dims}{hintText ? ` · ${hintText}` : ""}
-                          </span>
-                        </button>
-                      )
-                    })}
-                    <button
-                      type="button"
-                      aria-pressed={boxPresetId === "custom"}
-                      onClick={() => setForceCustomBox(true)}
-                      className={cn(
-                        "border-2 px-2.5 py-2 text-left transition-transform hover:-translate-y-0.5",
-                        boxPresetId === "custom"
-                          ? "border-[#0B0B0D] bg-[#F2B705] shadow-[2px_2px_0_0_#0B0B0D]"
-                          : "border-dashed border-[#0B0B0D]/30 bg-white/50 hover:border-[#0B0B0D]",
-                      )}
-                    >
-                      <span className="block text-[11px] font-extrabold text-[#0B0B0D]">{t("customBox", "Personalizada")}</span>
-                      <span className={cn("block text-[10px]", boxPresetId === "custom" ? "text-[#0B0B0D]/75" : "text-[#8a8275]")}>
-                        {t("typeDimsManually", "digitar dimensões à mão")}
-                      </span>
-                    </button>
-                  </div>
-
-                  {boxPresetId === "custom" ? (
-                    <>
-                      <div>
-                        <p className="mb-2 text-xs font-bold text-[#0B0B0D]/60">{t("customDimsWeight", "Dimensões e peso (personalizadas)")}</p>
-                        <div className="grid grid-cols-2 gap-3">
-                          <div>
-                            <label className="fl-label">{t("weightG", "Peso (g)")}</label>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              value={form.weight_grams}
-                              onChange={(e) => setForm((f) => ({ ...f, weight_grams: e.target.value.replace(/\D/g, "") }))}
-                              placeholder="0"
-                              className="fl-input font-mono"
-                            />
-                          </div>
-                          <div>
-                            <label className="fl-label">{t("heightCm", "Altura (cm)")}</label>
-                            <input
-                              type="text"
-                              value={form.height_cm}
-                              onChange={(e) => setForm((f) => ({ ...f, height_cm: e.target.value }))}
-                              placeholder="0,00"
-                              className="fl-input font-mono"
-                            />
-                          </div>
-                          <div>
-                            <label className="fl-label">{t("widthCm", "Largura (cm)")}</label>
-                            <input
-                              type="text"
-                              value={form.width_cm}
-                              onChange={(e) => setForm((f) => ({ ...f, width_cm: e.target.value }))}
-                              placeholder="0,00"
-                              className="fl-input font-mono"
-                            />
-                          </div>
-                          <div>
-                            <label className="fl-label">{t("lengthCm", "Comprimento (cm)")}</label>
-                            <input
-                              type="text"
-                              value={form.length_cm}
-                              onChange={(e) => setForm((f) => ({ ...f, length_cm: e.target.value }))}
-                              placeholder="0,00"
-                              className="fl-input font-mono"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="fl-label">{t("productOriginZip", "CEP de origem deste produto (opcional)")}</label>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={9}
-                          value={form.origin_zipcode_override}
-                          onChange={(e) => setForm((f) => ({ ...f, origin_zipcode_override: formatZip(e.target.value) }))}
-                          placeholder="00000-000"
-                          className="fl-input font-mono"
-                        />
-                        <p className="mt-1 text-[10px] text-[#8a8275]">
-                          {t("overridesDefaultZip", "Sobrescreve o CEP padrão do perfil para este produto.")}
-                        </p>
-                      </div>
-                    </>
-                  ) : (
-                    <div>
-                      {/* Caixa padrão escolhida — peso é o único campo que ainda precisa do vendedor. */}
-                      <label className="fl-label">{t("weightG", "Peso (g)")}</label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        value={form.weight_grams}
-                        onChange={(e) => setForm((f) => ({ ...f, weight_grams: e.target.value.replace(/\D/g, "") }))}
-                        placeholder="0"
-                        className="fl-input max-w-[200px] font-mono"
-                      />
-                      <p className="mt-1 text-[10px] text-[#8a8275]">
-                        {t("standardBoxAutoFills", "Caixa padrão preenche as dimensões automaticamente. Só o peso varia por produto.")}
-                      </p>
-                    </div>
-                  )}
-                </>
-              )}
             </section>
           )}
 
@@ -1221,14 +1178,6 @@ export function ProfileProductEditModal({
             <span className="text-sm font-medium text-[#0B0B0D]">{t("activeVisibleInStore", "Ativo (visível na loja)")}</span>
           </label>
 
-          <AffiliateOptInField
-            variant="light"
-            allowed={form.affiliates_allowed}
-            onAllowedChange={(v) => setForm((f) => ({ ...f, affiliates_allowed: v }))}
-            percent={form.affiliate_percent}
-            onPercentChange={(v) => setForm((f) => ({ ...f, affiliate_percent: v }))}
-            disabled={saving}
-          />
         </div>
         <div className="flex justify-end gap-2 border-t-2 border-[#0B0B0D]/15 p-6">
           <button
@@ -1425,6 +1374,25 @@ function StepTitle({ n, title, hint }: { n: number; title: string; hint?: string
       <span className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#0B0B0D]">{title}</span>
       {hint && <span className="text-[10px] text-[#8a8275]">{hint}</span>}
     </div>
+  )
+}
+
+function KindCard({ active, title, hint, onClick }: { active: boolean; title: string; hint: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "border-2 px-2.5 py-2 text-left transition-transform hover:-translate-y-0.5",
+        active
+          ? "border-[#0B0B0D] bg-[#F2B705] shadow-[2px_2px_0_0_#0B0B0D]"
+          : "border-[#0B0B0D]/25 bg-white/50 hover:border-[#0B0B0D]",
+      )}
+    >
+      <span className="block text-[11px] font-extrabold text-[#0B0B0D]">{title}</span>
+      <span className={cn("block text-[10px]", active ? "text-[#0B0B0D]/75" : "text-[#8a8275]")}>{hint}</span>
+    </button>
   )
 }
 

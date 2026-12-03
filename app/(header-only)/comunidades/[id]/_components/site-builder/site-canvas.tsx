@@ -763,6 +763,8 @@ export function SiteCanvas({
             labels={{
               perRow: t("storePerRow", "Por linha"),
               cta: t("storeCta", "Comprar"),
+              ctaLink: t("storeCtaLink", "Ver na loja"),
+              ctaInterest: t("storeCtaInterest", "Tenho interesse"),
               soldOut: t("storeSoldOut", "Esgotado"),
               empty: t("storeEmpty", "Nenhum produto na sua loja ainda."),
               emptyHint: t(

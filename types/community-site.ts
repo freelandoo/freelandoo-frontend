@@ -102,6 +102,10 @@ export type ShowcaseProduct = {
   in_stock: boolean
   image_url: string | null
   provider_profile_id: string
+  /** Mig 479: `link` abre a outra loja; `own` leva à página do produto. */
+  listing_kind?: "own" | "link" | "sale"
+  external_url?: string | null
+  external_store?: string | null
 }
 
 export type ShowcaseService = {
