@@ -53,6 +53,7 @@ import { createAmbientFx } from "../../engine/ambiente-fx/ambient-fx"
 import { CharShadows } from "../../engine/char-shadows"
 import { buildDomainFloorLights } from "./domain-floor-lights"
 import { SceneBloom } from "../../engine/bloom-cena"
+import { monsterPackOf, type MonsterBody } from "../../monster-bodies"
 import { DOMAIN_AMBIENT, DOMAIN_REGION } from "../../engine/ambiente-fx/presets"
 import { SpeechBubble } from "../../engine/speech-bubble"
 import { SKY_REGIONS, skyArt, skyFog, skyOfCena, variantOfCena } from "../../engine/sky/sky-registry"
@@ -134,7 +135,7 @@ export interface OpenDomainOptions {
   onSpot?: (spot: string | null) => void
   onInteract?: (n: Exclude<OpenNear, null>) => void
   /** DV3: um monstro solto do setor encostou (id = o do bando, para sumir depois de vencido). */
-  onEngage?: (sector: number, id: string) => void
+  onEngage?: (sector: number, id: string, look: MonsterBody | null) => void
   onGodCatch?: (god: GodId) => void
   /** Mapa da cena (radar + pergaminho, mm3d-60r): nomes já traduzidos pela tela. Sem ele, em pt. */
   mapLabels?: DominioMapLabels & { hunt: (god: GodId) => string }
@@ -180,6 +181,8 @@ export const hasOpenScene = (name: string | null | undefined) => !!name && !!CEN
 type Mob = {
   id: string
   sector: number
+  /** 04/12: corpo de monstro dos Domínios v3 (monster-bodies.ts); null = a criatura da lore do setor. */
+  look: MonsterBody | null
   boss: boolean
   x: number
   z: number
@@ -514,21 +517,23 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
       if (!q) continue
       const xs = q.poly.map((p) => p[0]), zs = q.poly.map((p) => p[1])
       const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs)
-      for (let i = 0; i < PACK; i++) {
+      const pack = monsterPackOf(domain.id, s)
+      const n = Math.max(PACK, pack?.length ?? 0)
+      for (let i = 0; i < n; i++) {
         let x = 0, z = 0
         for (let k = 0; k < 40; k++) {
           x = x0 + rnd() * (x1 - x0)
           z = z0 + rnd() * (z1 - z0)
           if (inPoly(x, z, q.poly) && free(x, z, 1)) break
         }
-        mobs.push({ id: `${s}:${i}`, sector: s, boss: false, x, z, hx: x, hz: z, facing: rnd() * 6.28, tx: x, tz: z, wait: rnd() * 3, chasing: false, model: null, sealedLook: 0 })
+        mobs.push({ id: `${s}:${i}`, sector: s, look: pack ? pack[i % pack.length] : null, boss: false, x, z, hx: x, hz: z, facing: rnd() * 6.28, tx: x, tz: z, wait: rnd() * 3, chasing: false, model: null, sealedLook: 0 })
       }
     }
     for (const b of bossSpots) {
       const guard = b.sector === guardSector
       // o guardião do castelo vencido some DE VEZ (a porta já está aberta atrás dele)
       if (guard && guardDown()) continue
-      mobs.push({ id: `${b.sector}:chefe`, sector: b.sector, boss: true, guard, x: b.x, z: b.z, hx: b.x, hz: b.z, facing: b.ang, tx: b.x, tz: b.z, wait: 0, chasing: false, model: null, sealedLook: 0 })
+      mobs.push({ id: `${b.sector}:chefe`, sector: b.sector, look: null, boss: true, guard, x: b.x, z: b.z, hx: b.x, hz: b.z, facing: b.ang, tx: b.x, tz: b.z, wait: 0, chasing: false, model: null, sealedLook: 0 })
     }
   }
   const pickTarget = (m: Mob) => {
@@ -557,22 +562,24 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
    * cada no celular. Na GPU a cópia divide malha e textura (só o esqueleto é dela).
    */
   const POOL_CAP = 6
-  const sigOf = (sector: number) => {
-    const sec = domain.sectors[sector - 1]
+  // 04/12: o tipo de um corpo é o monstro v3 (`look`) ou a criatura da lore do setor
+  const sigOf = (m: Mob) => {
+    const sec = domain.sectors[m.sector - 1]
+    if (m.look) return `${sec?.kind ?? "cavaleiro"}|${m.look}|0`
     return `${sec?.kind ?? "cavaleiro"}|${sec?.foe?.body ?? ""}|${sec?.foe?.rig ? 1 : 0}`
   }
-  const newModel = (sector: number) => {
-    const sec = domain.sectors[sector - 1]
-    const fb = sec?.foe?.body ?? null
-    const rig = !!sec?.foe?.rig
+  const newModel = (m: Mob) => {
+    const sec = domain.sectors[m.sector - 1]
+    const fb = m.look ?? sec?.foe?.body ?? null
+    const rig = !m.look && !!sec?.foe?.rig
     return new MonsterModel(scene, sec?.kind ?? "cavaleiro", 1, fb && !rig ? { n: 0, body: fb, bare: true } : null, undefined, fb && rig ? fb : undefined)
   }
   const parked = new Map<string, MonsterModel[]>()
   /** Contas do pool (harness: `__mmDomain.pool()`). */
   const poolStats = { created: 0, reused: 0, parked: 0, freed: 0, createMs: 0, lateAt: [] as number[] }
-  const timedModel = (sector: number) => {
+  const timedModel = (m: Mob) => {
     const t0 = performance.now()
-    const mm = newModel(sector)
+    const mm = newModel(m)
     poolStats.created++
     // criado com a cena já aberta (deveria ter vindo pronto): o harness conta
     if (readySent && poolStats.lateAt.length < 20) poolStats.lateAt.push(Math.round(t0))
@@ -580,14 +587,14 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
     return mm
   }
   const modelFor = (m: Mob) => {
-    const got = parked.get(sigOf(m.sector))?.pop()
-    if (!got) return timedModel(m.sector)
+    const got = parked.get(sigOf(m))?.pop()
+    if (!got) return timedModel(m)
     poolStats.reused++
     got.park(false)
     return got
   }
-  const parkModel = (sector: number, mm: MonsterModel) => {
-    const k = sigOf(sector)
+  const parkModel = (m: Mob, mm: MonsterModel) => {
+    const k = sigOf(m)
     const list = parked.get(k) ?? []
     if (list.length >= POOL_CAP) {
       poolStats.freed++
@@ -668,7 +675,7 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
       else if (!want && m.model) {
         m.bubble?.dispose()
         m.bubble = null
-        parkModel(m.sector, m.model)
+        parkModel(m, m.model)
         m.model = null
         m.sealedLook = 0
       }
@@ -723,7 +730,7 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
         }
         if (m.chasing && d <= TOUCH && !engaged && !input.blocked && !story) {
           engaged = true
-          opts.onEngage?.(m.sector, m.id)
+          opts.onEngage?.(m.sector, m.id, m.look)
         }
       }
       m.model.update(dt, { x: m.x, y: groundH(m.x, m.z), z: m.z, facing: m.facing, state: "chase", t: time, warn: 0, speed, calm: !m.chasing })
@@ -967,16 +974,16 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
   // Babylon passa os vértices pelo esqueleto na CPU a cada cópia): no jogo isso era o engasgo de
   // quem anda. A tela só fica pronta quando tudo chegou e compilou (ou no teto WARM_MAX_MS).
   const WARM_MAX_MS = low ? 7000 : 5000
-  const warmQueue: number[] = []
+  const warmQueue: Mob[] = []
   /** Quantos de cada tipo ficam prontos (guardados + à vista). */
   const warmWant = new Map<string, number>()
   for (const m of mobs) {
     if (isDown(m.id)) continue
-    const k = sigOf(m.sector)
+    const k = sigOf(m)
     const n = warmWant.get(k) ?? 0
     if (n >= POOL_CAP) continue
     warmWant.set(k, n + 1)
-    warmQueue.push(m.sector)
+    warmQueue.push(m)
   }
   const warming: MonsterModel[] = []
   const warmStart = performance.now()
@@ -984,13 +991,13 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
   let readySent = false
   const warmStep = () => {
     if (readySent || disposed) return
-    const sector = warmQueue.shift()
-    if (sector != null) {
-      const k = sigOf(sector)
-      const have = (parked.get(k)?.length ?? 0) + mobs.filter((m) => m.model && sigOf(m.sector) === k).length
+    const next = warmQueue.shift()
+    if (next != null) {
+      const k = sigOf(next)
+      const have = (parked.get(k)?.length ?? 0) + mobs.filter((m) => m.model && sigOf(m) === k).length
       if (have < (warmWant.get(k) ?? 0)) {
-        const mm = timedModel(sector)
-        parkModel(sector, mm)
+        const mm = timedModel(next)
+        parkModel(next, mm)
         warming.push(mm)
       }
       return

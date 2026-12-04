@@ -43,6 +43,7 @@ import type { BodyId } from "../types"
 import { byTall, byYoung, isGod, isTall, isYoungBody } from "../gods"
 import { adultBody } from "../characters/rules"
 import { byNpcBody } from "../npc-bodies"
+import { byMonsterBody } from "../monster-bodies"
 import { ARCHER_BODIES, byClanBody, clanOfBody, GUN_BODIES, isClanBody, CLAN_ANIMS, HAMMER_BODIES, type Clan } from "../classes"
 
 export const AVATAR_ASSET_VERSION = "v3"
@@ -71,6 +72,8 @@ const ASSETS = {
     ...byNpcBody((b) => `avatar-${b}-basecolor-1024.jpg`),
     // 25/11: os JOVENS dos deuses, do Ciborgue e da Dama das Garras (pipeline/npcs YOUNG + build_deuses.py)
     ...byYoung((b) => `avatar-${b}-basecolor-1024.jpg`),
+    // 04/12: os monstros dos Domínios v3 (Tripo do Alex → pipeline/npcs + build_deuses.py, ~7 mil tris)
+    ...byMonsterBody((b) => `avatar-${b}-basecolor-1024.jpg`),
   } satisfies Record<BodyId, string>,
   bodies: {
     // mm3d-22: pesos do ombro suavizados (pipeline/fix_sergio_shoulder.py) —
@@ -125,6 +128,7 @@ const ASSETS = {
     // 25/11 (Alex: "todos ficam adultos, como a raposa e o vampiro"): o corpo jovem até a virada
     // (characters/rules.ts speciesBody); mesma receita dos deuses, altura de jovem da espécie.
     ...byYoung((b) => `avatar-${b}-p4.glb`),
+    ...byMonsterBody((b) => `avatar-${b}-p4.glb`),
   } satisfies Record<BodyId, string>,
   // Malha leve de cada corpo (mm3d-19, `pipeline/build_avatar_lod.js`):
   // ~1,5 mil triângulos, MESMOS ossos na mesma ordem — usa o esqueleto do
@@ -335,7 +339,7 @@ export const ANKLE_REST: Record<keyof typeof ASSETS.ride, number> = { sergio: 0.
 type AnimSet = keyof typeof ASSETS.anims
 // mm3d-50: os deuses usam TODAS as animações do Sergio (build_deuses.py: mesmo
 // repouso de rotação, quadril na mesma altura; os 2 m vêm da escala do nó raiz).
-const ANIM_SET: Record<BodyId, AnimSet> = { sergio: "sergio", ekaterina: "ekaterina", ...byTall((): AnimSet => "sergio"), ...byClanBody((): AnimSet => "sergio"), ...byNpcBody((): AnimSet => "sergio"), ...byYoung((): AnimSet => "sergio"), brutamontes: "sergio" }
+const ANIM_SET: Record<BodyId, AnimSet> = { sergio: "sergio", ekaterina: "ekaterina", ...byTall((): AnimSet => "sergio"), ...byClanBody((): AnimSet => "sergio"), ...byNpcBody((): AnimSet => "sergio"), ...byYoung((): AnimSet => "sergio"), ...byMonsterBody((): AnimSet => "sergio"), brutamontes: "sergio" }
 const CLIPS = ["Idle", "Walk", "SlowRun"] as const
 
 /** Arquivos de um corpo, para quem desenha o avatar fora do Babylon (o jetpack, mm3d-20). */

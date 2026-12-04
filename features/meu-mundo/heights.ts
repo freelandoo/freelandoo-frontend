@@ -5,6 +5,7 @@
 // aqui só o que fica SOBRE a cabeça (nome, balão, destaque) acompanha.
 import type { BodyId } from "./types"
 import { byNpcBody, npcBodyHeight } from "./npc-bodies"
+import { byMonsterBody, monsterBodyHeight } from "./monster-bodies"
 
 const HEIGHT: Partial<Record<BodyId, number>> = {
   raposa: 1.7,
@@ -43,6 +44,8 @@ const HEIGHT: Partial<Record<BodyId, number>> = {
   garras_jovem: 1.42,
   // 22/11: os NPCs (adulto 2,70, jovem 1,70/1,65, criança 1,35)
   ...byNpcBody(npcBodyHeight),
+  // 04/12: os monstros dos Domínios (M1 1,5 … M5 4 m)
+  ...byMonsterBody(monsterBodyHeight),
 }
 
 /** Altura de referência das velocidades a pé (os avatares do bairro). */

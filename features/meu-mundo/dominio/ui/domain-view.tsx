@@ -32,6 +32,7 @@ import { useMobName } from "../../laminas/ui/laminas-view"
 import type { DomainStageSpec } from "../../laminas/engine/domain-stage"
 import { sceneKitOf } from "../engine/domain-kit"
 import type { BodyId } from "../../types"
+import { MONSTER_NAME_PT, type MonsterBody } from "../../monster-bodies"
 import { domainName, foeName, lockText, type DomainStart } from "./domain-portal"
 import { GolemVoices } from "../../ui/quest/god-voice"
 import { CityMapHud } from "../../ui/map/city-map-ui"
@@ -127,7 +128,7 @@ export function DomainView({ body, look, domain: first, start, onExit }: { body:
   useEffect(() => {
     infoRef.current = info
   }, [info])
-  const askFight = useRef<(s: number) => void>(() => {})
+  const askFight = useRef<(s: number, look?: MonsterBody | null) => void>(() => {})
   const askGod = useRef<(g: GodId) => void>(() => {})
   const cross = useRef<() => void>(() => {})
   const go = useRef<(n: number, at: "entrada" | "saida") => void>(() => {})
@@ -224,10 +225,10 @@ export function DomainView({ body, look, domain: first, start, onExit }: { body:
           onPlace: (p) => alive && setPlace(p),
           onSpot: (s) => alive && setSpot(s),
           onGodCatch: (g) => alive && askGod.current(g),
-          onEngage: (s, mid) => {
+          onEngage: (s, mid, look) => {
             if (!alive) return
             engagedRef.current = mid
-            askFight.current(s)
+            askFight.current(s, look)
           },
           onInteract: (n) => {
             if (!alive) return
@@ -335,7 +336,7 @@ export function DomainView({ body, look, domain: first, start, onExit }: { body:
 
   const openingRef = useRef(false)
   useEffect(() => {
-    askFight.current = async (s: number) => {
+    askFight.current = async (s: number, look?: MonsterBody | null) => {
       const token = getToken()
       const d = labels.current.info
       if (!token || !d || openingRef.current) return
@@ -353,7 +354,9 @@ export function DomainView({ body, look, domain: first, start, onExit }: { body:
       setSpawn(s)
       // D2: o nome e o corpo da criatura da lore (a regra é a do tipo que o servidor escolheu)
       const foe = d.sectors[s - 1]?.foe ?? null
-      setFight({ ticket: r.data.fight, sector: s, foe: foe ? foeName(t, foe.id) : mobName(r.data.fight.setup.kind), foeBody: foe?.body ?? null, foeRig: !!foe?.rig })
+      // 04/12: encostou um monstro dos Domínios v3 = o nome e o corpo dele (a regra continua a do setor)
+      if (look) setFight({ ticket: r.data.fight, sector: s, foe: t(`domFoe_${look}`, MONSTER_NAME_PT[look]), foeBody: look, foeRig: false })
+      else setFight({ ticket: r.data.fight, sector: s, foe: foe ? foeName(t, foe.id) : mobName(r.data.fight.setup.kind), foeBody: foe?.body ?? null, foeRig: !!foe?.rig })
     }
     // N4: o deus alcançou — o servidor confere (solto, caça o meu povo, Domínio aberto) e abre a luta
     askGod.current = async (g: GodId) => {

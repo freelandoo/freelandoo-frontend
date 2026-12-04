@@ -12,6 +12,7 @@ import type { BodyId } from "../types"
 import { byTall, byYoung, isTall, YOUNG_BODIES } from "../gods"
 import { byClanBody, isClanBody } from "../classes"
 import { byNpcBody, NPC_KIN, type NpcBody } from "../npc-bodies"
+import { byMonsterBody } from "../monster-bodies"
 
 const V2 = "/meu-mundo/retratos/v2"
 /**
@@ -59,6 +60,8 @@ export const PORTRAIT: Record<BodyId, string> = {
   ...v3Portraits,
   // 22/11: os NPCs — retrato próprio no v3; quem ainda não tem usa o do povo dele
   ...byNpcBody((b) => (NPC_V3.has(b) ? `${V3}/${b}.webp` : v3Portraits[KIN_BODY[NPC_KIN[b]]])),
+  // 04/12: os monstros dos Domínios — retrato do Gemini/ChatGPT (arte/monstros-dominios, recortado 4:5)
+  ...byMonsterBody((b) => `${V3}/${b}.webp`),
 }
 
 /** Recorte do rosto para círculos (avatar, notificação). */
@@ -69,6 +72,7 @@ const FACE: Record<BodyId, string> = {
   ...byClanBody((b) => `${V2}/classe-${b}_m58e-rosto.webp`),
   ...v3Faces,
   ...byNpcBody((b) => (NPC_V3.has(b) ? `${V3}/${b}-rosto.webp` : v3Faces[KIN_BODY[NPC_KIN[b]]])),
+  ...byMonsterBody((b) => `${V3}/${b}-rosto.webp`),
 }
 
 export const faceOf = (body: BodyId | null | undefined) => FACE[body ?? "sergio"] ?? SERGIO_FACE

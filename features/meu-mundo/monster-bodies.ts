@@ -1,0 +1,71 @@
+// features/meu-mundo/monster-bodies.ts — 04/12: os MONSTROS DOS DOMÍNIOS v3 (Tripo do Alex).
+//
+// Cinco por Domínio, do M1 (o mais fraco) ao M5 (golem), híbridos dos bichos do tema do deus
+// (planos/2026-12-04-monstros-dominios-v3.md). Mesma receita dos NPCs (pipeline/npcs: npc_list.py
+// MONSTROS + build_deuses.py, ~7 mil tris, textura 1024/512) e todas as animações do Sergio.
+// Andam soltos nos setores comuns e lutam de mão (MonsterModel `bare`). NÃO são corpo de
+// jogador: ficam fora de BODY_IDS, do CHECK chk_mm_avatar_body e dos personagens.
+// Ainda sem 3D: a Floresta Vermelha inteira e o Colosso Prismático (M5 da Orbital).
+
+export const MONSTER_BODIES = [
+  "mon_corujinha", "mon_texugo", "mon_cervo", "mon_urso_casca", "mon_rei_gorila",
+  "mon_suricato", "mon_chacal", "mon_abutre", "mon_carneiro", "mon_bisao",
+  "mon_pinguim", "mon_foca", "mon_tubarao", "mon_morsa", "mon_leviata",
+  "mon_pardal", "mon_corvo", "mon_gaviao", "mon_casuar", "mon_condor",
+  "mon_salamandra", "mon_bode", "mon_javali", "mon_crocodilo", "mon_tatu",
+  "mon_androide", "mon_sentinela", "mon_camaleao", "mon_mech_leao",
+] as const
+export type MonsterBody = (typeof MONSTER_BODIES)[number]
+
+export const isMonsterBody = (id: string | null | undefined): id is MonsterBody => (MONSTER_BODIES as readonly string[]).includes(id ?? "")
+
+/** Mapa por corpo de monstro a partir de uma função (para os Record<BodyId, …>). */
+export const byMonsterBody = <T>(f: (b: MonsterBody) => T) => Object.fromEntries(MONSTER_BODIES.map((b) => [b, f(b)])) as Record<MonsterBody, T>
+
+/** Porte (1 = M1 … 5 = M5). */
+const TIER: Record<MonsterBody, 1 | 2 | 3 | 4 | 5> = {
+  mon_corujinha: 1, mon_texugo: 2, mon_cervo: 3, mon_urso_casca: 4, mon_rei_gorila: 5,
+  mon_suricato: 1, mon_chacal: 2, mon_abutre: 3, mon_carneiro: 4, mon_bisao: 5,
+  mon_pinguim: 1, mon_foca: 2, mon_tubarao: 3, mon_morsa: 4, mon_leviata: 5,
+  mon_pardal: 1, mon_corvo: 2, mon_gaviao: 3, mon_casuar: 4, mon_condor: 5,
+  mon_salamandra: 1, mon_bode: 2, mon_javali: 3, mon_crocodilo: 4, mon_tatu: 5,
+  mon_androide: 1, mon_sentinela: 2, mon_camaleao: 3, mon_mech_leao: 4,
+}
+export const monsterTier = (b: MonsterBody) => TIER[b]
+
+/** Altura no jogo (m; a escala mora no GLB, npc_list.py `_H`): M1 1,5 · M2 2,2 · M3 2,5 · M4 3,0 · M5 4,0. */
+const TIER_H = [1.5, 2.2, 2.5, 3.0, 4.0]
+export const monsterBodyHeight = (b: MonsterBody) => TIER_H[monsterTier(b) - 1]
+
+/** Nome de cada um (pt; a tela traduz por `domFoe_<id>`). */
+export const MONSTER_NAME_PT: Record<MonsterBody, string> = {
+  mon_corujinha: "Corujinha-Aprendiz", mon_texugo: "Texugo-Batedor", mon_cervo: "Cervo-Guerreiro", mon_urso_casca: "Urso de Casca", mon_rei_gorila: "Rei-Gorila de Musgo Lunar",
+  mon_suricato: "Suricato-Vigia", mon_chacal: "Chacal de Areia", mon_abutre: "Abutre Para-raios", mon_carneiro: "Carneiro-Tempestade", mon_bisao: "Colosso-Bisão de Arenito",
+  mon_pinguim: "Pinguim-Grumete", mon_foca: "Foca-Arpoeira", mon_tubarao: "Tubarão-Martelo de Gelo", mon_morsa: "Morsa-Marinheiro", mon_leviata: "Leviatã Urso-Polar de Gelo",
+  mon_pardal: "Pardal de Engrenagem", mon_corvo: "Corvo-Mecânico", mon_gaviao: "Gavião-Rebitador", mon_casuar: "Casuar de Bronze", mon_condor: "Condor-Caldeira",
+  mon_salamandra: "Salamandra de Brasa", mon_bode: "Bode de Cinza", mon_javali: "Javali de Magma", mon_crocodilo: "Crocodilo de Lava", mon_tatu: "Titã-Tatu de Magma",
+  mon_androide: "Androide-Sonda", mon_sentinela: "Sentinela de Vitral", mon_camaleao: "Ciborgue-Camaleão", mon_mech_leao: "Mech-Leão de Cristal",
+}
+
+/** Os cinco de cada Domínio, do M1 ao M5 (a Floresta Vermelha ainda sem 3D; a Orbital sem o M5). */
+export const MONSTERS_BY_DOMAIN: Partial<Record<string, readonly MonsterBody[]>> = {
+  floresta: ["mon_corujinha", "mon_texugo", "mon_cervo", "mon_urso_casca", "mon_rei_gorila"],
+  canion: ["mon_suricato", "mon_chacal", "mon_abutre", "mon_carneiro", "mon_bisao"],
+  gelo: ["mon_pinguim", "mon_foca", "mon_tubarao", "mon_morsa", "mon_leviata"],
+  fabrica: ["mon_pardal", "mon_corvo", "mon_gaviao", "mon_casuar", "mon_condor"],
+  vulcao: ["mon_salamandra", "mon_bode", "mon_javali", "mon_crocodilo", "mon_tatu"],
+  orbital: ["mon_androide", "mon_sentinela", "mon_camaleao", "mon_mech_leao"],
+}
+
+/**
+ * Bando solto de um setor comum: o corpo de cada um (null = a criatura da lore do setor, como antes).
+ * Setores 1–2 só o M1; 4–6 do M1 ao M3; o 8 (elite) os golens M4/M5 e um da lore. Domínio sem
+ * monstros novos = null (o bando de sempre). A luta é a do setor (o servidor escolhe); o corpo é visual.
+ */
+export function monsterPackOf(domain: string, sector: number): (MonsterBody | null)[] | null {
+  const ms = MONSTERS_BY_DOMAIN[domain]
+  if (!ms) return null
+  if (sector <= 2) return [ms[0]]
+  if (sector <= 6) return [ms[0], ms[1], ms[2]]
+  return [...ms.slice(3), null]
+}
