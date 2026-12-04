@@ -3545,7 +3545,12 @@
     "audio.removeClip": "Eliminar fragmento",
     "audio.whichPart": "Qué parte de la canción suena",
     "audio.originalSound": "Sonido original",
-    "audio.useAgain": "+ Fragmento"
+    "audio.useAgain": "+ Fragmento",
+    "audio.tabAll": "Biblioteca",
+    "audio.tabTop": "Más escuchadas",
+    "audio.topHint": "Top 10: las más elegidas en las publicaciones y las que más visualizaciones ganan.",
+    "audio.topEmpty": "Todavía nadie publicó con música. ¡Sé el primero!",
+    "audio.topStats": "{uses} publicaciones · {views} visualizaciones"
   },
   "Chamado": {
     "titleService": "Abrir solicitud de servicio",

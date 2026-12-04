@@ -24,6 +24,11 @@ const COMPOSER = {
   "audio.whichPart": ["Qual parte da música toca","Which part of the song plays","Qué parte de la canción suena"],
   "audio.originalSound": ["Som original","Original sound","Sonido original"],
   "audio.useAgain": ["+ Trecho","+ Section","+ Fragmento"],
+  "audio.tabAll": ["Biblioteca","Library","Biblioteca"],
+  "audio.tabTop": ["Mais tocadas","Most played","Más escuchadas"],
+  "audio.topHint": ["Top 10: as mais escolhidas nos posts e as que mais ganham visualizações.","Top 10: the songs most picked for posts and the ones getting the most views.","Top 10: las más elegidas en las publicaciones y las que más visualizaciones ganan."],
+  "audio.topEmpty": ["Ainda ninguém postou com música. Seja o primeiro!","Nobody has posted with music yet. Be the first!","Todavía nadie publicó con música. ¡Sé el primero!"],
+  "audio.topStats": ["{uses} posts · {views} visualizações","{uses} posts · {views} views","{uses} publicaciones · {views} visualizaciones"],
 }
 
 const GROUPS = { Composer: COMPOSER }

@@ -3542,7 +3542,12 @@
     "audio.removeClip": "Excluir trecho",
     "audio.whichPart": "Qual parte da música toca",
     "audio.originalSound": "Som original",
-    "audio.useAgain": "+ Trecho"
+    "audio.useAgain": "+ Trecho",
+    "audio.tabAll": "Biblioteca",
+    "audio.tabTop": "Mais tocadas",
+    "audio.topHint": "Top 10: as mais escolhidas nos posts e as que mais ganham visualizações.",
+    "audio.topEmpty": "Ainda ninguém postou com música. Seja o primeiro!",
+    "audio.topStats": "{uses} posts · {views} visualizações"
   },
   "Chamado": {
     "titleService": "Abrir chamado de serviço",

@@ -2,13 +2,14 @@
 
 // Picker de música do composer (aba "Música"). Consome GET /audio-library
 // (biblioteca curada por admin, mig 107), com busca enquanto digita e filtro
-// por gênero. Em cima fica o editor (MusicEditor.tsx):
+// por gênero, e GET /audio-library/top (aba "Mais tocadas": top 10 por
+// escolhas + visualizações, mig 482). Em cima fica o editor (MusicEditor.tsx):
 //   • foto: faixa + trecho (quadrado rosa) → metadado start_ms/clip_ms;
 //   • vídeo: linha do tempo com vários trechos → misturada no servidor.
 // Pele Freelandoo Tabloide.
 
 import { useEffect, useRef, useState } from "react"
-import { ChevronDown, Loader2, Music, Pause, Play, Search, X } from "lucide-react"
+import { ChevronDown, Flame, Loader2, Music, Pause, Play, Search, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { getToken } from "@/lib/auth"
 import { getPublicBackendUrl } from "@/lib/backend-public"
@@ -26,7 +27,13 @@ interface AudioTrack {
   theme?: string | null
   genre?: string | null
   lyric_hit?: string | null
+  /** Só na aba "Mais tocadas". */
+  uses?: number
+  views?: number
 }
+
+type PickerTab = "all" | "top"
+const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 })
 
 // Busca enquanto digita: a partir da 3ª letra; cada letra a mais refina.
 const MIN_CHARS = 3
@@ -87,6 +94,9 @@ export function AudioPicker({ value, onChange, video = null }: AudioPickerProps)
   const [genres, setGenres] = useState<string[]>([])
   const [cursorMs, setCursorMs] = useState(0)
   const [previewId, setPreviewId] = useState<string | null>(null)
+  const [tab, setTab] = useState<PickerTab>("all")
+  const [top, setTop] = useState<AudioTrack[] | null>(null)
+  const [topError, setTopError] = useState<string | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   const typed = q.trim()
@@ -124,6 +134,22 @@ export function AudioPicker({ value, onChange, video = null }: AudioPickerProps)
     }, query ? DEBOUNCE_MS : 0)
     return () => { window.clearTimeout(timer); ctrl.abort() }
   }, [query, genre, t])
+
+  // "Mais tocadas": busca uma vez, na 1ª vez que a aba abre.
+  useEffect(() => {
+    if (tab !== "top" || top !== null) return
+    const ctrl = new AbortController()
+    fetch(`${getPublicBackendUrl()}/audio-library/top`, {
+      headers: { Authorization: `Bearer ${getToken() || ""}` }, cache: "no-store", signal: ctrl.signal,
+    })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Failed to load top tracks"))))
+      .then((data) => { setTop(Array.isArray(data?.tracks) ? data.tracks : []); setTopError(null) })
+      .catch((e: unknown) => {
+        if ((e as { name?: string })?.name === "AbortError") return
+        setTopError(t("audio.loadError", "Não consegui carregar a biblioteca."))
+      })
+    return () => ctrl.abort()
+  }, [tab, top, t])
 
   // Pára o preview ao desmontar.
   useEffect(() => () => { audioRef.current?.pause() }, [])
@@ -164,7 +190,7 @@ export function AudioPicker({ value, onChange, video = null }: AudioPickerProps)
   }
   const full = !!video && video.edit.clips.length >= VIDEO_MAX_CLIPS
 
-  const renderRow = (track: AudioTrack) => {
+  const renderRow = (track: AudioTrack, rank?: number) => {
         const active = usedIds.has(track.id_audio_track)
         const playing = previewId === track.id_audio_track
         return (
@@ -186,6 +212,16 @@ export function AudioPicker({ value, onChange, video = null }: AudioPickerProps)
               >
                 {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
               </button>
+              {rank !== undefined && (
+                <span
+                  className={cn(
+                    "w-6 shrink-0 text-center font-[family-name:var(--font-anton)] text-lg leading-none",
+                    active ? "text-[#0B0B0D]" : rank <= 3 ? "text-[#FF4FA3]" : "text-[#F2B705]",
+                  )}
+                >
+                  {rank}
+                </span>
+              )}
               <button type="button" onClick={() => pick(track)} className="min-w-0 flex-1 text-left">
                 <p className={cn("truncate text-[12px] font-black uppercase tracking-[0.03em]", active ? "text-[#0B0B0D]" : "text-[#F1EDE2]")}>
                   <Highlight text={track.title} query={query} />
@@ -193,6 +229,13 @@ export function AudioPicker({ value, onChange, video = null }: AudioPickerProps)
                 <p className={cn("truncate text-[10px]", active ? "text-[#0B0B0D]/65" : "text-[#a89f8d]")}>
                   {[themeLabel(track.theme), track.genre, track.artist && !track.genre ? track.artist : null].filter(Boolean).join(" · ") || "—"}{track.duration_ms > 0 ? ` · ${fmt(track.duration_ms)}` : ""}
                 </p>
+                {track.uses !== undefined && (
+                  <p className={cn("truncate text-[10px] font-bold", active ? "text-[#0B0B0D]/75" : "text-[#FF4FA3]")}>
+                    {t("audio.topStats", "{uses} posts · {views} visualizações")
+                      .replace("{uses}", compact.format(track.uses))
+                      .replace("{views}", compact.format(track.views || 0))}
+                  </p>
+                )}
                 {track.lyric_hit && (
                   <p className={cn("truncate text-[10px] italic", active ? "text-[#0B0B0D]/70" : "text-[#F1EDE2]/70")}>
                     «<Highlight text={track.lyric_hit} query={query} />»
@@ -226,7 +269,7 @@ export function AudioPicker({ value, onChange, video = null }: AudioPickerProps)
       {/* Busca enquanto digita */}
       <div className="relative">
         <select
-          value={genre} onChange={(e) => setGenre(e.target.value)}
+          value={genre} onChange={(e) => { setGenre(e.target.value); setTab("all") }}
           className="w-full appearance-none border-2 border-[#0B0B0D] bg-[#F2B705] px-2.5 py-1.5 pr-8 text-[11px] font-black uppercase tracking-[0.06em] text-[#0B0B0D] focus:outline-none"
           aria-label={t("audio.genre", "Gênero")}
         >
@@ -240,7 +283,7 @@ export function AudioPicker({ value, onChange, video = null }: AudioPickerProps)
           ? <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0B0B0D]/60" />
           : <Search className="h-3.5 w-3.5 text-[#0B0B0D]/60" />}
         <input
-          value={q} onChange={(e) => setQ(e.target.value)}
+          value={q} onChange={(e) => { setQ(e.target.value); setTab("all") }}
           placeholder={t("audio.searchSmart", "Busque por tema: boleto, natal, ex, funk…")}
           className="w-full bg-transparent text-sm text-[#0B0B0D] placeholder:text-[#0B0B0D]/40 focus:outline-none"
           aria-label={t("audio.search", "Buscar música…")}
@@ -255,8 +298,43 @@ export function AudioPicker({ value, onChange, video = null }: AudioPickerProps)
         <p className="text-[10px] text-[#a89f8d]">{t("audio.typeMore", "Digite pelo menos 3 letras para buscar.")}</p>
       )}
 
-      {/* Lista: exatas e, embaixo, as relacionadas */}
-      {loading && tracks.length === 0 && related.length === 0 ? (
+      {/* Abas da lista: biblioteca (busca/gênero) ou as mais tocadas */}
+      <div className="grid grid-cols-2 border-2 border-[#0B0B0D]" role="tablist">
+        {([
+          ["all", t("audio.tabAll", "Biblioteca"), Music],
+          ["top", t("audio.tabTop", "Mais tocadas"), Flame],
+        ] as const).map(([id, label, Icon]) => (
+          <button
+            key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+            className={cn(
+              "flex items-center justify-center gap-1.5 px-2 py-1.5 text-[10px] font-black uppercase tracking-[0.1em]",
+              tab === id ? "bg-[#F2B705] text-[#0B0B0D]" : "bg-[#1D1810] text-[#a89f8d]",
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" /> {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "top" ? (
+        top === null && !topError ? (
+          <div className="flex items-center justify-center gap-2 py-8 text-sm text-[#a89f8d]">
+            <Loader2 className="h-4 w-4 animate-spin text-[#F2B705]" /> {t("loading", "Carregando…")}
+          </div>
+        ) : topError ? (
+          <p className="py-8 text-center text-xs text-red-300">{topError}</p>
+        ) : !top || top.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-8 text-center">
+            <Flame className="h-6 w-6 text-[#a89f8d]" />
+            <p className="max-w-[240px] text-xs text-[#a89f8d]">{t("audio.topEmpty", "Ainda ninguém postou com música. Seja o primeiro!")}</p>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <p className="text-[10px] text-[#a89f8d]">{t("audio.topHint", "Top 10: as mais escolhidas nos posts e as que mais ganham visualizações.")}</p>
+            <ul className="space-y-1.5">{top.map((track, i) => renderRow(track, i + 1))}</ul>
+          </div>
+        )
+      ) : loading && tracks.length === 0 && related.length === 0 ? (
         <div className="flex items-center justify-center gap-2 py-8 text-sm text-[#a89f8d]">
           <Loader2 className="h-4 w-4 animate-spin text-[#F2B705]" /> {t("loading", "Carregando…")}
         </div>

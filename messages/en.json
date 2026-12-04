@@ -3565,7 +3565,12 @@
     "audio.removeClip": "Delete section",
     "audio.whichPart": "Which part of the song plays",
     "audio.originalSound": "Original sound",
-    "audio.useAgain": "+ Section"
+    "audio.useAgain": "+ Section",
+    "audio.tabAll": "Library",
+    "audio.tabTop": "Most played",
+    "audio.topHint": "Top 10: the songs most picked for posts and the ones getting the most views.",
+    "audio.topEmpty": "Nobody has posted with music yet. Be the first!",
+    "audio.topStats": "{uses} posts · {views} views"
   },
   "Chamado": {
     "titleService": "Open a service request",
