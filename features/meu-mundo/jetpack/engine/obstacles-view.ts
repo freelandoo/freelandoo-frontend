@@ -73,6 +73,42 @@ type Key = "slab" | "hammer" | "pipe" | "gear" | "can" | "panel" | "petal" | "en
 const TILES = 3
 /** Pedaços de borda numa viga (12 m de lado a lado). */
 const BEAM_TILES = 6
+/** Espessura do filete aceso da janela (o molde `bar`). */
+const BAR = 0.16
+
+/**
+ * Quanto o canto da moldura do Tripo avança no vão (m), girado `rz` e na escala `cs`, com o canto de fora
+ * em (0, 0), o perfil de espessura `p` e o vão no quadrante (sx·x > p, sy·y > p). A conta é por triângulo:
+ * o máximo de min(sx·x − p, sy·y − p) fica num vértice ou onde a aresta cruza sx·x = sy·y.
+ */
+function cornerOverhang(pos: ArrayLike<number>, idx: ArrayLike<number>, cs: number, rz: number, p: number, sx: number, sy: number) {
+  const c = Math.cos(rz)
+  const s = Math.sin(rz)
+  const n = pos.length / 3
+  const u = new Float32Array(n)
+  const v = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    const x = pos[3 * i] * cs
+    const y = pos[3 * i + 1] * cs
+    u[i] = sx * (x * c - y * s) - p
+    v[i] = sy * (x * s + y * c) - p
+  }
+  let worst = 0
+  for (let k = 0; k < idx.length; k += 3) {
+    for (let e = 0; e < 3; e++) {
+      const a = idx[k + e]
+      const b = idx[k + ((e + 1) % 3)]
+      worst = Math.max(worst, Math.min(u[a], v[a]))
+      const da = u[a] - v[a]
+      const db = u[b] - v[b]
+      if (da * db < 0) {
+        const t = da / (da - db)
+        worst = Math.max(worst, u[a] + (u[b] - u[a]) * t)
+      }
+    }
+  }
+  return worst
+}
 
 /** A pele dos obstáculos novos em cada fase (mm3d-75). */
 interface Skin {
@@ -449,14 +485,15 @@ export function buildObstacles(scene: Scene, mats: { trim: StandardMaterial; glo
     p.body.rotation.set(0, 0, 0)
     p.body.scaling.set(Math.max(0.01, r.x1 - r.x0), Math.max(0.01, r.y1 - r.y0), d)
   }
-  /** Filete aceso centrado em (x, y), deitado ou de pé, preso dentro do túnel. */
+  /** Filete aceso centrado em (x, y), deitado ou de pé, preso dentro do túnel (o de fora da caixa não desenha). */
   const barAt = (p: Part, x: number, y: number, len: number, vertical: boolean, z: number) => {
     const lo = vertical ? -0.2 : -W / 2 - 0.2
     const hi = vertical ? H + 0.2 : W / 2 + 0.2
     const c = vertical ? y : x
     const a = Math.max(lo, c - len / 2)
     const b = Math.min(hi, c + len / 2)
-    if (b - a < 0.05) {
+    const off = vertical ? x < -W / 2 - 0.2 || x > W / 2 + 0.2 : y < -0.2 || y > H + 0.2
+    if (b - a < 0.05 || off) {
       p.body.setEnabled(false)
       return
     }
@@ -509,18 +546,22 @@ export function buildObstacles(scene: Scene, mats: { trim: StandardMaterial; glo
     }
   }
   // moldura do Tripo (useFrameKit): espessura do perfil, comprimento do pedaço e o canto
-  let kit: { p: number; tileLen: number; cs: number; armX: number; len: number; beam: boolean } | null = null
+  // tileIn: quanto o pedaço passa da própria faixa (m, para o lado do vão: [cima, baixo, esquerda, direita]);
+  // cornerIn: quanto cada canto avança no vão — a moldura recua isso para fora (o vão fica limpo)
+  let kit: { p: number; tileLen: number; cs: number; armX: number; len: number; beam: boolean; tileIn: number[]; cornerIn: number[] } | null = null
   let gemModel = false
   const canMats: StandardMaterial[] = []
   // rocha de modelo tem cima (neve) e baixo (pedra escura): só balança, não gira inteira
   let rockModel = false
   const inTunnel = (x: number, y: number) => x > -W / 2 - 0.3 && x < W / 2 + 0.3 && y > -0.3 && y < H + 0.3
   /** Um lado da moldura: pedaços iguais de a até b (no eixo do lado), presos dentro do túnel. */
-  const kitSide = (parts: Part[], from: number, a: number, b: number, fixed: number, vertical: boolean, rz: number, z: number) => {
+  const kitSide = (parts: Part[], from: number, a: number, b: number, fixed: number, vertical: boolean, rz: number, z: number, shift = 0) => {
     const k = kit!
     const lo = vertical ? -0.3 : -W / 2 - 0.3
     const hi = vertical ? H + 0.3 : W / 2 + 0.3
     const off = vertical ? fixed < -W / 2 - 0.2 || fixed > W / 2 + 0.2 : fixed < -0.2 || fixed > H + 0.2
+    // o recuo (para fora do vão) vem depois do teste de "fora da caixa"
+    fixed += shift
     a = Math.max(lo, a)
     b = Math.min(hi, b)
     const len = b - a
@@ -542,22 +583,23 @@ export function buildObstacles(scene: Scene, mats: { trim: StandardMaterial; glo
   }
   /** Moldura inteira POR FORA do vão (cx, cy, w, h): nada do desenho entra no caminho livre. */
   const kitFrame = (parts: Part[], from: number, cx: number, cy: number, w: number, h: number, z: number) => {
-    const { p, cs, armX } = kit!
+    const { p, cs, armX, tileIn, cornerIn } = kit!
     const L = cx - w / 2 - p
     const R = cx + w / 2 + p
     const B = cy - h / 2 - p
     const T = cy + h / 2 + p
-    // em cima os pingentes apontam para o vão; embaixo para fora; dos lados, para fora
-    kitSide(parts, from, L + armX, R - armX, T - p / 2, false, 0, z)
-    kitSide(parts, from + TILES, L + armX, R - armX, B + p / 2, false, 0, z)
-    kitSide(parts, from + 2 * TILES, B + armX, T - armX, L + p / 2, true, -Math.PI / 2, z)
-    kitSide(parts, from + 3 * TILES, B + armX, T - armX, R - p / 2, true, Math.PI / 2, z)
-    // o canto "┐" girado para os quatro cantos
+    // em cima os pingentes apontam para o vão; embaixo para fora; dos lados, para fora.
+    // Nenhum pedaço entra no vão: o que o modelo passa da faixa vira recuo para fora.
+    kitSide(parts, from, L + armX, R - armX, T - p / 2, false, 0, z, tileIn[0])
+    kitSide(parts, from + TILES, L + armX, R - armX, B + p / 2, false, 0, z, -tileIn[1])
+    kitSide(parts, from + 2 * TILES, B + armX, T - armX, L + p / 2, true, -Math.PI / 2, z, -tileIn[2])
+    kitSide(parts, from + 3 * TILES, B + armX, T - armX, R - p / 2, true, Math.PI / 2, z, tileIn[3])
+    // o canto "┐" girado para os quatro cantos (recuado na diagonal, para fora, o que avançaria no vão)
     const corners: [number, number, number][] = [
-      [R, T, 0],
-      [L, T, -Math.PI / 2],
-      [L, B, Math.PI],
-      [R, B, Math.PI / 2],
+      [R + cornerIn[0], T + cornerIn[0], 0],
+      [L - cornerIn[1], T + cornerIn[1], -Math.PI / 2],
+      [L - cornerIn[2], B - cornerIn[2], Math.PI],
+      [R + cornerIn[3], B - cornerIn[3], Math.PI / 2],
     ]
     for (let q = 0; q < 4; q++) {
       const part = parts[from + 4 * TILES + q]
@@ -683,10 +725,12 @@ export function buildObstacles(scene: Scene, mats: { trim: StandardMaterial; glo
         rects.length = 0
         windowRects(v.cx, v.cy, v.w, v.h, rects)
         for (let i = 0; i < 4; i++) slabAt(parts[i], rects[i], o.z, o.d)
-        barAt(parts[4], v.cx, v.cy + v.h / 2, v.w, false, o.z)
-        barAt(parts[5], v.cx, v.cy - v.h / 2, v.w, false, o.z)
-        barAt(parts[6], v.cx - v.w / 2, v.cy, v.h, true, o.z)
-        barAt(parts[7], v.cx + v.w / 2, v.cy, v.h, true, o.z)
+        // filetes INTEIROS por fora do vão: a borda de dentro é a borda da colisão (antes ficavam
+        // centrados nela e metade, 8 cm, entrava no caminho); em cima e embaixo fecham os cantos
+        barAt(parts[4], v.cx, v.cy + v.h / 2 + BAR / 2, v.w + 2 * BAR, false, o.z)
+        barAt(parts[5], v.cx, v.cy - v.h / 2 - BAR / 2, v.w + 2 * BAR, false, o.z)
+        barAt(parts[6], v.cx - v.w / 2 - BAR / 2, v.cy, v.h, true, o.z)
+        barAt(parts[7], v.cx + v.w / 2 + BAR / 2, v.cy, v.h, true, o.z)
         if (kit) {
           kitFrame(parts, 8, v.cx, v.cy, v.w, v.h, o.z)
           mechAt(o, parts, 8 + 4 * TILES + 4, v.cy, v.cx)
@@ -850,7 +894,34 @@ export function buildObstacles(scene: Scene, mats: { trim: StandardMaterial; glo
       }
       // o canto com o braço da mesma espessura do perfil
       const cs = profile / arm
-      kit = { p: profile, tileLen: len * profile, cs, armX: cs * armLen, len, beam }
+      // o que o modelo passa da faixa (medido nos vértices, já desvirado): a moldura recua isso
+      const tb = molds.get("tile")!.body
+      const tpos = tb.getVerticesData("position") ?? []
+      let yMin = 0
+      let yMax = 0
+      for (let i = 1; i < tpos.length; i += 3) {
+        yMin = Math.min(yMin, tpos[i])
+        yMax = Math.max(yMax, tpos[i])
+      }
+      // pedaço de altura 1 escalado por `profile`: em cima o lado do vão é −y; embaixo +y; girado −90° (esquerda)
+      // o +y vira +x (vão); girado +90° (direita) o +y vira −x (vão)
+      const over = (k: number) => Math.max(0, (k - 0.5) * profile)
+      const tileIn = [over(-yMin), over(yMax), over(yMax), over(yMax)]
+      const cb = molds.get("corner")!.body
+      const cpos = cb.getVerticesData("position") ?? []
+      const cidx = cb.getIndices() ?? []
+      // os quatro cantos: posição (R,T)/(L,T)/(L,B)/(R,B), giro e o lado do vão (sx, sy)
+      const quad: [number, number, number][] = [
+        [0, -1, -1],
+        [-Math.PI / 2, 1, -1],
+        [Math.PI, 1, 1],
+        [Math.PI / 2, -1, 1],
+      ]
+      const cornerIn = quad.map(([rz, sx, sy]) => {
+        const d = cornerOverhang(cpos, cidx, cs, rz, profile, sx, sy)
+        return d > 0 ? d + 0.005 : 0
+      })
+      kit = { p: profile, tileLen: len * profile, cs, armX: cs * armLen, len, beam, tileIn, cornerIn }
       // as janelas à vista são remontadas no próximo quadro (com a moldura nova)
       for (const parts of shown.values()) for (const p of parts) give(p)
       shown.clear()
