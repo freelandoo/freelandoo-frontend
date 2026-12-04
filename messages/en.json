@@ -17313,7 +17313,13 @@
     "chLazyNight2": "It's dark. Great excuse to stay in.",
     "chLazyMorning1": "Good morning? For early risers, maybe.",
     "chLazyIdle1": "Standing still is good. Lying down is better.",
-    "chLazyIdle2": "If nobody asks anything, today will be perfect."
+    "chLazyIdle2": "If nobody asks anything, today will be perfect.",
+    "domFoe_mon_colosso": "Prismatic Colossus",
+    "domFoe_mon_corvo_escudeiro": "Raven Squire",
+    "domFoe_mon_hiena": "Raider Hyena",
+    "domFoe_mon_lobo_guerra": "War Wolf",
+    "domFoe_mon_rinoceronte": "War Rhino",
+    "domFoe_mon_elefante": "Battering-Ram Elephant"
   },
   "Sports": {
     "eyebrow": "Sports",

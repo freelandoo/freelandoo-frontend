@@ -42,6 +42,13 @@ const KEYS = {
   domFoe_mon_sentinela: ["Sentinela de Vitral", "Stained-Glass Sentinel", "Centinela de Vitral"],
   domFoe_mon_camaleao: ["Ciborgue-Camaleão", "Chameleon Cyborg", "Cíborg Camaleón"],
   domFoe_mon_mech_leao: ["Mech-Leão de Cristal", "Crystal Lion Mech", "Mech León de Cristal"],
+  domFoe_mon_colosso: ["Colosso Prismático", "Prismatic Colossus", "Coloso Prismático"],
+  // Floresta Vermelha
+  domFoe_mon_corvo_escudeiro: ["Corvo-Escudeiro", "Raven Squire", "Cuervo Escudero"],
+  domFoe_mon_hiena: ["Hiena-Saqueadora", "Raider Hyena", "Hiena Saqueadora"],
+  domFoe_mon_lobo_guerra: ["Lobo de Guerra", "War Wolf", "Lobo de Guerra"],
+  domFoe_mon_rinoceronte: ["Rinoceronte de Guerra", "War Rhino", "Rinoceronte de Guerra"],
+  domFoe_mon_elefante: ["Elefante-Aríete", "Battering-Ram Elephant", "Elefante Ariete"],
 }
 
 // valores que mudaram depois de publicados (vazio por enquanto)

@@ -16727,7 +16727,13 @@
     "chLazyNight2": "Escureceu. Ótima desculpa pra não sair.",
     "chLazyMorning1": "Bom dia? Pra quem acordou cedo, talvez.",
     "chLazyIdle1": "Ficar parado é bom. Ficar deitado é melhor.",
-    "chLazyIdle2": "Se ninguém pedir nada, hoje vai ser um dia perfeito."
+    "chLazyIdle2": "Se ninguém pedir nada, hoje vai ser um dia perfeito.",
+    "domFoe_mon_colosso": "Colosso Prismático",
+    "domFoe_mon_corvo_escudeiro": "Corvo-Escudeiro",
+    "domFoe_mon_hiena": "Hiena-Saqueadora",
+    "domFoe_mon_lobo_guerra": "Lobo de Guerra",
+    "domFoe_mon_rinoceronte": "Rinoceronte de Guerra",
+    "domFoe_mon_elefante": "Elefante-Aríete"
   },
   "Sports": {
     "eyebrow": "Esportes",

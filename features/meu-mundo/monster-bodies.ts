@@ -5,7 +5,7 @@
 // MONSTROS + build_deuses.py, ~7 mil tris, textura 1024/512) e todas as animações do Sergio.
 // Andam soltos nos setores comuns e lutam de mão (MonsterModel `bare`). NÃO são corpo de
 // jogador: ficam fora de BODY_IDS, do CHECK chk_mm_avatar_body e dos personagens.
-// Ainda sem 3D: a Floresta Vermelha inteira e o Colosso Prismático (M5 da Orbital).
+// A Floresta Vermelha e o Colosso Prismático (M5 da Orbital) chegaram no mesmo dia, à parte.
 
 export const MONSTER_BODIES = [
   "mon_corujinha", "mon_texugo", "mon_cervo", "mon_urso_casca", "mon_rei_gorila",
@@ -13,7 +13,8 @@ export const MONSTER_BODIES = [
   "mon_pinguim", "mon_foca", "mon_tubarao", "mon_morsa", "mon_leviata",
   "mon_pardal", "mon_corvo", "mon_gaviao", "mon_casuar", "mon_condor",
   "mon_salamandra", "mon_bode", "mon_javali", "mon_crocodilo", "mon_tatu",
-  "mon_androide", "mon_sentinela", "mon_camaleao", "mon_mech_leao",
+  "mon_androide", "mon_sentinela", "mon_camaleao", "mon_mech_leao", "mon_colosso",
+  "mon_corvo_escudeiro", "mon_hiena", "mon_lobo_guerra", "mon_rinoceronte", "mon_elefante",
 ] as const
 export type MonsterBody = (typeof MONSTER_BODIES)[number]
 
@@ -29,7 +30,8 @@ const TIER: Record<MonsterBody, 1 | 2 | 3 | 4 | 5> = {
   mon_pinguim: 1, mon_foca: 2, mon_tubarao: 3, mon_morsa: 4, mon_leviata: 5,
   mon_pardal: 1, mon_corvo: 2, mon_gaviao: 3, mon_casuar: 4, mon_condor: 5,
   mon_salamandra: 1, mon_bode: 2, mon_javali: 3, mon_crocodilo: 4, mon_tatu: 5,
-  mon_androide: 1, mon_sentinela: 2, mon_camaleao: 3, mon_mech_leao: 4,
+  mon_androide: 1, mon_sentinela: 2, mon_camaleao: 3, mon_mech_leao: 4, mon_colosso: 5,
+  mon_corvo_escudeiro: 1, mon_hiena: 2, mon_lobo_guerra: 3, mon_rinoceronte: 4, mon_elefante: 5,
 }
 export const monsterTier = (b: MonsterBody) => TIER[b]
 
@@ -44,17 +46,19 @@ export const MONSTER_NAME_PT: Record<MonsterBody, string> = {
   mon_pinguim: "Pinguim-Grumete", mon_foca: "Foca-Arpoeira", mon_tubarao: "Tubarão-Martelo de Gelo", mon_morsa: "Morsa-Marinheiro", mon_leviata: "Leviatã Urso-Polar de Gelo",
   mon_pardal: "Pardal de Engrenagem", mon_corvo: "Corvo-Mecânico", mon_gaviao: "Gavião-Rebitador", mon_casuar: "Casuar de Bronze", mon_condor: "Condor-Caldeira",
   mon_salamandra: "Salamandra de Brasa", mon_bode: "Bode de Cinza", mon_javali: "Javali de Magma", mon_crocodilo: "Crocodilo de Lava", mon_tatu: "Titã-Tatu de Magma",
-  mon_androide: "Androide-Sonda", mon_sentinela: "Sentinela de Vitral", mon_camaleao: "Ciborgue-Camaleão", mon_mech_leao: "Mech-Leão de Cristal",
+  mon_androide: "Androide-Sonda", mon_sentinela: "Sentinela de Vitral", mon_camaleao: "Ciborgue-Camaleão", mon_mech_leao: "Mech-Leão de Cristal", mon_colosso: "Colosso Prismático",
+  mon_corvo_escudeiro: "Corvo-Escudeiro", mon_hiena: "Hiena-Saqueadora", mon_lobo_guerra: "Lobo de Guerra", mon_rinoceronte: "Rinoceronte de Guerra", mon_elefante: "Elefante-Aríete",
 }
 
-/** Os cinco de cada Domínio, do M1 ao M5 (a Floresta Vermelha ainda sem 3D; a Orbital sem o M5). */
+/** Os cinco de cada Domínio, do M1 ao M5. */
 export const MONSTERS_BY_DOMAIN: Partial<Record<string, readonly MonsterBody[]>> = {
   floresta: ["mon_corujinha", "mon_texugo", "mon_cervo", "mon_urso_casca", "mon_rei_gorila"],
   canion: ["mon_suricato", "mon_chacal", "mon_abutre", "mon_carneiro", "mon_bisao"],
   gelo: ["mon_pinguim", "mon_foca", "mon_tubarao", "mon_morsa", "mon_leviata"],
   fabrica: ["mon_pardal", "mon_corvo", "mon_gaviao", "mon_casuar", "mon_condor"],
   vulcao: ["mon_salamandra", "mon_bode", "mon_javali", "mon_crocodilo", "mon_tatu"],
-  orbital: ["mon_androide", "mon_sentinela", "mon_camaleao", "mon_mech_leao"],
+  vermelha: ["mon_corvo_escudeiro", "mon_hiena", "mon_lobo_guerra", "mon_rinoceronte", "mon_elefante"],
+  orbital: ["mon_androide", "mon_sentinela", "mon_camaleao", "mon_mech_leao", "mon_colosso"],
 }
 
 /**
