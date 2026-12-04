@@ -3,11 +3,26 @@
 // A regra é do servidor (freelandoo-backend/src/utils/meuMundoSoul.js): aqui só
 // os nomes e as frases. Pedido do Alex (2026-11-07): personalidade (psicopata,
 // covarde, comilão, bondoso, competitivo), quanto ele gosta do dono, o que mais
-// gosta e mais odeia, e o apelido com que ele chama o dono.
+// gosta e mais odeia, e o apelido com que ele chama o dono. Desde 2026-11-15 há
+// mais oito só de voz (preguiçoso, narcisista…): mudam as falas (banter.ts), não
+// a luta; o servidor só deixa nascer as que já têm falas (BORN_TEMPERS).
 
 import { myClan, myDiet, type Clan } from "./classes"
 
-export type Temper = "psicopata" | "covarde" | "comilao" | "bondoso" | "competitivo"
+export type Temper =
+  | "psicopata"
+  | "covarde"
+  | "comilao"
+  | "bondoso"
+  | "competitivo"
+  | "preguicoso"
+  | "vaidoso"
+  | "rabugento"
+  | "palhaco"
+  | "carente"
+  | "paoduro"
+  | "fofoqueiro"
+  | "narcisista"
 export type SoulAct = "training" | "studying" | "working" | "praying" | "sleeping" | "fight" | "minigame"
 export type WishId = "fight" | "home_night" | "eat_more" | "fav_food" | "pray" | "rest" | "minigame"
 
@@ -39,6 +54,14 @@ export const TEMPER_COLOR: Record<Temper, string> = {
   comilao: "#FFB13B",
   bondoso: "#7CFFB2",
   competitivo: "#FFE45C",
+  preguicoso: "#B8A98F",
+  vaidoso: "#FF8AD8",
+  rabugento: "#9C8C7A",
+  palhaco: "#FF7A3D",
+  carente: "#FF9EB5",
+  paoduro: "#7FD36B",
+  fofoqueiro: "#C08BFF",
+  narcisista: "#FFD700",
 }
 
 export function temperLabel(x: Temper, t: Tr) {
@@ -48,6 +71,14 @@ export function temperLabel(x: Temper, t: Tr) {
     comilao: t("soulGlutton", "Comilão"),
     bondoso: t("soulKind", "Bondoso"),
     competitivo: t("soulCompetitive", "Competitivo"),
+    preguicoso: t("soulLazy", "Preguiçoso"),
+    vaidoso: t("soulVain", "Vaidoso"),
+    rabugento: t("soulGrumpy", "Rabugento"),
+    palhaco: t("soulClown", "Palhaço"),
+    carente: t("soulNeedy", "Carente"),
+    paoduro: t("soulCheap", "Pão-duro"),
+    fofoqueiro: t("soulGossip", "Fofoqueiro"),
+    narcisista: t("soulNarcissist", "Narcisista"),
   }[x]
 }
 
@@ -58,6 +89,14 @@ export function temperLine(x: Temper, t: Tr) {
     comilao: t("soulGluttonLine", "Quer comer mais do que o normal e fica feliz com qualquer lanche."),
     bondoso: t("soulKindLine", "Gosta de cuidar, rezar e descansar. Fica magoado fácil."),
     competitivo: t("soulCompetitiveLine", "Quer ficar indo nos minijogos e lutar para ganhar."),
+    preguicoso: t("soulLazyLine", "Reclama de tudo que dá trabalho e só pensa em sentar."),
+    vaidoso: t("soulVainLine", "Só pensa no cabelo, na roupa e no próprio reflexo."),
+    rabugento: t("soulGrumpyLine", "Reclama de tudo e de todos. No tempo dele era melhor."),
+    palhaco: t("soulClownLine", "Faz piada de tudo, principalmente da própria desgraça."),
+    carente: t("soulNeedyLine", "Quer a atenção e o carinho do treinador o tempo todo."),
+    paoduro: t("soulCheapLine", "Sofre com cada moeda gasta e acha tudo caro."),
+    fofoqueiro: t("soulGossipLine", "Sabe da vida de todo mundo e conta tudo."),
+    narcisista: t("soulNarcissistLine", "Só fala de si mesmo e passa cantada em todo adulto que vê."),
   }[x]
 }
 

@@ -21,7 +21,8 @@ const HURT_AT = 10
 
 type Line = [key: string, pt: string, emotion: Emotion]
 
-const LINES: Record<Temper, Record<ChatterMoment, Line[]>> = {
+// as personalidades sem frase da casa ainda ficam quietas (cada fatia de falas traz as dela)
+const LINES: Partial<Record<Temper, Record<ChatterMoment, Line[]>>> = {
   psicopata: {
     enter: [
       ["chPsyEnter1", "Hoje eu quero meter uma surra em todo mundo!", "angry"],
@@ -88,6 +89,40 @@ const LINES: Record<Temper, Record<ChatterMoment, Line[]>> = {
       ["chCompIdle2", "Aposto que eu ganho de todo mundo no Paint.", "happy"],
     ],
   },
+  narcisista: {
+    enter: [
+      ["chNarcEnter1", "Cheguei. O dia já ficou mais bonito.", "loving"],
+      ["chNarcEnter2", "Bom dia pra mim, que mereço.", "happy"],
+    ],
+    night: [
+      ["chNarcNight1", "Noite. A lua tá tentando brilhar igual eu. Fofa.", "happy"],
+      ["chNarcNight2", "Escureceu. Ainda bem que eu ilumino a rua.", "happy"],
+    ],
+    morning: [
+      ["chNarcMorning1", "Bom dia. Acordei lindo, de novo. Rotina.", "happy"],
+    ],
+    idle: [
+      ["chNarcIdle1", "Ninguém me olhando há cinco minutos. Isso é um recorde triste.", "sad"],
+      ["chNarcIdle2", "Tira uma foto minha aqui. E aqui. E aqui.", "loving"],
+    ],
+  },
+  preguicoso: {
+    enter: [
+      ["chLazyEnter1", "Cheguei. Já posso ir embora?", "tired"],
+      ["chLazyEnter2", "Hoje o plano é não ter plano.", "happy"],
+    ],
+    night: [
+      ["chLazyNight1", "Noite. Finalmente uma hora oficial pra dormir.", "happy"],
+      ["chLazyNight2", "Escureceu. Ótima desculpa pra não sair.", "happy"],
+    ],
+    morning: [
+      ["chLazyMorning1", "Bom dia? Pra quem acordou cedo, talvez.", "tired"],
+    ],
+    idle: [
+      ["chLazyIdle1", "Ficar parado é bom. Ficar deitado é melhor.", "tired"],
+      ["chLazyIdle2", "Se ninguém pedir nada, hoje vai ser um dia perfeito.", "happy"],
+    ],
+  },
 }
 
 const LOVE: Line[] = [
@@ -124,7 +159,7 @@ function expand(list: Line[], temper: Temper, mood: "hurt" | "love" | null): Lin
 /** Uma fala para o momento (sorteio por `roll` 0–1, para dar para testar; sem repetir as últimas). */
 export function chatterLine(soul: LifeSoul, moment: ChatterMoment, t: Tr, roll = Math.random()): { title: string; emotion: Emotion } {
   const nick = callName(soul, t)
-  let list = LINES[soul.temper]?.[moment] ?? LINES.bondoso.idle
+  let list = LINES[soul.temper]?.[moment] ?? LINES.bondoso!.idle
   let mood: "hurt" | "love" | null = null
   // afeto muda o tom das falas soltas (e às vezes da entrada)
   if ((moment === "idle" || moment === "enter") && nick) {
