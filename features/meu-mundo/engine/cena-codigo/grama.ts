@@ -7,7 +7,7 @@
 //  • Só perto da câmera: o chão é dividido em células de 8 m; as células dentro do raio entram no buffer
 //    (refeito quando a câmera anda 1,5 m). Na borda do raio o tufo ENCOLHE até sumir (sem "pipocar").
 //  • Onde nasce e de que cor: a cena diz (`cena.grama.peso` / `cena.grama.cor`, gravados no `montar`). A cor da
-//    instância é a do chão naquele ponto — o tufo tem a cor do chão (o pé um pouco mais escuro; sem ponta clara).
+//    instância (atributo `mmCor`) é a do chão naquele ponto — o tufo tem a cor do chão (o pé um pouco mais escuro; sem ponta clara).
 //  • Vento no shader (plugin no StandardMaterial): a ponta balança pela altura², em onda que corre pelo mundo.
 //  • Mesma luz e névoa do chão (StandardMaterial com cor por vértice, quase sem brilho).
 //
@@ -119,9 +119,22 @@ class GramaPlugin extends MaterialPluginBase {
     ubo.updateFloat("mmGrForca", this.forca)
     ubo.updateFloat2("mmGrOlho", this.olho[0], this.olho[1])
   }
+  // A COR DO CHÃO de cada tufo vem num atributo próprio da instância (`mmCor`, 04/12), pelo mesmo caminho da
+  // matriz: no jogo a cor de instância do Babylon ("color") não chegava ao tufo e a grama saía da cor da tinta
+  // (bege na Floresta), enquanto a vitrine pintava certo. Atributo nosso = o tufo sempre tem a cor do chão.
+  getAttributes(attributes: string[]) {
+    attributes.push("mmCor")
+  }
   getCustomCode(shaderType: string): { [pointName: string]: string } | null {
+    if (shaderType === "fragment")
+      return {
+        CUSTOM_FRAGMENT_DEFINITIONS: "varying vec3 vMmCor;",
+        CUSTOM_FRAGMENT_UPDATE_DIFFUSE: "diffuseColor.rgb *= vMmCor;",
+      }
     if (shaderType !== "vertex") return null
     return {
+      CUSTOM_VERTEX_DEFINITIONS: "attribute vec4 mmCor;\nvarying vec3 vMmCor;",
+      CUSTOM_VERTEX_MAIN_END: "vMmCor = mmCor.rgb;",
       CUSTOM_VERTEX_UPDATE_WORLDPOS: `
         vec3 mmBase = finalWorld[3].xyz;
         float mmH = positionUpdated.y;
@@ -259,7 +272,7 @@ export class Grama {
       this.mBuf = new Float32Array(this.cap * 16)
       this.cBuf = new Float32Array(this.cap * 4)
       this.mesh.thinInstanceSetBuffer("matrix", this.mBuf, 16, false)
-      this.mesh.thinInstanceSetBuffer("color", this.cBuf, 4, false)
+      this.mesh.thinInstanceSetBuffer("mmCor", this.cBuf, 4, false)
     }
     const b = this.buf, m = this.mBuf, c = this.cBuf
     for (let i = 0; i < n; i++) {
@@ -268,7 +281,7 @@ export class Grama {
       for (let k = 0; k < 4; k++) c[i * 4 + k] = b[o + 16 + k]
     }
     this.mesh.thinInstanceBufferUpdated("matrix")
-    this.mesh.thinInstanceBufferUpdated("color")
+    this.mesh.thinInstanceBufferUpdated("mmCor")
     this.mesh.thinInstanceCount = n
     this.mesh.setEnabled(n > 0)
   }
