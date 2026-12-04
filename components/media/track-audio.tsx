@@ -38,15 +38,36 @@ export function TrackAudio({ src, startMs = 0, clipMs = null, active, paused = f
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src])
 
-  // Liga/desliga conforme estado do card.
+  // Liga/desliga conforme estado do card. Com som e autoplay bloqueado, tenta
+  // de novo no primeiro toque/tecla da página (link compartilhado abre com a
+  // música ligada e soa assim que a pessoa encosta na tela).
   useEffect(() => {
     const a = ref.current
     if (!a) return
     a.muted = muted
-    if (active && !paused) {
-      a.play().catch(() => { /* autoplay bloqueado — espera gesto */ })
-    } else {
+    if (!(active && !paused)) {
       a.pause()
+      return
+    }
+    let retry: (() => void) | null = null
+    let done = false
+    const events = ["pointerdown", "touchend", "keydown"] as const
+    const stopRetry = () => {
+      if (!retry) return
+      for (const ev of events) document.removeEventListener(ev, retry, true)
+      retry = null
+    }
+    a.play().catch(() => {
+      if (done || muted || !a.isConnected) return
+      retry = () => {
+        stopRetry()
+        a.play().catch(() => {})
+      }
+      for (const ev of events) document.addEventListener(ev, retry, true)
+    })
+    return () => {
+      done = true
+      stopRetry()
     }
   }, [active, paused, muted, src])
 

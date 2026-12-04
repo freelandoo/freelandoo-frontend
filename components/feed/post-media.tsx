@@ -77,6 +77,13 @@ function setGlobalUnmuted(next: boolean) {
   muteListeners.forEach((cb) => cb())
 }
 
+/** Liga o som dos vídeos do feed (todos, como o botão do player). Chamar
+ *  dentro de um gesto da pessoa — fora dele o navegador recusa e o player
+ *  volta para mudo sozinho. */
+export function unlockFeedSound() {
+  setGlobalUnmuted(true)
+}
+
 function subscribeMute(cb: () => void) {
   muteListeners.add(cb)
   return () => muteListeners.delete(cb)

@@ -59,6 +59,9 @@ interface PortfolioPostCardProps {
   onDeleteRecado?: (recadoId: number) => void
   /** Recado: se o viewer pode apagar este recado (autor ou líder). */
   canDeleteRecado?: boolean
+  /** Post aberto por link compartilhado: a música começa ligada (soa no
+   *  primeiro toque na tela — o navegador não deixa antes). */
+  startWithMusic?: boolean
 }
 
 function initials(name: string | null | undefined) {
@@ -109,7 +112,7 @@ function LikeTapeSticker() {
  * sozinha. Os handlers das páginas moram em `useCallback` por causa disto —
  * ao acrescentar uma prop de função aqui, envolva-a lá também.
  */
-function PortfolioPostCardImpl({ post, filters, onLikeChange, onOpenComments, commentsCount, paged, shareUrlOverride, hideCommunityLink, onDeleteRecado, canDeleteRecado }: PortfolioPostCardProps) {
+function PortfolioPostCardImpl({ post, filters, onLikeChange, onOpenComments, commentsCount, paged, shareUrlOverride, hideCommunityLink, onDeleteRecado, canDeleteRecado, startWithMusic }: PortfolioPostCardProps) {
   const t = useTranslations("Post")
   const router = useRouter()
   const impressionRef = useImpressionObserver(post.post_id, filters)
@@ -153,7 +156,7 @@ function PortfolioPostCardImpl({ post, filters, onLikeChange, onOpenComments, co
   const [copied, setCopied] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
   const [audioInView, setAudioInView] = useState(false)
-  const [audioMuted, setAudioMuted] = useState(true)
+  const [audioMuted, setAudioMuted] = useState(!startWithMusic)
   const hasMusic = !!post.audio?.audio_url
   // Posição no engajamento do dia (views+likes+comentários+salvos): líder acende
   // laranja/dourado, quem está até 10% dele acende laranja/vermelho. É por POST,

@@ -1868,7 +1868,8 @@
     "fxCapsule": "Cápsula del tiempo",
     "fxPaths": "Historia con caminos",
     "fxSync": "Ver el feed juntos",
-    "fxAds": "Impulsar (Ads)"
+    "fxAds": "Impulsar (Ads)",
+    "tapToListen": "Toca para escuchar"
   },
   "Post": {
     "timeNow": "ahora",

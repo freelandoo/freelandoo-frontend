@@ -1868,7 +1868,8 @@
     "fxCapsule": "Time capsule",
     "fxPaths": "Story with paths",
     "fxSync": "Watch the feed together",
-    "fxAds": "Boost (Ads)"
+    "fxAds": "Boost (Ads)",
+    "tapToListen": "Tap to listen"
   },
   "Post": {
     "timeNow": "now",

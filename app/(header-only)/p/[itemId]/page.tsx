@@ -3,6 +3,7 @@ import Link from "next/link"
 import { getBackendApiUrl } from "@/lib/backend"
 import { buildProfileUrl } from "@/lib/slug"
 import { ShareIconButton } from "@/components/share/share-icon-button"
+import { OpenInFeed } from "./open-in-feed"
 
 type PortfolioItemPublic = {
   id_portfolio_item: string
@@ -87,11 +88,20 @@ export async function generateMetadata({
 
 export default async function PortfolioItemPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ itemId: string }>
+  searchParams: Promise<{ so?: string }>
 }) {
   const { itemId } = await params
+  const { so } = await searchParams
   const item = await fetchItem(itemId)
+
+  // Link compartilhado abre o FEED com este post em primeiro (música, rolagem).
+  // O preview do WhatsApp/redes vem do generateMetadata acima — os robôs não
+  // rodam JS, por isso o desvio é no navegador. `?so=1` = só o post (o feed
+  // devolve para cá quando o post não pode ir ao feed global).
+  if (item && so !== "1") return <OpenInFeed postId={item.id_portfolio_item} />
 
   if (!item) {
     return (

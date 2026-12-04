@@ -3,11 +3,12 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Loader2 } from "lucide-react"
+import { Loader2, Volume2 } from "lucide-react"
 import { useMachinesCatalog } from "@/components/home/machines/use-machines-catalog"
 import { MACHINES } from "@/components/home/machines/tokens"
 import { FeedRetractableHeader } from "@/components/feed/feed-retractable-header"
 import { PortfolioPostCard } from "@/components/feed/portfolio-post-card"
+import { unlockFeedSound } from "@/components/feed/post-media"
 import { EmptyFeedState } from "@/components/feed/empty-feed-state"
 import { FeedSkeleton } from "@/components/feed/feed-skeleton"
 import { StoryBar, type StoryBarEntry } from "@/components/stories/story-bar"
@@ -59,6 +60,8 @@ type FeedItem = FeedPost & {
 type FeedExtra = { _k: string; afterKey: string | null; drop: FxDrop }
 const PAGE_LIMIT = 12
 const PREFETCH_REMAINING_RATIO = 0.6
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const SOUND_GESTURES = ["pointerdown", "touchend", "keydown"] as const
 
 export default function FeedPage() {
   return (
@@ -100,6 +103,18 @@ function FeedPageInner() {
   // Recado (post só-texto, mig 209) tem composer próprio — sem módulo de câmera.
   const [recadoOpen, setRecadoOpen] = useState(false)
   const [storyBarKey, setStoryBarKey] = useState(0)
+
+  // Link compartilhado (/p/<id> → /feed?post=<id>): o post abre o feed, em
+  // primeiro, e o resto rola normal. Lido no primeiro render para já ir na 1ª
+  // busca; a troca da URL pelos filtros pode tirar o parâmetro depois.
+  const [pinId] = useState<string | null>(() => {
+    const v = searchParams.get("post")
+    return v && UUID_RE.test(v) ? v : null
+  })
+  const pinChecked = useRef(false)
+  // Som travado até o primeiro toque (regra do navegador): o link chega com o
+  // som "ligado" e destrava vídeo e música no primeiro gesto da pessoa.
+  const [soundLocked, setSoundLocked] = useState(() => !!pinId)
 
   const hydrated = useRef(false)
   useEffect(() => {
@@ -149,6 +164,7 @@ function FeedPageInner() {
       if (estado) sp.set("estado", estado)
       if (regionId) sp.set("id_region", String(regionId))
       if (nextCursor) sp.set("cursor", nextCursor)
+      else if (pinId) sp.set("pin", pinId)
       sp.set("limit", String(PAGE_LIMIT))
 
       const headers: Record<string, string> = {}
@@ -162,13 +178,34 @@ function FeedPageInner() {
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = (await res.json()) as FeedResponse
+      // Post fora do feed global (comunidade privada, removido…): mostra a
+      // página do próprio post, como antes.
+      if (pinId && !nextCursor && !pinChecked.current) {
+        pinChecked.current = true
+        if (data.items[0]?.post_id !== pinId) {
+          router.replace(`/p/${pinId}?so=1`)
+          return
+        }
+      }
       const page: FeedItem[] = data.items.map((p) => ({ ...p, _k: `${p.post_id}:${keySeq.current++}` }))
       setItems((prev) => (replace ? page : [...prev, ...page]))
       setCursor(data.next_cursor)
       setHasMore(!!data.has_more)
     },
-    [idMachine, estado, regionId]
+    [idMachine, estado, regionId, pinId, router]
   )
+
+  useEffect(() => {
+    if (!soundLocked) return
+    const unlock = () => {
+      unlockFeedSound()
+      setSoundLocked(false)
+    }
+    for (const ev of SOUND_GESTURES) document.addEventListener(ev, unlock, { capture: true, once: true })
+    return () => {
+      for (const ev of SOUND_GESTURES) document.removeEventListener(ev, unlock, { capture: true })
+    }
+  }, [soundLocked])
 
   useEffect(() => {
     let cancelled = false
@@ -459,7 +496,7 @@ function FeedPageInner() {
                   </DropArrival>
                 </div>
               ))}
-            {items.map((post) => {
+            {items.map((post, i) => {
               const card = (
                 <GesturePost
                   postId={post.post_id}
@@ -476,6 +513,7 @@ function FeedPageInner() {
                     commentsCount={post.comments_count ?? 0}
                     onOpenComments={openPostComments}
                     onLikeChange={handleLikeChange}
+                    startWithMusic={i === 0 && post.post_id === pinId}
                   />
                 </GesturePost>
               )
@@ -527,6 +565,19 @@ function FeedPageInner() {
       </div>
 
       <SyncPicker open={!!syncFrom} targets={targets} postIds={syncIds} onClose={() => setSyncFrom(null)} />
+      {soundLocked && !loadingInitial && items.length > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            unlockFeedSound()
+            setSoundLocked(false)
+          }}
+          className="fixed bottom-24 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-2 border-2 border-black bg-[#F2B705] px-4 py-2 text-sm font-bold text-black shadow-[3px_3px_0_#000] md:bottom-8 md:left-[calc(50%+40px)]"
+        >
+          <Volume2 className="h-4 w-4" />
+          {t("tapToListen", "Toque para ouvir")}
+        </button>
+      )}
 
       <CommentsPanel
         postId={openCommentsFor}
