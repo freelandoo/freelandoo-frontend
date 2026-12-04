@@ -27,6 +27,12 @@ export interface ServerComposeParams {
   panY: number
   filter: FilterState | null
   pip: { x: number; y: number; scale: number } | null
+  /** Trilha editada (utils/audioClip no back). Ausente = áudio do original. */
+  audio?: {
+    clips: { track_id: string; from_ms: number; dur_ms: number; at_ms: number }[]
+    original: number
+    music: number
+  } | null
 }
 
 export interface ServerVideoJob {

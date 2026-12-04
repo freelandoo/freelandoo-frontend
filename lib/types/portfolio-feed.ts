@@ -23,6 +23,8 @@ export interface FeedMedia {
 export interface FeedAudio {
   id_audio_track: string
   start_ms: number
+  /** Duração do trecho (mig 481). null = faixa inteira a partir do início. */
+  clip_ms?: number | null
   title: string | null
   artist: string | null
   audio_url: string | null

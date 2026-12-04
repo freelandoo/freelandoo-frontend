@@ -646,6 +646,7 @@ function PortfolioPostCardImpl({ post, filters, onLikeChange, onOpenComments, co
         <TrackAudio
           src={post.audio!.audio_url}
           startMs={post.audio!.start_ms}
+          clipMs={post.audio!.clip_ms}
           active={audioInView}
           muted={audioMuted}
         />

@@ -92,6 +92,32 @@ export interface AudioPick {
   title: string
   artist: string | null
   startMs: number
+  /** Duração do trecho (foto: 5–30s, padrão 20s). Ausente = faixa inteira. */
+  clipMs?: number
+  /** Duração da faixa e URL — o editor do trecho precisa delas. */
+  durationMs?: number
+  audioUrl?: string | null
+}
+
+/** Um trecho de música na linha do tempo do vídeo (misturado no servidor). */
+export interface MusicClip {
+  id: string
+  trackId: string
+  title: string
+  audioUrl: string | null
+  /** Duração da faixa inteira. */
+  trackMs: number
+  /** De onde a música começa a tocar (ms da faixa). */
+  fromMs: number
+  durMs: number
+  /** Onde o trecho entra no vídeo (ms do vídeo). */
+  atMs: number
+}
+
+/** Edição de música de um vídeo: trechos + volume do som original (0–1). */
+export interface MusicEdit {
+  clips: MusicClip[]
+  original: number
 }
 
 /** Resultado do export local pronto p/ upload. */

@@ -141,6 +141,7 @@ export interface UploadComposedStoryParams {
   idCommunity?: string | null
   audioTrackId?: string | null
   audioStartMs?: number
+  audioClipMs?: number | null
   onProgress?: (frac: number) => void
 }
 
@@ -171,6 +172,7 @@ export async function uploadComposedStory(p: UploadComposedStoryParams): Promise
   if (p.idCommunity) fd.append("id_community", p.idCommunity)
   if (p.audioTrackId) fd.append("audio_track_id", p.audioTrackId)
   if (p.audioStartMs) fd.append("audio_start_ms", String(p.audioStartMs))
+  if (p.audioTrackId && p.audioClipMs) fd.append("audio_clip_ms", String(p.audioClipMs))
 
   await xhrUpload(`${getPublicBackendUrl()}/me/stories`, p.token, fd, p.onProgress)
 }

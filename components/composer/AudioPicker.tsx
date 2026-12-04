@@ -1,17 +1,20 @@
 "use client"
 
-// Picker de música do composer (aba "Música"). Consome GET /api/audio-library
-// (biblioteca curada por admin, mig 107). A faixa escolhida vira metadado
-// (id + offset) anexado à publicação — NÃO é queimada na mídia (slice 5).
+// Picker de música do composer (aba "Música"). Consome GET /audio-library
+// (biblioteca curada por admin, mig 107), com busca enquanto digita e filtro
+// por gênero. Em cima fica o editor (MusicEditor.tsx):
+//   • foto: faixa + trecho (quadrado rosa) → metadado start_ms/clip_ms;
+//   • vídeo: linha do tempo com vários trechos → misturada no servidor.
 // Pele Freelandoo Tabloide.
 
 import { useEffect, useRef, useState } from "react"
-import { Loader2, Music, Pause, Play, Search, X } from "lucide-react"
+import { ChevronDown, Loader2, Music, Pause, Play, Search, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { getToken } from "@/lib/auth"
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { useTranslations } from "@/components/i18n/I18nProvider"
-import type { AudioPick } from "@/lib/composer/types"
+import type { AudioPick, MusicEdit } from "@/lib/composer/types"
+import { PHOTO_CLIP_DEFAULT_MS, PhotoMusicEditor, VideoMusicEditor, VIDEO_MAX_CLIPS, placeClip } from "./MusicEditor"
 
 interface AudioTrack {
   id_audio_track: string
@@ -63,6 +66,8 @@ function Highlight({ text, query }: { text: string; query: string }) {
 interface AudioPickerProps {
   value: AudioPick | null
   onChange: (a: AudioPick | null) => void
+  /** Vídeo único: edição em linha do tempo (vários trechos, cortes). */
+  video?: { ms: number; edit: MusicEdit; onEdit: (e: MusicEdit) => void } | null
 }
 
 function fmt(ms: number) {
@@ -71,27 +76,26 @@ function fmt(ms: number) {
   return `${m}:${String(s % 60).padStart(2, "0")}`
 }
 
-export function AudioPicker({ value, onChange }: AudioPickerProps) {
+export function AudioPicker({ value, onChange, video = null }: AudioPickerProps) {
   const t = useTranslations("Composer")
   const [tracks, setTracks] = useState<AudioTrack[]>([])
   const [related, setRelated] = useState<AudioTrack[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [q, setQ] = useState("")
+  const [genre, setGenre] = useState("")
+  const [genres, setGenres] = useState<string[]>([])
+  const [cursorMs, setCursorMs] = useState(0)
   const [previewId, setPreviewId] = useState<string | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  // Guarda a faixa escolhida mesmo quando ela sai da lista por causa de outra busca.
-  const [picked, setPicked] = useState<AudioTrack | null>(null)
 
   const typed = q.trim()
   // 1–2 letras: continua mostrando a lista de antes (não busca ainda).
   const query = typed.length >= MIN_CHARS ? typed : ""
   const tooShort = typed.length > 0 && typed.length < MIN_CHARS
 
-  const selected =
-    [...tracks, ...related].find((t) => t.id_audio_track === value?.trackId) ||
-    (picked?.id_audio_track === value?.trackId ? picked : null)
   const startMs = value?.startMs ?? 0
+  const usedIds = new Set(video ? video.edit.clips.map((c) => c.trackId) : value ? [value.trackId] : [])
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -99,12 +103,17 @@ export function AudioPicker({ value, onChange }: AudioPickerProps) {
       setLoading(true)
       setError(null)
       const base = getPublicBackendUrl()
-      const url = query ? `${base}/audio-library?q=${encodeURIComponent(query)}` : `${base}/audio-library`
+      const params = new URLSearchParams()
+      if (query) params.set("q", query)
+      if (genre) params.set("genre", genre)
+      const qs = params.toString()
+      const url = `${base}/audio-library${qs ? `?${qs}` : ""}`
       fetch(url, { headers: { Authorization: `Bearer ${getToken() || ""}` }, cache: "no-store", signal: ctrl.signal })
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Failed to load audio library"))))
         .then((data) => {
           setTracks(Array.isArray(data?.tracks) ? data.tracks : [])
           setRelated(Array.isArray(data?.related) ? data.related : [])
+          if (Array.isArray(data?.genres) && data.genres.length) setGenres(data.genres)
           setLoading(false)
         })
         .catch((e: unknown) => {
@@ -114,7 +123,7 @@ export function AudioPicker({ value, onChange }: AudioPickerProps) {
         })
     }, query ? DEBOUNCE_MS : 0)
     return () => { window.clearTimeout(timer); ctrl.abort() }
-  }, [query, t])
+  }, [query, genre, t])
 
   // Pára o preview ao desmontar.
   useEffect(() => () => { audioRef.current?.pause() }, [])
@@ -132,14 +141,31 @@ export function AudioPicker({ value, onChange }: AudioPickerProps) {
   }
 
   const pick = (track: AudioTrack) => {
-    setPicked(track)
-    onChange({ trackId: track.id_audio_track, title: track.title, artist: track.artist, startMs: 0 })
+    audioRef.current?.pause()
+    setPreviewId(null)
+    if (video) {
+      const clip = placeClip(
+        video.edit,
+        { trackId: track.id_audio_track, title: track.title, audioUrl: track.audio_url, trackMs: track.duration_ms },
+        video.ms,
+        cursorMs,
+      )
+      if (clip) video.onEdit({ ...video.edit, clips: [...video.edit.clips, clip] })
+      return
+    }
+    const trackMs = track.duration_ms || 0
+    onChange({
+      trackId: track.id_audio_track, title: track.title, artist: track.artist,
+      // Começa no meio da 1ª metade — costuma cair perto do refrão.
+      startMs: trackMs > 60_000 ? Math.round(trackMs * 0.25 / 1000) * 1000 : 0,
+      clipMs: trackMs > 0 ? Math.min(PHOTO_CLIP_DEFAULT_MS, trackMs) : PHOTO_CLIP_DEFAULT_MS,
+      durationMs: trackMs, audioUrl: track.audio_url,
+    })
   }
-
-  const maxStartMs = selected ? Math.max(0, selected.duration_ms - 5000) : 0
+  const full = !!video && video.edit.clips.length >= VIDEO_MAX_CLIPS
 
   const renderRow = (track: AudioTrack) => {
-        const active = value?.trackId === track.id_audio_track
+        const active = usedIds.has(track.id_audio_track)
         const playing = previewId === track.id_audio_track
         return (
           <li key={track.id_audio_track}>
@@ -173,12 +199,12 @@ export function AudioPicker({ value, onChange }: AudioPickerProps) {
                   </p>
                 )}
               </button>
-              {!active && (
+              {(!active || video) && !full && (
                 <button
                   type="button" onClick={() => pick(track)}
                   className="shrink-0 border-2 border-[#0B0B0D] bg-[#F1EDE2] px-2 py-1 text-[9px] font-black uppercase tracking-[0.08em] text-[#0B0B0D]"
                 >
-                  {t("audio.use", "Usar")}
+                  {video && active ? t("audio.useAgain", "+ Trecho") : t("audio.use", "Usar")}
                 </button>
               )}
             </div>
@@ -190,38 +216,25 @@ export function AudioPicker({ value, onChange }: AudioPickerProps) {
     <div className="space-y-3">
       <audio ref={audioRef} className="hidden" onEnded={() => setPreviewId(null)} />
 
-      {/* Faixa selecionada + offset */}
-      {selected && (
-        <div className="space-y-2 border-2 border-[#0B0B0D] bg-[#F1EDE2] p-2.5">
-          <div className="flex items-center gap-2">
-            <Music className="h-4 w-4 shrink-0 text-[#0B0B0D]" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-black uppercase tracking-[0.04em] text-[#0B0B0D]">{selected.title}</p>
-              {selected.artist && <p className="truncate text-[10px] text-[#0B0B0D]/60">{selected.artist}</p>}
-            </div>
-            <button
-              type="button" onClick={() => { audioRef.current?.pause(); setPreviewId(null); onChange(null) }}
-              className="border-2 border-[#0B0B0D] bg-[#1D1810] px-2 py-1 text-[#F2B705]" aria-label={t("audio.remove", "Remover música")}
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-          {selected.duration_ms > 0 && maxStartMs > 0 && (
-            <div>
-              <div className="flex justify-between text-[9px] font-black uppercase tracking-[0.1em] text-[#0B0B0D]/60">
-                <span>{t("audio.start", "Início")}</span><span className="tabular-nums">{fmt(startMs)}</span>
-              </div>
-              <input
-                type="range" min={0} max={maxStartMs} step={500} value={Math.min(startMs, maxStartMs)}
-                onChange={(e) => onChange({ trackId: selected.id_audio_track, title: selected.title, artist: selected.artist, startMs: Number(e.target.value) })}
-                className="mt-1 w-full accent-[#F2B705]"
-              />
-            </div>
-          )}
-        </div>
-      )}
+      {/* Editor: trecho da foto (quadrado rosa) ou linha do tempo do vídeo */}
+      {video ? (
+        <VideoMusicEditor edit={video.edit} onEdit={video.onEdit} videoMs={video.ms} cursorMs={cursorMs} onCursor={setCursorMs} />
+      ) : value ? (
+        <PhotoMusicEditor key={value.trackId} pick={value} onChange={onChange} />
+      ) : null}
 
       {/* Busca enquanto digita */}
+      <div className="relative">
+        <select
+          value={genre} onChange={(e) => setGenre(e.target.value)}
+          className="w-full appearance-none border-2 border-[#0B0B0D] bg-[#F2B705] px-2.5 py-1.5 pr-8 text-[11px] font-black uppercase tracking-[0.06em] text-[#0B0B0D] focus:outline-none"
+          aria-label={t("audio.genre", "Gênero")}
+        >
+          <option value="">{t("audio.allGenres", "Todos os gêneros")}</option>
+          {genres.map((g) => <option key={g} value={g}>{g}</option>)}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0B0B0D]" />
+      </div>
       <div className="flex items-center gap-2 border-2 border-[#0B0B0D] bg-[#F1EDE2] px-2.5 py-1.5">
         {loading && (tracks.length > 0 || related.length > 0)
           ? <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0B0B0D]/60" />

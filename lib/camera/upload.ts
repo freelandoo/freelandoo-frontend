@@ -130,6 +130,7 @@ export interface UploadStoryParams {
   /** Música anexada (metadado — não queimada). Opcional. */
   audioTrackId?: string | null
   audioStartMs?: number
+  audioClipMs?: number | null
   onProgress?: (frac: number) => void
 }
 
@@ -180,6 +181,7 @@ export async function uploadStory(p: UploadStoryParams): Promise<PublishedStory>
     filter_meta: p.filterMeta,
     audio_track_id: p.audioTrackId || undefined,
     audio_start_ms: p.audioTrackId ? (p.audioStartMs ?? 0) : undefined,
+    audio_clip_ms: p.audioTrackId && p.audioClipMs ? p.audioClipMs : undefined,
     id_community: p.idCommunity || undefined,
     storage_key: urls.video.key,
     thumbnail_key: thumbnailKey,

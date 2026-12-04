@@ -42,6 +42,7 @@ import {
   type ComposedResult, type ComposerProps, type CropState, type MediaDraft, type MediaKind,
   type TextLayer, type TextFontId, type TextBoxStyle, type OverlayLayer,
   type AudioPick,
+  type MusicEdit,
 } from "@/lib/composer/types"
 import { ProfileSelect, canProfilePublish, pickPublishableProfileId, publishableProfiles, type ProfileLite } from "./ProfileSelect"
 import { AudioPicker } from "./AudioPicker"
@@ -116,6 +117,8 @@ export function MediaComposer({
   const [active, setActive] = useState(0)
   const [activeTextId, setActiveTextId] = useState<string | null>(null)
   const [audioPick, setAudioPick] = useState<AudioPick | null>(null)
+  // Vídeo único: trilha editada (vários trechos) misturada no servidor.
+  const [musicEdit, setMusicEdit] = useState<MusicEdit>({ clips: [], original: 1 })
 
   const [profiles, setProfiles] = useState<ProfileLite[]>([])
   const [loadingProfiles, setLoadingProfiles] = useState(false)
@@ -243,7 +246,7 @@ export function MediaComposer({
   const hardReset = useCallback(() => {
     revokeSlides(slides)
     setSlides([]); setActive(0); setStep("pick"); setEditTab("filtro"); setActiveTextId(null)
-    setAudioPick(null)
+    setAudioPick(null); setMusicEdit({ clips: [], original: 1 })
     setTitle(""); setDescription(""); setCaption(""); setProgress(0); setSubmitting(false); setError(null); setVideoNotice(null)
     setBeeLocation(""); setBeeLinks([])
     setModeSwitch(null); setLandscapeVideo(null)
@@ -655,6 +658,27 @@ export function MediaComposer({
   }
   const setAdj = (k: keyof FilterState, v: number) => setFilter((f) => ({ ...f, [k]: v }))
 
+  // Música: um VÍDEO sozinho ganha a linha do tempo (trechos misturados no
+  // arquivo pelo servidor); foto e carrossel levam faixa + trecho como metadado.
+  const musicVideoMode = slides.length === 1 && slides[0]?.draft.kind === "video"
+  const musicVideoMs = Math.max(
+    1000,
+    Math.min((slides[0]?.draft.durationSec || 0) * 1000, mode === "story" ? 60_000 : 10 * 60_000),
+  )
+  const musicCompose =
+    musicVideoMode && (musicEdit.clips.length > 0 || musicEdit.original < 0.999)
+      ? {
+          clips: musicEdit.clips.map((c) => ({
+            track_id: c.trackId,
+            from_ms: Math.round(c.fromMs),
+            dur_ms: Math.round(Math.min(c.durMs, musicVideoMs - c.atMs)),
+            at_ms: Math.round(c.atMs),
+          })).filter((c) => c.dur_ms >= 300),
+          original: musicEdit.original,
+          music: 1,
+        }
+      : null
+
   const publish = async () => {
     if (slides.length === 0 || !selectedProfileId) return
     const token = getToken()
@@ -684,15 +708,16 @@ export function MediaComposer({
             profileId: selectedProfileId,
             file: job.source,
             fileName: job.source.name || "bee.mp4",
-            compose: job.params,
+            compose: musicVideoMode ? { ...job.params, audio: musicCompose } : job.params,
             overlay: job.overlayBlob,
             pip: job.pipFile,
             caption: caption.trim() || undefined,
             location: beeLocation.trim() || undefined,
             links: beeLinks.length ? beeLinks : undefined,
             idCommunity: communityId || undefined,
-            audioTrackId: audioPick?.trackId || null,
+            audioTrackId: musicVideoMode ? null : audioPick?.trackId || null,
             audioStartMs: audioPick?.startMs ?? 0,
+            audioClipMs: audioPick?.clipMs ?? null,
             onProgress: (f) => setProgress(PREPARE_SHARE + f * (1 - PREPARE_SHARE)),
           })
           onPosted?.(); onClose(); router.refresh()
@@ -725,6 +750,7 @@ export function MediaComposer({
           links: beeLinks.length ? beeLinks : undefined,
           filterMeta,
           audioTrackId: audioPick?.trackId || null, audioStartMs: audioPick?.startMs ?? 0,
+          audioClipMs: audioPick?.clipMs ?? null,
           onProgress: (f) => setProgress(PREPARE_SHARE + f * (1 - PREPARE_SHARE)),
         })
         onPosted?.(); onClose(); router.refresh()
@@ -806,8 +832,9 @@ export function MediaComposer({
           description: description.trim() || null,
           is_featured: false,
           sort_order: 0,
-          audio_track_id: audioPick?.trackId || null,
+          audio_track_id: musicVideoMode ? null : audioPick?.trackId || null,
           audio_start_ms: audioPick?.startMs ?? 0,
+          audio_clip_ms: musicVideoMode ? null : audioPick?.clipMs ?? null,
           render_meta: renderMeta,
         }),
       })
@@ -834,7 +861,7 @@ export function MediaComposer({
             fileName: j.job.source.name || `freelandoo-${portfolioKind}-${itemId}-${i}.mp4`,
             mediaType: "video",
             sortOrder: i,
-            compose: j.job.params,
+            compose: musicVideoMode ? { ...j.job.params, audio: musicCompose } : j.job.params,
             overlay: j.job.overlayBlob,
             pip: j.job.pipFile,
             onProgress,
@@ -1075,6 +1102,7 @@ export function MediaComposer({
                   onOverlayScale={(s) => setOverlayDescriptor((o) => (o ? { ...o, scale: s } : o))}
                   onRemoveOverlay={removeOverlay}
                   audioPick={audioPick} onAudioChange={setAudioPick}
+                  musicVideo={musicVideoMode ? { ms: musicVideoMs, edit: musicEdit, onEdit: setMusicEdit } : null}
                 />
               )}
             </div>
@@ -1288,7 +1316,7 @@ function EditPanel({
   tab, onTab, presetId, onPreset, filter, onAdj,
   textLayers, activeTextId, setActiveTextId, onAddText, onUpdateText, onRemoveText,
   overlay, onPickOverlay, onOverlayScale, onRemoveOverlay,
-  audioPick, onAudioChange,
+  audioPick, onAudioChange, musicVideo,
 }: {
   tab: EditTab; onTab: (t: EditTab) => void
   presetId: string; onPreset: (id: string) => void
@@ -1297,6 +1325,7 @@ function EditPanel({
   onAddText: () => void; onUpdateText: (id: string, patch: Partial<TextLayer>) => void; onRemoveText: (id: string) => void
   overlay: OverlayLayer | null; onPickOverlay: () => void; onOverlayScale: (s: number) => void; onRemoveOverlay: () => void
   audioPick: AudioPick | null; onAudioChange: (a: AudioPick | null) => void
+  musicVideo: { ms: number; edit: MusicEdit; onEdit: (e: MusicEdit) => void } | null
 }) {
   const t = useTranslations("Composer")
   const tabs: { id: EditTab; label: string; icon: React.ReactNode }[] = [
@@ -1337,7 +1366,7 @@ function EditPanel({
         ) : tab === "sobreposicao" ? (
           <OverlayEditor overlay={overlay} onPick={onPickOverlay} onScale={onOverlayScale} onRemove={onRemoveOverlay} />
         ) : (
-          <AudioPicker value={audioPick} onChange={onAudioChange} />
+          <AudioPicker value={audioPick} onChange={onAudioChange} video={musicVideo} />
         )}
       </div>
       <div className="flex items-stretch border-t-2 border-[#0B0B0D]">

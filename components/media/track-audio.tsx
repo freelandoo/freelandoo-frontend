@@ -16,6 +16,8 @@ interface TrackAudioProps {
   src: string | null | undefined
   /** Offset de início em ms (recorte escolhido no editor). */
   startMs?: number
+  /** Duração do trecho em ms (mig 481). Ausente = repete a faixa inteira. */
+  clipMs?: number | null
   /** Card visível/ativo — fora disso a faixa pausa. */
   active: boolean
   /** Pausa manual (ex.: story pausada). */
@@ -24,7 +26,7 @@ interface TrackAudioProps {
   muted?: boolean
 }
 
-export function TrackAudio({ src, startMs = 0, active, paused = false, muted = false }: TrackAudioProps) {
+export function TrackAudio({ src, startMs = 0, clipMs = null, active, paused = false, muted = false }: TrackAudioProps) {
   const ref = useRef<HTMLAudioElement | null>(null)
   const startSec = Math.max(0, startMs / 1000)
 
@@ -52,6 +54,11 @@ export function TrackAudio({ src, startMs = 0, active, paused = false, muted = f
   const onTimeUpdate = () => {
     const a = ref.current
     if (!a || !a.duration) return
+    // Trecho escolhido no editor: ao passar do fim dele, volta ao começo.
+    if (clipMs && clipMs > 0 && a.currentTime >= startSec + clipMs / 1000) {
+      try { a.currentTime = startSec } catch { /* ignore */ }
+      return
+    }
     if (a.currentTime >= a.duration - 0.15 && startSec > 0) {
       try { a.currentTime = startSec } catch { /* ignore */ }
     }

@@ -349,6 +349,7 @@ export function BeePost({
             <TrackAudio
               src={bee.audio!.audio_url}
               startMs={bee.audio!.start_ms}
+              clipMs={bee.audio!.clip_ms}
               active={isActive}
               paused={!isActive}
               muted={muted}

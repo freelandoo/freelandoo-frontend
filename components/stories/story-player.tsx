@@ -378,6 +378,7 @@ export function StoryPlayer({ entries, initialIndex, onClose, onUserViewed }: St
             key={`audio-${activeStory.id_story}`}
             src={activeStory.audio.audio_url}
             startMs={activeStory.audio.start_ms}
+            clipMs={activeStory.audio.clip_ms}
             active={!loading}
             paused={paused}
           />
