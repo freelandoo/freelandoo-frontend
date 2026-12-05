@@ -48,7 +48,7 @@ import { buildDomainStage, type DomainStageSpec } from "./domain-stage"
 import { pushFrame, quantizeInput, replayFight, type FightFrames } from "../sim/replay"
 import { buildRing } from "./ring-view"
 import { BoxingGloves } from "./gloves"
-import { isMonsterBody, monsterArms } from "../../monster-bodies"
+import { isMonsterBody, monsterArms, MONSTER_ARMS_RATIO } from "../../monster-bodies"
 import { MonsterModel, AXE_URL, AXE_EDGE, handEdge } from "./monster-view"
 import { FloatStones } from "./float-stones"
 import { Ray } from "./ray"
@@ -661,6 +661,8 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   const fxColor = claws ? VFX_COLORS.brutamontes : stoneHero ? VFX_COLORS.golem : clan ? VFX_COLORS[clan] : brute ? VFX_COLORS.brutamontes : VFX_COLORS.lamina
   const weaponProfile = clan && !ranged && opts.appearance ? weaponAppearanceProfile(clan, opts.appearance) : null
   const heavy = stoneHero ? null : brute ? (shopHeavy(opts.appearance?.weaponId) ?? godHeavy(kitBody)) : bow ? (shopBow(opts.appearance?.weaponId) ?? godBow(kitBody)) : gun ? (shopGun(opts.appearance?.weaponId) ?? godGun(kitBody)) : null
+  // 04/12: monstro v3 jogado pelo admin, sem arma da loja na mão: a arma dele (monster-bodies), na proporção do Kragor jovem
+  const heroArms = !ring && isMonsterBody(kitBody) && !heavy && !weaponProfile?.model ? monsterArms(kitBody) : null
   const weaponColor = heavy ? { main: Color3.FromHexString(heavy.main), edge: Color3.FromHexString(heavy.edge) } : weaponProfile && (weaponProfile.model || weaponProfile.paint || weaponProfile.trail || weaponProfile.tier === "ether" || weaponProfile.tier === "solar") ? weaponProfile.color : fxColor
   // espíritos de luz do poder: lobo (cabeça) para quem não é vampiro, morcego para o vampiro
   const spirits = new Spirits(scene, (m) => vfx.addGlow(m))
@@ -698,7 +700,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   let awakening: (() => void) | null = null
   configureCodecs()
   if ((clan || brute) && !claws && !stoneHero) {
-    LoadAssetContainerAsync(heavy?.file ?? (clan ? (weaponProfile?.model?.file ?? CLAN_WEAPON[clan]) : AXE_URL), scene)
+    LoadAssetContainerAsync(heavy?.file ?? heroArms?.file ?? (clan ? (weaponProfile?.model?.file ?? CLAN_WEAPON[clan]) : AXE_URL), scene)
       .then((c) => {
         if (disposed) return c.dispose()
         c.addAllToScene()
@@ -786,7 +788,8 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       // Tamanho das armas (regra do Alex, 2026-11-01): espada e cajado 3 m no
       // adulto / 1,8 m no jovem. A escala vai na raiz da pegada, então o arco da
       // lâmina e a pedra do cajado acompanham.
-      if (clan === "vampiro") grip.root.scaling.setAll((adult || SWORD_BODIES.includes(kitBody) ? 3 : 1.8) / SWORD_LEN)
+      if (heroArms) grip.root.scaling.setAll((MONSTER_ARMS_RATIO * hero.height) / heroArms.len)
+      else if (clan === "vampiro") grip.root.scaling.setAll((adult || SWORD_BODIES.includes(kitBody) ? 3 : 1.8) / SWORD_LEN)
       else if (gun) {
         // pedido do Alex: quanto mais alto o personagem, maior a arma; já grande para os menores
         grip.root.scaling.setAll(gunSize(hero.height))

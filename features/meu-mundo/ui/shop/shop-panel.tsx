@@ -206,7 +206,8 @@ export default function ShopPanel({
       if (!chars) return []
       const have = new Map<string, number>()
       for (const c of chars.characters.list) if (c.species && (c.status === "alive" || c.status === "capsule")) have.set(c.species, (have.get(c.species) ?? 0) + 1)
-      return [...SPECIES]
+      // 04/12: os monstros v3 são só de teste do admin (cápsula), fora da vitrine
+      return SPECIES.filter((sp) => sp.kind !== "monster")
         .sort((a, b) => Number(!!have.get(b.id)) - Number(!!have.get(a.id)))
         .map((sp) => {
           const n = have.get(sp.id) ?? 0

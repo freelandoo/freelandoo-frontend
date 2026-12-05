@@ -5,7 +5,7 @@
 // GROWTH na vida) — o servidor decide; aqui só a lista para desenhar.
 // Espelho de src/utils/meuMundoClans.js do backend.
 
-import { YOUNG_SPECIES, YOUNG_SUFFIX } from "./characters/rules"
+import { YOUNG_SPECIES, YOUNG_SUFFIX, monsterBodiesOfKit } from "./characters/rules"
 import type { Diet } from "./types"
 
 export const CLANS = ["raposa", "vampiro"] as const
@@ -73,10 +73,11 @@ export const CLAN_ANIMS: Record<Clan, string> = {
 const withYoung = (list: string[]): readonly string[] => [...list, ...list.filter((b) => YOUNG_SPECIES.includes(b)).map((b) => b + YOUNG_SUFFIX)]
 
 /** Personagens que usam espada além dos vampiros (espelho de SWORD_BODIES em meuMundoClans.js). */
-export const SWORD_BODIES: readonly string[] = withYoung(["aurion", "morkhan", "zephyra"])
+// 04/12: + os monstros v3 de espada e de pesada (personagem de teste do admin; characters/rules MONSTER_KIT)
+export const SWORD_BODIES: readonly string[] = withYoung(["aurion", "morkhan", "zephyra", ...monsterBodiesOfKit("sword")])
 
 /** Personagens com os golpes do Brutamontes (espelho de HAMMER_BODIES em meuMundoClans.js). */
-export const HAMMER_BODIES: readonly string[] = withYoung(["golem", "maru", "kragor", "brutamontes"])
+export const HAMMER_BODIES: readonly string[] = withYoung(["golem", "maru", "kragor", "brutamontes", ...monsterBodiesOfKit("hammer")])
 
 /** As arqueiras (espelho de ARCHER_BODIES em meuMundoClans.js). */
 export const ARCHER_BODIES: readonly string[] = withYoung(["iris", "aeryn"])

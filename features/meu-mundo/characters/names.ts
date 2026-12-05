@@ -3,6 +3,7 @@
 // Brutamontes passam pelo dicionário (mesmas chaves que o jogo já usa).
 
 import { TALL_NAMES, isTall } from "../gods"
+import { MONSTER_NAME_PT, isMonsterBody } from "../monster-bodies"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -14,5 +15,7 @@ export function speciesName(species: string | null | undefined, t: Tr): string {
   if (species === "sergio") return "Sergio"
   if (species === "ekaterina") return "Ekaterina"
   if (isTall(species)) return TALL_NAMES[species]
+  // 04/12: os monstros dos Domínios v3 (personagem de teste do admin), mesmas chaves da luta
+  if (isMonsterBody(species)) return t(`domFoe_${species}`, MONSTER_NAME_PT[species])
   return species
 }
