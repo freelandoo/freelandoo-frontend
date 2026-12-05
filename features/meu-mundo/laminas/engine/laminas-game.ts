@@ -63,7 +63,7 @@ import { ShieldGrip, SHIELD_BONES } from "../../engine/shield-grip"
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial"
 import { awakenWeapon, decorateWeapon, weaponAppearanceProfile, type WeaponAppearance } from "../../engine/weapon-appearance"
 import { BULKY_GUARD, PoseFix } from "../../engine/arm-ik"
-import { createVfx, FIRE, VFX_COLORS, type Trail } from "../../engine/vfx"
+import { createVfx, FIRE, VFX_COLORS, type Trail, type VfxColor } from "../../engine/vfx"
 import { Spirits } from "../../engine/spirits"
 import { tallness } from "../../engine/portrait"
 import { probeNote } from "../../crash-probe"
@@ -670,6 +670,11 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   const spirits = new Spirits(scene, (m) => vfx.addGlow(m))
   // habilidades (2026-11-03): lâmina de luz, investida, escudo, poder máximo; a cor é a do personagem
   const sig = abilityKit(kitBody, opts.stage).sig
+  // fatia E: monstro v3 = skin — o inimigo bate com as cores (e a peça) da assinatura dele;
+  // lobo e golem da lore seguem com o raio roxo e o verde
+  const foeSig = opts.foe && isMonsterBody(opts.foe.body) ? signatureOf(opts.foe.body) : null
+  const foeSigColor: VfxColor | null = foeSig ? { main: Color3.FromHexString(foeSig.pal[2]), edge: Color3.FromHexString(foeSig.pal[3]) } : null
+  const mobColor = (k: MobKind): VfxColor => foeSigColor ?? foeColor(k)
   // lv2-B1: a família do golpe sai do personagem (os mesmos sinais que escolhem os golpes do corpo)
   const strike = strikeStyle({ ring, claws, bow, gun, brute, mage, body: kitBody })
   // áudio S1: os arquivos aprovados por cima do sintetizador (sem arquivo = toca o de antes)
@@ -944,9 +949,9 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       : new MonsterModel(scene, m.kind, 1, ring ? { n: m.id } : foe && !foe.rig ? { n: 0, body: foe.body, look: foe.look, bare: true } : null, (x) => vfx.addGlow(x), foe?.rig ? foe.body : undefined)
     // Quem luta de machado: rastro roxo no golpe (no ringue e no Hall é gente de mão)
     const vk = arms?.style ?? m.kind
-    const trail = (vk === "brute" || vk === "cavaleiro") && !ring && (!foe || foe.rig || !!arms) ? vfx.trail(() => model.axeEdge(), vk === "brute" ? VFX_COLORS.brutamontes : VFX_COLORS.lamina) : null
+    const trail = (vk === "brute" || vk === "cavaleiro") && !ring && (!foe || foe.rig || !!arms) ? vfx.trail(() => model.axeEdge(), foeSigColor ?? (vk === "brute" ? VFX_COLORS.brutamontes : VFX_COLORS.lamina)) : null
     const glow = (x: Parameters<typeof vfx.addGlow>[0]) => vfx.addGlow(x)
-    const rays = ring ? [] : m.kind === "stone" ? [new Ray(scene, VFX_COLORS.golem.main, glow), new Ray(scene, VFX_COLORS.golem.main, glow)] : m.kind === "wolf" ? [new Ray(scene, VFX_COLORS.brutamontes.main, glow)] : []
+    const rays = ring ? [] : m.kind === "stone" ? [new Ray(scene, mobColor(m.kind).main, glow), new Ray(scene, mobColor(m.kind).main, glow)] : m.kind === "wolf" ? [new Ray(scene, mobColor(m.kind).main, glow)] : []
     const claws = m.kind === "garras" && !ring && !arms ? [vfx.trail(() => model.clawEdge("Right"), VFX_COLORS.brutamontes), vfx.trail(() => model.clawEdge("Left"), VFX_COLORS.brutamontes)] : []
     // a investida do lobo deixa o rastro roxo na altura do corpo
     const dash = m.kind === "wolf" && !ring ? vfx.trail(() => [new Vector3(m.x, 0.5, m.z), new Vector3(m.x, 2, m.z)], VFX_COLORS.brutamontes) : null
@@ -1200,6 +1205,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   })
   // fatia D: a peça da assinatura de quem joga nasce já na tela de versus
   if (sig?.piece) elements.warm(sig.piece)
+  if (foeSig?.piece && foeSig.piece !== sig?.piece) elements.warm(foeSig.piece)
   /** A peça de elemento do Poder: de quem joga até o alvo (sem alvo, 6 m à frente). */
   const playPiece = (x: number, z: number, facing: number) => {
     if (!sig?.piece) return
@@ -1216,6 +1222,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   }
   /** As cores de quem bate no herói (o monstro): a rampa do bicho. */
   const foeHitPal = (m: Mob | null): Pal => {
+    if (foeSig && m) return foeSig.pal
     const c = m ? foeColor(m.kind) : VFX_COLORS.dano
     return palOf(c.main, c.edge)
   }
@@ -1593,7 +1600,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             combo = 0
             burst(sparks, at, 14)
             pop(at.add(new Vector3(0, 0.6, 0)), String(e.dmg), "#FF3B3B", 24)
-            vfx.impact(at, VFX_COLORS.dano, e.heavy)
+            vfx.impact(at, foeSigColor ?? VFX_COLORS.dano, e.heavy)
             // fatia B: o golpe do monstro com as cores dele, empurrando para longe dele, e o herói piscando
             {
               const src = fight.mobs.filter((m) => m.hp > 0).reduce<Mob | null>((a, m) => (!a || Math.hypot(m.x - e.x, m.z - e.z) < Math.hypot(a.x - e.x, a.z - e.z) ? m : a), null)
@@ -1639,7 +1646,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         case "mobShield": {
           const m = fight.mobs.find((x) => x.id === e.id)
           if (m) {
-            const c = foeColor(m.kind)
+            const c = mobColor(m.kind)
             vfx.ground(new Vector3(m.x, 0, m.z), c, MOBS[m.kind].radius + 1.2, MOB_SHIELD.dur, true)
             vfx.burst(new Vector3(m.x, 1.4, m.z), c)
             word(`m${m.id}`, new Vector3(m.x, FOE_H[m.kind] + 0.4, m.z), opts.labels?.armored, c.edge.toHexString())
@@ -1904,7 +1911,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         if (m.state === "strike" && v.prev !== "strike" && a) {
           const reach = a.area ? (a.reach ?? 0) : a.range * 0.6
           const at = new Vector3(m.x + Math.sin(m.facing) * reach, 0.2, m.z + Math.cos(m.facing) * reach)
-          const purple = VFX_COLORS.brutamontes
+          const purple = foeSigColor ?? VFX_COLORS.brutamontes
           vfx.impact(at, purple, true, a.area ? 1.6 : 1.2)
           if (a.area) vfx.ground(new Vector3(at.x, 0, at.z), purple, a.area, 0.9, true)
           else vfx.burst(new Vector3(at.x, 1.2, at.z), purple)
@@ -1928,7 +1935,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         if (cur?.max) audio.charge(m.windup)
         // mm3d-72: poder de personagem — o nome do poder (o do corpo dele) e o aviso no chão
         if (cur?.skill && cur.skill !== "shield") {
-          const c = foeColor(m.kind)
+          const c = mobColor(m.kind)
           const name = opts.labels?.foeSkills?.[cur.skill]
           if (name) pop(new Vector3(m.x, FOE_H[m.kind] + 0.5, m.z), name, "#FFE45C", cur.skill === "ult" ? 40 : 24, cur.skill === "ult" ? 3 : 1)
           if (cur.skill === "ult") {
@@ -1938,8 +1945,15 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         }
       }
       if (entered && !quiet) smp.mobStrike(m.kind)
+      if (entered && !quiet && foeSig?.piece && (a?.heavy || cur?.skill === "ult")) {
+        const from = new Vector3(m.x, 0, m.z)
+        // passa do herói: a peça corre por baixo dele e aparece atrás, fora do corpo do monstro
+        const reach = Math.max(5, Math.hypot(p.x - m.x, p.z - m.z) + 3)
+        const to = new Vector3(m.x + Math.sin(m.facing) * reach, 0, m.z + Math.cos(m.facing) * reach)
+        elements.play(foeSig.piece, { from, to, pal: foeSig.pal, power: cur?.skill === "ult" ? 1 : 0.5, height: FOE_H[m.kind] })
+      }
       if (entered && cur?.skill && !quiet) {
-        const c = foeColor(m.kind)
+        const c = mobColor(m.kind)
         const sx = Math.sin(m.facing)
         const sz = Math.cos(m.facing)
         if (cur.skill === "slash") {
@@ -2022,13 +2036,13 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
           const mouth = v.model.wolfMouth()
           if (mouth) v.rays[0]?.fire(mouth, end, 0.38, 0.16)
           if (entered) {
-            vfx.impact(end, VFX_COLORS.brutamontes, false)
+            vfx.impact(end, foeSigColor ?? VFX_COLORS.brutamontes, false)
             audio.whoosh()
           }
         }
         if (a.leap && !v.landed && m.t >= a.active * 0.75) {
           v.landed = true
-          const c = m.kind === "stone" ? VFX_COLORS.golem : VFX_COLORS.brutamontes
+          const c = foeSigColor ?? (m.kind === "stone" ? VFX_COLORS.golem : VFX_COLORS.brutamontes)
           vfx.ground(new Vector3(m.x, 0, m.z), c, a.range, 0.7, false)
           vfx.impact(new Vector3(m.x, 0.3, m.z), c, true, m.kind === "stone" ? 1.6 : 1.1)
           vfx.dust(new Vector3(m.x, 0.15, m.z), 14)
