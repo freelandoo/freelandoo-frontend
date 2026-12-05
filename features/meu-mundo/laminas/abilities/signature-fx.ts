@@ -447,12 +447,16 @@ void main() {
   float y = vUV.y;
   float fiber = texture2D(uNoise, vec2(u * 1.3, y * 0.7 - uTime * 0.8)).g;
   float cloud = texture2D(uNoise, vec2(u * 0.9 + 0.2, y * 0.6 - uTime * 0.4)).r;
-  float foam = smoothstep(0.7, 1.0, y + (cloud - 0.5) * 0.4);
+  float foam = smoothstep(0.62, 0.95, y + (cloud - 0.5) * 0.4);
   float band = 0.3 + 0.5 * fiber;
   float v = (1.0 - u * u * u) - uCut * (1.5 - cloud);
-  float body = smoothstep(0.02, 0.26, v);
-  vec3 c = mix(ramp(band), uTop, foam);
-  outc = vec4(c * (body * 0.68 + foam * body * 0.7 + smoothstep(0.62, 0.9, fiber) * body * 0.35) * uGain, body * 0.74) * uFade;
+  // a crista se desfaz em fiapos no alto (antes terminava numa borda reta e estourava em branco chapado contra o céu)
+  float lip = smoothstep(1.0, 0.72, y + (cloud - 0.5) * 0.5 + (fiber - 0.5) * 0.22);
+  float body = smoothstep(0.02, 0.26, v) * lip;
+  // espuma clara, mas na cor da borda e com teto: nunca o branco puro somado por cima do céu
+  vec3 c = mix(ramp(band), mix(uEdge, uTop, 0.5), foam * 0.75);
+  vec3 lit = c * (body * 0.68 + foam * body * 0.32 + smoothstep(0.62, 0.9, fiber) * body * 0.3) * uGain;
+  outc = vec4(min(lit, vec3(0.92)), body * 0.74 * (1.0 - 0.35 * foam)) * uFade;
 #endif
 #ifdef RING
   float r = length(vUV - 0.5) * 2.0;
