@@ -2147,7 +2147,817 @@
       "duracao_s": 120,
       "versao": 1,
       "modelo": "ACE-Step 1.5 turbo"
+    },
+    "luta-frost-dash-cast": {
+      "arquivo": "sfx/deslocamento_ar/luta-frost-dash-cast.v3.mp3",
+      "duracao_s": 1.0,
+      "versao": 3,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-frost-shield-down": {
+      "arquivo": "sfx/escudo/luta-frost-shield-down.v1.mp3",
+      "duracao_s": 1.0,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-frost-shield-hit": {
+      "arquivo": "sfx/escudo/luta-frost-shield-hit.v1.mp3",
+      "duracao_s": 1.0,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-frost-shield-up": {
+      "arquivo": "sfx/escudo/luta-frost-shield-up.v1.mp3",
+      "duracao_s": 1.49,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-frost-slash-cast": {
+      "arquivo": "sfx/golpe_fantasia/luta-frost-slash-cast.v1.mp3",
+      "duracao_s": 1.0,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-frost-slash-impact": {
+      "arquivo": "sfx/golpe_fantasia/luta-frost-slash-impact.v1.mp3",
+      "duracao_s": 1.0,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-abutre-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-abutre-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-abutre-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-abutre-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-abutre-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-abutre-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-androide-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-androide-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-androide-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-androide-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-androide-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-androide-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-bisao-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-bisao-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-bisao-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-bisao-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-bisao-ult-impacto": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-bisao-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-bode-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-bode-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-bode-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-bode-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-bode-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-bode-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-camaleao-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-camaleao-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-camaleao-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-camaleao-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-camaleao-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-camaleao-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-carneiro-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-carneiro-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-carneiro-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-carneiro-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-carneiro-ult-impacto": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-carneiro-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-casuar-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-casuar-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-casuar-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-casuar-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-casuar-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-casuar-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-cervo-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-cervo-ult-carga.v5.mp3",
+      "duracao_s": 2.5,
+      "versao": 5,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-cervo-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-cervo-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-cervo-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-cervo-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-chacal-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-chacal-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-chacal-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-chacal-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-chacal-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-chacal-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-colosso-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-colosso-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-colosso-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-colosso-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-colosso-ult-impacto": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-colosso-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-condor-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-condor-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-condor-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-condor-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-condor-ult-impacto": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-condor-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-corujinha-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-corujinha-ult-carga.v5.mp3",
+      "duracao_s": 2.5,
+      "versao": 5,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-corujinha-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-corujinha-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-corujinha-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-corujinha-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-corvo-escudeiro-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-corvo-escudeiro-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-corvo-escudeiro-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-corvo-escudeiro-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-corvo-escudeiro-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-corvo-escudeiro-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-corvo-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-corvo-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-corvo-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-corvo-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-corvo-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-corvo-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-crocodilo-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-crocodilo-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-crocodilo-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-crocodilo-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-crocodilo-ult-impacto": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-crocodilo-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-elefante-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-elefante-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-elefante-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-elefante-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-elefante-ult-impacto": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-elefante-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-foca-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-foca-ult-carga.v5.mp3",
+      "duracao_s": 2.5,
+      "versao": 5,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-foca-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-foca-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-foca-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-foca-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-gaviao-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-gaviao-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-gaviao-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-gaviao-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-gaviao-ult-impacto": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-gaviao-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-hiena-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-hiena-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-hiena-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-hiena-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-hiena-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-hiena-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-javali-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-javali-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-javali-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-javali-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-javali-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-javali-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-leviata-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-leviata-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-leviata-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-leviata-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-leviata-ult-impacto": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-leviata-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-lobo-guerra-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-lobo-guerra-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-lobo-guerra-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-lobo-guerra-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-lobo-guerra-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-lobo-guerra-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-mech-leao-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-mech-leao-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-mech-leao-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-mech-leao-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-mech-leao-ult-impacto": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-mech-leao-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-morsa-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-morsa-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-morsa-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-morsa-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-morsa-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-morsa-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-pardal-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-pardal-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-pardal-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-pardal-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-pardal-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-pardal-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-pinguim-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-pinguim-ult-carga.v5.mp3",
+      "duracao_s": 2.5,
+      "versao": 5,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-pinguim-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-pinguim-ult-estrondo.v5.mp3",
+      "duracao_s": 2.97,
+      "versao": 5,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-pinguim-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-pinguim-ult-impacto.v5.mp3",
+      "duracao_s": 2.97,
+      "versao": 5,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-rei-gorila-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-rei-gorila-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-rei-gorila-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-rei-gorila-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-rei-gorila-ult-impacto": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-rei-gorila-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-rinoceronte-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-rinoceronte-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-rinoceronte-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-rinoceronte-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-rinoceronte-ult-impacto": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-rinoceronte-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-salamandra-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-salamandra-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-salamandra-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-salamandra-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-salamandra-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-salamandra-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-sentinela-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-sentinela-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-sentinela-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-sentinela-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-sentinela-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-sentinela-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-suricato-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-suricato-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-suricato-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-suricato-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-suricato-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-suricato-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-tatu-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-tatu-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-tatu-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-tatu-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-tatu-ult-impacto": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-tatu-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-texugo-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-texugo-ult-carga.v5.mp3",
+      "duracao_s": 2.5,
+      "versao": 5,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-texugo-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-texugo-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-texugo-ult-impacto": {
+      "arquivo": "sfx/explosao/luta-mon-texugo-ult-impacto.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-tubarao-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-tubarao-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-tubarao-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-tubarao-ult-estrondo.v2.mp3",
+      "duracao_s": 2.97,
+      "versao": 2,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-tubarao-ult-impacto": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-tubarao-ult-impacto.v2.mp3",
+      "duracao_s": 2.97,
+      "versao": 2,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-urso-casca-ult-carga": {
+      "arquivo": "sfx/energia_carga/luta-mon-urso-casca-ult-carga.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-urso-casca-ult-estrondo": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-urso-casca-ult-estrondo.v1.mp3",
+      "duracao_s": 2.97,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-mon-urso-casca-ult-impacto": {
+      "arquivo": "sfx/impacto_pedra/luta-mon-urso-casca-ult-impacto.v2.mp3",
+      "duracao_s": 2.97,
+      "versao": 2,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-peca-engrenagem": {
+      "arquivo": "sfx/maquina_steampunk/luta-peca-engrenagem.v3.mp3",
+      "duracao_s": 1.49,
+      "versao": 3,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-peca-erupcao": {
+      "arquivo": "sfx/explosao/luta-peca-erupcao.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-peca-fumaca": {
+      "arquivo": "sfx/deslocamento_ar/luta-peca-fumaca.v1.mp3",
+      "duracao_s": 1.2,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-peca-gelo-cresce": {
+      "arquivo": "sfx/magia/luta-peca-gelo-cresce.v1.mp3",
+      "duracao_s": 1.49,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-peca-gelo-estilhaca": {
+      "arquivo": "sfx/explosao/luta-peca-gelo-estilhaca.v3.mp3",
+      "duracao_s": 1.49,
+      "versao": 3,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-peca-guerra": {
+      "arquivo": "sfx/explosao/luta-peca-guerra.v1.mp3",
+      "duracao_s": 2.0,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-peca-impacto-pesado": {
+      "arquivo": "sfx/impacto_pedra/luta-peca-impacto-pesado.v1.mp3",
+      "duracao_s": 1.2,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-peca-laser": {
+      "arquivo": "sfx/laser/luta-peca-laser.v1.mp3",
+      "duracao_s": 1.49,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-peca-rachadura": {
+      "arquivo": "sfx/impacto_pedra/luta-peca-rachadura.v1.mp3",
+      "duracao_s": 2.5,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-peca-raizes": {
+      "arquivo": "sfx/magia/luta-peca-raizes.v5.mp3",
+      "duracao_s": 1.49,
+      "versao": 5,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-peca-trovao": {
+      "arquivo": "sfx/descarga_elemental/luta-peca-trovao.v1.mp3",
+      "duracao_s": 2.0,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-peca-vapor": {
+      "arquivo": "sfx/maquina_steampunk/luta-peca-vapor.v1.mp3",
+      "duracao_s": 1.49,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-verdant-dash-cast": {
+      "arquivo": "sfx/deslocamento_ar/luta-verdant-dash-cast.v5.mp3",
+      "duracao_s": 1.0,
+      "versao": 5,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-verdant-shield-down": {
+      "arquivo": "sfx/escudo/luta-verdant-shield-down.v5.mp3",
+      "duracao_s": 1.0,
+      "versao": 5,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-verdant-shield-hit": {
+      "arquivo": "sfx/escudo/luta-verdant-shield-hit.v5.mp3",
+      "duracao_s": 1.0,
+      "versao": 5,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-verdant-shield-up": {
+      "arquivo": "sfx/escudo/luta-verdant-shield-up.v5.mp3",
+      "duracao_s": 1.49,
+      "versao": 5,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-verdant-slash-cast": {
+      "arquivo": "sfx/golpe_fantasia/luta-verdant-slash-cast.v1.mp3",
+      "duracao_s": 1.0,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-verdant-slash-impact": {
+      "arquivo": "sfx/golpe_fantasia/luta-verdant-slash-impact.v1.mp3",
+      "duracao_s": 1.0,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-war-dash-cast": {
+      "arquivo": "sfx/deslocamento_ar/luta-war-dash-cast.v1.mp3",
+      "duracao_s": 1.0,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-war-shield-down": {
+      "arquivo": "sfx/escudo/luta-war-shield-down.v1.mp3",
+      "duracao_s": 1.0,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-war-shield-hit": {
+      "arquivo": "sfx/escudo/luta-war-shield-hit.v1.mp3",
+      "duracao_s": 1.0,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-war-shield-up": {
+      "arquivo": "sfx/escudo/luta-war-shield-up.v1.mp3",
+      "duracao_s": 1.49,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-war-slash-cast": {
+      "arquivo": "sfx/golpe_fantasia/luta-war-slash-cast.v1.mp3",
+      "duracao_s": 1.0,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "luta-war-slash-impact": {
+      "arquivo": "sfx/golpe_fantasia/luta-war-slash-impact.v1.mp3",
+      "duracao_s": 1.0,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX"
     }
   },
-  "importado_em": "2026-11-22T14:20:55-03:00"
+  "importado_em": "2026-12-05T12:49:51-03:00"
 }

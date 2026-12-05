@@ -58,12 +58,24 @@ export const FIGHT = {
   pressure: ["luta-max-pressao-1", "luta-max-pressao-2", "luta-max-pressao-3", "luta-max-pressao-4"],
 } as const
 
+/** O gerador grava o asset com "-" no lugar de "_" (monstros v3: assinatura `mon_elefante` → `luta-mon-elefante-…`). */
+const slug = (s: string) => s.replace(/_/g, "-")
+
 /** Poder Máximo de cada assinatura (abilities/signatures.ts: o id da assinatura). */
 export const ult = (sig: string) => ({
-  charge: `luta-${sig}-ult-carga`,
-  impact: `luta-${sig}-ult-impacto`,
-  quake: `luta-${sig}-ult-estrondo`,
+  charge: `luta-${slug(sig)}-ult-carga`,
+  impact: `luta-${slug(sig)}-ult-impacto`,
+  quake: `luta-${slug(sig)}-ult-estrondo`,
 })
+
+/**
+ * 05/12 (poderes novos dos monstros e impacto de todos, planos/2026-12-05-armas-e-poderes-monstros.md):
+ * o som de cada PEÇA de efeito, tocado junto dela (rachadura no chão, estacas de gelo, raízes, trovão,
+ * vapor, engrenagens, erupção, laser, onda de guerra, fumaça e o baque pesado do impacto).
+ */
+export const PIECES = ["rachadura", "gelo-cresce", "gelo-estilhaca", "raizes", "trovao", "vapor", "engrenagem", "erupcao", "laser", "guerra", "fumaca", "impacto-pesado"] as const
+export type PieceSound = (typeof PIECES)[number]
+export const piece = (name: PieceSound) => `luta-peca-${name}`
 
 /** Corte / Investida / Escudo pela família de efeito da assinatura (FxFamily). */
 export const skill = (family: string) => ({
@@ -91,6 +103,8 @@ export function fightPreload(sig: string, family: string, kinds: string[], god?:
   return [
     ...FIGHT.swing, FIGHT.hitLight, FIGHT.hitHeavy, FIGHT.crit, FIGHT.miss, FIGHT.dodge, FIGHT.ko, FIGHT.win, FIGHT.lose,
     FIGHT.ready, FIGHT.denied, FIGHT.fireballOut, FIGHT.fireballBoom, ...FIGHT.max, ...FIGHT.pressure,
+    // fumaça e baque pesado em todo golpe; as peças elementais nos monstros v3 (assinatura `mon_*`)
+    piece("fumaca"), piece("impacto-pesado"), ...(sig.startsWith("mon_") ? PIECES.map(piece) : []),
     u.charge, u.impact, u.quake, s.slashCast, s.slashImpact, s.dash, s.shieldUp, s.shieldHit, s.shieldDown,
     ...kinds.flatMap((k) => Object.values(mob(k))),
     ...(god ? [godRoar(god)] : []),
