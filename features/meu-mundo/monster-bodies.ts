@@ -3,8 +3,8 @@
 // Cinco por Domínio, do M1 (o mais fraco) ao M5 (golem), híbridos dos bichos do tema do deus
 // (planos/2026-12-04-monstros-dominios-v3.md). Mesma receita dos NPCs (pipeline/npcs: npc_list.py
 // MONSTROS + build_deuses.py, ~7 mil tris, textura 1024/512) e todas as animações do Sergio.
-// Andam soltos nos setores comuns e lutam de mão (MonsterModel `bare`). NÃO são corpo de
-// jogador: ficam fora de BODY_IDS, do CHECK chk_mm_avatar_body e dos personagens.
+// Andam soltos nos setores comuns, armados (MonsterModel). Desde 04/12 também são personagem de teste do
+// admin (characters/rules.ts kind monster): estão em BODY_IDS, mas fora do CHECK chk_mm_avatar_body.
 // A Floresta Vermelha e o Colosso Prismático (M5 da Orbital) chegaram no mesmo dia, à parte.
 
 import { TRIPO_WEAPONS } from "./engine/shop-weapons-tripo"
