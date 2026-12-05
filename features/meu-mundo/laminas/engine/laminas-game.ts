@@ -83,6 +83,7 @@ import { MUSIC, fightMusic, playSting, sceneSound } from "../../engine/audio"
 import { createHitCounter } from "./hit-counter"
 import { flatFrame, groundArcs, HEAVY_WARN, impactFrame, stateWord } from "./impact-fx"
 import { flashMeshes, palOf, strikeLayers, type Pal } from "./strike-layers"
+import { elementFx, type ElementPiece } from "../abilities/element-fx"
 import { anton } from "../../ui/hud/fight-plate"
 
 export interface LaminasHud {
@@ -1061,6 +1062,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   const camLook = new Vector3(0, 1.2, 0)
   let shake = 0
   let shakeClock = 0
+  let labView: { pos: Vector3; look: Vector3 } | null = null
   let ultZoom = 1
   let baseFov = FOV
   const angDiff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
@@ -1191,6 +1193,11 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   // marca no chão que apaga o brilho antes da forma, e o corpo atingido piscando
   const layers = strikeLayers(fxStage)
   layers.warm()
+  // fatia C: as peças por elemento (rachadura, gelo, raízes, trovão, gêiser, erupção, prisma, guerra)
+  const elements = elementFx(fxStage, {
+    shake: (n) => (shake = Math.max(shake, calm ? n * 0.3 : n)),
+    hitStop: (t) => (hitStop = Math.max(hitStop, calm ? 0 : t)),
+  })
   /** Ponta da arma (ou o punho) agora: onde a antecipação junta o brilho. */
   const heroTip = () => {
     const node = grip?.root
@@ -2099,6 +2106,11 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     cam.fov = view.fov
     cam.position.set(view.pos.x + sx, view.pos.y + sy, view.pos.z)
     cam.setTarget(view.look)
+    // laboratório (harness): câmera parada de perto para as fotos dos efeitos
+    if (labView) {
+      cam.position.copyFrom(labView.pos)
+      cam.setTarget(labView.look)
+    }
     // apresentação 09: no close e no recuo, monstro entre a câmera e quem joga sai de quadro
     // (o fundo está apagado; volta assim que a câmera passa)
     if (director.framing) {
@@ -2234,6 +2246,25 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         },
         charge: (dur = 0.4) => layers.charge({ at: heroTip, dur, pal, power: 2 }),
         freeze: (s: number) => (hitStop = s),
+      },
+      /** Câmera de 3/4, de perto, olhando o meio entre quem joga e o ponto da peça (null = a do jogo). */
+      cam: (on: boolean, side = 1, dist = 7.5, high = 3.6) => {
+        if (!on) return (labView = null)
+        const m = fight.mobs[0]
+        const f = m ? Math.atan2(m.x - fight.me.x, m.z - fight.me.z) : fight.me.facing
+        const mid = new Vector3(fight.me.x + Math.sin(f) * 3, 1, fight.me.z + Math.cos(f) * 3)
+        const sx = Math.cos(f) * side
+        const sz = -Math.sin(f) * side
+        labView = { pos: new Vector3(mid.x + sx * dist - Math.sin(f) * 2.5, high, mid.z + sz * dist - Math.cos(f) * 2.5), look: mid }
+      },
+      /** Fatia C: uma peça por elemento, de quem joga até o monstro. */
+      piece: (kind: ElementPiece, power = 1, foe = false) => {
+        const m = fight.mobs[0]
+        const me = new Vector3(fight.me.x, 0, fight.me.z)
+        const f = m ? Math.atan2(m.x - me.x, m.z - me.z) : fight.me.facing
+        const tg = me.add(new Vector3(Math.sin(f) * 6, 0, Math.cos(f) * 6))
+        elements.warm(kind)
+        elements.play(kind, { from: foe ? tg : me, to: foe ? me : tg, pal: foe ? foeHitPal(m ?? null) : pal, power, height: hero.height })
       },
     }
     // placa de luta (2026-11-02): põe vida/fôlego e a fração de vida dos inimigos
