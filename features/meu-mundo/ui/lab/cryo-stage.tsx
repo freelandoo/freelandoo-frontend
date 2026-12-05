@@ -19,7 +19,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ArrowLeft, Award, ChevronLeft, ChevronRight, FlaskConical, Loader2, Lock, Plus, SkipForward, Snowflake, Sparkles, X } from "lucide-react"
-import { getToken } from "@/lib/auth"
+import { getToken, getStoredUser } from "@/lib/auth"
 import { getCharacters, postCharacterFuse, postCharacterSummon, postCharacterUse } from "../../data"
 import type { CharacterSummary, CharactersResult, FragmentOffer } from "../../types"
 
@@ -75,6 +75,12 @@ export default function CryoStage({ t, initial = "cryo", onClose }: { t: Tr; ini
   const [focus, setFocus] = useState<string | null>(null)
   /** Quem andava com você foi para o freezer (no aparelho; o servidor congela na próxima ação). */
   const [iced, setIced] = useState(false)
+  /** 04/12 (Alex: "burle essa regra para os admins, ... ele já é substituído na hora"): admin troca, mistura e usa
+   * fragmentos sem congelar antes (o servidor já congela o ativo na mesma ação). A janela só abre no aparelho. */
+  const [admin] = useState(() => {
+    const u = typeof window === "undefined" ? null : getStoredUser()
+    return !!u && (!!u.is_admin || !!u.roles?.some((r) => r.desc_role === "Administrator"))
+  })
   const [show, setShow] = useState<Show | null>(null)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -430,7 +436,7 @@ export default function CryoStage({ t, initial = "cryo", onClose }: { t: Tr; ini
                       {t("cryFreeze", "Congelar")}
                     </EvoButton>
                   ) : (
-                    <EvoButton variant="gold" size="md" icon={busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Snowflake className="h-4 w-4" />} disabled={busy || !iced} onClick={() => void thaw(cur)}>
+                    <EvoButton variant="gold" size="md" icon={busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Snowflake className="h-4 w-4" />} disabled={busy || (!iced && !admin)} onClick={() => void thaw(cur)}>
                       {t("cryThaw", "Descongelar")}
                     </EvoButton>
                   )}
@@ -439,7 +445,9 @@ export default function CryoStage({ t, initial = "cryo", onClose }: { t: Tr; ini
                   {!iced
                     ? cur.status === "alive"
                       ? t("cryFreezeHint", "Congele quem anda com você para descongelar outro, misturar ou usar fragmentos.")
-                      : t("cryThawHint", "Para descongelar este, primeiro congele quem anda com você.")
+                      : admin
+                        ? t("cryAdminSwap", "Admin: troca na hora, sem congelar antes.")
+                        : t("cryThawHint", "Para descongelar este, primeiro congele quem anda com você.")
                     : t("cryIcedHint", "Ninguém anda com você: descongele um dos seus, misture ou use fragmentos.")}
                 </p>
               </div>
@@ -455,7 +463,7 @@ export default function CryoStage({ t, initial = "cryo", onClose }: { t: Tr; ini
         </>
       )}
 
-      {data && view !== "freezer" && !iced && (
+      {data && view !== "freezer" && !iced && !admin && (
         <IcePanel t={t} title={view === "mix" ? t("pvMix", "Misturar personagens") : t("pvSummon", "Usar fragmentos")} icon={<Lock className="h-6 w-6" style={{ color: ICE.glow }} />} onClose={() => setView("freezer")}>
           <p className="mt-2 text-[14px]" style={{ color: EVO.branco }}>
             {t("cryFreezeFirst", "Primeiro quem anda com você entra no freezer. Depois de congelar, você mistura ou usa fragmentos — e só sai daqui com alguém andando com você.")}
@@ -467,8 +475,8 @@ export default function CryoStage({ t, initial = "cryo", onClose }: { t: Tr; ini
           </div>
         </IcePanel>
       )}
-      {data && view === "mix" && iced && <MixPanel t={t} data={data} busy={busy} onMix={(a, b, s) => void mix(a, b, s)} onClose={() => setView("freezer")} />}
-      {data && view === "summon" && iced && <SummonPanel t={t} data={data} busy={busy} onSummon={(o) => void summon(o)} onClose={() => setView("freezer")} />}
+      {data && view === "mix" && (iced || admin) && <MixPanel t={t} data={data} busy={busy} onMix={(a, b, s) => void mix(a, b, s)} onClose={() => setView("freezer")} />}
+      {data && view === "summon" && (iced || admin) && <SummonPanel t={t} data={data} busy={busy} onSummon={(o) => void summon(o)} onClose={() => setView("freezer")} />}
 
       {show && <ShowOverlay t={t} show={show} onSkip={busy ? null : () => endShow.current?.()} onEnded={() => endShow.current?.()} />}
 

@@ -55,6 +55,7 @@ const KEYS = {
   chMonTestHow: ["Jogar cria o monstro e já troca para ele; o de agora vai para a cápsula.", "Play creates the monster and switches to it; the current one goes to the capsule.", "Jugar crea el monstruo y cambia a él; el actual va a la cápsula."],
   chMonPlay: ["Jogar", "Play", "Jugar"],
   chMonPlaying: ["Agora você é {name}.", "You are now {name}.", "Ahora eres {name}."],
+  cryAdminSwap: ["Admin: troca na hora, sem congelar antes.", "Admin: swaps right away, no freezing first.", "Admin: cambia al instante, sin congelar antes."],
 }
 
 // valores que mudaram depois de publicados (vazio por enquanto)

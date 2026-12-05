@@ -17304,7 +17304,8 @@
     "chMonTest": "Monstruos de los Dominios (prueba de admin)",
     "chMonTestHow": "Jugar crea el monstruo y cambia a él; el actual va a la cápsula.",
     "chMonPlay": "Jugar",
-    "chMonPlaying": "Ahora eres {name}."
+    "chMonPlaying": "Ahora eres {name}.",
+    "cryAdminSwap": "Admin: cambia al instante, sin congelar antes."
   },
   "Sports": {
     "eyebrow": "Deportes",

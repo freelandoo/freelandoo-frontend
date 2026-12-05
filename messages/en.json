@@ -17324,7 +17324,8 @@
     "chMonTest": "Domain monsters (admin test)",
     "chMonTestHow": "Play creates the monster and switches to it; the current one goes to the capsule.",
     "chMonPlay": "Play",
-    "chMonPlaying": "You are now {name}."
+    "chMonPlaying": "You are now {name}.",
+    "cryAdminSwap": "Admin: swaps right away, no freezing first."
   },
   "Sports": {
     "eyebrow": "Sports",
