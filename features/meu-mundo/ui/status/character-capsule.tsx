@@ -19,6 +19,7 @@ import { getCharacters, postCharacterTestGrant, postCharacterUse } from "../../d
 import type { CharacterSummary, CharactersResult } from "../../types"
 import { speciesName } from "../../characters/names"
 import { PORTRAIT } from "../portraits"
+import { MONSTERS_BY_DOMAIN } from "../../monster-bodies"
 import { EvoButton, EvoToast } from "../hud/hud-kit"
 import { Chamfer, EVO, archivo, teko } from "./evo-skin"
 import { MM } from "../hud/tokens"
@@ -145,7 +146,7 @@ export default function CharacterCapsule({ t, admin = false, onClose, onChanged,
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className={`${teko.className} text-[30px] uppercase tracking-[0.08em]`} style={{ color: EVO.douradoClaro }}>
-            {frozen ? t("chCryoTitle", "Cápsulas criogênicas") : t("chTitle", "Personagens")}
+            {frozen ? t("chCryoTitle", "Cápsulas criogênicas") : t("chCharactersTitle", "Personagens")}
           </h2>
           <button type="button" onClick={onClose} aria-label={t("chClose", "Fechar")} className="p-2" style={{ color: EVO.branco }}>
             <X className="h-5 w-5" />
@@ -201,6 +202,40 @@ export default function CharacterCapsule({ t, admin = false, onClose, onChanged,
                 <EvoButton size="sm" variant="ghost" icon={<Plus className="h-4 w-4" />} disabled={busy} onClick={() => run((tk) => postCharacterTestGrant(tk, grantSpecies), t("chGranted", "Personagem na cápsula."))}>
                   {t("chTestGrant", "Ganhar (teste de admin)")}
                 </EvoButton>
+              </section>
+            )}
+
+            {admin && (
+              // 04/12 (Alex: "liberar todos esses personagens para o admin usar, pra eu testar"): os 35 monstros
+              // dos Domínios v3, do M1 ao M5 de cada Domínio. "Jogar" cria e já troca (não ocupa vaga da cápsula).
+              <section>
+                <div className={`${teko.className} mb-1 text-[18px] uppercase tracking-[0.18em]`} style={{ color: EVO.mudo }}>
+                  {t("chMonTest", "Monstros dos Domínios (teste de admin)")}
+                </div>
+                <p className="mb-2 text-[12px]" style={{ color: EVO.mudo }}>
+                  {t("chMonTestHow", "Jogar cria o monstro e já troca para ele; o de agora vai para a cápsula.")}
+                </p>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                  {Object.values(MONSTERS_BY_DOMAIN).flatMap((ms) => ms ?? []).map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => run((tk) => postCharacterTestGrant(tk, id, undefined, true), t("chMonPlaying", "Agora você é {name}.").replace("{name}", speciesName(id, t)))}
+                      className="flex flex-col items-stretch overflow-hidden text-left disabled:opacity-50"
+                      style={{ background: "#0d0b04", border: `1px solid ${MM.border}`, borderRadius: MM.radius.card }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={PORTRAIT[id]} alt="" loading="lazy" className="aspect-[2/3] w-full object-cover" />
+                      <span className={`${archivo.className} px-1.5 pt-1 text-[11px] font-semibold leading-tight`} style={{ color: EVO.branco }}>
+                        {speciesName(id, t)}
+                      </span>
+                      <span className={`${teko.className} px-1.5 pb-1 text-[15px] uppercase tracking-[0.1em]`} style={{ color: EVO.dourado }}>
+                        {t("chMonPlay", "Jogar")}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </section>
             )}
           </div>

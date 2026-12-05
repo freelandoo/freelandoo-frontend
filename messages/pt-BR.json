@@ -16733,7 +16733,12 @@
     "domFoe_mon_hiena": "Hiena-Saqueadora",
     "domFoe_mon_lobo_guerra": "Lobo de Guerra",
     "domFoe_mon_rinoceronte": "Rinoceronte de Guerra",
-    "domFoe_mon_elefante": "Elefante-Aríete"
+    "domFoe_mon_elefante": "Elefante-Aríete",
+    "chCharactersTitle": "Personagens",
+    "chMonTest": "Monstros dos Domínios (teste de admin)",
+    "chMonTestHow": "Jogar cria o monstro e já troca para ele; o de agora vai para a cápsula.",
+    "chMonPlay": "Jogar",
+    "chMonPlaying": "Agora você é {name}."
   },
   "Sports": {
     "eyebrow": "Esportes",

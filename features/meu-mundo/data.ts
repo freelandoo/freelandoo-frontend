@@ -1076,8 +1076,8 @@ export const postCharacterUse = (token: string, id: string) =>
 export const postCharacterFuse = (token: string, a: string, b: string, species: string) =>
   changedActive(call<CharactersResult>(token, "POST", "/characters/fuse", { a, b, species }))
 /** TESTE (só admin joga hoje): ganha um personagem da espécie na cápsula. */
-export const postCharacterTestGrant = (token: string, species: string, sex?: "m" | "f") =>
-  call<CharactersResult>(token, "POST", "/characters/test-grant", { species, ...(sex ? { sex } : {}) })
+export const postCharacterTestGrant = (token: string, species: string, sex?: "m" | "f", play?: boolean) =>
+  call<CharactersResult>(token, "POST", "/characters/test-grant", { species, ...(sex ? { sex } : {}), ...(play ? { play: true } : {}) })
 // ═══ Laboratório de Criogenia (refeito em 02/12/2026): "Usar fragmentos" e a loja de fragmentos ═══
 /** "Usar fragmentos": gasta os fragmentos (especial 200, deus 250) e o personagem desperta e SAI ANDANDO. `key` = chave do pedido. */
 export const postCharacterSummon = (token: string, species: string, key: string) =>

@@ -49,6 +49,12 @@ const KEYS = {
   domFoe_mon_lobo_guerra: ["Lobo de Guerra", "War Wolf", "Lobo de Guerra"],
   domFoe_mon_rinoceronte: ["Rinoceronte de Guerra", "War Rhino", "Rinoceronte de Guerra"],
   domFoe_mon_elefante: ["Elefante-Aríete", "Battering-Ram Elephant", "Elefante Ariete"],
+  // 04/12: os monstros como personagem de teste do admin (janela de personagens)
+  chCharactersTitle: ["Personagens", "Characters", "Personajes"],
+  chMonTest: ["Monstros dos Domínios (teste de admin)", "Domain monsters (admin test)", "Monstruos de los Dominios (prueba de admin)"],
+  chMonTestHow: ["Jogar cria o monstro e já troca para ele; o de agora vai para a cápsula.", "Play creates the monster and switches to it; the current one goes to the capsule.", "Jugar crea el monstruo y cambia a él; el actual va a la cápsula."],
+  chMonPlay: ["Jogar", "Play", "Jugar"],
+  chMonPlaying: ["Agora você é {name}.", "You are now {name}.", "Ahora eres {name}."],
 }
 
 // valores que mudaram depois de publicados (vazio por enquanto)

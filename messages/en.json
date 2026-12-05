@@ -17319,7 +17319,12 @@
     "domFoe_mon_hiena": "Raider Hyena",
     "domFoe_mon_lobo_guerra": "War Wolf",
     "domFoe_mon_rinoceronte": "War Rhino",
-    "domFoe_mon_elefante": "Battering-Ram Elephant"
+    "domFoe_mon_elefante": "Battering-Ram Elephant",
+    "chCharactersTitle": "Characters",
+    "chMonTest": "Domain monsters (admin test)",
+    "chMonTestHow": "Play creates the monster and switches to it; the current one goes to the capsule.",
+    "chMonPlay": "Play",
+    "chMonPlaying": "You are now {name}."
   },
   "Sports": {
     "eyebrow": "Sports",
