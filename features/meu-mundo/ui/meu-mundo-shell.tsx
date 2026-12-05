@@ -28,7 +28,6 @@ import { useTranslations } from "@/components/i18n/I18nProvider"
 import { useNavCounts } from "@/components/navigation/use-nav-counts"
 import MeuMundoView from "./meu-mundo-view"
 import { EvoButton, EvoDialog, EvoToast, type DrawerItem } from "./hud/hud-kit"
-import { useLanguageItem } from "./hud/language-item"
 import { Chamfer, EVO, archivo } from "./status/evo-skin"
 import { MM } from "./hud/tokens"
 import HouseView from "./house-view"
@@ -746,9 +745,8 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
   }, [overlayOpen, openChat])
 
   const chatBadge = chatUnread + dmUnread
-  const languageItem = useLanguageItem()
   // Portões comuns da gaveta (apresentação 02, D6): Mochila, Loja e Ranking viram portão;
-  // Compartilhar e Idioma vão para Ajustes (ver hud/drawer-gates.tsx). Chat e Correio
+  // Compartilhar vai para Ajustes (Idioma mudou para a tela de início, 05/12) (ver hud/drawer-gates.tsx). Chat e Correio
   // ficam só na barra de cima (HudInbox).
   const menuExtras: DrawerItem[] = useMemo(
     () => [
@@ -767,9 +765,8 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
       { id: "share", label: t("shareMenu", "Compartilhar"), hint: t("shareMenuHint", "Convide e ganhe 10%"), icon: <Share2 className="h-5 w-5" />, kind: "nav", onSelect: () => setShareOpen(true) },
       // 01/12: o tour do guia de novo (o personagem mostra a tela e o menu)
       { id: "tour", label: gtx(t, "gdTourItem"), hint: gtx(t, "gdTourItemHint"), icon: <Compass className="h-5 w-5" />, kind: "action", onSelect: () => window.dispatchEvent(new CustomEvent(GUIDE_TOUR)) },
-      languageItem,
     ],
-    [t, languageItem],
+    [t],
   )
   const suspended = hospitalUp || jailUp || fightUp
   const key = `${sceneKeyOf(scene)}#${mount}`

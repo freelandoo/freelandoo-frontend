@@ -15,7 +15,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { ScenePlayerProps } from "./player-card/player-card"
-import { DoorOpen, Info, Armchair, ArrowUpFromLine, BedDouble, Moon, Refrigerator, RefreshCw, Send, Sun, WifiOff } from "lucide-react"
+import { DoorOpen, Info, LogOut, Armchair, ArrowUpFromLine, BedDouble, Moon, Refrigerator, RefreshCw, Send, Sun, WifiOff } from "lucide-react"
 import { getToken } from "@/lib/auth"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { createHouseGame, type FridgeReply, type HouseGameHandle } from "../engine/house-game"
@@ -25,8 +25,7 @@ import type { BodyId, FridgeStock, GameStats, HousePayload, Interactable, LifeCh
 import { CLIENT_RELEASE, Joystick, SAFE, SceneCurtain, VehicleIcon } from "./meu-mundo-view"
 import { Drawer, EvoButton, EvoDialog, EvoToast, InfoRow, WindedToast, presenceState, type DrawerItem } from "./hud/hud-kit"
 import { CityDock, dockShortcuts } from "./hud/city-dock"
-import { useQualityItem } from "./hud/quality-item"
-import { useSoundItem } from "./hud/sound-item"
+import { backToTitle } from "./opening/title-return"
 import type { DrawerGates } from "./hud/drawer-gates"
 import { EVO } from "./status/evo-skin"
 import { itemName } from "./status/status-pages"
@@ -61,8 +60,6 @@ export default function HouseView({ payload, visits, onExit, onOpenInvite, onMov
   const t = useTranslations("MeuMundo")
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const gameRef = useRef<HouseGameHandle | null>(null)
-  const qualityItem = useQualityItem((c) => gameRef.current?.setQuality(c))
-  const soundItem = useSoundItem()
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading")
   const [attempt, setAttempt] = useState(0)
   const [net, setNet] = useState<NetStatus>("connecting")
@@ -410,11 +407,11 @@ export default function HouseView({ payload, visits, onExit, onOpenInvite, onMov
     { id: "info", label: t("houseInfoShort", "Casa"), hint: t("houseInfo", "Informações da casa"), icon: <Info className="h-5 w-5" />, kind: "nav", active: infoOpen, onSelect: () => setInfoOpen(true) },
     ],
     system: [
-    qualityItem,
-    soundItem,
     ...(net === "offline" || net === "replaced"
       ? [{ id: "reconnect", label: t("reconnect", "Reconectar"), icon: <RefreshCw className="h-5 w-5" />, onSelect: () => gameRef.current?.reconnect() }]
       : []),
+    // 05/12: gráficos e som moraram aqui; agora ficam na tela de início (ui/opening/start-settings.tsx)
+    { id: "leave", label: t("menuTitle", "Tela de início"), hint: t("menuTitleHint", "Configurações, laboratório e sair"), icon: <LogOut className="h-5 w-5" />, onSelect: backToTitle },
     ],
   }
   // 01/12: + a altura do card do guia (quest-ui) enquanto ele fala — os botões ficam acima dele

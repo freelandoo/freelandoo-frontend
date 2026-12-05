@@ -1,0 +1,150 @@
+"use client"
+
+// features/meu-mundo/ui/opening/start-screen.tsx — a TELA DE INÍCIO do Meu Mundo (05/12, pedido do Alex).
+//
+// Substitui a tela de título (title-screen.tsx, apresentação 13). Três caminhos, ao polegar:
+//   • ENTRAR NO JOGO  — o botão grande; enquanto o motor e o personagem baixam por trás, ele
+//                       mostra o andamento no próprio fio de baixo (sem barra no meio da tela);
+//   • LABORATÓRIO     — escolher com quem jogar entre os personagens que a pessoa tem (start-lab.tsx);
+//   • CONFIGURAÇÕES   — gráficos, som, controles e idioma (start-settings.tsx), que saíram do menu do jogo.
+// O personagem escolhido fica em destaque no fundo e troca na hora quando a pessoa escolhe outro.
+//
+// Visual PROVISÓRIO até o vídeo de referência do Alex: fundo de éter (gradiente + brilhos + raios),
+// retrato do personagem respirando sobre um pedestal de luz. Trocar o visual = este arquivo e
+// start.module.css; a lógica (botões, painéis, troca) não muda. `banner` = a arte de cena do herói
+// (ui/loading/banners.ts `bannerOf`, quando existir), apagada atrás dele.
+// low e movimento reduzido: tudo parado. Só transform e opacity animam.
+
+import { useEffect, useRef, useState } from "react"
+import { FlaskConical, LogOut, Play, Settings } from "lucide-react"
+import { useTranslations } from "@/components/i18n/I18nProvider"
+import { anton } from "../hud/fight-plate"
+import { PORTRAIT } from "../portraits"
+import { archivo } from "../status/evo-skin"
+import { speciesName } from "../../characters/names"
+import type { CharacterSummary } from "../../types"
+import type { Hero } from "./hero"
+import { StartLab } from "./start-lab"
+import { StartSettings } from "./start-settings"
+import s from "./start.module.css"
+
+const BLACK_MS = 320
+/** Brilhos que sobem no fundo: posição (%), atraso e duração (s). Fixos para não mudar a cada render. */
+const MOTES = Array.from({ length: 22 }, (_, i) => ({
+  x: (i * 37 + 11) % 100,
+  d: ((i * 53) % 90) / 10,
+  t: 9 + ((i * 29) % 70) / 10,
+  z: 0.5 + ((i * 17) % 10) / 10,
+}))
+
+export interface StartScreenProps {
+  /** Andamento da pré-carga (servidor + motor + personagem). */
+  done: number
+  total: number
+  hero: Hero | null
+  /** Espécie do ativo (rótulo embaixo do nome); some se não souber. */
+  species?: string | null
+  /** O servidor já respondeu e há personagem: o Laboratório abre. */
+  canLab: boolean
+  admin: boolean
+  onEnter: () => void
+  onExit: () => void
+  /** Trocou o personagem no Laboratório. */
+  onHeroChange: (active: CharacterSummary | null) => void
+  /** Arte de cena do herói (banner), apagada no fundo; null = só o éter. */
+  banner?: string | null
+}
+
+export function StartScreen({ done, total, hero, species, canLab, admin, onEnter, onExit, onHeroChange, banner = null }: StartScreenProps) {
+  const t = useTranslations("MeuMundo")
+  const [leaving, setLeaving] = useState(false)
+  const [panel, setPanel] = useState<"lab" | "settings" | null>(null)
+  const timer = useRef<number | null>(null)
+  useEffect(
+    () => () => {
+      if (timer.current != null) window.clearTimeout(timer.current)
+    },
+    [],
+  )
+  const enter = () => {
+    if (leaving) return
+    setLeaving(true)
+    timer.current = window.setTimeout(onEnter, BLACK_MS)
+  }
+  const ready = done >= total
+  const art = hero ? PORTRAIT[hero.body] : PORTRAIT.aurion
+
+  return (
+    <div className={`${s.screen} ${archivo.className}`} data-leaving={leaving ? "" : undefined}>
+      {/* ── fundo ── */}
+      <div className={s.bg} aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element -- banner local, uma imagem só */}
+        {banner && <img className={s.banner} src={banner} alt="" decoding="async" />}
+        <div className={s.rays} />
+        <div className={s.aura} data-n="1" />
+        <div className={s.aura} data-n="2" />
+        <div className={s.motes}>
+          {MOTES.map((m, i) => (
+            <span key={i} style={{ left: `${m.x}%`, animationDelay: `-${m.d}s`, animationDuration: `${m.t}s`, ["--z" as string]: m.z }} />
+          ))}
+        </div>
+      </div>
+
+      {/* ── herói ── */}
+      <div className={s.heroWrap} aria-hidden>
+        <div className={s.pedestal} />
+        {/* eslint-disable-next-line @next/next/no-img-element -- retrato local, uma imagem só */}
+        <img key={art} className={s.hero} src={art} alt="" decoding="async" />
+      </div>
+      <div className={s.vignette} aria-hidden />
+
+      {/* ── topo ── */}
+      <div className={s.logo}>
+        <span className={`${anton.className} ${s.logoName}`} style={{ fontFamily: anton.style.fontFamily }}>
+          {t("opLogo", "Meu Mundo")}
+        </span>
+        <span className={s.logoTag}>{t("opTagline", "Observatório de Éter")}</span>
+      </div>
+      <button type="button" className={s.corner} onClick={onExit} aria-label={t("back", "Voltar ao perfil")} title={t("back", "Voltar ao perfil")}>
+        <LogOut />
+      </button>
+
+      {/* ── menu ── */}
+      <div className={s.menu}>
+        {hero && (
+          <div className={s.who} key={hero.name + hero.body}>
+            <span className={s.whoKicker}>{t("stPlayingAs", "Jogando com")}</span>
+            <span className={`${anton.className} ${s.whoName}`} style={{ fontFamily: anton.style.fontFamily }}>
+              {hero.name}
+            </span>
+            {species && <span className={s.whoSpecies}>{speciesName(species, t)}</span>}
+          </div>
+        )}
+        <button type="button" className={s.primary} onClick={enter}>
+          <Play className={s.primaryIcon} />
+          <span>{t("stEnter", "Entrar no jogo")}</span>
+          <span className={s.primaryBar} aria-hidden>
+            <span style={{ transform: `scaleX(${Math.min(1, total > 0 ? done / total : 0)})` }} />
+          </span>
+        </button>
+        <span className={s.status} role="status" aria-live="polite">
+          {ready ? t("opReady", "Mundo pronto") : t("opPreparing", "Preparando o mundo")}
+        </span>
+        <div className={s.secondaryRow}>
+          <button type="button" className={s.secondary} onClick={() => setPanel("lab")} disabled={!canLab}>
+            <FlaskConical />
+            <span>{t("stLab", "Laboratório")}</span>
+          </button>
+          <button type="button" className={s.secondary} onClick={() => setPanel("settings")}>
+            <Settings />
+            <span>{t("stSettings", "Configurações")}</span>
+          </button>
+        </div>
+      </div>
+
+      {panel === "lab" && <StartLab admin={admin} onClose={() => setPanel(null)} onChanged={onHeroChange} />}
+      {panel === "settings" && <StartSettings onClose={() => setPanel(null)} />}
+      <div className={s.black} data-on={leaving ? "" : undefined} />
+    </div>
+  )
+}

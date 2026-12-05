@@ -1,32 +1,14 @@
 "use client"
 
-// Idioma do jogo. Na gaveta, cada toque passa para o próximo e a gaveta segue
-// aberta, como em "Gráficos". O botão solto serve à escolha de classe, que abre
-// antes do jogo e não tem gaveta.
+// Idioma do jogo: o botão solto da escolha de classe, que abre antes do jogo.
+// Na gaveta não existe mais (05/12): o idioma fica nas Configurações da tela de
+// início (ui/opening/start-settings.tsx).
 
-import { useMemo } from "react"
 import { Languages } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { useLocaleSwitch } from "@/components/i18n/use-locale-switch"
 import { LOCALE_FLAGS, LOCALE_LABELS } from "@/lib/i18n/config"
-import type { DrawerItem } from "./hud-kit"
 import { MM } from "./tokens"
-
-export function useLanguageItem(): DrawerItem {
-  const t = useTranslations("MeuMundo")
-  const { locale, cycle } = useLocaleSwitch()
-  return useMemo(
-    () => ({
-      id: "language",
-      label: t("menuLanguage", "Idioma"),
-      hint: LOCALE_LABELS[locale],
-      icon: <Languages className="h-5 w-5" />,
-      keepOpen: true,
-      onSelect: cycle,
-    }),
-    [t, locale, cycle],
-  )
-}
 
 export function LanguageButton() {
   const t = useTranslations("MeuMundo")

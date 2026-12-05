@@ -13,13 +13,15 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { getToken } from "@/lib/auth"
 import { useTranslations } from "@/components/i18n/I18nProvider"
-import { fetchAdminNeighborhood, getLife } from "@/features/meu-mundo/data"
+import { fetchAdminNeighborhood, getCharacters, getLife } from "@/features/meu-mundo/data"
 import { useServerErrors } from "@/features/meu-mundo/server-errors"
-import type { ScenePayload } from "@/features/meu-mundo/types"
+import type { CharacterSummary, ScenePayload } from "@/features/meu-mundo/types"
 import type { LifeSoul } from "@/features/meu-mundo/soul"
-import { TitleScreen } from "@/features/meu-mundo/ui/opening/title-screen"
+import { StartScreen } from "@/features/meu-mundo/ui/opening/start-screen"
+import { TO_TITLE } from "@/features/meu-mundo/ui/opening/title-return"
+import { speciesName } from "@/features/meu-mundo/characters/names"
 import { CharacterCard } from "@/features/meu-mundo/ui/opening/character-card"
-import { setHero } from "@/features/meu-mundo/ui/opening/hero"
+import { setHero, useHero } from "@/features/meu-mundo/ui/opening/hero"
 
 // apresentação 13: o mesmo import que a tela de título dispara para baixar o motor por trás
 const loadShell = () => import("@/features/meu-mundo/ui/meu-mundo-shell")
@@ -78,13 +80,21 @@ export default function MeuMundoAdminPage() {
   const router = useRouter()
   const [phase, setPhase] = useState<Phase>({ kind: "checking" })
   const [attempt, setAttempt] = useState(0)
-  // apresentação 13: tela de título até o toque; a pré-carga roda por trás dela
+  // 05/12: TELA DE INÍCIO (Entrar · Laboratório · Configurações) até a pessoa entrar; a pré-carga roda por trás dela
   const [started, setStarted] = useState(false)
   const [loaded, setLoaded] = useState(0)
+  /** O ativo (do Laboratório ou de GET /characters): nome e espécie da tela de início. */
+  const [active, setActive] = useState<CharacterSummary | null>(null)
+  const hero = useHero()
   const payload = phase.kind === "ready" || phase.kind === "nickname" ? phase.payload : null
   useEffect(() => {
     if (!payload) return
     setHero({ name: payload.me.name, body: payload.life?.avatar ?? payload.me.body })
+    const token = getToken()
+    if (token)
+      void getCharacters(token).then((r) => {
+        if (r.ok) setActive(r.data.characters.list.find((c) => c.status === "alive" || c.status === "dead") ?? null)
+      })
     let live = true
     loadShell()
       .then(() => {
@@ -133,8 +143,50 @@ export default function MeuMundoAdminPage() {
     return () => ac.abort()
   }, [router, attempt])
 
+  // "Tela de início" na gaveta do jogo (ui/opening/title-return.ts): o jogo desmonta — o mundo
+  // sai da memória — e o servidor é relido por trás da tela (o personagem pode ter mudado).
+  useEffect(() => {
+    const back = () => {
+      setStarted(false)
+      setLoaded(0)
+      setPhase({ kind: "checking" })
+      setAttempt((a) => a + 1)
+    }
+    window.addEventListener(TO_TITLE, back)
+    return () => window.removeEventListener(TO_TITLE, back)
+  }, [])
+
+  // ── PONTO ÚNICO DA TROCA tela de início → jogo ──
+  // Hoje: o jogo monta e, enquanto o shell baixa, aparece o cartão do personagem (Loading).
+  // A tela de carregamento por cena (carregar a nova, descarregar a velha) entra AQUI.
+  const enterWorld = () => setStarted(true)
+
+  /** Trocou de personagem no Laboratório: o herói do fundo muda na hora e o mundo é relido. */
+  const onHeroChange = (c: CharacterSummary | null) => {
+    setActive(c)
+    if (c) setHero({ name: hero?.name ?? payload?.me.name ?? "", body: c.body })
+    // o payload guardado tem o corpo antigo: relê por trás (a tela de início continua)
+    const token = getToken()
+    if (!token) return
+    void fetchAdminNeighborhood(token, new AbortController().signal).then((r) => {
+      if (r.ok) setPhase((p) => (p.kind === "ready" || p.kind === "nickname" ? { ...p, payload: r.payload } : p))
+    })
+  }
+
   if (!started && phase.kind !== "forbidden" && phase.kind !== "error")
-    return <TitleScreen done={(phase.kind === "checking" ? 0 : 1) + loaded} total={3} onStart={() => setStarted(true)} onExit={() => router.push("/account")} />
+    return (
+      <StartScreen
+        done={(phase.kind === "checking" ? 0 : 1) + loaded}
+        total={3}
+        hero={hero && active ? { name: active.petName || speciesName(active.species, t), body: hero.body } : hero}
+        species={active && active.petName ? active.species : null}
+        canLab={!!payload}
+        admin
+        onEnter={enterWorld}
+        onExit={() => router.push("/account")}
+        onHeroChange={onHeroChange}
+      />
+    )
   if (phase.kind === "ready") return <MeuMundoShell initial={phase.payload} />
   if (phase.kind === "checking") return <Loading />
   if (phase.kind === "nickname") {
