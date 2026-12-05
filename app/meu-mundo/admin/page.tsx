@@ -22,6 +22,7 @@ import { TO_TITLE } from "@/features/meu-mundo/ui/opening/title-return"
 import { speciesName } from "@/features/meu-mundo/characters/names"
 import { CharacterCard } from "@/features/meu-mundo/ui/opening/character-card"
 import { setHero, useHero } from "@/features/meu-mundo/ui/opening/hero"
+import { bannerOf } from "@/features/meu-mundo/ui/loading/banners"
 
 // apresentação 13: o mesmo import que a tela de título dispara para baixar o motor por trás
 const loadShell = () => import("@/features/meu-mundo/ui/meu-mundo-shell")
@@ -157,9 +158,17 @@ export default function MeuMundoAdminPage() {
   }, [])
 
   // ── PONTO ÚNICO DA TROCA tela de início → jogo ──
-  // Hoje: o jogo monta e, enquanto o shell baixa, aparece o cartão do personagem (Loading).
-  // A tela de carregamento por cena (carregar a nova, descarregar a velha) entra AQUI.
-  const enterWorld = () => setStarted(true)
+  // A tela de carregamento por cena (engine/scene-switch.ts) sobe ANTES de o jogo montar; o view
+  // do bairro assume o bilhete (adopt) e a tira quando está pronto. Import dinâmico: o gerenciador
+  // traz o Babylon, que esta página só baixa depois do servidor confirmar o acesso (já veio com loadShell).
+  // Apelido ou classe ainda por escolher: essas telas vêm antes, o bairro abre a própria troca depois.
+  const enterWorld = () => {
+    if (phase.kind !== "ready") return setStarted(true)
+    import("@/features/meu-mundo/engine/scene-switch")
+      .then((m) => m.beginSceneSwitch("bairro"))
+      .catch(() => null)
+      .then(() => setStarted(true))
+  }
 
   /** Trocou de personagem no Laboratório: o herói do fundo muda na hora e o mundo é relido. */
   const onHeroChange = (c: CharacterSummary | null) => {
@@ -185,6 +194,7 @@ export default function MeuMundoAdminPage() {
         onEnter={enterWorld}
         onExit={() => router.push("/account")}
         onHeroChange={onHeroChange}
+        banner={bannerOf(hero?.body)}
       />
     )
   if (phase.kind === "ready") return <MeuMundoShell initial={phase.payload} />
