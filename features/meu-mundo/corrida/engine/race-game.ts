@@ -35,6 +35,7 @@ import { CarFleet, HOVER } from "./car-view"
 import { RaceAudio } from "./audio"
 import type { CorridaNet, CorridaNetStatus, CorridaStart } from "./net"
 import { GAME_MUSIC, sceneSound, corridaTrackAmb } from "../../engine/audio"
+import { releaseEngine, tuneEngine } from "../../engine/gpu-life"
 
 export type RaceMode = "race" | "time" | "multi"
 
@@ -158,6 +159,7 @@ export function corridaTrack(id: string = DEFAULT_TRACK): Track {
 export function createRaceGame(opts: RaceGameOptions): RaceGameHandle {
   const { canvas } = opts
   const engine = new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false, powerPreference: "high-performance" }, false)
+  tuneEngine(engine, { ownCap: true })
   const unlive = liveGamesBump()
   let disposed = false
   const quality = resolveQuality()
@@ -712,7 +714,7 @@ export function createRaceGame(opts: RaceGameOptions): RaceGameHandle {
       turboBlur?.dispose()
       cam.dispose()
       scene.dispose()
-      engine.dispose()
+      releaseEngine(engine)
       unlive()
     },
   }

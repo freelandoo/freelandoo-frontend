@@ -33,6 +33,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode"
 import type { Mesh } from "@babylonjs/core/Meshes/mesh"
 import { Constants } from "@babylonjs/core/Engines/constants"
 import { AvatarLibrary, type AvatarRig } from "./avatars"
+import { coverScene, releaseEngine, tuneEngine } from "./gpu-life"
 
 /** Medidas do palco, em pixels da imagem: pés no topo do pedestal e altura da figura. */
 export const STAGE = { w: 1672, h: 941, feetX: 836, feetY: 548, figure: 380 } as const
@@ -263,6 +264,7 @@ export class CharacterStage {
   private velocity = 0
   private idle = 4
   private readonly unbind: () => void
+  private readonly uncover: () => void
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -272,6 +274,9 @@ export class CharacterStage {
     // premultipliedAlpha: o holograma escreve cor já multiplicada pela
     // transparência e o canvas fica por cima da imagem do palco.
     this.engine = new Engine(canvas, true, { stencil: false, premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: false }, false)
+    // o palco é um menu: a cena de trás (rua, centro) desenha a 12 quadros enquanto ele vive
+    tuneEngine(this.engine, { menu: true })
+    this.uncover = coverScene()
     this.engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 1.5))
     const scene = (this.scene = new Scene(this.engine))
     scene.clearColor = new Color4(0, 0, 0, 0)
@@ -622,6 +627,7 @@ export class CharacterStage {
     this.clearRig()
     this.lib.dispose()
     this.scene.dispose()
-    this.engine.dispose()
+    releaseEngine(this.engine)
+    this.uncover()
   }
 }

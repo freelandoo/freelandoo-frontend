@@ -1,0 +1,152 @@
+/* features/meu-mundo/ui/loading — a tela de carregamento entre cenas (05/12/2026).
+   Tempos: entra 0,25 s (opacidade); banner deriva 9 s (escala 1,06 → 1); nome 0,1 · 0,4 s (y +16 → 0);
+   fio do progresso corre 1,2 s em laço; sai em 0,4 s (SWITCH_FADE_MS). Só transform e opacity.
+   Movimento reduzido: tudo parado, só a opacidade. */
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 70% 30%, #1d2630 0%, #0d1117 58%, #07090c 100%);
+  color: #f3ead8;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: sl-in 250ms linear both;
+  transition: opacity 400ms ease-out;
+}
+.veil[data-out] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.banner {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+  animation: sl-drift 9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* provisório (sem banner): o retrato, grande e borrado no fundo, nítido à direita */
+.backdrop {
+  position: absolute;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  object-fit: cover;
+  filter: blur(28px) saturate(1.2) brightness(0.55);
+  transform: scale(1.1);
+}
+.portrait {
+  position: absolute;
+  bottom: 0;
+  right: -6%;
+  height: 86%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 72%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 22%, #000 86%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 72%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 22%, #000 86%, transparent 100%);
+  mask-composite: intersect;
+  animation: sl-drift 9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7, 9, 12, 0.55) 0%, rgba(7, 9, 12, 0) 26%, rgba(7, 9, 12, 0) 48%, rgba(7, 9, 12, 0.94) 100%);
+}
+
+.text {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 12px);
+  max-width: 640px;
+}
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f2b705;
+}
+.title {
+  display: block;
+  margin-top: 4px;
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  animation: sl-rise 400ms 100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.name {
+  margin-top: 6px;
+  font-size: 15px;
+  color: rgba(243, 234, 216, 0.82);
+}
+.tip {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: rgba(243, 234, 216, 0.9);
+  min-height: 2.8em;
+}
+.bar {
+  position: relative;
+  display: block;
+  margin-top: 12px;
+  height: 3px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.16);
+}
+.fill {
+  position: absolute;
+  inset: 0;
+  background: #f2b705;
+  transform-origin: 0 50%;
+  transition: transform 250ms ease-out;
+}
+.run {
+  position: absolute;
+  inset: 0;
+  width: 35%;
+  background: #f2b705;
+  animation: sl-run 1.2s ease-in-out infinite;
+}
+
+@keyframes sl-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sl-drift {
+  from {
+    transform: scale(1.06);
+  }
+}
+@keyframes sl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes sl-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner,
+  .portrait,
+  .title,
+  .run {
+    animation: none;
+  }
+}

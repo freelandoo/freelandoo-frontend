@@ -31,6 +31,7 @@ import type { CorridaNet, CorridaNetStatus, CorridaStart } from "../engine/net"
 import { emitMinigame } from "../../banter"
 import { MinigameBanter } from "../../ui/inbox/minigame-banter"
 import { GodVoice } from "../../ui/quest/god-voice"
+import { useSceneSwitch } from "../../ui/loading/use-scene-switch"
 
 /** Entrar numa largada em grupo (null = a sala não abriu). */
 export type CorridaJoin = (hooks: {
@@ -263,6 +264,8 @@ function RaceScreen({
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const gameRef = useRef<RaceGameHandle | null>(null)
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading")
+  // 05/12: a tela de carregamento única (engine/scene-switch.ts) cobre a troca até a cena estar pronta
+  useSceneSwitch("minijogo", status === "ready", status === "error")
   const [hud, setHud] = useState<RaceHud | null>(null)
   const [path, setPath] = useState<string>("")
   const [toast, setToast] = useState<{ text: string; tone: "ok" | "hot" | "bad" | "gold"; id: number } | null>(null)

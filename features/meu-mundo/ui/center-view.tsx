@@ -45,6 +45,7 @@ import { lockOf } from "../buildings"
 import { bldTx, useBuildings } from "./buildings/use-buildings"
 import { useOffstage, useRoomLink } from "./offstage"
 import type { BodyId, CenterGate, CenterPayload, CenterPlace, Diet, GameStats, Interactable, InteriorDef, NetStatus, VisitState } from "../types"
+import { useSceneSwitch } from "./loading/use-scene-switch"
 
 // Minijogos dos locais (mm3d-20): só baixam (three.js incluso) quando alguém vai jogar.
 const PlaceScreen = dynamic(() => import("./place/place-screen").then((m) => m.PlaceScreen), { ssr: false })
@@ -330,6 +331,8 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
   const cbRef = useRef({ onGoHome, onMoved, onServerMessage })
   // Regra do Alex (2026-11-07): um ambiente por vez. Luta, minijogo e prédio tiram a rua da memória.
   const off = !!minigame || !!suspended || !!mob.encounter || duelFight.active
+  // 05/12: a tela de carregamento única (engine/scene-switch.ts) cobre a troca até a cena estar pronta
+  useSceneSwitch("centro", status === "ready" || off, status === "error")
   const stage = useOffstage(off, link.parked, {
     setNet,
     onMessage: (type, p) => {

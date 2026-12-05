@@ -40,6 +40,7 @@ import type { NoturnoLobbyEntry, NoturnoNet, NoturnoNetStatus, NoturnoResultRow,
 import { emitMinigame } from "../../banter"
 import { MinigameBanter } from "../../ui/inbox/minigame-banter"
 import { GodVoice } from "../../ui/quest/god-voice"
+import { useSceneSwitch } from "../../ui/loading/use-scene-switch"
 
 /** O servidor recusou a entrada; a mensagem já vem traduzida. */
 export class JoinRefused extends Error {}
@@ -321,6 +322,8 @@ function RunScreen({
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const gameRef = useRef<RunGameHandle | null>(null)
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading")
+  // 05/12: a tela de carregamento única (engine/scene-switch.ts) cobre a troca até a cena estar pronta
+  useSceneSwitch("minijogo", status === "ready", status === "error")
   const [hud, setHud] = useState<RunHud | null>(null)
   const [result, setResult] = useState<{ r: RunResult; record: boolean; best: Rec | null } | null>(null)
   const [toast, setToast] = useState<{ text: string; tone: "ok" | "hot" | "bad" | "gold"; id: number } | null>(null)

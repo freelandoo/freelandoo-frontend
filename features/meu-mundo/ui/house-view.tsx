@@ -32,6 +32,7 @@ import { itemName } from "./status/status-pages"
 import FridgePanel from "./fridge/fridge-panel"
 import { newEatKey } from "./fridge/fridge-logic"
 import { setGuideFridge } from "../guide"
+import { useSceneSwitch } from "./loading/use-scene-switch"
 
 interface FridgeView {
   id: string
@@ -61,6 +62,8 @@ export default function HouseView({ payload, visits, onExit, onOpenInvite, onMov
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const gameRef = useRef<HouseGameHandle | null>(null)
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading")
+  // 05/12: a tela de carregamento única (engine/scene-switch.ts) cobre a troca até a cena estar pronta
+  useSceneSwitch("casa", status === "ready", status === "error")
   const [attempt, setAttempt] = useState(0)
   const [net, setNet] = useState<NetStatus>("connecting")
   const [online, setOnline] = useState<number | null>(null)

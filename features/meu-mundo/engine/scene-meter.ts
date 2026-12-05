@@ -25,6 +25,7 @@ import type { Material } from "@babylonjs/core/Materials/material"
 import type { InternalTexture } from "@babylonjs/core/Materials/Textures/internalTexture"
 import type { QualityStats } from "./quality"
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh"
+import { frameCounters } from "./gpu-life"
 
 /** O pedaço da luz que o medidor lê (sem puxar o código de sombra para o pacote). */
 type ShadowLight = { getShadowGenerator?: () => { getShadowMap(): { renderList: AbstractMesh[] | null } | null } | null }
@@ -67,6 +68,10 @@ export interface SceneSheet {
   loadMs: number | null
   /** Perfil e medidas da janela de 5 s do governador (E7); null na cena sem governador. */
   quality: QualityStats | null
+  /** Motores 3D vivos (05/12, gpu-life.ts): depois de cada troca de cena tem que ser 1 (2 com um palco de personagem aberto). */
+  engines: number
+  /** Quadros desenhados × pulados pelo teto (celular 30, atrás de menu 12) desde o início. */
+  frames: { drawn: number; skipped: number; covered: number }
 }
 
 const born = new WeakMap<AbstractEngine, number>()
@@ -264,6 +269,8 @@ export function measureScene(scene: Scene, engine: AbstractEngine): SceneSheet {
     downloadMB: dl.mb,
     loadMs: dl.loadMs,
     quality: probes.get(engine)?.() ?? null,
+    engines: EngineStore.Instances.filter((e) => !e.isDisposed).length,
+    frames: frameCounters(),
   }
 }
 
@@ -313,6 +320,6 @@ troca ${q.changes}: ${q.last}` : ""}
 ` +
       `malha ${s.geometryMB} MB (lig ${s.geometryOnMB})  ram ${s.geometryCpuMB} MB${s.heapMB !== null ? `  heap ${s.heapMB}` : ""}
 ` +
-      `${s.downloadMB} MB em ${s.downloads} arq${s.loadMs !== null ? `  ${(s.loadMs / 1000).toFixed(1)} s` : ""}`
+      `${s.downloadMB} MB em ${s.downloads} arq${s.loadMs !== null ? `  ${(s.loadMs / 1000).toFixed(1)} s` : ""}  motores ${s.engines}`
   }, 500)
 }

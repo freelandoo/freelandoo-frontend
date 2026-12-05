@@ -39,6 +39,7 @@ import { Joystick, SAFE, SceneCurtain } from "./meu-mundo-view"
 import { EvoButton } from "./hud/hud-kit"
 import { NpcTalk, npcTx } from "./talk/npc-talk"
 import { NPCS, isNpcId, npcNameKey, type NpcId } from "../npcs"
+import { useSceneSwitch } from "./loading/use-scene-switch"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -134,6 +135,8 @@ export function PlaceView({ interior, body, look = "", mode, bed, placeName, onE
   const exitRef = useRef(onExit)
   const stateRef = useRef(onState)
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading")
+  // 05/12: a tela de carregamento única (engine/scene-switch.ts) cobre a troca até a cena estar pronta
+  useSceneSwitch("predio", status === "ready", status === "error")
   const [attempt, setAttempt] = useState(0)
   const [nearby, setNearby] = useState<Interactable | null>(null)
   const [where, setWhere] = useState<PlaceState>({ kind: "free" })

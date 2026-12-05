@@ -69,6 +69,8 @@ import type { GearSlot, Receipt } from "../data"
 import { compactFrameX, isCompactViewport } from "./player-card/place"
 import dynamic from "next/dynamic"
 import { probeReport } from "../crash-probe"
+import { SceneLoadingHost } from "./loading/scene-loading"
+import { useSceneCover } from "./loading/use-scene-switch"
 // mm3d-59: a luta de treino do prólogo abre a mesma Arena (carregada só quando abre)
 const LaminasView = dynamic(() => import("../laminas/ui/laminas-view").then((m) => m.LaminasView), { ssr: false })
 import {
@@ -215,6 +217,8 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
   const [gearTab, setGearTab] = useState<null | "bag" | "forge" | "refine">(null)
   // B5: a Loja única (gaveta, caixa do supermercado e o Armeiro da missão)
   const [shop, setShop] = useState<null | { tab: ShopTab; shelf?: GearShelf; atMarket?: boolean; counter?: Diet }>(null)
+  // 05/12: bolsa e loja abertas cobrem a cena: ela desenha a 12 quadros por trás (engine/gpu-life.ts)
+  useSceneCover(bagOpen || !!shop)
   // mm3d-59: luta de treino do prólogo e quando reconferir a missão
   const [tutorialFight, setTutorialFight] = useState(false)
   // (2026-11-08: o Hall das Lâminas saiu da gaveta — virou o Hall da Fama da própria Arena)
@@ -787,6 +791,8 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
 
   return (
     <>
+      {/* 05/12: a tela de carregamento entre cenas (engine/scene-switch.ts), uma para o jogo todo */}
+      <SceneLoadingHost />
       {isCenter(scene) ? (
         <CenterView
           key={key}

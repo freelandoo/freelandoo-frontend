@@ -71,6 +71,7 @@ import { needsTalk, onNpcMarks } from "../npc-marks"
 import { FOOD_PLACES } from "../guide"
 import { clearGuideStatus, getGuide, reportGuide, sceneOf, type GuideSpec } from "./guide-target"
 import { AMB, MUSIC, createFootsteps, hoodMusic, isNightHour, sceneSound } from "./audio"
+import { releaseEngine, tuneEngine } from "./gpu-life"
 
 let live = 0
 export const liveGames = () => live
@@ -253,10 +254,11 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
   const engine = new Engine(
     canvas,
     true,
-    // loseContextOnDispose: a memória de vídeo volta na hora de sair; o canvas nunca é reusado
-    { stencil: false, preserveDrawingBuffer: false, powerPreference: "default", loseContextOnDispose: true },
+    // a memória de vídeo volta na hora de sair pelo releaseEngine (gpu-life.ts), que perde o contexto
+    { stencil: false, preserveDrawingBuffer: false, powerPreference: "default", loseContextOnDispose: false },
     false,
   )
+  tuneEngine(engine)
   const unlive = liveGamesBump()
   let disposed = false
 
@@ -1388,7 +1390,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       world.dispose()
       shadowMat.dispose(false, true)
       scene.dispose()
-      engine.dispose()
+      releaseEngine(engine)
       unlive()
   }
   return handle

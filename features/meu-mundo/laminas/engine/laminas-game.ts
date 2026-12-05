@@ -85,6 +85,7 @@ import { flatFrame, groundArcs, HEAVY_WARN, impactFrame, stateWord } from "./imp
 import { flashMeshes, palOf, strikeLayers, type Pal } from "./strike-layers"
 import { elementFx, type ElementPiece } from "../abilities/element-fx"
 import { anton } from "../../ui/hud/fight-plate"
+import { releaseEngine, tuneEngine } from "../../engine/gpu-life"
 
 /** Os sons de cada peça de elemento (element-fx.ts chama `hooks.sound` no instante de cada um). */
 const PIECE_SOUNDS: Record<ElementPiece, PieceSound[]> = {
@@ -455,9 +456,11 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   // 25/11: o corpo jovem (`<espécie>_jovem`) desenha o modelo jovem, mas luta com o kit, a arma e os golpes do adulto
   const kitBody = adultBody(opts.body) as BodyId
   const { canvas } = opts
-  // loseContextOnDispose: a memória de vídeo volta na hora; sem isso a luta seguinte
-  // abria com a anterior ainda presa e a aba do celular caía (em dev o StrictMode recria no mesmo canvas)
-  const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, powerPreference: "high-performance", loseContextOnDispose: process.env.NODE_ENV === "production" }, false)
+  // a memória de vídeo volta na hora pelo releaseEngine (gpu-life.ts); sem isso a luta seguinte abria com a
+  // anterior ainda presa e a aba do celular caía. Ele perde o contexto só com o canvas fora da página
+  // ("lutar de novo" e o StrictMode do dev recriam no mesmo canvas: lá ele só encolhe a tela de desenho)
+  const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, powerPreference: "high-performance", loseContextOnDispose: false }, false)
+  tuneEngine(engine, { ownCap: true })
   const unlive = liveGamesBump()
   let disposed = false
   const quality = resolveQuality()
@@ -2418,7 +2421,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       shadowMat.dispose()
       cam.dispose()
       scene.dispose()
-      engine.dispose()
+      releaseEngine(engine)
       unlive()
     },
   }

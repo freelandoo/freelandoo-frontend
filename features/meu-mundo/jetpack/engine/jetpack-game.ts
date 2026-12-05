@@ -55,6 +55,7 @@ import { kitFabrica } from "./pecas/kit-fabrica"
 import { ICE_DIR, FORGE_DIR, loadPieceGroups, type PieceAssets } from "./canyon-assets"
 import { FLAG, type JetpackNet, type JetpackSeat, type JetpackStart, type PilotSample } from "./net"
 import { GAME_MUSIC, sceneSound, jetpackPhaseAmb } from "../../engine/audio"
+import { releaseEngine, tuneEngine } from "../../engine/gpu-life"
 
 export interface JetHud {
   phase: "countdown" | "run" | "end"
@@ -195,6 +196,7 @@ function applyLegs(r: LegRig) {
 export function createJetpackGame(opts: JetGameOptions): JetGameHandle {
   const { canvas } = opts
   const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, powerPreference: "high-performance" }, false)
+  tuneEngine(engine, { ownCap: true })
   const unlive = liveGamesBump()
   let disposed = false
   const quality = resolveQuality()
@@ -817,7 +819,7 @@ export function createJetpackGame(opts: JetGameOptions): JetGameHandle {
       shadowMat.dispose()
       cam.dispose()
       scene.dispose()
-      engine.dispose()
+      releaseEngine(engine)
       unlive()
     },
   }

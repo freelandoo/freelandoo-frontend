@@ -66,6 +66,7 @@ import { emitBanter } from "../banter"
 import { MUSIC, createFootsteps, interiorFloor, sceneSound } from "./audio"
 import { GuidePath } from "./guide-path"
 import { clearGuideStatus, getGuide, reportGuide } from "./guide-target"
+import { releaseEngine, tuneEngine } from "./gpu-life"
 
 export interface HouseGameOptions {
   canvas: HTMLCanvasElement
@@ -211,6 +212,7 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
     run: payload.motion?.runSpeed ?? MOTION.RUN_SPEED,
   }
   const engine = new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false, powerPreference: "default" }, false)
+  tuneEngine(engine)
   const unlive = liveGamesBump()
   let disposed = false
   // Resolução pelo FPS medido (mm3d-19); a casa é pequena, o resto não muda ao vivo —
@@ -917,7 +919,7 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
       interior.dispose()
       shadowMat.dispose()
       scene.dispose()
-      engine.dispose()
+      releaseEngine(engine)
       unlive()
     },
   }

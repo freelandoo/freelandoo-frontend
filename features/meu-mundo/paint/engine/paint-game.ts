@@ -52,6 +52,7 @@ import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder"
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder"
 import { createVfx, VFX_COLORS, type VfxColor } from "../../engine/vfx"
 import { GAME_MUSIC, sceneSound, paintMapAmb, playAny, playSample, preloadSamples, unlockAudio } from "../../engine/audio"
+import { releaseEngine, tuneEngine } from "../../engine/gpu-life"
 
 /**
  * S14 (2026-11-12, pedido do Alex): pegar gatinho e cápsula não tinha som. Arquivos do gerador
@@ -176,6 +177,7 @@ function clampReach(o: { x: number; y: number; z: number }, at: { x: number; y: 
 export function createPaintGame(opts: PaintGameOptions): PaintGameHandle {
   const { canvas, port } = opts
   const engine = new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false, powerPreference: "high-performance" }, false)
+  tuneEngine(engine)
   const unlive = liveGamesBump()
   let disposed = false
   const quality = resolveQuality()
@@ -1053,7 +1055,7 @@ export function createPaintGame(opts: PaintGameOptions): PaintGameHandle {
       cam.dispose()
       shadowMat.dispose()
       scene.dispose()
-      engine.dispose()
+      releaseEngine(engine)
       port.dispose()
       unlive()
     },

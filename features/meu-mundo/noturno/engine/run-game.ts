@@ -62,6 +62,7 @@ import { buildPower } from "./power-view"
 import { RunAudio } from "./audio"
 import { FLAG, type NoturnoNet, type NoturnoSeat, type NoturnoStart, type RiderSample } from "./net"
 import { GAME_MUSIC, sceneSound, noturnoBiomeAmb } from "../../engine/audio"
+import { releaseEngine, tuneEngine } from "../../engine/gpu-life"
 
 export interface RunHud {
   phase: "countdown" | "run" | "end"
@@ -185,6 +186,7 @@ export function createRunGame(opts: RunGameOptions): RunGameHandle {
   const { canvas } = opts
   // estêncil ligado: o contorno do poder (HighlightLayer) precisa dele
   const engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, powerPreference: "high-performance" }, false)
+  tuneEngine(engine, { ownCap: true })
   const unlive = liveGamesBump()
   let disposed = false
   const quality = resolveQuality()
@@ -932,7 +934,7 @@ export function createRunGame(opts: RunGameOptions): RunGameHandle {
       shadowMat.dispose()
       cam.dispose()
       scene.dispose()
-      engine.dispose()
+      releaseEngine(engine)
       unlive()
     },
   }

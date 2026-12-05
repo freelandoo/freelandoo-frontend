@@ -26,6 +26,7 @@ import { archivo } from "../../ui/status/evo-skin"
 import { Joystick, SAFE } from "../../ui/meu-mundo-view"
 import { FightPlate, usePlateSize } from "../../ui/hud/fight-plate"
 import { PORTRAIT } from "../../ui/portraits"
+import { useSceneSwitch } from "../../ui/loading/use-scene-switch"
 
 /** Retrato do Guardião (o gato-gorila de porcelana, renderizado do modelo — mm3d-62). */
 const GUARDIAN_PORTRAIT = "/meu-mundo/paint/v1/guardiao.webp"
@@ -237,6 +238,8 @@ function PaintGameScreen({ port, body, look, net, onLeave }: { port: PaintPort; 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const gameRef = useRef<PaintGameHandle | null>(null)
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading")
+  // 05/12: a tela de carregamento única (engine/scene-switch.ts) cobre a troca até a cena estar pronta
+  useSceneSwitch("minijogo", status === "ready", status === "error")
   const [hud, setHud] = useState<PaintHud | null>(null)
   const [toast, setToast] = useState<{ text: string; tone: "ok" | "bad" | "gold"; id: number } | null>(null)
   const [hurt, setHurt] = useState(0)

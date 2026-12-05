@@ -32,6 +32,7 @@ import { ensureLoaders } from "../../engine/avatars"
 import { HoloPlugin, beamTexture, ringTexture, shadowTexture } from "../../engine/character-stage"
 import { makeGlass, makeShipPaint } from "./car-view"
 import { SHIP_ASSETS, shipArt } from "./ship-art"
+import { releaseEngine, tuneEngine } from "../../engine/gpu-life"
 
 /** A imagem do hangar e o círculo do chão nela (px da imagem). */
 export const GARAGE = { w: 1672, h: 941, cx: 836, cy: 652, r: 280 } as const
@@ -130,6 +131,7 @@ export class GarageStage {
   ) {
     ensureLoaders()
     this.engine = new Engine(canvas, true, { stencil: false, premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: false }, false)
+    tuneEngine(this.engine)
     this.engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 1.75))
     const scene = (this.scene = new Scene(this.engine))
     scene.clearColor = new Color4(0, 0, 0, 0)
@@ -408,6 +410,6 @@ export class GarageStage {
     this.engine.stopRenderLoop()
     this.clearShip()
     this.scene.dispose()
-    this.engine.dispose()
+    releaseEngine(this.engine)
   }
 }

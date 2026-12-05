@@ -49,6 +49,7 @@ import { TourRunner, fightTour, gtx } from "../../ui/guide/tour"
 import { guideMemory, rememberGuide } from "../../guide"
 import type { DomainStageSpec } from "../engine/domain-stage"
 import type { DuelChannel } from "../engine/duel-link"
+import { useSceneSwitch } from "../../ui/loading/use-scene-switch"
 
 /** Luta vinda de um monstro da cidade (id na sala do centro). */
 export interface LaminasEncounter {
@@ -279,6 +280,8 @@ function LaminasScreen({
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const gameRef = useRef<LaminasGameHandle | null>(null)
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading")
+  // 05/12: a tela de carregamento única (engine/scene-switch.ts) cobre a troca até a cena estar pronta
+  useSceneSwitch("luta", status === "ready", status === "error")
   const [hud, setHud] = useState<LaminasHud | null>(null)
   // o personagem comenta a luta (banter.ts): vida no fim e golpe vindo
   const lowHp = !!hud && !hud.over && hud.hpMax > 0 && hud.hp / hud.hpMax < 0.3

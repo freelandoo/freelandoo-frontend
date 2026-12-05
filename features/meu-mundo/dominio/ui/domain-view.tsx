@@ -40,6 +40,7 @@ import { GOD_NAMES, type GodBody } from "../../gods"
 import { StoryScene } from "../../ui/story/story-scene"
 import { GOLEM_STORY, markGolemScene, seenGolemScene } from "../../ui/story/golem-scene"
 import { NpcTalk, speakerArt, type NpcSay } from "./npc-talk"
+import { useSceneSwitch } from "../../ui/loading/use-scene-switch"
 
 const LaminasView = dynamic(() => import("../../laminas/ui/laminas-view").then((m) => m.LaminasView), { ssr: false })
 
@@ -124,6 +125,8 @@ export function DomainView({ body, look, domain: first, start, onExit }: { body:
     labels.current = { t, info, near }
   }, [t, info, near])
   const ready = !!info && !fight
+  // 05/12: a tela de carregamento única (engine/scene-switch.ts) cobre a troca até a cena estar pronta
+  useSceneSwitch("dominio", status === "ready" || !!fight, status === "error")
   const infoRef = useRef(info)
   useEffect(() => {
     infoRef.current = info

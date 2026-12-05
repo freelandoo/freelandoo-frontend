@@ -59,6 +59,7 @@ import { SpeechBubble } from "../../engine/speech-bubble"
 import { SKY_REGIONS, skyArt, skyFog, skyOfCena, variantOfCena } from "../../engine/sky/sky-registry"
 import { dominioMapModel, setCityMap, type DominioMapLabels } from "../../engine/city-map"
 import { CENAS, astroDaCena, auroraDaCena, serrasDaCena, gramaDaCena, blocked, inPoly, montarCena, soltarCenasProntas, visualDaCena, aplicarCor, type CenaMontada, type XZ } from "../../engine/cena-codigo"
+import { releaseEngine, tuneEngine } from "../../engine/gpu-life"
 
 /** Alcance do "Lutar", das passagens e do aviso de selado (m). */
 const REACH = 3.4
@@ -208,6 +209,7 @@ type Mob = {
 export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle {
   const { canvas, domain, scene: sc } = opts
   const engine = new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false, powerPreference: "default" }, false)
+  tuneEngine(engine)
   const unlive = liveGamesBump()
   // áudio S11: a música do Domínio (solta no dispose)
   const musicSnd = sceneSound()
@@ -1146,7 +1148,7 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
       sky?.dispose()
       shadowMat.dispose()
       scene.dispose()
-      engine.dispose()
+      releaseEngine(engine)
       musicSnd.dispose()
       unlive()
       if (process.env.NODE_ENV !== "production") delete (window as unknown as Record<string, unknown>).__mmDomain

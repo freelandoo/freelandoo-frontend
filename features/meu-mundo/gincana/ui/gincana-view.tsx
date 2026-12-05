@@ -35,6 +35,7 @@ import { GodVoice } from "../../ui/quest/god-voice"
 import { GINCANA_THEMES, themeOf, type GincanaTheme } from "../engine/phase-themes"
 import { MemSymbol } from "./mem-symbol"
 import { GincanaPhaseSelect } from "./phase-select"
+import { useSceneSwitch } from "../../ui/loading/use-scene-switch"
 
 /** Entrar numa largada em grupo (null = a sala não abriu). */
 export type GincanaJoin = (
@@ -252,6 +253,8 @@ function GincanaScreen({
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const gameRef = useRef<GincanaGameHandle | null>(null)
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading")
+  // 05/12: a tela de carregamento única (engine/scene-switch.ts) cobre a troca até a cena estar pronta
+  useSceneSwitch("minijogo", status === "ready", status === "error")
   const [hud, setHud] = useState<GincanaHud | null>(null)
   const [result, setResult] = useState<{ r: GincanaResult; record: boolean; best: number | null } | null>(null)
   const [toast, setToast] = useState<{ text: string; tone: "ok" | "hot" | "bad" | "gold"; id: number } | null>(null)

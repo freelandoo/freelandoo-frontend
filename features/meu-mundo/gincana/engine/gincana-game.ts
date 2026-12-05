@@ -41,6 +41,7 @@ import { themeOf } from "./phase-themes"
 import { GincanaAudio } from "./audio"
 import type { GincanaNet, GincanaSeat, GincanaStart, RunnerSample } from "./net"
 import { GAME_MUSIC, sceneSound } from "../../engine/audio"
+import { releaseEngine, tuneEngine } from "../../engine/gpu-life"
 
 /** Uma linha do placar ao vivo. */
 export interface BoardRow {
@@ -179,6 +180,7 @@ function floorHud(F: readonly { goal: number }[], cp: number, pts: number) {
 export function createGincanaGame(opts: GincanaGameOptions): GincanaGameHandle {
   const { canvas, mp } = opts
   const engine = new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false, powerPreference: "high-performance" }, false)
+  tuneEngine(engine, { ownCap: true })
   const unlive = liveGamesBump()
   let disposed = false
   const quality = resolveQuality()
@@ -793,7 +795,7 @@ export function createGincanaGame(opts: GincanaGameOptions): GincanaGameHandle {
       shadowMat.dispose()
       audio.dispose()
       scene.dispose()
-      engine.dispose()
+      releaseEngine(engine)
       unlive()
     },
   }

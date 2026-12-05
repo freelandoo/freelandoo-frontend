@@ -49,6 +49,7 @@ import { liveGamesBump } from "./game"
 import { ResolutionGovernor, resolveQuality } from "./quality"
 import { createFootsteps, interiorFloor, interiorSound, sceneSound } from "./audio"
 import type { BodyId, InteriorBed, InteriorDef, InteriorNpc, InteriorSeat, InteriorSpot, Interactable, PlaceUse } from "../types"
+import { releaseEngine, tuneEngine } from "./gpu-life"
 
 export type PlaceMode = "visit" | "patient" | "prisoner"
 /** Nome antigo (mm3d-26). */
@@ -153,6 +154,7 @@ export function createPlaceGame(opts: PlaceGameOptions): PlaceGameHandle {
   musicSnd.set(zone?.music ?? null, zone?.amb ?? null)
   const speeds = { walk: MOTION.WALK_SPEED, run: MOTION.RUN_SPEED }
   const engine = new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false, powerPreference: "default" }, false)
+  tuneEngine(engine)
   const unlive = liveGamesBump()
   let disposed = false
   const governor = new ResolutionGovernor(engine, resolveQuality(), Math.min(window.devicePixelRatio || 1, opts.maxPixelRatio ?? 1.5))
@@ -458,7 +460,7 @@ export function createPlaceGame(opts: PlaceGameOptions): PlaceGameHandle {
       interior.dispose()
       shadowMat.dispose()
       scene.dispose()
-      engine.dispose()
+      releaseEngine(engine)
       unlive()
     },
   }

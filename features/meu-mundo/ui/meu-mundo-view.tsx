@@ -71,6 +71,7 @@ import {
   type NetStatus,
   type VisitState,
 } from "../types"
+import { useSceneSwitch } from "./loading/use-scene-switch"
 
 /** Versão do cliente. Sobe a cada entrega do Meu Mundo 3D. */
 export const CLIENT_RELEASE = "mm3d-28"
@@ -210,6 +211,8 @@ export default function MeuMundoView({
   const cbRef = useRef({ onEnterHouse, onGoCenter, onMoved, onServerMessage, visitingLot, onOpenGacha })
   // Regra do Alex (2026-11-07): um ambiente por vez. Luta, minijogo e prédio tiram a rua da memória.
   const off = !!suspended || !!mob.encounter
+  // 05/12: a tela de carregamento única (engine/scene-switch.ts) cobre a troca até a cena estar pronta
+  useSceneSwitch("bairro", status === "ready" || off, status === "error")
   const stage = useOffstage(off, link.parked, {
     setNet,
     onMessage: (type, p) => {
