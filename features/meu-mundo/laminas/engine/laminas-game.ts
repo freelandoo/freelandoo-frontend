@@ -691,7 +691,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   const skillFx = createSkillFx(scene, low, vfx, () => {
     const p = fight.me
     return [new Vector3(p.x, 0.25, p.z), new Vector3(p.x, hero.height * 0.95, p.z)]
-  }, () => hero.height, skillColors, strike)
+  }, () => hero.height, skillColors, strike, sig ? { family: sig.family, back: sig.back } : undefined)
   // Aurion, Morkhan e Zéphyra lutam de espada (mm3d-66), mas morcego é só de vampiro
   const bat = clanOfBody(kitBody) === "vampiro"
   if (!bat && ring) spirits.preload()

@@ -30,6 +30,7 @@ import { moonMesh, shaderOf } from "./signature-fx"
 import type { Signature } from "./signatures"
 import type { StrikeStyle } from "./families"
 import { loadGolemStones } from "../engine/float-stones"
+import { drawFamilyMark } from "./family-marks"
 
 export interface SlashWave {
   start: (id: number, at: Vector3, facing: number) => void
@@ -147,6 +148,8 @@ interface Entry {
   /** Pedras do Golem (família pedra), quando o arquivo chega. */
   rocks: TransformNode[]
   ps: ParticleSystem | null
+  /** Grão do elemento de quem joga (fatia F). */
+  marks: ParticleSystem | null
   at: Vector3
   t: number
 }
@@ -227,6 +230,19 @@ export function familyWave(scene: Scene, sig: Signature, style: StrikeStyle, C: 
   }
   let gone = false
   const stoneParts: TransformNode[][] = []
+  // fatia F: o grão do elemento de quem joga (folha, cristal, brasa…) voando atrás do corte
+  let markTex: DynamicTexture | null = null
+  {
+    const t = canvas(scene, "fw-mark", 64, () => {})
+    const g = t.getContext() as CanvasRenderingContext2D
+    if (drawFamilyMark(g, 64, sig.family)) {
+      t.update()
+      markTex = t
+    }
+    owned.push(t)
+  }
+  // a forma da lua pela forma do golpe da pessoa: cruz, disco girando, estocada fina, varrida larga
+  const moonForm = sig.strike === "cross" ? "cross" : sig.strike === "spin" || sig.strike === "disc" || sig.strike === "spokes" ? "spin" : sig.strike === "sword" || sig.strike === "bolt" ? "thin" : sig.strike === "wave" || sig.strike === "smash" || sig.strike === "rain" || sig.strike === "blast" ? "wide" : "moon"
 
   const pool: Entry[] = [0, 1].map((i) => {
     const node = new TransformNode(`fw-node-${i}`, scene)
@@ -252,7 +268,43 @@ export function familyWave(scene: Scene, sig: Signature, style: StrikeStyle, C: 
       m.scaling.setAll(R * scale)
       return m
     }
-    if (style === "blade") moon(`fw-moon-${i}`, 1, node)
+    let marks: ParticleSystem | null = null
+    if (markTex) {
+      marks = particles(`fw-marks-${i}`, 60, markTex, C)
+      marks.minSize = 0.14
+      marks.maxSize = 0.3
+      marks.minLifeTime = 0.35
+      marks.maxLifeTime = 0.7
+      marks.minEmitPower = 0.2
+      marks.maxEmitPower = 1
+      marks.minAngularSpeed = -5
+      marks.maxAngularSpeed = 5
+      marks.gravity = new Vector3(0, sig.family === "ember" || sig.family === "solar" ? 1.6 : sig.family === "tide" ? 0.6 : -1.2, 0)
+      marks.createSphereEmitter(0.5, 1)
+    }
+    if (style === "blade") {
+      if (moonForm === "moon") moon(`fw-moon-${i}`, 1, node)
+      else {
+        spin = new TransformNode(`fw-form-${i}`, scene)
+        spin.parent = node
+        owned.push(spin)
+        const m = moon(`fw-moon-${i}`, 1, spin)
+        if (moonForm === "spin") {
+          // gira em volta do centro do círculo (o arco fica na altura da onda)
+          m.position.y = 0
+          spin.position.y = -R
+        } else if (moonForm === "thin") m.scaling.x *= 0.55
+        else if (moonForm === "wide") m.scaling.x *= 1.4
+        else if (moonForm === "cross") {
+          // a segunda lua cruzada (X)
+          const other = new TransformNode(`fw-cross-${i}`, scene)
+          other.parent = spin
+          other.rotation.z = -1.24
+          owned.push(other)
+          moon(`fw-moon-x-${i}`, 0.9, other)
+        }
+      }
+    }
     else if (style === "claws") {
       // três dedos: luas finas lado a lado, na diagonal (o node já vem inclinado)
       spin = new TransformNode(`fw-claw-${i}`, scene)
@@ -360,7 +412,7 @@ export function familyWave(scene: Scene, sig: Signature, style: StrikeStyle, C: 
       ps.maxAngularSpeed = 6
       ps.createSphereEmitter(0.55, 0.4)
     }
-    return { id: -1, node, spin, parts, rocks: stoneParts[i] ?? [], ps, at: new Vector3(), t: 0 }
+    return { id: -1, node, spin, parts, rocks: stoneParts[i] ?? [], ps, marks, at: new Vector3(), t: 0 }
   })
 
   // compila antes da primeira onda (o quadro do golpe não pode engasgar)
@@ -370,7 +422,14 @@ export function familyWave(scene: Scene, sig: Signature, style: StrikeStyle, C: 
   const pose = (w: Entry) => {
     const t = w.t
     const g = grow()
-    if (style === "claws" && w.spin) w.spin.scaling.setAll(g * (0.85 + 0.15 * Math.min(1, t / 0.08)))
+    if (style === "blade" && w.spin) {
+      // disco gira em volta do próprio centro; estocada estica na saída
+      if (moonForm === "spin") {
+        w.spin.position.y = -R * g
+        w.spin.rotation.z = t * 16
+      }
+      w.spin.scaling.setAll(g * (moonForm === "thin" ? 0.8 + 0.3 * Math.min(1, t / 0.06) : 1))
+    } else if (style === "claws" && w.spin) w.spin.scaling.setAll(g * (0.85 + 0.15 * Math.min(1, t / 0.08)))
     else if (style === "hammer" && w.spin) {
       // rente ao chão: a onda vem na altura da regra (~1 m); a lua deita (frente acesa no
       // ponto da onda, as pontas para trás) e desce para lamber o chão — lê de qualquer ângulo
@@ -410,6 +469,10 @@ export function familyWave(scene: Scene, sig: Signature, style: StrikeStyle, C: 
         w.ps.emitter = at.clone()
         w.ps.emitRate = (style === "hammer" ? 110 : style === "stone" ? 70 : style === "mage" ? 90 : 120) * k
       }
+      if (w.marks) {
+        w.marks.emitter = at.clone()
+        w.marks.emitRate = 50 * k
+      }
       pose(w)
       // a boca do tiro e o pé do martelo: um clarão / poeira no começo
       if (style === "gun") vfx.impact(at, C, false, 0.7)
@@ -423,6 +486,7 @@ export function familyWave(scene: Scene, sig: Signature, style: StrikeStyle, C: 
       w.at.copyFrom(at)
       w.node.position.copyFrom(at)
       if (w.ps) w.ps.emitter = style === "hammer" ? new Vector3(at.x, 0.1, at.z) : at.clone()
+      if (w.marks) w.marks.emitter = at.clone()
       pose(w)
     },
     end(id) {
@@ -433,6 +497,11 @@ export function familyWave(scene: Scene, sig: Signature, style: StrikeStyle, C: 
       if (w.ps) {
         w.ps.emitRate = 0
         w.ps.manualEmitCount = Math.round((style === "hammer" ? 24 : 14) * k)
+      }
+      if (w.marks) {
+        w.marks.emitRate = 0
+        w.marks.emitter = w.at.clone()
+        w.marks.manualEmitCount = Math.round(16 * k)
       }
       const at = w.at
       if (style === "hammer") {

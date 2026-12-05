@@ -35,6 +35,17 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode"
 import type { Vfx, VfxColor, Trail } from "../../engine/vfx"
 import { loadGolemStones } from "./float-stones"
 import type { StrikeStyle } from "../abilities/families"
+import type { BackForm, FxFamily } from "../abilities/signatures"
+import { drawFamilyMark, familyShieldPattern } from "../abilities/family-marks"
+
+/**
+ * Fatia F (05/12): o que é da PESSOA nos golpes comuns, por cima do estilo da arma — o grão do
+ * elemento na Investida, o desenho da cúpula e os anéis do Escudo (pelo que abre nas costas).
+ */
+export interface SkillLook {
+  family: FxFamily
+  back: BackForm
+}
 
 /** Cores de cada habilidade. */
 export const SKILL_COLORS = {
@@ -218,7 +229,7 @@ function shieldPattern(g: CanvasRenderingContext2D, style: StrikeStyle): boolean
  * poder crescem com ela (jovem 1,7, adulto 2,7, deuses 3,2, Brutamontes 4 —
  * pedido do Alex: "nos adultos está na cintura").
  */
-export function createSkillFx(scene: Scene, low: boolean, vfx: Vfx, bodyTrail: () => [Vector3, Vector3] | null, heroH: () => number = () => 1.8, C: SkillPalette = SKILL_COLORS, style: StrikeStyle = "blade"): SkillFx {
+export function createSkillFx(scene: Scene, low: boolean, vfx: Vfx, bodyTrail: () => [Vector3, Vector3] | null, heroH: () => number = () => 1.8, C: SkillPalette = SKILL_COLORS, style: StrikeStyle = "blade", look?: SkillLook): SkillFx {
   const owned: { dispose: () => void }[] = []
   const glowAdd = (m: Mesh) => vfx.addGlow(m)
   const addMat = (name: string) => {
@@ -266,6 +277,7 @@ export function createSkillFx(scene: Scene, low: boolean, vfx: Vfx, bodyTrail: (
     g.fillRect(0, 0, 256, 256)
     g.strokeStyle = "rgba(255,255,255,0.55)"
     g.lineWidth = 2
+    if (look && familyShieldPattern(g, look.family)) return
     if (shieldPattern(g, style)) return
     // lâmina (e quem não tem família): hexágonos discretos
     const s = 32
@@ -375,9 +387,18 @@ export function createSkillFx(scene: Scene, low: boolean, vfx: Vfx, bodyTrail: (
     : null
   if (chipTex) owned.push(chipTex)
   if (scratchTex) owned.push(scratchTex)
-  const dashTex = style === "hammer" ? chipTex! : style === "claws" ? scratchTex! : style === "mage" || style === "bow" || style === "gun" ? sparkTex : boltTex
-  const bolts = ps("sk-bolts", 120, dashTex, style === "hammer" ? { main: new Color3(0.25, 0.22, 0.2), edge: C.dash.main.scale(0.5) } : C.dash)
-  if (style === "hammer") bolts.blendMode = ParticleSystem.BLENDMODE_STANDARD
+  // fatia F: o grão do elemento de quem joga (as garras ficam com o rasgo, que é a marca delas)
+  let markTex: DynamicTexture | null = null
+  if (look && style !== "claws") {
+    let has = false
+    const t = tex(scene, "sk-mark", 64, 64, (g) => (has = drawFamilyMark(g, 64, look.family)))
+    owned.push(t)
+    if (has) markTex = t
+  }
+  const dashTex = markTex ?? (style === "hammer" ? chipTex! : style === "claws" ? scratchTex! : style === "mage" || style === "bow" || style === "gun" ? sparkTex : boltTex)
+  const darkChips = style === "hammer" && !markTex
+  const bolts = ps("sk-bolts", 120, dashTex, darkChips ? { main: new Color3(0.25, 0.22, 0.2), edge: C.dash.main.scale(0.5) } : C.dash)
+  if (darkChips) bolts.blendMode = ParticleSystem.BLENDMODE_STANDARD
   bolts.minSize = 0.15
   bolts.maxSize = 0.4
   bolts.minLifeTime = 0.1
@@ -450,6 +471,16 @@ export function createSkillFx(scene: Scene, low: boolean, vfx: Vfx, bodyTrail: (
       dashRate = 120
       break
   }
+  if (markTex) {
+    bolts.minSize = Math.max(bolts.minSize, 0.16)
+    bolts.maxSize = Math.max(bolts.maxSize, 0.34)
+    bolts.minLifeTime = Math.max(bolts.minLifeTime, 0.3)
+    bolts.maxLifeTime = Math.max(bolts.maxLifeTime, 0.55)
+    bolts.minAngularSpeed = -6
+    bolts.maxAngularSpeed = 6
+    if (look?.family === "ember" || look?.family === "solar") bolts.gravity = new Vector3(0, 2.2, 0)
+    else if (look?.family === "verdant" || look?.family === "frost" || look?.family === "blood") bolts.gravity = new Vector3(0, -2.5, 0)
+  }
   // marca das garras no chão no fim da investida (decalque que some em ~1 s)
   const clawMarkMat = scratchTex ? addMat("sk-claw-mark-mat") : null
   if (clawMarkMat && scratchTex) {
@@ -493,8 +524,12 @@ export function createSkillFx(scene: Scene, low: boolean, vfx: Vfx, bodyTrail: (
   const orbitMat = addMat("sk-orbit-mat")
   orbitMat.emissiveColor = C.shield.main
   // o que orbita: anéis (lâmina, arco, garras, arma), anel grosso só na base (martelo), pedras (pedra)
-  const orbitCount = style === "stone" ? 0 : style === "hammer" ? 1 : 2
-  const orbitThick = style === "hammer" ? 0.12 : style === "bow" ? 0.022 : 0.035
+  // fatia F: quem abre sol/roda/engrenagem nas costas ganha um aro largo deitado girando na
+  // cintura; asas/penas, três aros finos em leque (só nos estilos sem anel próprio)
+  const backRing = (style === "blade" || style === "bow") && (look?.back === "sun" || look?.back === "wheel" || look?.back === "gear")
+  const backFan = (style === "blade" || style === "bow") && (look?.back === "wings" || look?.back === "feathers")
+  const orbitCount = style === "stone" ? 0 : style === "hammer" || backRing ? 1 : backFan ? 3 : 2
+  const orbitThick = style === "hammer" ? 0.12 : backRing ? 0.08 : style === "bow" || backFan ? 0.022 : 0.035
   const orbits = Array.from({ length: orbitCount }, (_, i) => {
     const t = CreateTorus(`sk-orbit-${i}`, { diameter: 3, thickness: orbitThick, tessellation: low ? 32 : 64 }, scene)
     t.material = orbitMat
@@ -789,6 +824,15 @@ export function createSkillFx(scene: Scene, low: boolean, vfx: Vfx, bodyTrail: (
             o.position.set(hero.x, hero.y + (0.75 + i * 0.5) * dk, hero.z)
             o.rotation.set(0.85 * ui, shield.t * 3.2 * ui, 0.3)
             o.scaling.setAll(s * wk * (0.95 - i * 0.1))
+          } else if (backRing) {
+            o.position.set(hero.x, hero.y + 0.55 * dk, hero.z)
+            o.rotation.set(0.12, shield.t * 2.4, 0)
+            o.scaling.set(s * wk * 1.05, 1.4, s * wk * 1.05)
+          } else if (backFan) {
+            // leque: três aros finos em pé, abertos como asas
+            o.position.set(hero.x, hero.y + 0.65 * dk, hero.z)
+            o.rotation.set(Math.PI / 2, (i - 1) * 0.55 + Math.sin(shield.t * 2) * 0.12, 0)
+            o.scaling.setAll(s * wk * (1 - Math.abs(i - 1) * 0.12))
           } else {
             o.position.set(hero.x, hero.y + (0.6 + i * 0.75) * dk, hero.z)
             o.rotation.set(0.35 * ui + Math.sin(shield.t * 1.6 + i) * 0.12, shield.t * (i ? -1.6 : 1.2), 0.25)
