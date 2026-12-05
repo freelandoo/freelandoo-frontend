@@ -81,7 +81,8 @@ import { signatureOf } from "../abilities/signatures"
 import { fightSamples } from "./fight-samples"
 import { MUSIC, fightMusic, playSting, sceneSound } from "../../engine/audio"
 import { createHitCounter } from "./hit-counter"
-import { flatFrame, groundArcs, HEAVY_WARN, stateWord } from "./impact-fx"
+import { flatFrame, groundArcs, HEAVY_WARN, impactFrame, stateWord } from "./impact-fx"
+import { flashMeshes, palOf, strikeLayers, type Pal } from "./strike-layers"
 import { anton } from "../../ui/hud/fight-plate"
 
 export interface LaminasHud {
@@ -1059,6 +1060,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   const camPos = cam.position.clone()
   const camLook = new Vector3(0, 1.2, 0)
   let shake = 0
+  let shakeClock = 0
   let ultZoom = 1
   let baseFov = FOV
   const angDiff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
@@ -1184,6 +1186,29 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     if (!calm && !director.playing) flatFrame(layer, colors, alpha)
   }
   const pal = sig?.pal ?? ["#1a1208", "#a8761e", "#ffb02e", "#ffe09a", "#fff8e8"]
+  // ── fatia B (05/12): as camadas de todo golpe que acerta ─────────────────
+  // antecipação na arma, clímax (núcleo, anel, faíscas no sentido do golpe, fumaça, poeira),
+  // marca no chão que apaga o brilho antes da forma, e o corpo atingido piscando
+  const layers = strikeLayers(fxStage)
+  layers.warm()
+  /** Ponta da arma (ou o punho) agora: onde a antecipação junta o brilho. */
+  const heroTip = () => {
+    const node = grip?.root
+    if (node?.isEnabled()) return Vector3.TransformCoordinates(bladeLocal[1], node.getWorldMatrix())
+    return hero.bonePosition(HAND)
+  }
+  /** As cores de quem bate no herói (o monstro): a rampa do bicho. */
+  const foeHitPal = (m: Mob | null): Pal => {
+    const c = m ? foeColor(m.kind) : VFX_COLORS.dano
+    return palOf(c.main, c.edge)
+  }
+  /** O quadro de anime do Poder sai uma vez por Poder (no 1º acerto). */
+  let ultFramed = false
+  const yawTo = (ax: number, az: number, bx: number, bz: number) => Math.atan2(bx - ax, bz - az)
+  /** Golpe forte da luta: o quadro de anime (não no movimento reduzido nem durante o cinema). */
+  const animeFrame = (color: string, cinema = false) => {
+    if (!calm && (cinema || !director.playing)) impactFrame(layer, color, canvas)
+  }
   // o mundo muda de cor enquanto o MEU escudo dura (só a cor das luzes; intensidade é do setDim)
   const tintTo = { hemi: Color3.FromHexString(pal[1]), ground: Color3.FromHexString(pal[0]), sun: Color3.FromHexString(pal[2]) }
   let tintK = 0
@@ -1291,6 +1316,8 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
           const c = !moves ? SWING_CLIPS[e.combo] : e.rank === 3 ? pick(moves.special) : pick(moves.swings[e.combo])
           hero.boxeAct(c.clip, dur, c.from, c.to)
           if (!smp.swing(e.combo)) audio.whoosh()
+          // fatia B: antecipação — o brilho junta na ponta da arma até o contato
+          layers.charge({ at: heroTip, dur: ((fight.combo[e.combo]?.hitAt ?? dur * 0.4) * (e.rank === 3 ? 1.15 : 1)) / fight.me.rate, pal, power: e.rank })
           // apresentação 08: a fita no chão nasce quando a lâmina passa (≈ 35% do gesto)
           if (arcs) {
             arcAt = dur * 0.35
@@ -1321,12 +1348,14 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
           const at = shotOff.get(e.id)?.at ?? new Vector3(e.x, e.y, e.z)
           shotOff.delete(e.id)
           vfx.impact(at, SHOT, e.heavy, (1 + e.rank * 0.4) * adultK)
+          layers.hit({ at, dir: fight.me.facing, power: Math.min(3, e.rank + (e.heavy ? 1 : 0)), pal })
           if (e.rank >= 2) vfx.burst(at, SHOT)
           if (mage) smp.fireballBoom()
           break
         }
         case "power": {
           counter.power()
+          ultFramed = false
           if (blood) {
             director.start(blood.script())
             audio.excite(1)
@@ -1435,6 +1464,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
           break
         }
         case "waveEnd":
+          layers.hit({ at: new Vector3(e.x, 1.2, e.z), dir: yawTo(fight.me.x, fight.me.z, e.x, e.z), power: 1, pal })
           if (waveFx) {
             waveFx.end(e.id)
             hits?.hit(new Vector3(e.x, 1.2, e.z), 1, 0)
@@ -1482,6 +1512,16 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             if (e.src === "ult") pop(at.add(new Vector3(0, 0.7, 0)), String(e.dmg), ULT_NUM, 24, 3)
             else if (e.src === "skill") pop(at.add(new Vector3(0, 0.5, 0)), String(e.dmg), SKILL_NUM, 24, 2)
             else pop(at.add(new Vector3(0, 0.5, 0)), e.rank >= 2 ? `${RANKS[e.rank]} ${e.dmg}` : String(e.dmg), RANK_COLOR[e.rank], RANK_SIZE[e.rank], e.rank)
+            // fatia B: o clímax do golpe (núcleo, anel, faíscas para onde empurra, fumaça, poeira, marca)
+            {
+              const force = e.src === "ult" ? 3 : e.src === "skill" ? 2 : Math.min(3, e.rank + chain + (e.heavy ? 1 : 0))
+              layers.hit({ at, dir: yawTo(fight.me.x, fight.me.z, e.x, e.z), power: e.dead ? 3 : force, pal, floor: e.y })
+              const mv = models.get(e.id)
+              if (mv) layers.flash(flashMeshes(mv.model.root), pal)
+              // quadro de anime: S, nocaute e o 1º acerto do Poder
+              if (e.rank === 3 || e.dead || (e.src === "ult" && !ultFramed)) animeFrame(pal[2], e.src === "ult")
+              if (e.src === "ult") ultFramed = true
+            }
             if (e.src === "ult" && blood) blood.hit(at)
             else if (hits) {
               const force = e.src === "skill" ? 3 : Math.min(3, e.rank + chain)
@@ -1499,7 +1539,8 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
               shake = Math.max(shake, 0.3)
             }
             // apresentação 08: pausa escalonada — curta no contato, mais longa no golpe que fecha
-            if (e.src !== "ult" && !calm) hitStop = Math.max(hitStop, e.dead ? 0.14 : e.rank === 3 ? 0.12 : e.heavy ? 0.07 : e.src ? 0.05 : ([0.03, 0.045, 0.07][chain] ?? 0.03))
+            // fatia B: leve 2–3 quadros, pesado 5–6 (quem bate e quem apanha param juntos: é o mundo)
+            if (e.src !== "ult" && !calm) hitStop = Math.max(hitStop, e.dead ? 0.14 : e.rank === 3 ? 0.12 : e.heavy ? 0.09 : e.src ? 0.06 : ([0.035, 0.05, 0.08][chain] ?? 0.035))
             // quadro de cor chapada: só no nocaute (2 quadros), no S e no golpe que fecha o combo (1 quadro)
             if (e.src !== "ult") {
               if (e.dead) flat([pal[2], pal[0]], 0.5)
@@ -1524,6 +1565,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             const dir = src ? new Vector3(src.x - e.x, 0, src.z - e.z).normalize() : new Vector3(0, 0, 1)
             const hr = Math.max(1.35, 0.95 + 0.3 * hero.height)
             skillFx.shieldHit(new Vector3(e.x + dir.x * hr, hero.height * 0.55, e.z + dir.z * hr))
+            layers.hit({ at: new Vector3(e.x + dir.x * hr, hero.height * 0.55, e.z + dir.z * hr), dir: Math.atan2(dir.x, dir.z), power: e.heavy ? 1 : 0, pal, clean: true })
             pop(new Vector3(e.x, 2.1, e.z), String(e.dmg), BLOCK_NUM, 16)
             if (!smp.took(e.heavy, true)) audio.shieldHit()
             shake = Math.max(shake, 0.06)
@@ -1534,7 +1576,15 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             burst(sparks, at, 14)
             pop(at.add(new Vector3(0, 0.6, 0)), String(e.dmg), "#FF3B3B", 24)
             vfx.impact(at, VFX_COLORS.dano, e.heavy)
-            if (e.heavy) hitStop = Math.max(hitStop, 0.06)
+            // fatia B: o golpe do monstro com as cores dele, empurrando para longe dele, e o herói piscando
+            {
+              const src = fight.mobs.filter((m) => m.hp > 0).reduce<Mob | null>((a, m) => (!a || Math.hypot(m.x - e.x, m.z - e.z) < Math.hypot(a.x - e.x, a.z - e.z) ? m : a), null)
+              const fp = foeHitPal(src)
+              layers.hit({ at: new Vector3(e.x, hero.height * 0.6, e.z), dir: src ? yawTo(src.x, src.z, e.x, e.z) : fight.me.facing + Math.PI, power: e.dead ? 3 : e.heavy ? 2 : 1, pal: fp })
+              layers.flash(flashMeshes(hero.holder), fp)
+              if (e.dead) animeFrame(fp[2])
+            }
+            if (!calm) hitStop = Math.max(hitStop, e.dead ? 0.14 : e.heavy ? 0.09 : 0.035)
             if (!smp.took(e.heavy, false)) audio.punch(e.heavy ? 1 : 0.5, false)
             shake = Math.max(shake, e.heavy ? 0.32 : 0.16)
             if (moves) {
@@ -2036,9 +2086,14 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     camPos.addInPlace(wantPos.subtract(camPos).scale(Math.min(1, dt * 6)))
     const lookAt = tgt ? new Vector3((p.x * 2 + tgt.x) / 3, 1.2 + tgt.y * 0.3, (p.z * 2 + tgt.z) / 3) : new Vector3(p.x + Math.sin(camYaw) * 3, 1.2, p.z + Math.cos(camYaw) * 3)
     camLook.addInPlace(lookAt.subtract(camLook).scale(Math.min(1, dt * 6)))
+    // fatia B: tremor por trauma² — o número de cada golpe é o trauma (0–1); a câmera anda por um
+    // ruído suave × trauma², então golpe leve quase não treme e o pesado treme forte, sem chiado
     shake = Math.max(0, shake - dt * 1.4)
-    const sx = (Math.random() - 0.5) * shake
-    const sy = (Math.random() - 0.5) * shake
+    const trauma = Math.min(1, shake * 1.25)
+    const amp = trauma * trauma * 0.85
+    shakeClock += realDt
+    const sx = amp * (Math.sin(shakeClock * 53) * 0.6 + Math.sin(shakeClock * 97 + 1.3) * 0.4)
+    const sy = amp * (Math.sin(shakeClock * 61 + 0.7) * 0.6 + Math.sin(shakeClock * 89 + 2.1) * 0.4)
     // a habilidade mistura o enquadramento dela por cima; sem habilidade sai a câmera do jogo
     const view = calm ? { pos: camPos, look: camLook, fov: baseFov } : director.view(camPos, camLook, baseFov, realDt)
     cam.fov = view.fov
@@ -2166,6 +2221,20 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       /** lv2-B1: o Corte da família solto num ponto (foto de lado, sem a regra). */
       wave: waveFx,
       style: strike,
+      /** Fatia B: as camadas do golpe soltas num ponto (fotos de perto, sem a regra). */
+      layers: {
+        hit: (x: number, y: number, z: number, power: number, dir = 0, foe = false) => {
+          const m = fight.mobs[0]
+          const p = foe ? foeHitPal(m ?? null) : pal
+          layers.hit({ at: new Vector3(x, y, z), dir, power, pal: p })
+          const mv = m ? models.get(m.id) : null
+          if (mv) layers.flash(flashMeshes(foe ? hero.holder : mv.model.root), p)
+          if (power >= 3) animeFrame(p[2])
+          shake = Math.max(shake, [0.08, 0.16, 0.3, 0.5][power] ?? 0.1)
+        },
+        charge: (dur = 0.4) => layers.charge({ at: heroTip, dur, pal, power: 2 }),
+        freeze: (s: number) => (hitStop = s),
+      },
     }
     // placa de luta (2026-11-02): põe vida/fôlego e a fração de vida dos inimigos
     w.__laminasVitals = (hp: number, stam: number, mobFrac?: number) => {

@@ -185,6 +185,42 @@ export function groundArcs(stage: FxStage, sig: Signature): GroundArcs {
 const FRAME_MS = 34
 
 /**
+ * Quadro de impacto de anime (fatia B, 05/12): no golpe forte, 3 quadros em alto contraste e
+ * volta. 1º: a tela vira silhueta (cinza com contraste no talo) multiplicada pela cor do golpe =
+ * corpos pretos no fundo da cor; 2º: o negativo; 3º: a silhueta outra vez, mais fraca.
+ * Só na luta, só em golpe forte (S, nocaute, Poder): não pode virar regra de todo golpe.
+ * O filtro vai no PRÓPRIO canvas (filtro de fundo e mistura não enxergam o WebGL atrás da
+ * camada de tela, que é um grupo isolado); a cor por cima é um quadro chapado comum.
+ */
+let framing = 0
+export function impactFrame(layer: HTMLElement, color: string, canvas: HTMLCanvasElement) {
+  if (framing) return
+  const steps: [filter: string, tint: number][] = [
+    ["grayscale(1) contrast(14) brightness(0.95)", 0.5],
+    ["invert(1) grayscale(0.4) contrast(1.8)", 0],
+    ["grayscale(1) contrast(6)", 0.35],
+  ]
+  const tint = document.createElement("div")
+  tint.style.cssText = `position:absolute;inset:0;pointer-events:none;background:${color};opacity:0`
+  layer.appendChild(tint)
+  const old = canvas.style.filter
+  let i = 0
+  const next = () => {
+    if (i >= steps.length || !tint.isConnected) {
+      canvas.style.filter = old
+      tint.remove()
+      framing = 0
+      return
+    }
+    const [f, a] = steps[i++]
+    canvas.style.filter = f
+    tint.style.opacity = String(a)
+    framing = window.setTimeout(next, FRAME_MS)
+  }
+  next()
+}
+
+/**
  * Tela inteira de uma cor, um quadro por cor, na ordem. `alpha` = quanto cobre.
  * É o "soco no olho": não pode virar regra de todo golpe.
  */
