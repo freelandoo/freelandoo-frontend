@@ -43,7 +43,7 @@ import type { BodyId } from "../types"
 import { byTall, byYoung, isGod, isTall, isYoungBody } from "../gods"
 import { adultBody } from "../characters/rules"
 import { byNpcBody } from "../npc-bodies"
-import { byMonsterBody } from "../monster-bodies"
+import { byMonsterBody, isMonsterBody } from "../monster-bodies"
 import { ARCHER_BODIES, byClanBody, clanOfBody, GUN_BODIES, isClanBody, CLAN_ANIMS, HAMMER_BODIES, type Clan } from "../classes"
 
 export const AVATAR_ASSET_VERSION = "v3"
@@ -677,7 +677,8 @@ export class AvatarLibrary {
     // F1: o Cavaleiro Dourado como monstro luta de espada (os cortes dos Vampiros)
     // o deus como monstro de espada usa os mesmos cortes (Marú, Íris, Zéphyra pela regra do Cavaleiro)
     const kit = adultBody(id)
-    const clan = this.combatClan ?? clanOfBody(kit) ?? (kit === "cavaleiro" || (this.foeRig && isGod(kit)) ? "vampiro" : null)
+    // 04/12: monstro v3 de espada/cajado (monster-bodies `monsterArms`) usa os cortes do Cavaleiro
+    const clan = this.combatClan ?? clanOfBody(kit) ?? (kit === "cavaleiro" || (this.foeRig && (isGod(kit) || isMonsterBody(kit))) ? "vampiro" : null)
     if (!clan) return Promise.resolve(null)
     let p = this.clans.get(clan)
     if (!p) {
@@ -787,11 +788,13 @@ export class AvatarLibrary {
     // 25/11: o corpo jovem (`<espécie>_jovem`) usa os clipes e o kit do adulto; só o arquivo do corpo é outro
     const kit = adultBody(id) as BodyId
     const foeGod = this.foeRig && isGod(kit)
-    const clanP = this.withClan || (this.withBoxe && kit === "cavaleiro") || (this.foeRig && isClanBody(kit)) || foeGod ? this.clanSet(id).catch(() => null) : Promise.resolve(null)
+    // 04/12: monstro v3 armado (espada/cajado = cortes do Cavaleiro; machado/foice = golpes do Brutamontes)
+    const foeMon = this.foeRig && isMonsterBody(kit)
+    const clanP = this.withClan || (this.withBoxe && kit === "cavaleiro") || (this.foeRig && isClanBody(kit)) || foeGod || foeMon ? this.clanSet(id).catch(() => null) : Promise.resolve(null)
     // Andar/correr novos (m60): se falhar, ficam os do conjunto de sempre.
     const locoP = this.locoSet(id).catch(() => null)
     // quem aparece como monstro (2026-11-06) tem os clipes do personagem mesmo sem kit: Golem e Brutamontes de machado, Ciborgue também atira
-    const bruteP = this.withClan && ARCHER_BODIES.includes(kit) ? this.archerSet().catch(() => null) : kit === "brutamontes" || kit === "ciborgue" || kit === "golem" || foeGod || (this.withClan && HAMMER_BODIES.includes(kit)) || (this.foeRig && (GUN_BODIES.includes(kit) || HAMMER_BODIES.includes(kit))) ? this.bruteSet().catch(() => null) : Promise.resolve(null)
+    const bruteP = this.withClan && ARCHER_BODIES.includes(kit) ? this.archerSet().catch(() => null) : kit === "brutamontes" || kit === "ciborgue" || kit === "golem" || foeGod || foeMon || (this.withClan && HAMMER_BODIES.includes(kit)) || (this.foeRig && (GUN_BODIES.includes(kit) || HAMMER_BODIES.includes(kit))) ? this.bruteSet().catch(() => null) : Promise.resolve(null)
     const gunP = kit === "ciborgue" || foeGod || ((this.withClan || this.foeRig) && GUN_BODIES.includes(kit)) ? this.gunSet().catch(() => null) : Promise.resolve(null)
     const clawP = kit === "garras" && this.withBoxe ? this.clawSet().catch(() => null) : Promise.resolve(null)
     const [container, anims, sit, rest, ride, lodC, paint, place, boxe, gincana, clanC, loco, bruteC, gunC, clawC, idleC] = await Promise.all([

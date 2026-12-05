@@ -25,6 +25,7 @@
 // boxeador normal, Lobos = trio magro e ligeiro, Golem = o pesadão (gordo),
 // Brutamontes = o campeão (forte). A harpia voa: não entra no ringue.
 
+import { MONSTER_ARMS_RATIO } from "../../monster-bodies"
 import type { Scene } from "@babylonjs/core/scene"
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode"
 import type { Mesh } from "@babylonjs/core/Meshes/mesh"
@@ -416,6 +417,8 @@ export class MonsterModel {
   private wolfBones: { jaw: TransformNode | null; meshes: AbstractMesh[] } | null = null
   private wolfLight = 0
   private bruteAtk = ""
+  /** Comprimento do arquivo da arma da loja (0 = a arma do tipo, escala 1). */
+  private armsLen = 0
 
   constructor(
     private readonly scene: Scene,
@@ -435,6 +438,11 @@ export class MonsterModel {
      * fogo (regra do Ciborgue, com a arma dele). Só para tipo rigado.
      */
     asBody?: BodyId,
+    /**
+     * 04/12: a arma da loja na mão (monstros v3, `monsterArms`): arquivo e comprimento dele — a arma fica
+     * na proporção do Kragor jovem (MONSTER_ARMS_RATIO × a altura do corpo). Só com `asBody`.
+     */
+    arms?: { file: string; len: number },
   ) {
     const id = ++seq
     this.root = new TransformNode(`mm-mob-${kind}-${id}`, scene)
@@ -462,7 +470,8 @@ export class MonsterModel {
       this.char = new Character(scene, k.lib, { shadow: k.shadow }, rigBody, null, false)
       this.char.holder.scaling.setAll(asBody ? scale : rig.scale * scale)
       // a arma de fogo é a do corpo (Noctis tem a dele); espada e machado seguem os do tipo
-      const weapon = kind === "ciborgue" && asBody ? (godGun(asBody)?.file ?? ARMED[kind]) : ARMED[kind]
+      const weapon = arms && asBody ? arms.file : kind === "ciborgue" && asBody ? (godGun(asBody)?.file ?? ARMED[kind]) : ARMED[kind]
+      if (arms && asBody) this.armsLen = arms.len
       this.char.setBoxe(LOOK[kind]?.idle ?? "BGuard")
       if (kind === "stone") this.stones = new FloatStones(scene, this.char, addGlow)
       if (weapon) {
@@ -687,7 +696,9 @@ export class MonsterModel {
     if (!hand || !index || !thumb) return
     this.axeGrip = new WeaponGrip(this.scene, { hand, index, thumb }, this.axe, `mm-mob-axe-${this.root.name}`)
     this.axeGrip.root.scaling.setAll(this.root.scaling.x)
-    if (this.kind === "ciborgue") {
+    // arma da loja: na proporção do Kragor jovem (o comprimento = MONSTER_ARMS_RATIO × a altura do corpo)
+    if (this.armsLen) this.axeGrip.root.scaling.setAll(((MONSTER_ARMS_RATIO * this.char.height) / this.armsLen) * this.root.scaling.x)
+    else if (this.kind === "ciborgue") {
       this.axeGrip.root.scaling.setAll(gunSize(this.char.height) * this.root.scaling.x)
       // o glTF chega com o X invertido: meia-volta deixa o cano para a frente
       const turn = new TransformNode(`mm-mob-gun-turn-${this.root.name}`, this.scene)

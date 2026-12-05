@@ -53,7 +53,7 @@ import { createAmbientFx } from "../../engine/ambiente-fx/ambient-fx"
 import { CharShadows } from "../../engine/char-shadows"
 import { buildDomainFloorLights } from "./domain-floor-lights"
 import { SceneBloom } from "../../engine/bloom-cena"
-import { monsterPackOf, type MonsterBody } from "../../monster-bodies"
+import { monsterArms, monsterPackOf, type MonsterBody } from "../../monster-bodies"
 import { DOMAIN_AMBIENT, DOMAIN_REGION } from "../../engine/ambiente-fx/presets"
 import { SpeechBubble } from "../../engine/speech-bubble"
 import { SKY_REGIONS, skyArt, skyFog, skyOfCena, variantOfCena } from "../../engine/sky/sky-registry"
@@ -570,6 +570,9 @@ export function createOpenDomainGame(opts: OpenDomainOptions): OpenDomainHandle 
   }
   const newModel = (m: Mob) => {
     const sec = domain.sectors[m.sector - 1]
+    // 04/12: o monstro v3 anda com a arma dele (monster-bodies `monsterArms`), no estilo da arma
+    const arms = m.look ? monsterArms(m.look) : null
+    if (m.look && arms) return new MonsterModel(scene, arms.style, 1, null, undefined, m.look, arms)
     const fb = m.look ?? sec?.foe?.body ?? null
     const rig = !m.look && !!sec?.foe?.rig
     return new MonsterModel(scene, sec?.kind ?? "cavaleiro", 1, fb && !rig ? { n: 0, body: fb, bare: true } : null, undefined, fb && rig ? fb : undefined)

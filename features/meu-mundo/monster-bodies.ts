@@ -7,6 +7,8 @@
 // jogador: ficam fora de BODY_IDS, do CHECK chk_mm_avatar_body e dos personagens.
 // A Floresta Vermelha e o Colosso Prismático (M5 da Orbital) chegaram no mesmo dia, à parte.
 
+import { TRIPO_WEAPONS } from "./engine/shop-weapons-tripo"
+
 export const MONSTER_BODIES = [
   "mon_corujinha", "mon_texugo", "mon_cervo", "mon_urso_casca", "mon_rei_gorila",
   "mon_suricato", "mon_chacal", "mon_abutre", "mon_carneiro", "mon_bisao",
@@ -73,3 +75,36 @@ export function monsterPackOf(domain: string, sector: number): (MonsterBody | nu
   if (sector <= 6) return [ms[0], ms[1], ms[2]]
   return [...ms.slice(3), null]
 }
+
+/**
+ * 04/12 (Alex: "pegar armas e distribuir nesses 35 monstros, só não as divinas; quanto mais forte, mais
+ * forte a arma, conforme a posição"): a arma de cada um, da loja (shop-weapons-tripo.ts). A força sobe com
+ * o Domínio (Floresta → Cânion → Gelo → Fábrica → Vulcão → Orbital → Vermelha) e com o porte (M1 → M5):
+ * M1 nível 1–6, M3 até 9, os golens M4/M5 até as Lendárias (Vermelha e Orbital). Pequenos de espada ou
+ * cajado; os grandes (M4/M5) SEMPRE de machado ou espada, grandes (Alex). É visual: a regra da luta segue a
+ * do setor (servidor).
+ */
+export const MONSTER_WEAPON: Record<MonsterBody, string> = {
+  mon_corujinha: "cajado_galho", mon_texugo: "espada_cruzado", mon_cervo: "espada_violeta", mon_urso_casca: "pesada_osso", mon_rei_gorila: "pesada_duas_luas",
+  mon_suricato: "espada_katana_rubra", mon_chacal: "espada_florete_rubro", mon_abutre: "cajado_prata_negra", mon_carneiro: "pesada_usina", mon_bisao: "espada_ferro_negro",
+  mon_pinguim: "cajado_ancora", mon_foca: "cajado_tridente", mon_tubarao: "espada_mare_negra", mon_morsa: "espada_cobre_azul", mon_leviata: "espada_montante_gravado",
+  mon_pardal: "cajado_garra_bronze", mon_corvo: "espada_circuito", mon_gaviao: "cajado_espinhos", mon_casuar: "espada_garras_bronze", mon_condor: "pesada_rubi",
+  mon_salamandra: "cajado_brasa", mon_bode: "cajado_garras_negras", mon_javali: "espada_fogo_vivo", mon_crocodilo: "espada_demonio", mon_tatu: "espada_magma",
+  mon_androide: "cajado_safira", mon_sentinela: "cajado_lotus", mon_camaleao: "cajado_lanca_safira", mon_mech_leao: "espada_crepusculo", mon_colosso: "espada_cristal_gelo",
+  mon_corvo_escudeiro: "espada_cutelo_rubro", mon_hiena: "espada_rei_carmesim", mon_lobo_guerra: "espada_gemea_negra", mon_rinoceronte: "espada_osso_dourado", mon_elefante: "espada_grande_dragao",
+}
+
+/**
+ * Arma na mão do monstro: o arquivo, o ESTILO de luta que a anima (espada/cajado = cortes do Cavaleiro;
+ * machado = golpes do Brutamontes; o golpe da regra que o estilo não tem cai no 1º dele) e o comprimento do
+ * arquivo (espada 1,065 m e cajado 1,553 m como na luta, laminas-game SWORD_LEN/STAFF_LEN; pesada 3 m).
+ */
+export function monsterArms(b: MonsterBody): { file: string; style: "cavaleiro" | "brute"; len: number } | null {
+  const w = TRIPO_WEAPONS[MONSTER_WEAPON[b]]
+  if (!w) return null
+  const heavy = w[0] === "pesada"
+  return { file: `/meu-mundo/armas/v2/${w[1]}`, style: heavy ? "brute" : "cavaleiro", len: heavy ? 3 : w[0] === "cajado" ? 1.553 : 1.065 }
+}
+
+/** Arma do monstro na PROPORÇÃO do Kragor jovem (Alex, 04/12): martelo de 3 m num corpo de 2,27 m. */
+export const MONSTER_ARMS_RATIO = 3 / 2.27

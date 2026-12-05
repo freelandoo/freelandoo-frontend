@@ -48,6 +48,7 @@ import { buildDomainStage, type DomainStageSpec } from "./domain-stage"
 import { pushFrame, quantizeInput, replayFight, type FightFrames } from "../sim/replay"
 import { buildRing } from "./ring-view"
 import { BoxingGloves } from "./gloves"
+import { isMonsterBody, monsterArms } from "../../monster-bodies"
 import { MonsterModel, AXE_URL, AXE_EDGE, handEdge } from "./monster-view"
 import { FloatStones } from "./float-stones"
 import { Ray } from "./ray"
@@ -931,12 +932,17 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     // F1: o Cavaleiro Dourado (Soldado de Pedra) tem 2 m; o Golem de Pedra, 4 m, na Arena e na rua
     const foe = opts.foe
     // D2: `rig` = outro corpo com os golpes e a arma do tipo (Selene de espada, Noctis de arma de fogo)
-    const model = new MonsterModel(scene, m.kind, 1, ring ? { n: m.id } : foe && !foe.rig ? { n: 0, body: foe.body, look: foe.look, bare: true } : null, (x) => vfx.addGlow(x), foe?.rig ? foe.body : undefined)
+    // 04/12: monstro v3 dos Domínios luta com a arma dele, no estilo da arma (a regra segue a do setor)
+    const arms = foe && !ring && isMonsterBody(foe.body) ? monsterArms(foe.body) : null
+    const model = arms && foe
+      ? new MonsterModel(scene, arms.style, 1, null, (x) => vfx.addGlow(x), foe.body, arms)
+      : new MonsterModel(scene, m.kind, 1, ring ? { n: m.id } : foe && !foe.rig ? { n: 0, body: foe.body, look: foe.look, bare: true } : null, (x) => vfx.addGlow(x), foe?.rig ? foe.body : undefined)
     // Quem luta de machado: rastro roxo no golpe (no ringue e no Hall é gente de mão)
-    const trail = (m.kind === "brute" || m.kind === "cavaleiro") && !ring && (!foe || foe.rig) ? vfx.trail(() => model.axeEdge(), m.kind === "brute" ? VFX_COLORS.brutamontes : VFX_COLORS.lamina) : null
+    const vk = arms?.style ?? m.kind
+    const trail = (vk === "brute" || vk === "cavaleiro") && !ring && (!foe || foe.rig || !!arms) ? vfx.trail(() => model.axeEdge(), vk === "brute" ? VFX_COLORS.brutamontes : VFX_COLORS.lamina) : null
     const glow = (x: Parameters<typeof vfx.addGlow>[0]) => vfx.addGlow(x)
     const rays = ring ? [] : m.kind === "stone" ? [new Ray(scene, VFX_COLORS.golem.main, glow), new Ray(scene, VFX_COLORS.golem.main, glow)] : m.kind === "wolf" ? [new Ray(scene, VFX_COLORS.brutamontes.main, glow)] : []
-    const claws = m.kind === "garras" && !ring ? [vfx.trail(() => model.clawEdge("Right"), VFX_COLORS.brutamontes), vfx.trail(() => model.clawEdge("Left"), VFX_COLORS.brutamontes)] : []
+    const claws = m.kind === "garras" && !ring && !arms ? [vfx.trail(() => model.clawEdge("Right"), VFX_COLORS.brutamontes), vfx.trail(() => model.clawEdge("Left"), VFX_COLORS.brutamontes)] : []
     // a investida do lobo deixa o rastro roxo na altura do corpo
     const dash = m.kind === "wolf" && !ring ? vfx.trail(() => [new Vector3(m.x, 0.5, m.z), new Vector3(m.x, 2, m.z)], VFX_COLORS.brutamontes) : null
     models.set(m.id, { model, warn, line, px: m.x, pz: m.z, speed: 0, trail, prev: m.state, beam: null, beamLife: 0, rays, claws, dash, fxAt: 0, landed: false })
