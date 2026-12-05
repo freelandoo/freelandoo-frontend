@@ -36,7 +36,9 @@ import { ParticleSystem } from "@babylonjs/core/Particles/particleSystem"
 import "@babylonjs/core/Particles/particleSystemComponent"
 import type { FxBuilder, FxEffect, FxStage } from "../../engine/fx/fx-core"
 
-export type ElementPiece = "quake" | "icicles" | "roots" | "thunder" | "geyser" | "eruption" | "prism" | "warwave"
+import type { PieceForm } from "./signatures"
+
+export type ElementPiece = PieceForm
 export const ELEMENT_PIECES: readonly ElementPiece[] = ["quake", "icicles", "roots", "thunder", "geyser", "eruption", "prism", "warwave"]
 
 type Pal = readonly [string, string, string, string, string]

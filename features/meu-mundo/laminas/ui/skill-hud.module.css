@@ -417,6 +417,27 @@
   --beat: bloomStrike;
   --beatT: 1.9s;
 }
+/* 05/12 (fatia D): as famílias dos monstros v3 — Floresta lunar, Gelo, Vermelha */
+.btn[data-family="verdant"] {
+  --c1: #b8ffc8;
+  --c2: #1f7a5a;
+  --beatT: 2.3s;
+  --spinT: 1.8s;
+}
+.btn[data-family="frost"] {
+  --c1: #e8f8ff;
+  --c2: #3a8ad8;
+  --beat: bloomStrike;
+  --beatT: 2s;
+  --spinT: 1.5s;
+}
+.btn[data-family="war"] {
+  --c1: #ff8a6a;
+  --c2: #a3101a;
+  --beat: bloomHeart;
+  --beatT: 1.1s;
+  --spinT: 1.1s;
+}
 
 /* o halo passa por baixo dos botões vizinhos, nunca por cima deles */
 .btn {

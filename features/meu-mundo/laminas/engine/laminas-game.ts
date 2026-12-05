@@ -1198,6 +1198,16 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     shake: (n) => (shake = Math.max(shake, calm ? n * 0.3 : n)),
     hitStop: (t) => (hitStop = Math.max(hitStop, calm ? 0 : t)),
   })
+  // fatia D: a peça da assinatura de quem joga nasce já na tela de versus
+  if (sig?.piece) elements.warm(sig.piece)
+  /** A peça de elemento do Poder: de quem joga até o alvo (sem alvo, 6 m à frente). */
+  const playPiece = (x: number, z: number, facing: number) => {
+    if (!sig?.piece) return
+    const tg = fight.target()
+    const from = new Vector3(x, 0, z)
+    const to = tg ? new Vector3(tg.x, 0, tg.z) : from.add(new Vector3(Math.sin(facing) * 6, 0, Math.cos(facing) * 6))
+    elements.play(sig.piece, { from, to, pal, power: 1, height: hero.height })
+  }
   /** Ponta da arma (ou o punho) agora: onde a antecipação junta o brilho. */
   const heroTip = () => {
     const node = grip?.root
@@ -1395,6 +1405,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             break
           }
           if (blood) {
+            playPiece(e.x, e.z, e.facing)
             heroRayLeft = stoneHero ? POWER.dur - POWER.fireAt : 0
             if (e.heal) pop(new Vector3(e.x, 2.4, e.z), `+${e.heal}`, "#7CFFB2", 24)
             arena.cheer(0.8)
