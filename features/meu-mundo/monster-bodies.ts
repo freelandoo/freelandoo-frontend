@@ -7,7 +7,7 @@
 // admin (characters/rules.ts kind monster): estão em BODY_IDS, mas fora do CHECK chk_mm_avatar_body.
 // A Floresta Vermelha e o Colosso Prismático (M5 da Orbital) chegaram no mesmo dia, à parte.
 
-import { TRIPO_WEAPONS } from "./engine/shop-weapons-tripo"
+import { shopHeavy, shopStaff, shopSword } from "./engine/shop-swords"
 
 export const MONSTER_BODIES = [
   "mon_corujinha", "mon_texugo", "mon_cervo", "mon_urso_casca", "mon_rei_gorila",
@@ -78,32 +78,40 @@ export function monsterPackOf(domain: string, sector: number): (MonsterBody | nu
 
 /**
  * 04/12 (Alex: "pegar armas e distribuir nesses 35 monstros, só não as divinas; quanto mais forte, mais
- * forte a arma, conforme a posição"): a arma de cada um, da loja (shop-weapons-tripo.ts). A força sobe com
- * o Domínio (Floresta → Cânion → Gelo → Fábrica → Vulcão → Orbital → Vermelha) e com o porte (M1 → M5):
- * M1 nível 1–6, M3 até 9, os golens M4/M5 até as Lendárias (Vermelha e Orbital). Pequenos de espada ou
- * cajado; os grandes (M4/M5) SEMPRE de machado ou espada, grandes (Alex). É visual: a regra da luta segue a
- * do setor (servidor).
+ * forte a arma, conforme a posição"): a arma de cada um, da loja. 05/12 (auditoria do Alex: "os grandões
+ * têm que ter martelo ou machado; os menores dividindo martelo, machado e tal; os pequenininhos não todos
+ * de cajado; as cores que mais combinam com as deles"): M5 = martelo ou machado; M3/M4 misturam martelo,
+ * machado e espada; M1/M2 metade cajado, metade espada; cor escolhida pelo retrato de cada um contra a foto do MODELO 3D da
+ * arma (a miniatura brilha mais que o modelo), nenhuma repetida. Entram as pesadas e espadas antigas da loja (aba Hammers, mm3d-66/67), que têm os martelos.
+ * Plano: MEU MUNDO 3D/planos/2026-12-05-armas-e-poderes-monstros.md. É visual: a regra da luta segue a do
+ * setor (servidor); o kit do monstro jogável segue a família (characters/rules MONSTER_DEFS).
  */
 export const MONSTER_WEAPON: Record<MonsterBody, string> = {
-  mon_corujinha: "cajado_galho", mon_texugo: "espada_cruzado", mon_cervo: "espada_violeta", mon_urso_casca: "pesada_osso", mon_rei_gorila: "pesada_duas_luas",
-  mon_suricato: "espada_katana_rubra", mon_chacal: "espada_florete_rubro", mon_abutre: "cajado_prata_negra", mon_carneiro: "pesada_usina", mon_bisao: "espada_ferro_negro",
-  mon_pinguim: "cajado_ancora", mon_foca: "cajado_tridente", mon_tubarao: "espada_mare_negra", mon_morsa: "espada_cobre_azul", mon_leviata: "espada_montante_gravado",
-  mon_pardal: "cajado_garra_bronze", mon_corvo: "espada_circuito", mon_gaviao: "cajado_espinhos", mon_casuar: "espada_garras_bronze", mon_condor: "pesada_rubi",
-  mon_salamandra: "cajado_brasa", mon_bode: "cajado_garras_negras", mon_javali: "espada_fogo_vivo", mon_crocodilo: "espada_demonio", mon_tatu: "espada_magma",
-  mon_androide: "cajado_safira", mon_sentinela: "cajado_lotus", mon_camaleao: "cajado_lanca_safira", mon_mech_leao: "espada_crepusculo", mon_colosso: "espada_cristal_gelo",
-  mon_corvo_escudeiro: "espada_cutelo_rubro", mon_hiena: "espada_rei_carmesim", mon_lobo_guerra: "espada_gemea_negra", mon_rinoceronte: "espada_osso_dourado", mon_elefante: "espada_grande_dragao",
+  mon_corujinha: "cajado_perola", mon_texugo: "espada_prata", mon_cervo: "espada_esmeralda", mon_urso_casca: "pesada_lenhador", mon_rei_gorila: "pesada_bigorna",
+  mon_suricato: "espada_carmesim", mon_chacal: "espada_arauto", mon_abutre: "cajado_prata_negra", mon_carneiro: "pesada_duas_luas", mon_bisao: "pesada_usina",
+  mon_pinguim: "cajado_ancora", mon_foca: "cajado_tridente", mon_tubarao: "pesada_cravos", mon_morsa: "espada_cobre_azul", mon_leviata: "pesada_eter",
+  mon_pardal: "cajado_garra_bronze", mon_corvo: "espada_circuito", mon_gaviao: "pesada_caldeira", mon_casuar: "espada_garras_bronze", mon_condor: "pesada_ornada",
+  mon_salamandra: "cajado_brasa", mon_bode: "espada_chama", mon_javali: "espada_fogo_vivo", mon_crocodilo: "pesada_rubi", mon_tatu: "pesada_caveira",
+  mon_androide: "cajado_safira", mon_sentinela: "cajado_orbe_azul", mon_camaleao: "espada_celeste", mon_mech_leao: "pesada_gume", mon_colosso: "pesada_neon",
+  mon_corvo_escudeiro: "espada_silencio", mon_hiena: "espada_cutelo_rubro", mon_lobo_guerra: "espada_rei_carmesim", mon_rinoceronte: "pesada_mitica", mon_elefante: "pesada_lava",
 }
+
+/** Família da arma pelo prefixo do item (cajado_/espada_/pesada_). */
+export const monsterWeaponFamily = (b: MonsterBody): "cajado" | "espada" | "pesada" => MONSTER_WEAPON[b].split("_")[0] as "cajado" | "espada" | "pesada"
 
 /**
  * Arma na mão do monstro: o arquivo, o ESTILO de luta que a anima (espada/cajado = cortes do Cavaleiro;
- * machado = golpes do Brutamontes; o golpe da regra que o estilo não tem cai no 1º dele) e o comprimento do
- * arquivo (espada 1,065 m e cajado 1,553 m como na luta, laminas-game SWORD_LEN/STAFF_LEN; pesada 3 m).
+ * martelo/machado = golpes do Brutamontes; o golpe da regra que o estilo não tem cai no 1º dele), o
+ * comprimento do arquivo (espada 1,065 m e cajado 1,553 m como na luta, laminas-game SWORD_LEN/STAFF_LEN;
+ * pesada 3 m) e as cores da arma (rastro).
  */
-export function monsterArms(b: MonsterBody): { file: string; style: "cavaleiro" | "brute"; len: number } | null {
-  const w = TRIPO_WEAPONS[MONSTER_WEAPON[b]]
+export function monsterArms(b: MonsterBody): { file: string; style: "cavaleiro" | "brute"; len: number; main: string; edge: string } | null {
+  const id = MONSTER_WEAPON[b]
+  const fam = monsterWeaponFamily(b)
+  const w = fam === "pesada" ? shopHeavy(id) : fam === "cajado" ? shopStaff(id) : shopSword(id)
   if (!w) return null
-  const heavy = w[0] === "pesada"
-  return { file: `/meu-mundo/armas/v2/${w[1]}`, style: heavy ? "brute" : "cavaleiro", len: heavy ? 3 : w[0] === "cajado" ? 1.553 : 1.065 }
+  const heavy = fam === "pesada"
+  return { file: w.file, style: heavy ? "brute" : "cavaleiro", len: heavy ? 3 : fam === "cajado" ? 1.553 : 1.065, main: w.main, edge: w.edge }
 }
 
 /** Arma do monstro na PROPORÇÃO do Kragor jovem (Alex, 04/12): martelo de 3 m num corpo de 2,27 m. */
