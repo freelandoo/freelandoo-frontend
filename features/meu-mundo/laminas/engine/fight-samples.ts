@@ -6,7 +6,7 @@
 // simulação (sim/fight.ts), e o impacto toca no evento "hit" (o contato), não no botão.
 // Boxe (ringue) usa os sons do ringue; a luta das Lâminas usa os da assinatura de quem joga.
 
-import { FIGHT, fightPreload, godRoar, mob, playAny, playSample, preloadSamples, skill, ult, type Voice } from "../../engine/audio"
+import { FIGHT, fightPreload, godRoar, mob, piece, playAny, playSample, preloadSamples, skill, ult, type PieceSound, type Voice } from "../../engine/audio"
 
 export interface FightSamplesOpts {
   /** Id da assinatura de quem joga (abilities/signatures.ts) e a família de efeito dela. */
@@ -95,6 +95,18 @@ export function fightSamples(o: FightSamplesOpts) {
     /** Monstro começa o ataque (aviso) e solta (golpe). */
     mobWarn: (kind: string) => !o.ring && p(mob(kind).warn, 0.7),
     mobStrike: (kind: string) => !o.ring && p(mob(kind).strike, 0.85),
+    /** Som de uma peça de efeito (element-fx.ts), no instante dela; o mesmo arquivo no máximo a cada 90 ms. */
+    piece: (name: PieceSound, gain = 0.85) => !o.ring && !!playSample(piece(name), { gain, vary: 0.04, minGap: 90 }),
+    /**
+     * Camadas do golpe que acerta (strike-layers.ts): baque pesado do 2 para cima, fumaça só no
+     * mais forte (S, nocaute, Poder). Bateu no escudo (clean) não tem nenhum dos dois.
+     */
+    layer: (power: number, clean = false) => {
+      if (o.ring || clean) return false
+      const a = power >= 2 && !!playSample(piece("impacto-pesado"), { gain: 0.5, vary: 0.05, minGap: 140 })
+      const b = power >= 3 && !!playSample(piece("fumaca"), { gain: 0.45, vary: 0.05, at: 0.05, minGap: 260 })
+      return a || b
+    },
     /** Troca de fase do deus chefe: o grito dele. */
     roar: (god: string) => !o.ring && p(godRoar(god)),
   }

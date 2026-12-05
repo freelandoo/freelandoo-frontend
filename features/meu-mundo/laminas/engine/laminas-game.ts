@@ -79,12 +79,18 @@ import { glitchFrame, grayVeil, introScript, OUTRO_LEAD_S, OUTRO_LOSE_S, OUTRO_W
 import { abilityKit } from "../abilities/registry"
 import { signatureOf } from "../abilities/signatures"
 import { fightSamples } from "./fight-samples"
-import { MUSIC, fightMusic, playSting, sceneSound } from "../../engine/audio"
+import { MUSIC, fightMusic, piece as pieceSound, playSting, preloadSamples, sceneSound, type PieceSound } from "../../engine/audio"
 import { createHitCounter } from "./hit-counter"
 import { flatFrame, groundArcs, HEAVY_WARN, impactFrame, stateWord } from "./impact-fx"
 import { flashMeshes, palOf, strikeLayers, type Pal } from "./strike-layers"
 import { elementFx, type ElementPiece } from "../abilities/element-fx"
 import { anton } from "../../ui/hud/fight-plate"
+
+/** Os sons de cada peça de elemento (element-fx.ts chama `hooks.sound` no instante de cada um). */
+const PIECE_SOUNDS: Record<ElementPiece, PieceSound[]> = {
+  quake: ["rachadura"], icicles: ["gelo-cresce", "gelo-estilhaca"], roots: ["raizes"], thunder: ["trovao"],
+  geyser: ["vapor", "engrenagem"], eruption: ["erupcao"], prism: ["laser"], warwave: ["guerra"],
+}
 
 export interface LaminasHud {
   hp: number
@@ -1196,16 +1202,21 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   // ── fatia B (05/12): as camadas de todo golpe que acerta ─────────────────
   // antecipação na arma, clímax (núcleo, anel, faíscas no sentido do golpe, fumaça, poeira),
   // marca no chão que apaga o brilho antes da forma, e o corpo atingido piscando
-  const layers = strikeLayers(fxStage)
+  const layers0 = strikeLayers(fxStage)
+  // baque pesado e fumaça junto das camadas (cues.ts `piece`)
+  const layers: typeof layers0 = { ...layers0, hit: (h) => (smp.layer(h.power, h.clean), layers0.hit(h)) }
   layers.warm()
   // fatia C: as peças por elemento (rachadura, gelo, raízes, trovão, gêiser, erupção, prisma, guerra)
   const elements = elementFx(fxStage, {
     shake: (n) => (shake = Math.max(shake, calm ? n * 0.3 : n)),
     hitStop: (t) => (hitStop = Math.max(hitStop, calm ? 0 : t)),
+    sound: (name, gain) => smp.piece(name, gain),
   })
   // fatia D: a peça da assinatura de quem joga nasce já na tela de versus
   if (sig?.piece) elements.warm(sig.piece)
   if (foeSig?.piece && foeSig.piece !== sig?.piece) elements.warm(foeSig.piece)
+  // os sons das peças da tela (a de quem joga e a do monstro inimigo)
+  for (const k of new Set([sig?.piece, foeSig?.piece])) if (k) preloadSamples(PIECE_SOUNDS[k].map(pieceSound))
   /** A peça de elemento do Poder: de quem joga até o alvo (sem alvo, 6 m à frente). */
   const playPiece = (x: number, z: number, facing: number) => {
     if (!sig?.piece) return

@@ -37,6 +37,7 @@ import "@babylonjs/core/Particles/particleSystemComponent"
 import type { FxBuilder, FxEffect, FxStage } from "../../engine/fx/fx-core"
 
 import type { PieceForm } from "./signatures"
+import type { PieceSound } from "../../engine/audio/cues"
 
 export type ElementPiece = PieceForm
 export const ELEMENT_PIECES: readonly ElementPiece[] = ["quake", "icicles", "roots", "thunder", "geyser", "eruption", "prism", "warwave"]
@@ -59,6 +60,8 @@ export interface PieceArgs {
 export interface PieceHooks {
   shake?: (n: number) => void
   hitStop?: (s: number) => void
+  /** O som da peça (cues.ts `piece`), no instante em que ela acontece. */
+  sound?: (name: PieceSound, gain?: number) => void
 }
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
@@ -536,6 +539,7 @@ function quake(kit: Kit, tx: Tex, hooks: PieceHooks): Piece {
     life: 1.9,
     play(l) {
       fired = 0
+      hooks.sound?.("rachadura")
       const step = l.dist / SEGS
       segs.forEach((d, i) => d.place(along(l, step * (i + 0.5)), yawOf(l) + Math.PI / 2 + (rnd() - 0.5) * 0.25, step * 1.25, 1.6 * l.s))
       for (const d of segs) d.hide()
@@ -629,6 +633,7 @@ function icicles(kit: Kit, tx: Tex, hooks: PieceHooks): Piece {
     life: 1.8,
     play(l) {
       broke = false
+      hooks.sound?.("gelo-cresce")
       spec.forEach((s, i) => {
         s.d = 0.9 + (i / (N - 1)) * Math.max(1, l.dist - 0.4)
         s.side = (rnd() - 0.5) * 1.4 * l.s
@@ -686,6 +691,7 @@ function icicles(kit: Kit, tx: Tex, hooks: PieceHooks): Piece {
         mist.emitter = l.a.to.clone()
         mist.manualEmitCount = kit.n(14 * l.s)
         hooks.shake?.(0.35 * l.s)
+        hooks.sound?.("gelo-estilhaca")
       }
     },
     hide() {
@@ -748,6 +754,7 @@ function roots(kit: Kit, tx: Tex, hooks: PieceHooks): Piece {
   return {
     life: 1.85,
     play(l) {
+      hooks.sound?.("raizes")
       gripped = false
       spec.forEach((s, i) => {
         s.yaw = (i / N) * Math.PI * 2 + rnd() * 0.5
@@ -854,6 +861,7 @@ function thunder(kit: Kit, tx: Tex, hooks: PieceHooks): Piece {
         }
         if (u >= 0 && struck <= i) {
           struck = i + 1
+          if (i === 0) hooks.sound?.("trovao")
           sparks.color1 = c4(l.pal[4], 1)
           sparks.color2 = c4(l.pal[3], 1)
           sparks.colorDead = c4(l.pal[2], 0)
@@ -946,6 +954,7 @@ function geyser(kit: Kit, tx: Tex, hooks: PieceHooks): Piece {
       }
       if (t > 0.04 && puffs === 0) {
         puffs = 1
+        hooks.sound?.("vapor")
         steam.emitter = l.a.to.clone()
         steam.manualEmitCount = kit.n(6)
       }
@@ -965,6 +974,7 @@ function geyser(kit: Kit, tx: Tex, hooks: PieceHooks): Piece {
           m.setEnabled(true)
         })
         gearMat.emissiveColor.copyFrom(Color3.Lerp(l.pal[3], WHITE, 0.3))
+        hooks.sound?.("engrenagem", 0.8)
         hooks.shake?.(0.4 * l.s)
         hooks.hitStop?.(0.06)
       }
@@ -1068,6 +1078,7 @@ function eruption(kit: Kit, tx: Tex, hooks: PieceHooks): Piece {
         bombs.manualEmitCount = kit.n(18 * l.s)
         smoke.emitter = l.a.to.add(new Vector3(0, 0.5, 0))
         smoke.manualEmitCount = kit.n(18 * l.s)
+        hooks.sound?.("erupcao")
         hooks.shake?.(0.55 * l.s)
         hooks.hitStop?.(0.08)
       }
@@ -1117,6 +1128,7 @@ function prism(kit: Kit, tx: Tex, hooks: PieceHooks): Piece {
   return {
     life: 1.3,
     play(l) {
+      hooks.sound?.("laser")
       hit = false
       for (const m of [...beams, muzzle, ring]) m.setEnabled(false)
     },
@@ -1226,6 +1238,7 @@ function warwave(kit: Kit, tx: Tex, hooks: PieceHooks): Piece {
       // o golpe no chão: anel duplo de choque que corre para fora até passar o alvo
       if (t > 0.18 && !slammed) {
         slammed = true
+        hooks.sound?.("guerra")
         slam.place(l.a.from.add(l.dir.scale(1)), rnd() * 6, 3.2 * l.s)
         dust.emitter = l.a.from.clone()
         dust.manualEmitCount = kit.n(34 * l.s)
