@@ -15,7 +15,7 @@ import { archivo } from "../status/evo-skin"
 import { PORTRAIT } from "../portraits"
 import { useHero } from "../opening/hero"
 import type { SceneKind } from "../../engine/scene-switch"
-import { bannerOf } from "./banners"
+import { bannersOf } from "./banners"
 import { useSwitchView } from "./use-scene-switch"
 import s from "./scene-loading.module.css"
 
@@ -57,7 +57,7 @@ export function SceneLoadingHost() {
   }, [])
   if (v.phase === "idle" || !v.to) return null
   const body = v.body ?? hero?.body ?? null
-  const banner = bannerOf(body)
+  const banner = bannersOf(body)
   const portrait = !banner && body ? PORTRAIT[body] : null
   const title = t(`loadTo_${v.to}`, TITLE_FALLBACK[v.to])
   const tipN = v.seq % TIPS
@@ -68,7 +68,12 @@ export function SceneLoadingHost() {
   return (
     <div className={s.veil} data-out={v.phase === "done" ? "" : undefined} role="status" aria-live="polite" aria-busy={v.phase === "loading"}>
       {/* eslint-disable @next/next/no-img-element -- arte local, uma imagem por troca */}
-      {banner && <img className={s.banner} src={banner} alt="" decoding="async" />}
+      {banner && (
+        <picture>
+          <source media="(orientation: portrait)" srcSet={banner.v} />
+          <img className={s.banner} src={banner.h} alt="" decoding="async" />
+        </picture>
+      )}
       {portrait && (
         <>
           <img className={s.backdrop} src={portrait} alt="" decoding="async" />
