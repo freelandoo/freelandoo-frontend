@@ -11,6 +11,7 @@ import { TALL_BODIES, YOUNG_BODIES, type TallBody, type YoungBody } from "./gods
 import { CLAN_BODIES, type ClanBody } from "./classes"
 import type { NpcBody } from "./npc-bodies"
 import { MONSTER_BODIES, type MonsterBody } from "./monster-bodies"
+import { LINE_BODIES, type LineBody } from "./clan-lines"
 
 export type Vec2 = { x: number; z: number }
 
@@ -217,9 +218,10 @@ export type MobBody = "brutamontes"
 /** 22/11: + os NPCs (npc-bodies.ts) — corpo para desenhar, nunca de jogador (fora de BODY_IDS). */
 /** 25/11: + os corpos JOVENS (gods.ts YOUNG_BODIES) — o servidor manda até a virada para adulto. */
 /** 04/12: + os monstros dos Domínios v3 (monster-bodies.ts) — desenho e personagem de teste do admin. */
-export type BodyId = "sergio" | "ekaterina" | TallBody | ClanBody | MobBody | NpcBody | YoungBody | MonsterBody
+/** 05/12: + as linhas de corpo das classes (clan-lines.ts) — jovem e adulto, personagem de jogador. */
+export type BodyId = "sergio" | "ekaterina" | TallBody | ClanBody | MobBody | NpcBody | YoungBody | MonsterBody | LineBody
 // 04/12: + os monstros v3, personagem de teste do admin (sem eles a sala desenhava o Sergio no lugar)
-export const BODY_IDS: BodyId[] = ["sergio", "ekaterina", ...TALL_BODIES, ...CLAN_BODIES, "brutamontes", ...YOUNG_BODIES, ...MONSTER_BODIES]
+export const BODY_IDS: BodyId[] = ["sergio", "ekaterina", ...TALL_BODIES, ...CLAN_BODIES, "brutamontes", ...YOUNG_BODIES, ...MONSTER_BODIES, ...LINE_BODIES]
 
 export interface SeatReservation {
   name: string

@@ -5,7 +5,7 @@
 // GROWTH na vida) — o servidor decide; aqui só a lista para desenhar.
 // Espelho de src/utils/meuMundoClans.js do backend.
 
-import { YOUNG_SPECIES, YOUNG_SUFFIX, monsterBodiesOfKit } from "./characters/rules"
+import { YOUNG_SPECIES, YOUNG_SUFFIX, lineClan, lineSpeciesOfKit, monsterBodiesOfKit } from "./characters/rules"
 import type { Diet } from "./types"
 
 export const CLANS = ["raposa", "vampiro"] as const
@@ -50,7 +50,9 @@ export const dietOfLife = (life: { diet?: Diet | null; avatar?: string | null })
 export const canEatItem = (it: { diet?: string | null }, diet: string | null) => !it.diet || !diet || it.diet === diet
 
 /** Classe de um corpo de classe (null = deuses e os outros personagens). */
-export const clanOfBody = (b: string | null | undefined): Clan | null => (!b || !isClanBody(b) ? null : b.startsWith("raposa") ? "raposa" : "vampiro")
+// 05/12: as linhas de corpo (clan-lines.ts) são da classe delas — o kit da luta vem de SWORD/HAMMER/STAFF
+export const clanOfBody = (b: string | null | undefined): Clan | null =>
+  !b ? null : isClanBody(b) ? (b.startsWith("raposa") ? "raposa" : "vampiro") : ((lineClan(b.replace(/_jovem$/, "")) as Clan | null) ?? null)
 
 /**
  * Arma de cada classe (MEU MUNDO 3D/pipeline/build_armas.py). -m63 (2026-11-02):
@@ -74,10 +76,10 @@ const withYoung = (list: string[]): readonly string[] => [...list, ...list.filte
 
 /** Personagens que usam espada além dos vampiros (espelho de SWORD_BODIES em meuMundoClans.js). */
 // 04/12: + os monstros v3 de espada e de pesada (personagem de teste do admin; characters/rules MONSTER_KIT)
-export const SWORD_BODIES: readonly string[] = withYoung(["aurion", "morkhan", "zephyra", ...monsterBodiesOfKit("sword")])
+export const SWORD_BODIES: readonly string[] = withYoung(["aurion", "morkhan", "zephyra", ...monsterBodiesOfKit("sword"), ...lineSpeciesOfKit("sword")])
 
 /** Personagens com os golpes do Brutamontes (espelho de HAMMER_BODIES em meuMundoClans.js). */
-export const HAMMER_BODIES: readonly string[] = withYoung(["golem", "maru", "kragor", "brutamontes", ...monsterBodiesOfKit("hammer")])
+export const HAMMER_BODIES: readonly string[] = withYoung(["golem", "maru", "kragor", "brutamontes", ...monsterBodiesOfKit("hammer"), ...lineSpeciesOfKit("hammer")])
 
 /** As arqueiras (espelho de ARCHER_BODIES em meuMundoClans.js). */
 export const ARCHER_BODIES: readonly string[] = withYoung(["iris", "aeryn"])

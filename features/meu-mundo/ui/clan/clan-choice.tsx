@@ -5,6 +5,7 @@
 // Refeita em 02/12/2026 (pedido do Alex). Abre ANTES do jogo para quem ainda não tem classe
 // (o GET /neighborhood responde 409 needs_clan) e ninguém entra sem passar por ela:
 //   1. "pick"  — Raposa ou Vampiro: tocar em um e ele aparece em 3D no palco (CharacterStage,
+//               05/12: + o CORPO — o de sempre ou uma das 3 linhas da classe (clan-lines.ts);
 //               o mesmo da Criogenia/Ficha); tocar no outro troca. Menino/Menina. Embaixo
 //               dele, o NOME DO PERSONAGEM. "Escolher" = POST /clan (a mesma rota de antes)
 //               e POST /life/pet-name.
@@ -27,6 +28,8 @@ import { LanguageButton } from "../hud/language-item"
 import { PORTRAIT } from "../portraits"
 import { CLANS, YOUNG_BODY, type Clan, type Sex } from "../../classes"
 import { postClanChoose, postLifeNickname, postLifePetName } from "../../data"
+import { linesOfClan, speciesSex } from "../../characters/rules"
+import { type LineBody, type LineSpecies, LINE_HINT_PT } from "../../clan-lines"
 import type { CharacterStage } from "../../engine/character-stage"
 import { BACKDROP, StageBackdrop } from "../kit/stage-backdrop"
 import TEXT from "../talk/npc-text.json"
@@ -67,6 +70,8 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
   const [step, setStep] = useState<Step>("pick")
   const [clan, setClan] = useState<Clan | null>(null)
   const [sex, setSex] = useState<Sex>("m")
+  // 05/12: a linha de corpo (null = o corpo de sempre); trocar de classe volta ao de sempre
+  const [line, setLine] = useState<LineSpecies | null>(null)
   const [pet, setPet] = useState("")
   const [nick, setNick] = useState("")
   const [page, setPage] = useState(0)
@@ -81,7 +86,9 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
     raposa: t("clanFoxLine", "Magia com o cajado: golpes de longe e em área."),
     vampiro: t("clanVampireLine", "Espada na mão: golpes rápidos de perto."),
   }
-  const body = clan ? YOUNG_BODY[clan][sex] : null
+  const lines = clan ? (linesOfClan(clan) as LineSpecies[]) : []
+  const body = clan ? (line ? (`${line}_jovem` as LineBody) : YOUNG_BODY[clan][sex]) : null
+  const lineName = (l: LineSpecies) => t(`lineBody_${l}`, l)
 
   // o palco 3D (motor próprio; sair da tela descarta tudo)
   useEffect(() => {
@@ -125,7 +132,7 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
     if (!clan || !nameOk(pet) || !token || busy) return
     setBusy(true)
     setErr(null)
-    const r = await postClanChoose(token, clan, sex)
+    const r = await postClanChoose(token, clan, line ? speciesSex(line, sex) : sex, line)
     // "clan_chosen" = já tinha classe (outra aba): segue do mesmo jeito
     if (!r.ok && r.code !== "clan_chosen") {
       setBusy(false)
@@ -195,7 +202,7 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
             <header className="mt-2 text-center">
               <h1 className="text-[24px] font-black uppercase tracking-[0.08em] sm:text-[32px]">{t("clanPickTitle", "Raposa ou Vampiro?")}</h1>
               <p className="mt-0.5 text-[12px] sm:text-[14px]" style={{ color: MM.muted }}>
-                {clan ? what[clan] : t("clanPickHint", "Toque em um para ver.")}
+                {clan ? (line ? t(`lineBodyHint_${line}`, LINE_HINT_PT[line]) : what[clan]) : t("clanPickHint", "Toque em um para ver.")}
               </p>
             </header>
 
@@ -208,7 +215,10 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    onClick={() => setClan(c)}
+                    onClick={() => {
+                      if (c !== clan) setLine(null)
+                      setClan(c)
+                    }}
                     className="flex h-14 min-w-[148px] items-center gap-2 pl-1.5 pr-4 text-left sm:min-w-[180px]"
                     style={{
                       borderRadius: MM.radius.button,
@@ -228,6 +238,37 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
               })}
             </div>
 
+            {/* 05/12: o corpo — o de sempre ou uma linha da classe (cada linha tem o sexo dela) */}
+            {clan && (
+              <div className="pointer-events-auto mt-2 flex max-w-[760px] flex-wrap justify-center gap-1.5" role="radiogroup" aria-label={t("clanLineTitle", "Corpo")}>
+                {[null, ...lines].map((l) => {
+                  const on = line === l
+                  const pic = l ? PORTRAIT[`${l}_jovem` as LineBody] : PORTRAIT[YOUNG_BODY[clan][sex]]
+                  return (
+                    <button
+                      key={l ?? "classic"}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setLine(l)}
+                      className="flex h-10 items-center gap-1.5 pl-1 pr-3 text-[11px] font-bold uppercase tracking-[0.08em]"
+                      style={{
+                        borderRadius: MM.radius.chip,
+                        background: on ? `${ACCENT[clan]}33` : MM.card,
+                        border: `1px solid ${on ? ACCENT[clan] : MM.border}`,
+                        color: on ? ACCENT[clan] : MM.text,
+                      }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- retrato estático do jogo, como o resto da HUD */}
+                      <img src={pic} alt="" className="h-8 w-8 shrink-0 object-cover object-top" style={{ borderRadius: MM.radius.chip }} draggable={false} />
+                      {l ? lineName(l) : t("clanLineClassic", "Clássico")}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            {!line && (
             <div className="pointer-events-auto mt-2 flex gap-2" role="radiogroup" aria-label={tx("capsuleBody")}>
               {(["m", "f"] as const).map((s) => (
                 <button
@@ -248,6 +289,7 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
                 </button>
               ))}
             </div>
+            )}
 
             <div className="flex-1" />
 

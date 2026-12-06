@@ -165,7 +165,8 @@ export interface ClanState {
 }
 export const fetchClan = (token: string) => call<ClanState>(token, "GET", "/clan")
 /** Escolha da classe (uma vez). O servidor já muda a casa para um bairro da classe. */
-export const postClanChoose = (token: string, clan: Clan, sex: Sex) => call<ClanState>(token, "POST", "/clan", { clan, sex })
+// 05/12: `line` = uma linha de corpo da classe (clan-lines.ts; o sexo é o da linha); sem ela, o corpo de sempre
+export const postClanChoose = (token: string, clan: Clan, sex: Sex, line?: string | null) => call<ClanState>(token, "POST", "/clan", line ? { clan, sex, line } : { clan, sex })
 /** Troca pelo artefato (consumido). Depois o jogo recarrega (casa nova). */
 export const postClanChange = (token: string, clan: Clan) => call<ClanState>(token, "POST", "/clan/change", { clan })
 

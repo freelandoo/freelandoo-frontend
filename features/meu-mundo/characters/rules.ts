@@ -65,6 +65,47 @@ export const MONSTER_KIT: Readonly<Record<string, MonsterKit>> = Object.freeze(O
 /** Os corpos de monstro de um kit (as listas de espada/martelo e a maga das classes leem daqui). */
 export const monsterBodiesOfKit = (k: MonsterKit): string[] => MONSTER_DEFS.filter((d) => d[2] === k).map((d) => d[0])
 
+/**
+ * 05/12 (Alex: "o jovem magrinho que vira musculoso já existe; quero corpos diferentes — um troncudo,
+ * quadradinho, que vira um gigantão parrudo igual os golem; um bem fininho; uma feminina parrudona"):
+ * as LINHAS DE CORPO das classes, 3 vampiros e 3 raposas. Cada uma é uma espécie de sexo fixo com o
+ * corpo JOVEM (`<id>_jovem`, YOUNG_SPECIES) e o ADULTO (`<id>`), a mesma virada dos deuses. Classe =
+ * prefixo do id (vampir* / raposa*): dieta, bairro e golpes da classe. Kit da luta: o Rochedo luta com
+ * os golpes do Brutamontes (pesada); os outros com o da classe (vampiro = espada, raposa = cajado).
+ * Escolhe-se na entrada (POST /clan com `line`). [id, sexo, altura jovem, altura adulta, kit]
+ * 06/12 (Alex, pelas inspirações dele — MEU MUNDO 3D/arte/personagens-novos/PLANO.md): 4 desenhos, cada um
+ * com menino e menina — Brasa (diabrete → demônio de chama roxa), Rochedo (rapaz demônio → gigante de
+ * armadura, pesada), Manopla (raposa das mãos mecânicas: atira com as mãos, o cajado fica nas costas — por
+ * ora luta como a maga) e Bruxa (raposinho de chapéu → bruxo encapuzado, cajado).
+ */
+export type LineKit = "sword" | "staff" | "hammer" | "hands"
+const LINE_DEFS: readonly [string, "m" | "f", number, number, LineKit][] = [
+  ["vampiro_brasa", "m", 1.7, 2.9, "sword"],
+  ["vampira_brasa", "f", 1.65, 2.85, "sword"],
+  ["vampiro_rochedo", "m", 1.6, 4.0, "hammer"],
+  ["vampira_rochedo", "f", 1.6, 3.6, "hammer"],
+  ["raposa_manopla", "m", 1.7, 2.8, "hands"],
+  ["raposa_manopla_f", "f", 1.65, 2.7, "hands"],
+  ["raposa_bruxa", "m", 1.3, 2.8, "staff"],
+  ["raposa_bruxa_f", "f", 1.3, 2.7, "staff"],
+]
+const line = (id: string, sex: "m" | "f", young: number, adult: number): SpeciesDef => ({ id, kind: "special", adult, young: { m: young, f: young }, sex })
+/** As espécies das linhas de corpo (id = corpo adulto). */
+export const LINE_SPECIES: readonly string[] = Object.freeze(LINE_DEFS.map((d) => d[0]))
+/** Kit da luta de cada linha. */
+export const LINE_KIT: Readonly<Record<string, LineKit>> = Object.freeze(Object.fromEntries(LINE_DEFS.map((d) => [d[0], d[4]])))
+/** As linhas de um kit (as listas de espada/martelo/cajado das classes leem daqui). */
+// "hands" (a Manopla) entra no cajado: luta como a maga até a regra das mãos chegar
+export const lineSpeciesOfKit = (k: LineKit): string[] => LINE_DEFS.filter((d) => d[4] === k || (k === "staff" && d[4] === "hands")).map((d) => d[0])
+/** Classe de uma linha de corpo (null = não é linha). */
+export function lineClan(species: string | null | undefined): "raposa" | "vampiro" | null {
+  const s = species || ""
+  if (!LINE_SPECIES.includes(s)) return null
+  return s.slice(0, 6) === "raposa" ? "raposa" : "vampiro"
+}
+/** As linhas que a pessoa pode escolher na entrada de uma classe. */
+export const linesOfClan = (clan: string | null | undefined): string[] => LINE_SPECIES.filter((s) => lineClan(s) === clan)
+
 export const SPECIES: readonly SpeciesDef[] = Object.freeze([
   { id: "raposa", kind: "clan", adult: 2.4, young: CLAN_YOUNG, sex: null },
   { id: "vampiro", kind: "clan", adult: 2.4, young: CLAN_YOUNG, sex: null },
@@ -85,6 +126,7 @@ export const SPECIES: readonly SpeciesDef[] = Object.freeze([
   special("sergio", 1.8, "m"),
   special("ekaterina", 1.8, "f"),
   ...MONSTER_DEFS.map(([id, h]) => monster(id, h)),
+  ...LINE_DEFS.map(([id, sex, young, adult]) => line(id, sex, young, adult)),
 ] as SpeciesDef[])
 
 export const SPECIES_IDS: readonly string[] = Object.freeze(SPECIES.map((s) => s.id))
@@ -104,7 +146,8 @@ const CLAN_BODY: Record<string, Record<"m" | "f", { young: string; adult: string
  * dois monstros que eram Raposas (Ciborgue, Dama das Garras). Quem não está aqui tem um corpo só.
  */
 export const YOUNG_SUFFIX = "_jovem"
-export const YOUNG_SPECIES: readonly string[] = Object.freeze(["aurion", "morkhan", "kragor", "zephyra", "maru", "iris", "noctis", "aeryn", "varkos", "ciborgue", "garras"])
+// 05/12: + as linhas de corpo das classes (LINE_SPECIES), jovem → adulto como os deuses.
+export const YOUNG_SPECIES: readonly string[] = Object.freeze(["aurion", "morkhan", "kragor", "zephyra", "maru", "iris", "noctis", "aeryn", "varkos", "ciborgue", "garras", ...LINE_SPECIES])
 /** Corpo jovem → o corpo adulto da espécie (o resto volta igual). Fichas de luta, armas e golpes valem pelo adulto. */
 export function adultBody(body: string | null | undefined): string {
   const b = body || ""

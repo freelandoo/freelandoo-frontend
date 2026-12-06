@@ -13,6 +13,7 @@ import { byTall, byYoung, isTall, YOUNG_BODIES } from "../gods"
 import { byClanBody, isClanBody } from "../classes"
 import { byNpcBody, NPC_KIN, type NpcBody } from "../npc-bodies"
 import { byMonsterBody } from "../monster-bodies"
+import { byLineBody, LINE_STANDIN, type LineBody } from "../clan-lines"
 
 const V2 = "/meu-mundo/retratos/v2"
 /**
@@ -39,6 +40,15 @@ for (const b of V4_BODIES) {
 // 22/11: retratos próprios (ChatGPT, arte/retratos-npcs); quem falta usa o do povo
 const NPC_V3 = new Set<NpcBody>(["npc_academia_raposa", "npc_acougueiro", "npc_aluna", "npc_aluno", "npc_anselmo", "npc_arauto", "npc_atendente_sangue", "npc_bento", "npc_beppe", "npc_cliente_raposa", "npc_cliente_vampiro", "npc_criogenista", "npc_davi", "npc_dora", "npc_fiel_vampiro", "npc_fulvo", "npc_juca", "npc_kaio", "npc_leitor", "npc_nara", "npc_neide", "npc_nivea", "npc_pipa", "npc_quirino", "npc_ronaldo", "npc_rosalia", "npc_sacerdotisa", "npc_salvia", "npc_tiburcio", "npc_tito", "npc_universitaria"])
 const KIN_BODY = { rm: "raposa_adulto", rf: "raposa_adulta", vm: "vampiro_adulto", vf: "vampira_adulta" } as const
+/** 06/12: linhas de corpo com retrato v4 E as 12 lâminas (arte/personagens-novos, tools/publicar.py). Só jovens por ora. */
+const LINE_ART: LineBody[] = ["vampiro_brasa_jovem", "vampira_brasa_jovem", "raposa_manopla_jovem", "raposa_bruxa_f_jovem", "vampiro_rochedo_jovem", "vampira_rochedo_jovem", "raposa_manopla_f_jovem", "raposa_bruxa_jovem"]
+/**
+ * 05/12: as linhas de corpo das classes (clan-lines.ts) com retrato próprio publicado em v4 (arte do ChatGPT em
+ * MEU MUNDO 3D/arte/personagens-novos, recortada 4:5 + rosto). Quem falta usa o da classe emprestada.
+ */
+const LINE_V4 = new Set<LineBody>(LINE_ART)
+const linePortrait = (b: LineBody, faces: boolean) =>
+  LINE_V4.has(b) ? `${V4}/${b}${faces ? "-rosto" : ""}.webp` : (faces ? v3Faces : v3Portraits)[LINE_STANDIN[b] ?? "vampiro"]
 /** O Lobo (monstro da luta, sem corpo de jogador). */
 export const WOLF_PORTRAIT = `${V4}/lobo.webp`
 // 2026-11-14: o personagem padrão e a feminina saíram (e os retratos deles); o de reserva é o Sergio.
@@ -62,6 +72,7 @@ export const PORTRAIT: Record<BodyId, string> = {
   ...byNpcBody((b) => (NPC_V3.has(b) ? `${V3}/${b}.webp` : v3Portraits[KIN_BODY[NPC_KIN[b]]])),
   // 04/12: os monstros dos Domínios — retrato do Gemini/ChatGPT (arte/monstros-dominios, recortado 4:5)
   ...byMonsterBody((b) => `${V3}/${b}.webp`),
+  ...byLineBody((b) => linePortrait(b, false)),
 }
 
 /** Recorte do rosto para círculos (avatar, notificação). */
@@ -73,6 +84,7 @@ const FACE: Record<BodyId, string> = {
   ...v3Faces,
   ...byNpcBody((b) => (NPC_V3.has(b) ? `${V3}/${b}-rosto.webp` : v3Faces[KIN_BODY[NPC_KIN[b]]])),
   ...byMonsterBody((b) => `${V3}/${b}-rosto.webp`),
+  ...byLineBody((b) => linePortrait(b, true)),
 }
 
 export const faceOf = (body: BodyId | null | undefined) => FACE[body ?? "sergio"] ?? SERGIO_FACE
@@ -169,6 +181,8 @@ const EMOTION_ART: Partial<Record<BodyId, Emotion[]>> = {
   // 25/11: o Varkos adulto e os 11 JOVENS (ChatGPT + Gemini, uma por emoção; arte/expressoes-jovens-gpt)
   varkos: ALL12,
   ...byYoung(() => ALL12),
+  // 06/12: as linhas de corpo das classes que já têm arte própria
+  ...Object.fromEntries(LINE_ART.map((b) => [b, ALL12])),
 }
 
 /** A expressão antiga (folha de 12) mais perto de cada emoção. */

@@ -6,6 +6,7 @@
 import type { BodyId } from "./types"
 import { byNpcBody, npcBodyHeight } from "./npc-bodies"
 import { byMonsterBody, monsterBodyHeight } from "./monster-bodies"
+import { byLineBody, lineBodyHeight } from "./clan-lines"
 
 const HEIGHT: Partial<Record<BodyId, number>> = {
   raposa: 1.7,
@@ -46,6 +47,8 @@ const HEIGHT: Partial<Record<BodyId, number>> = {
   ...byNpcBody(npcBodyHeight),
   // 04/12: os monstros dos Domínios (M1 1,5 … M5 4 m)
   ...byMonsterBody(monsterBodyHeight),
+  // 05/12: as linhas de corpo das classes (no provisório, a altura do GLB emprestado)
+  ...byLineBody(lineBodyHeight),
 }
 
 /** Altura de referência das velocidades a pé (os avatares do bairro). */

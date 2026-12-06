@@ -44,9 +44,13 @@ import { byTall, byYoung, isGod, isTall, isYoungBody } from "../gods"
 import { adultBody } from "../characters/rules"
 import { byNpcBody } from "../npc-bodies"
 import { byMonsterBody, isMonsterBody } from "../monster-bodies"
-import { ARCHER_BODIES, byClanBody, clanOfBody, GUN_BODIES, isClanBody, CLAN_ANIMS, HAMMER_BODIES, type Clan } from "../classes"
+import { ARCHER_BODIES, byClanBody, clanOfBody, GUN_BODIES, isClanBody, CLAN_ANIMS, HAMMER_BODIES, type Clan, type ClanBody } from "../classes"
+import { byLineBody, isLineBody, LINE_STANDIN, lineShapeOf } from "../clan-lines"
 
 export const AVATAR_ASSET_VERSION = "v3"
+/** Arquivo do corpo de cada classe (a versão de cada um; `-lod` = a malha leve). */
+const clanBodyFile = (b: ClanBody, suffix = "") =>
+  `avatar-${b}-${b === "raposa_adulto" || b === "raposa_f" ? "m58l" : b === "raposa_adulta" ? "m58k" : b === "vampiro" || b === "vampira_adulta" ? "m58j" : b === "vampira" || b === "raposa" ? "m58i" : "m58h"}${suffix}.glb`
 const BASE = `/meu-mundo/avatares/${AVATAR_ASSET_VERSION}/`
 const ASSETS = {
   textures: {
@@ -74,6 +78,8 @@ const ASSETS = {
     ...byYoung((b) => `avatar-${b}-basecolor-1024.jpg`),
     // 04/12: os monstros dos Domínios v3 (Tripo do Alex → pipeline/npcs + build_deuses.py, ~7 mil tris)
     ...byMonsterBody((b) => `avatar-${b}-basecolor-1024.jpg`),
+    // 05/12: as linhas de corpo das classes (clan-lines.ts) — provisório = a textura da classe emprestada
+    ...byLineBody((b) => { const s = LINE_STANDIN[b]; return s ? `avatar-${s}-m58e-basecolor-1024.jpg` : `avatar-${b}-basecolor-1024.jpg` }),
   } satisfies Record<BodyId, string>,
   bodies: {
     // mm3d-22: pesos do ombro suavizados (pipeline/fix_sergio_shoulder.py) —
@@ -120,7 +126,7 @@ const ASSETS = {
     // sem peso de braço (`tail_hair`) e braço de cima sem peso do peito (`clean_upper_arm`; o braço parecia cortado no cotovelo).
     // 2026-11-07 (-m58l): raposa adulta e raposa jovem fêmea com ombro, cotovelo e pulso onde o Alex marcou
     // na silhueta (`sh_joint` + `el`/`wr` no build_deuses.py; na adulta também o tornozelo, dentro da bota).
-    ...byClanBody((b) => (b === "raposa_adulto" || b === "raposa_f" ? `avatar-${b}-m58l.glb` : b === "raposa_adulta" ? `avatar-${b}-m58k.glb` : b === "vampiro" || b === "vampira_adulta" ? `avatar-${b}-m58j.glb` : b === "vampira" || b === "raposa" ? `avatar-${b}-m58i.glb` : `avatar-${b}-m58h.glb`)),
+    ...byClanBody((b) => clanBodyFile(b)),
     // -p2 (02/12, revisão com os idles): braço/antebraço limpos, cabeça rígida e saia sem rasgo; -p3: mão sem tronco
     // (clean_hand), braço que cai para a frente medido na malha (auto_arm_fwd), manga/cabelo fora do rígido (build_deuses.py);
     // -p4: a saia é a coxa — dividida no meio, cada metade 100% na coxa do seu lado abaixo do quadril (skirt_weights)
@@ -129,13 +135,17 @@ const ASSETS = {
     // (characters/rules.ts speciesBody); mesma receita dos deuses, altura de jovem da espécie.
     ...byYoung((b) => `avatar-${b}-p4.glb`),
     ...byMonsterBody((b) => `avatar-${b}-p4.glb`),
+    // 05/12: linhas de corpo — provisório = o GLB da classe (mesmo sexo e fase), mais largo/fino pelo esqueleto (LINE_SHAPE)
+    ...byLineBody((b) => { const s = LINE_STANDIN[b]; return s ? clanBodyFile(s) : `avatar-${b}-p4.glb` }),
   } satisfies Record<BodyId, string>,
   // Malha leve de cada corpo (mm3d-19, `pipeline/build_avatar_lod.js`):
   // ~1,5 mil triângulos, MESMOS ossos na mesma ordem — usa o esqueleto do
   // avatar, então não anima nada a mais. Corpo sem entrada (Sergio: costuras
   // demais para simplificar) ou arquivo que falhar = só a malha cheia.
   lod: {
-    ...byClanBody((b) => (b === "raposa_adulto" || b === "raposa_f" ? `avatar-${b}-m58l-lod.glb` : b === "raposa_adulta" ? `avatar-${b}-m58k-lod.glb` : b === "vampiro" || b === "vampira_adulta" ? `avatar-${b}-m58j-lod.glb` : b === "vampira" || b === "raposa" ? `avatar-${b}-m58i-lod.glb` : `avatar-${b}-m58h-lod.glb`)),
+    ...byClanBody((b) => clanBodyFile(b, "-lod")),
+    // 05/12: linhas de corpo no provisório = a malha leve da classe emprestada
+    ...(Object.fromEntries(Object.entries(LINE_STANDIN).map(([b, s]) => [b, clanBodyFile(s, "-lod")])) as Partial<Record<BodyId, string>>),
   } as Partial<Record<BodyId, string>>,
   // 2026-10-29 (pipeline/build_idle_a45.py): o Idle de TODOS virou a pose de
   // descanso pedida pelo Alex — braços quase caídos, abertos 22° do CORPO (m52; o m50/m51 mediam da horizontal).
@@ -339,7 +349,7 @@ export const ANKLE_REST: Record<keyof typeof ASSETS.ride, number> = { sergio: 0.
 type AnimSet = keyof typeof ASSETS.anims
 // mm3d-50: os deuses usam TODAS as animações do Sergio (build_deuses.py: mesmo
 // repouso de rotação, quadril na mesma altura; os 2 m vêm da escala do nó raiz).
-const ANIM_SET: Record<BodyId, AnimSet> = { sergio: "sergio", ekaterina: "ekaterina", ...byTall((): AnimSet => "sergio"), ...byClanBody((): AnimSet => "sergio"), ...byNpcBody((): AnimSet => "sergio"), ...byYoung((): AnimSet => "sergio"), ...byMonsterBody((): AnimSet => "sergio"), brutamontes: "sergio" }
+const ANIM_SET: Record<BodyId, AnimSet> = { sergio: "sergio", ekaterina: "ekaterina", ...byTall((): AnimSet => "sergio"), ...byClanBody((): AnimSet => "sergio"), ...byNpcBody((): AnimSet => "sergio"), ...byYoung((): AnimSet => "sergio"), ...byMonsterBody((): AnimSet => "sergio"), ...byLineBody((): AnimSet => "sergio"), brutamontes: "sergio" }
 const CLIPS = ["Idle", "Walk", "SlowRun"] as const
 
 /** Arquivos de um corpo, para quem desenha o avatar fora do Babylon (o jetpack, mm3d-20). */
@@ -678,7 +688,7 @@ export class AvatarLibrary {
     // o deus como monstro de espada usa os mesmos cortes (Marú, Íris, Zéphyra pela regra do Cavaleiro)
     const kit = adultBody(id)
     // 04/12: monstro v3 de espada/cajado (monster-bodies `monsterArms`) usa os cortes do Cavaleiro
-    const clan = this.combatClan ?? clanOfBody(kit) ?? (kit === "cavaleiro" || (this.foeRig && (isGod(kit) || isMonsterBody(kit))) ? "vampiro" : null)
+    const clan = this.combatClan ?? (HAMMER_BODIES.includes(kit) ? null : clanOfBody(kit)) ?? (kit === "cavaleiro" || (this.foeRig && (isGod(kit) || isMonsterBody(kit))) ? "vampiro" : null)
     if (!clan) return Promise.resolve(null)
     let p = this.clans.get(clan)
     if (!p) {
@@ -844,7 +854,14 @@ export class AvatarLibrary {
       natural = { walk: l.walk, run: l.run }
       gaitOffset = GAIT_OFFSET.loco[ANIM_SET[id]]
     }
-    if (isClanBody(id) || isTall(id) || isYoungBody(id) || id === "brutamontes") {
+    // 05/12: linha de corpo no provisório — largura/profundidade no nó do esqueleto (a altura segue a escala de sempre)
+    const shape = lineShapeOf(id)
+    const skel = byName.get("mixamorig:Hips")?.parent as TransformNode | null | undefined
+    if (shape && skel) {
+      skel.scaling.x *= shape.w
+      skel.scaling.z *= shape.d
+    }
+    if (isClanBody(id) || isTall(id) || isYoungBody(id) || isLineBody(id) || id === "brutamontes") {
       const k = Math.abs((byName.get("mixamorig:Hips")?.parent as TransformNode | null)?.scaling.y ?? 1)
       if (k > 0.5 && k < 5) natural = { walk: natural.walk * k, run: natural.run * k }
     }
