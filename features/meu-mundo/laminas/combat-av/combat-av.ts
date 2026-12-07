@@ -17,7 +17,8 @@
 // que pose procedural soma (motion.ts), que camadas de som tocam (sfx-layers.ts) e o que o
 // efeito faz (kits/*). Tudo nasce no warm(); stopAll() corta corpo, efeito e som no mesmo quadro.
 //
-// Quem não tem ficha (os outros ~50 personagens) segue no sistema antigo, intocado.
+// 07/12 (elenco): todo corpo fora do ringue tem ficha — à mão (Zephyra, Golem) ou montada pela
+// receita da família + arquétipo (family/kit.ts). Slot sem clipe/som carregado cai no antigo.
 
 import type { Scene } from "@babylonjs/core/scene"
 import type { Observer } from "@babylonjs/core/Misc/observable"
@@ -88,6 +89,8 @@ export interface AvContext {
   /** Tranco de câmera e parada no impacto (o jogo dá; o Studio simula). Respeitam o "calmo". */
   shake: (n: number) => void
   hitStop: (s: number) => void
+  /** Altura do corpo (m): escudo, aura e rastro acompanham o tamanho (1,5 m do Suricato a 4 m do Golem). */
+  bodyHeight: () => number
 }
 
 export interface AvKit {
@@ -123,6 +126,8 @@ export class CombatAv {
   speed = 1
   /** Origem do movimento do corpo (o Studio compara; o jogo decide pela aprovação do Alex). */
   bodySource: BodySource = "mixamo"
+  /** O clipe existe no corpo? (arquivo do Kimodo não baixou = cai no trecho Mixamo ou no gesto antigo). */
+  clipOk: (clip: string) => boolean = () => true
 
   constructor(
     readonly kit: AvKit,
@@ -137,13 +142,18 @@ export class CombatAv {
 
   body(slot: AvSlot): ClipSeg | null {
     const s = this.kit.skills[slot]
-    if (this.bodySource === "kimodo" && s?.kimodo) return s.kimodo
-    return s?.body ?? null
+    if (this.bodySource === "kimodo" && s?.kimodo && this.clipOk(s.kimodo.clip)) return s.kimodo
+    return s?.body && this.clipOk(s.body.clip) ? s.body : null
+  }
+
+  /** A ficha tem som carregado para esta marca? Sem = o jogo toca o som antigo (família sem banco ainda). */
+  hasSound(slot: AvSlot, m: AvMark) {
+    return (this.kit.skills[slot]?.sfx[m] ?? []).some((c) => this.sfx.has(c.id))
   }
 
   /** Clipe de guarda (laço) na origem escolhida. */
   guard(): string | null {
-    if (this.bodySource === "kimodo" && this.kit.kimodoMoves) return this.kit.kimodoMoves.guard
+    if (this.bodySource === "kimodo" && this.kit.kimodoMoves && this.clipOk(this.kit.kimodoMoves.guard)) return this.kit.kimodoMoves.guard
     return this.kit.moves?.guard ?? null
   }
 
@@ -189,7 +199,7 @@ export class CombatAv {
     if (!s || !l) return
     if (m === "cast") {
       l.clock = 0
-      if (s.pose && !(this.bodySource === "kimodo" && s.kimodo && !s.kimodoPose)) this.motion.playPose(s.pose, () => l.clock)
+      if (s.pose && !(this.bodySource === "kimodo" && s.kimodo && !s.kimodoPose && this.clipOk(s.kimodo.clip))) this.motion.playPose(s.pose, () => l.clock)
     }
     for (const c of s.sfx[m] ?? []) this.sfx.play(c)
     if ((m === "impact" || m === "end") && s.loops) for (const id of s.loops) this.sfx.stopLoop(id, m === "impact" ? 0.06 : 0.3)

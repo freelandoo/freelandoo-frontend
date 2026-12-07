@@ -16,6 +16,9 @@ import "@babylonjs/core/Meshes/instancedMesh"
 import type { AvContext, AvKit, AvMark, MarkArgs, SkillFx } from "../combat-av"
 import { EnergyMaterial } from "../energy-material"
 import { boulderMesh, quadMesh, shardMesh, stripMesh } from "../geo"
+import { signatureOf } from "../../abilities/signatures"
+import { familySkills } from "../family/kit"
+import { FAMILY_LOOK } from "../family/looks"
 import { avTex, Burst, TEX_BASE } from "../parts"
 import { Texture } from "@babylonjs/core/Materials/Textures/texture"
 
@@ -247,6 +250,11 @@ function groundRip(ctx: AvContext): SkillFx {
   }
 }
 
+const rest = ({ dash, shield, ult }: ReturnType<typeof familySkills>) => {
+  ult.sfx = { cast: [{ id: "gl_ult_charge" }, { id: "gl_ult_rise", at: 0.5 }], impact: [{ id: "gl_ult_impact", gain: 1.15 }], end: [{ id: "gl_ult_tail" }] }
+  return { dash, shield, ult }
+}
+
 export const GOLEM_KIT: AvKit = {
   id: "golem",
   bodies: ["golem"],
@@ -283,6 +291,8 @@ export const GOLEM_KIT: AvKit = {
       loops: ["gl_slash_travel"],
       fx: groundRip,
     },
+    // 07/12 (elenco): Investida, Escudo e Poder pela receita da família pedra (Avanço do Colosso, Casca de Rocha, Pedras Gêmeas: corpo + aura; o grande final segue no diretor), com os sons do Golem
+    ...rest(familySkills(signatureOf("golem"), FAMILY_LOOK.stone, "gl", (l) => `gl_${l}`)),
   },
   sounds: ["gl_slash_cast", "gl_slash_travel", "gl_slash_impact", "gl_dash", "gl_dash_end", "gl_shield_up", "gl_shield_hit", "gl_shield_off", "gl_ult_charge", "gl_ult_rise", "gl_ult_impact", "gl_ult_tail"],
   textures: ["gl_rock", "gl_cracks", "gl_dust"],

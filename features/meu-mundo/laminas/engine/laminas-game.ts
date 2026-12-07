@@ -79,6 +79,8 @@ import { glitchFrame, grayVeil, introScript, OUTRO_LEAD_S, OUTRO_LOSE_S, OUTRO_W
 import { abilityKit } from "../abilities/registry"
 import { CombatAv } from "../combat-av/combat-av"
 import { avKitOf } from "../combat-av/registry"
+import { archOf } from "../combat-av/archetypes"
+import type { AvSlot } from "../combat-av/combat-av"
 import { signatureOf } from "../abilities/signatures"
 import { fightSamples } from "./fight-samples"
 import { MUSIC, fightMusic, piece as pieceSound, playSting, preloadSamples, sceneSound, type PieceSound } from "../../engine/audio"
@@ -661,7 +663,10 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   const moves = claws ? GARRAS_MOVES : stoneHero ? GOLEM_MOVES : bow ? ARCHER_MOVES : gun ? (kitBody === "ciborgue" ? { ...GUN_MOVES, guard: "XIdle" as const } : GUN_MOVES) : clan ? CLAN_MOVES[clan] : brute ? BRUTE_MOVES : null
   // Combat AV (07/12): Zephyra e Golem de mãos nuas ganham corpo (clipes do Kimodo) + Corte novos (laminas/combat-av);
   // todos os outros seguem no sistema de sempre. Sem o arquivo dos clipes, a guarda cai no "Idle" e o Corte no clipe antigo.
-  const avKit = !ring && (kitBody !== "golem" || stoneHero) ? avKitOf(kitBody) : null
+  // 07/12 (elenco): todo corpo fora do ringue entra no motor; o arquétipo (arma + postura) escolhe os clipes do Kimodo
+  const avArch = archOf({ body: kitBody, ring: !!ring, claws, stoneHero, bow, gun, brute, clan })
+  lib.kimodoArch = avArch
+  const avKit = avKitOf(kitBody, avArch)
   const GUARD: BoxeBase = (avKit?.kimodoMoves?.guard as BoxeBase | undefined) ?? (moves ? moves.guard : "BGuard")
   const shadowMat = new StandardMaterial("laminas-shadow", scene)
   shadowMat.diffuseColor = new Color3(0, 0, 0)
@@ -1186,14 +1191,17 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         eye: () => cam.position,
         shake: (n) => (shake = Math.max(shake, calm ? n * 0.3 : n)),
         hitStop: (s) => (hitStop = Math.max(hitStop, calm ? 0 : s)),
+        bodyHeight: () => hero.height,
       })
     : null
   let avReady = false
+  const avOn = (slot: AvSlot) => !!av && avReady && av.has(slot)
   let avGone = false
   const avWaves = new Set<number>()
   const avTarget = new Vector3()
   if (av) {
     av.bodySource = "kimodo"
+    av.clipOk = (c) => hero.hasClip(c)
     void (async () => {
       while (!hero.loaded && !avGone) await new Promise((r) => setTimeout(r, 100))
       await av.warm()
@@ -1346,8 +1354,15 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
           const node = grip?.root
           return node?.isEnabled() ? Vector3.TransformCoordinates(bladeLocal[1], node.getWorldMatrix()) : null
         },
-        pre: () => hero.boxeAct(powerClips.pre[0], POWER.fireAt - powerClips.dur * powerClips.contact, powerClips.pre[1], powerClips.pre[2]),
-        strike: () => hero.boxeAct(powerClips.hit[0], powerClips.dur, powerClips.hit[1], powerClips.hit[2]),
+        // Combat AV: o Poder inteiro (carga + liberação) num clipe do Kimodo do arquétipo; sem ele, os dois gestos de antes
+        pre: () => {
+          const us = avOn("ult") ? av?.body("ult") : null
+          if (us) hero.boxeAct(us.clip as BoxeClip, us.dur ?? POWER.dur, us.from, us.to)
+          else hero.boxeAct(powerClips.pre[0], POWER.fireAt - powerClips.dur * powerClips.contact, powerClips.pre[1], powerClips.pre[2])
+        },
+        strike: () => {
+          if (!(avOn("ult") && av?.body("ult"))) hero.boxeAct(powerClips.hit[0], powerClips.dur, powerClips.hit[1], powerClips.hit[2])
+        },
         strikeAt: POWER.fireAt - powerClips.dur * powerClips.contact,
         shake: (n) => (shake = Math.max(shake, calm ? n * 0.3 : n)),
         hitStop: (t) => (hitStop = Math.max(hitStop, calm ? 0 : t)),
@@ -1423,6 +1438,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         case "power": {
           counter.power()
           ultFramed = false
+          if (av && avOn("ult")) av.mark("ult", "cast", { at: new Vector3(e.x, 0, e.z), facing: fight.me.facing })
           if (blood) {
             director.start(blood.script())
             audio.excite(1)
@@ -1454,6 +1470,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             hitStop = Math.max(hitStop, 0.08)
             break
           }
+          if (av && avOn("ult")) av.mark("ult", "impact", { at: new Vector3(e.x, 0, e.z), facing: e.facing })
           if (blood) {
             playPiece(e.x, e.z, e.facing)
             heroRayLeft = stoneHero ? POWER.dur - POWER.fireAt : 0
@@ -1492,11 +1509,47 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         }
         case "skill": {
           const feet = new Vector3(e.x, 0, e.z)
-          const avSeg = e.id === "slash" && av && avReady ? av.body("slash") : null
-          if (avSeg && av) {
-            // Combat AV: o gesto, o efeito e o som do Corte saem da ficha do personagem
-            hero.boxeAct(avSeg.clip as BoxeClip, avSeg.dur ?? SKILLS.slash.dur, avSeg.from, avSeg.to)
-            av.mark("slash", "cast", { at: feet, facing: fight.me.facing, hand: hero.bonePosition("mixamorig:RightHand") })
+          // Combat AV (07/12, elenco): o gesto, o efeito e o som das 3 habilidades saem da ficha do personagem;
+          // slot sem clipe carregado usa o gesto antigo, slot sem som carregado toca o som antigo
+          const avSlot = e.id === "slash" || e.id === "dash" || e.id === "shield" ? e.id : null
+          if (avSlot && av && avOn(avSlot)) {
+            const seg = av.body(avSlot)
+            const still = Math.hypot(fight.me.vx, fight.me.vz) < 0.5 && fight.me.state === "idle"
+            if (avSlot === "slash") {
+              if (seg) hero.boxeAct(seg.clip as BoxeClip, seg.dur ?? SKILLS.slash.dur, seg.from, seg.to)
+              else {
+                const c = moves ? pick(moves.special) : SWING_CLIPS[2]
+                hero.boxeAct(c.clip, SKILLS.slash.dur, c.from, c.to)
+              }
+              av.mark("slash", "cast", { at: feet, facing: fight.me.facing, hand: hero.bonePosition("mixamorig:RightHand") })
+              if (!av.hasSound("slash", "cast") && !smp.slash()) {
+                audio.slash()
+                sfx.family(strike, "slash")
+              }
+            } else if (avSlot === "dash") {
+              if (seg) hero.boxeAct(seg.clip as BoxeClip, seg.dur ?? SKILLS.dash.dur, seg.from, seg.to)
+              else if (moves) hero.boxeAct(moves.dodge.clip, SKILLS.dash.dur, moves.dodge.from, moves.dodge.to)
+              else hero.boxeAct("BDodge", SKILLS.dash.dur, 0, 0.49)
+              av.mark("dash", "cast", { at: feet, facing: fight.me.facing })
+              if (!av.hasSound("dash", "cast") && !smp.dash()) {
+                audio.dash()
+                sfx.family(strike, "dash")
+              }
+            } else {
+              tintGoal = 1
+              word("me", new Vector3(e.x, hero.height + 0.5, e.z), opts.labels?.guard, pal[3])
+              // gesto de proteção só parado (andando ele seguiria deslizando)
+              if (still) {
+                if (seg) hero.boxeAct(seg.clip as BoxeClip, seg.dur ?? 0.5, seg.from, seg.to)
+                else if (clan === "raposa") hero.boxeAct(bow ? "ArDraw" : gun ? "FgFire1" : "RCast", 0.5, 0, bow ? 0.9 : 0.35)
+                else if (clan) hero.boxeAct("VPower", 0.5, 0, 0.35)
+              }
+              av.mark("shield", "cast", { at: feet, facing: fight.me.facing })
+              if (!av.hasSound("shield", "cast") && !smp.shieldUp()) {
+                audio.shieldUp()
+                sfx.family(strike, "shield")
+              }
+            }
           } else if (e.id === "slash") {
             vfx.ground(feet, skillColors.slash, 1.3, SKILLS.slash.dur + 0.2)
             const c = moves ? pick(moves.special) : SWING_CLIPS[2]
@@ -1543,6 +1596,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
           layers.hit({ at: new Vector3(e.x, 1.2, e.z), dir: yawTo(fight.me.x, fight.me.z, e.x, e.z), power: 1, pal })
           if (av && avWaves.delete(e.id)) {
             av.mark("slash", "impact", { at: new Vector3(e.x, 1.05 + hero.height * 0.12, e.z), facing: Math.atan2(e.x - fight.me.x, e.z - fight.me.z), id: e.id })
+            if (!av.hasSound("slash", "impact")) smp.slashHit()
           } else if (waveFx) {
             waveFx.end(e.id)
             hits?.hit(new Vector3(e.x, 1.2, e.z), 1, 0)
@@ -1551,8 +1605,9 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
           break
         case "shieldEnd":
           tintGoal = 0
-          skillFx.shieldOff()
-          if (!smp.shieldDown()) audio.shieldDown()
+          if (av && avOn("shield")) av.mark("shield", "end", { at: new Vector3(fight.me.x, 0, fight.me.z), facing: fight.me.facing })
+          else skillFx.shieldOff()
+          if (!(av && avOn("shield") && av.hasSound("shield", "end")) && !smp.shieldDown()) audio.shieldDown()
           break
         case "denied":
           if (!smp.denied()) audio.denied()
@@ -1642,10 +1697,11 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             const src = fight.target()
             const dir = src ? new Vector3(src.x - e.x, 0, src.z - e.z).normalize() : new Vector3(0, 0, 1)
             const hr = Math.max(1.35, 0.95 + 0.3 * hero.height)
-            skillFx.shieldHit(new Vector3(e.x + dir.x * hr, hero.height * 0.55, e.z + dir.z * hr))
+            if (av && avOn("shield")) av.mark("shield", "hit", { at: new Vector3(e.x + dir.x * hr, hero.height * 0.55, e.z + dir.z * hr), facing: Math.atan2(dir.x, dir.z) })
+            else skillFx.shieldHit(new Vector3(e.x + dir.x * hr, hero.height * 0.55, e.z + dir.z * hr))
             layers.hit({ at: new Vector3(e.x + dir.x * hr, hero.height * 0.55, e.z + dir.z * hr), dir: Math.atan2(dir.x, dir.z), power: e.heavy ? 1 : 0, pal, clean: true })
             pop(new Vector3(e.x, 2.1, e.z), String(e.dmg), BLOCK_NUM, 16)
-            if (!smp.took(e.heavy, true)) audio.shieldHit()
+            if (!(av && avOn("shield") && av.hasSound("shield", "hit")) && !smp.took(e.heavy, true)) audio.shieldHit()
             shake = Math.max(shake, 0.06)
           } else {
             const at = new Vector3(e.x, 1.4, e.z)
@@ -1934,9 +1990,20 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       else skillFx.moveWave(w.id, new Vector3(w.x, 1.05, w.z))
     }
     const dashing = p.state === "skill" && p.skill === "dash"
-    if (!dashing && wasDashing) skillFx.dashEnd(new Vector3(p.x, 0, p.z))
+    const avDash = av && avOn("dash")
+    if (!dashing && wasDashing) {
+      if (av && avDash) av.mark("dash", "impact", { at: new Vector3(p.x, 0, p.z), facing: p.facing })
+      else skillFx.dashEnd(new Vector3(p.x, 0, p.z))
+    }
     wasDashing = dashing
-    skillFx.dash(dashing, new Vector3(p.x, 0, p.z))
+    if (av && avDash) {
+      if (dashing) av.track("dash", 0, new Vector3(p.x, 0, p.z))
+    } else skillFx.dash(dashing, new Vector3(p.x, 0, p.z))
+    // escudo e aura do Poder andam com o corpo
+    if (av && avReady) {
+      if (p.shieldUntil > 0) av.track("shield", 0, new Vector3(p.x, 0, p.z))
+      if (p.state === "power") av.track("ult", 0, new Vector3(p.x, 0, p.z))
+    }
     skillFx.update(realDt, new Vector3(p.x, 0, p.z))
     // poder pronto: um sinal curto quando a barra enche e a recarga acabou
     const ready = p.power >= POWER.max && p.cd.ult <= 0

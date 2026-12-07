@@ -235,6 +235,10 @@ export class Character {
     return this.rig?.boxeAct(clip, dur, from, to, hold) ?? false
   }
 
+  hasClip(clip: string) {
+    return this.rig?.hasClip(clip) ?? false
+  }
+
   boxeClear() {
     this.rig?.boxeClear()
   }

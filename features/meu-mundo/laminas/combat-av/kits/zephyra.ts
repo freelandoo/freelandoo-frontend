@@ -13,6 +13,9 @@ import { TransformNode as TN } from "@babylonjs/core/Meshes/transformNode"
 import type { AvContext, AvKit, AvMark, MarkArgs, SkillFx } from "../combat-av"
 import { EnergyMaterial } from "../energy-material"
 import { arcMesh, boltPoints, BoltRibbon, quadMesh, stripMesh } from "../geo"
+import { signatureOf } from "../../abilities/signatures"
+import { familySkills } from "../family/kit"
+import { FAMILY_LOOK } from "../family/looks"
 import { avTex, Burst } from "../parts"
 
 // rampa: escuro, corpo, núcleo (signatures.ts zephyra.pal: #03102b #1656d9 #4dc3ff #d8f6ff #ffffff)
@@ -230,6 +233,13 @@ function windSlash(ctx: AvContext): SkillFx {
   }
 }
 
+const rest = ({ dash, shield, ult }: ReturnType<typeof familySkills>) => {
+  shield.sfx = { ...shield.sfx, cast: [{ id: "zp_shield_up" }, { id: "zp_shield_loop", loop: true, gain: 0.45, at: 0.15 }] }
+  shield.loops = ["zp_shield_loop"]
+  ult.sfx = { cast: [{ id: "zp_ult_charge" }, { id: "zp_ult_wheel", at: 0.45 }], impact: [{ id: "zp_ult_impact", gain: 1.15 }], end: [{ id: "zp_ult_tail" }] }
+  return { dash, shield, ult }
+}
+
 export const ZEPHYRA_KIT: AvKit = {
   id: "zephyra",
   bodies: ["zephyra"],
@@ -269,6 +279,8 @@ export const ZEPHYRA_KIT: AvKit = {
       loops: ["zp_slash_travel"],
       fx: windSlash,
     },
+    // 07/12 (elenco): Rastro de Raio, Olho da Tormenta e Carruagem do Trovão (corpo + aura) pela receita da tempestade, com os sons da Zephyra
+    ...rest(familySkills(signatureOf("zephyra"), FAMILY_LOOK.storm, "zp", (l) => `zp_${l}`)),
   },
   sounds: ["zp_slash_cast", "zp_slash_travel", "zp_slash_impact", "zp_dash", "zp_dash_end", "zp_shield_up", "zp_shield_loop", "zp_shield_hit", "zp_shield_off", "zp_ult_charge", "zp_ult_wheel", "zp_ult_impact", "zp_ult_tail"],
   textures: ["zp_wind_streak", "zp_bolt", "zp_vortex", "zp_spark"],

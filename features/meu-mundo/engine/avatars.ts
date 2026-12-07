@@ -44,6 +44,7 @@ import { byTall, byYoung, isGod, isTall, isYoungBody } from "../gods"
 import { adultBody } from "../characters/rules"
 import { byNpcBody } from "../npc-bodies"
 import { byMonsterBody, isMonsterBody } from "../monster-bodies"
+import { KIMODO_ARCH_FILE, type AvArch } from "../laminas/combat-av/archetypes"
 import { ARCHER_BODIES, byClanBody, clanOfBody, GUN_BODIES, isClanBody, CLAN_ANIMS, HAMMER_BODIES, type Clan, type ClanBody } from "../classes"
 import { byLineBody, isLineBody, LINE_BODIES, lineBorrowOf, lineShapeOf } from "../clan-lines"
 
@@ -405,7 +406,8 @@ const GARRAS_FILE = "anim-garras-sergio-m71.glb"
  * e levados ao esqueleto de cada corpo. Só os corpos do piloto baixam (Kz = Zephyra, Kg = Golem).
  */
 const KIMODO_FILE: Partial<Record<string, string>> = { zephyra: "anim-kimodo-zephyra-k1.glb", golem: "anim-kimodo-golem-k1.glb" }
-const KIMODO_CLIPS = ["KzIdle", "KzSlash", "KgIdle", "KgSlash", "KgDash"] as const
+// 07/12 (elenco): um arquivo por ARQUÉTIPO (laminas/combat-av/archetypes.ts); a luta diz qual em `kimodoArch`
+const KIMODO_CLIPS = ["KzIdle", "KzSlash", "KzDash", "KzShield", "KzUlt", "KgIdle", "KgSlash", "KgDash", "KgShield", "KgUlt", "KstIdle", "KstSlash", "KstDash", "KstShield", "KstUlt", "KswIdle", "KswSlash", "KswDash", "KswShield", "KswUlt", "KhmIdle", "KhmSlash", "KhmDash", "KhmShield", "KhmUlt", "KclIdle", "KclSlash", "KclDash", "KclShield", "KclUlt", "KbwIdle", "KbwSlash", "KbwDash", "KbwShield", "KbwUlt", "KgnIdle", "KgnSlash", "KgnDash", "KgnShield", "KgnUlt", "KbxIdle", "KbxSlash", "KbxDash", "KbxShield", "KbxUlt", "KhdIdle", "KhdSlash", "KhdDash", "KhdShield", "KhdUlt"] as const
 /** A textura do Golem com os cristais verdes acesos (pipeline/armas/build_golem_luz.py). */
 const GOLEM_LIGHT = "avatar-golem-luz-1024.jpg"
 const GARRAS_CLIPS = ["GaIdle", "GaSlashR", "GaSlashL", "GaCross", "GaUpper", "GaSpin", "GaStab", "GaLeap", "GaHit", "GaDodge", "GaRoar"] as const
@@ -526,6 +528,8 @@ export class AvatarLibrary {
   private gun: Promise<AssetContainer> | null = null
   private claws: Promise<AssetContainer> | null = null
   private kimodos = new Map<string, Promise<AssetContainer>>()
+  /** Combat AV (07/12): arquétipo do corpo na luta → baixa anim-kimodo-<arch>; sem = só os do piloto por corpo. */
+  kimodoArch: AvArch | null = null
   private disposed = false
   /** Instâncias vivas (painel técnico e conferência de descarte). */
   live = 0
@@ -726,12 +730,17 @@ export class AvatarLibrary {
     return this.claws
   }
 
+  private kimodoFile(kit: string) {
+    return this.kimodoArch ? KIMODO_ARCH_FILE[this.kimodoArch] : KIMODO_FILE[kit]
+  }
+
   private kimodoSet(kit: string) {
-    let p = this.kimodos.get(kit)
+    const file = this.kimodoFile(kit)
+    let p = this.kimodos.get(file ?? kit)
     if (!p) {
-      p = loadSource(BASE + KIMODO_FILE[kit], this.scene)
-      p.catch(() => this.kimodos.delete(kit))
-      this.kimodos.set(kit, p)
+      p = loadSource(BASE + file, this.scene)
+      p.catch(() => this.kimodos.delete(file ?? kit))
+      this.kimodos.set(file ?? kit, p)
     }
     return p
   }
@@ -826,7 +835,7 @@ export class AvatarLibrary {
     const gunP = kit === "ciborgue" || foeGod || ((this.withClan || this.foeRig) && GUN_BODIES.includes(kit)) ? this.gunSet().catch(() => null) : Promise.resolve(null)
     const clawP = kit === "garras" && this.withBoxe ? this.clawSet().catch(() => null) : Promise.resolve(null)
     // Combat AV: sem o arquivo, a luta segue com os clipes de sempre
-    const kimoP = this.withBoxe && KIMODO_FILE[kit] ? this.kimodoSet(kit).catch(() => null) : Promise.resolve(null)
+    const kimoP = this.withBoxe && this.kimodoFile(kit) ? this.kimodoSet(kit).catch(() => null) : Promise.resolve(null)
     const [container, anims, sit, rest, ride, lodC, paint, place, boxe, gincana, clanC, loco, bruteC, gunC, clawC, idleC, kimoC] = await Promise.all([
       this.body(id),
       this.animSet(id),
@@ -1549,6 +1558,11 @@ export class AvatarRig {
    * durar `dur` segundos. `hold` = ao fim fica parado no último quadro (deitado
    * depois da queda) até o próximo boxeAct ou boxeClear.
    */
+  /** O clipe veio para este corpo? (Combat AV: arquivo do Kimodo que não baixou cai no gesto antigo.) */
+  hasClip(clip: string) {
+    return !!(this.groups as Partial<Record<string, unknown>>)[clip]
+  }
+
   boxeAct(clip: BoxeClip, dur: number, from = 0, to = 1, hold = false) {
     const g = this.groups[clip]
     if (!g || dur <= 0) return false

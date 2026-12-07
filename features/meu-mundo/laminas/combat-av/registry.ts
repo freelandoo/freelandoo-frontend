@@ -1,17 +1,22 @@
-// features/meu-mundo/laminas/combat-av/registry.ts — quem já tem ficha no motor Combat AV (piloto, 07/12).
+// features/meu-mundo/laminas/combat-av/registry.ts — a ficha de cada corpo no motor Combat AV.
 //
-// Só os dois do piloto. Os outros personagens seguem no sistema antigo até o Alex aprovar a
-// expansão: NÃO adicionar corpo aqui sem essa aprovação.
+// Piloto (07/12): Zephyra e Golem com ficha à mão. Elenco (07/12, Alex: "fazer de todos os
+// personagens, refazer todas as habilidades … usando o Kimodo"): todo o resto pela receita da
+// família + arquétipo (family/kit.ts). Ringue do Boxe fica fora (lá todo mundo é boxeador).
 
 import type { AvKit } from "./combat-av"
+import type { AvArch } from "./archetypes"
+import { familyKit } from "./family/kit"
 import { ZEPHYRA_KIT } from "./kits/zephyra"
 import { GOLEM_KIT } from "./kits/golem"
 
-const KITS: AvKit[] = [ZEPHYRA_KIT, GOLEM_KIT]
+const HAND: AvKit[] = [ZEPHYRA_KIT, GOLEM_KIT]
 
-export function avKitOf(body: string | null | undefined): AvKit | null {
+export function avKitOf(body: string | null | undefined, arch: AvArch | null): AvKit | null {
+  if (!arch) return null
   const b = String(body ?? "").replace(/_jovem$/, "")
-  return KITS.find((k) => k.bodies.includes(b)) ?? null
+  if (arch === "zp" || arch === "gl") return HAND.find((k) => k.bodies.includes(b)) ?? null
+  return familyKit(b, arch)
 }
 
-export const AV_KITS = KITS
+export const AV_KITS = HAND

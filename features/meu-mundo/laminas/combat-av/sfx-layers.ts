@@ -73,6 +73,10 @@ export class SfxLayers {
     )
   }
 
+  has(id: string) {
+    return this.buf.has(id)
+  }
+
   get loaded() {
     return this.buf.size
   }
