@@ -18,14 +18,20 @@ export const BANNERS: ReadonlySet<string> = new Set<string>([
   "aeryn", "aeryn_jovem", "aurion", "aurion_jovem", "brutamontes", "cavaleiro", "ciborgue", "ciborgue_jovem", "ekaterina",
   "garras", "garras_jovem", "golem", "iris", "kragor", "kragor_jovem", "maru", "maru_jovem", "morkhan", "noctis", "noctis_jovem",
   "raposa", "raposa_adulta", "raposa_adulto", "sergio", "vampira", "vampira_adulta", "vampiro", "vampiro_adulto", "varkos",
-  "varkos_jovem", "zephyra", "zephyra_jovem",
+  "varkos_jovem", "zephyra", "zephyra_jovem",  // 07/12: os 16 corpos das linhas (Brasa, Rochedo, Manopla, Bruxa), arte em MEU MUNDO 3D/arte/personagens-novos
+  "vampiro_brasa_jovem", "vampiro_brasa", "vampira_brasa_jovem", "vampira_brasa", "vampiro_rochedo_jovem", "vampiro_rochedo",
+  "vampira_rochedo_jovem", "vampira_rochedo", "raposa_manopla_jovem", "raposa_manopla", "raposa_manopla_f_jovem", "raposa_manopla_f",
+  "raposa_bruxa_jovem", "raposa_bruxa", "raposa_bruxa_f_jovem", "raposa_bruxa_f",
 ])
 /** Corpos com banner retrato (celular em pé) publicado. */
 export const VERTICAL: ReadonlySet<string> = new Set<string>([
   "aeryn", "aeryn_jovem", "aurion", "aurion_jovem", "brutamontes", "cavaleiro", "ciborgue", "ekaterina", "garras",
   "garras_jovem", "golem", "iris", "kragor", "maru", "maru_jovem", "morkhan", "morkhan_jovem", "noctis", "noctis_jovem",
   "raposa", "raposa_adulta", "raposa_adulto", "raposa_f", "sergio", "vampira", "vampira_adulta", "vampiro", "vampiro_adulto",
-  "varkos", "zephyra", "zephyra_jovem",
+  "varkos", "zephyra", "zephyra_jovem",  // 07/12: os 16 corpos das linhas (Brasa, Rochedo, Manopla, Bruxa), arte em MEU MUNDO 3D/arte/personagens-novos
+  "vampiro_brasa_jovem", "vampiro_brasa", "vampira_brasa_jovem", "vampira_brasa", "vampiro_rochedo_jovem", "vampiro_rochedo",
+  "vampira_rochedo_jovem", "vampira_rochedo", "raposa_manopla_jovem", "raposa_manopla", "raposa_manopla_f_jovem", "raposa_manopla_f",
+  "raposa_bruxa_jovem", "raposa_bruxa", "raposa_bruxa_f_jovem", "raposa_bruxa_f",
 ])
 
 const candidates = (body: string): string[] => (isYoungBody(body) ? [body, ADULT_OF[body]] : [body])

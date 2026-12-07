@@ -13,7 +13,7 @@ import { byTall, byYoung, isTall, YOUNG_BODIES } from "../gods"
 import { byClanBody, isClanBody } from "../classes"
 import { byNpcBody, NPC_KIN, type NpcBody } from "../npc-bodies"
 import { byMonsterBody } from "../monster-bodies"
-import { byLineBody, LINE_STANDIN, type LineBody } from "../clan-lines"
+import { byLineBody, LINE_BODIES, LINE_STANDIN, type LineBody } from "../clan-lines"
 
 const V2 = "/meu-mundo/retratos/v2"
 /**
@@ -40,8 +40,8 @@ for (const b of V4_BODIES) {
 // 22/11: retratos próprios (ChatGPT, arte/retratos-npcs); quem falta usa o do povo
 const NPC_V3 = new Set<NpcBody>(["npc_academia_raposa", "npc_acougueiro", "npc_aluna", "npc_aluno", "npc_anselmo", "npc_arauto", "npc_atendente_sangue", "npc_bento", "npc_beppe", "npc_cliente_raposa", "npc_cliente_vampiro", "npc_criogenista", "npc_davi", "npc_dora", "npc_fiel_vampiro", "npc_fulvo", "npc_juca", "npc_kaio", "npc_leitor", "npc_nara", "npc_neide", "npc_nivea", "npc_pipa", "npc_quirino", "npc_ronaldo", "npc_rosalia", "npc_sacerdotisa", "npc_salvia", "npc_tiburcio", "npc_tito", "npc_universitaria"])
 const KIN_BODY = { rm: "raposa_adulto", rf: "raposa_adulta", vm: "vampiro_adulto", vf: "vampira_adulta" } as const
-/** 06/12: linhas de corpo com retrato v4 E as 12 lâminas (arte/personagens-novos, tools/publicar.py). Só jovens por ora. */
-const LINE_ART: LineBody[] = ["vampiro_brasa_jovem", "vampira_brasa_jovem", "raposa_manopla_jovem", "raposa_bruxa_f_jovem", "vampiro_rochedo_jovem", "vampira_rochedo_jovem", "raposa_manopla_f_jovem", "raposa_bruxa_jovem"]
+/** Linhas de corpo com retrato v4 E as 12 lâminas (arte/personagens-novos, tools/publicar.py); 07/12: os 16, jovens e adultos. */
+const LINE_ART: LineBody[] = [...LINE_BODIES]
 /**
  * 05/12: as linhas de corpo das classes (clan-lines.ts) com retrato próprio publicado em v4 (arte do ChatGPT em
  * MEU MUNDO 3D/arte/personagens-novos, recortada 4:5 + rosto). Quem falta usa o da classe emprestada.

@@ -312,6 +312,34 @@
   "surprised",
   "tired"
  ],
+ "raposa_bruxa": [
+  "angry",
+  "determined",
+  "happy",
+  "hungry",
+  "laughing",
+  "loving",
+  "sad",
+  "scared",
+  "sick",
+  "smug",
+  "surprised",
+  "tired"
+ ],
+ "raposa_bruxa_f": [
+  "angry",
+  "determined",
+  "happy",
+  "hungry",
+  "laughing",
+  "loving",
+  "sad",
+  "scared",
+  "sick",
+  "smug",
+  "surprised",
+  "tired"
+ ],
  "raposa_bruxa_f_jovem": [
   "angry",
   "determined",
@@ -341,6 +369,34 @@
   "tired"
  ],
  "raposa_f": [
+  "angry",
+  "determined",
+  "happy",
+  "hungry",
+  "laughing",
+  "loving",
+  "sad",
+  "scared",
+  "sick",
+  "smug",
+  "surprised",
+  "tired"
+ ],
+ "raposa_manopla": [
+  "angry",
+  "determined",
+  "happy",
+  "hungry",
+  "laughing",
+  "loving",
+  "sad",
+  "scared",
+  "sick",
+  "smug",
+  "surprised",
+  "tired"
+ ],
+ "raposa_manopla_f": [
   "angry",
   "determined",
   "happy",
@@ -410,7 +466,35 @@
   "surprised",
   "tired"
  ],
+ "vampira_brasa": [
+  "angry",
+  "determined",
+  "happy",
+  "hungry",
+  "laughing",
+  "loving",
+  "sad",
+  "scared",
+  "sick",
+  "smug",
+  "surprised",
+  "tired"
+ ],
  "vampira_brasa_jovem": [
+  "angry",
+  "determined",
+  "happy",
+  "hungry",
+  "laughing",
+  "loving",
+  "sad",
+  "scared",
+  "sick",
+  "smug",
+  "surprised",
+  "tired"
+ ],
+ "vampira_rochedo": [
   "angry",
   "determined",
   "happy",
@@ -466,7 +550,35 @@
   "surprised",
   "tired"
  ],
+ "vampiro_brasa": [
+  "angry",
+  "determined",
+  "happy",
+  "hungry",
+  "laughing",
+  "loving",
+  "sad",
+  "scared",
+  "sick",
+  "smug",
+  "surprised",
+  "tired"
+ ],
  "vampiro_brasa_jovem": [
+  "angry",
+  "determined",
+  "happy",
+  "hungry",
+  "laughing",
+  "loving",
+  "sad",
+  "scared",
+  "sick",
+  "smug",
+  "surprised",
+  "tired"
+ ],
+ "vampiro_rochedo": [
   "angry",
   "determined",
   "happy",
