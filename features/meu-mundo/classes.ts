@@ -25,6 +25,11 @@ export const YOUNG_BODY: Record<Clan, Record<Sex, ClanBody>> = {
   raposa: { m: "raposa", f: "raposa_f" },
   vampiro: { m: "vampiro", f: "vampira" },
 }
+/** Corpo adulto de cada classe e sexo (o "Adulto" de segurar da tela de escolha, 07/12). */
+export const ADULT_BODY: Record<Clan, Record<Sex, ClanBody>> = {
+  raposa: { m: "raposa_adulto", f: "raposa_adulta" },
+  vampiro: { m: "vampiro_adulto", f: "vampira_adulta" },
+}
 
 // A MINHA classe de agora (VS4): a casca grava pelo corpo; o correio e as falas da vida leem
 // (cada classe sente cansaço, estresse e os males do seu jeito — ui/status/life-voice.ts).

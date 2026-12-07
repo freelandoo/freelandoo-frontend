@@ -414,7 +414,12 @@ export class CharacterStage {
     }
   }
 
-  /** Tira o personagem do palco (a escolha da linha de corpo mostra o par no palco dela, 07/12). */
+  /** Baixa corpos antes (a AvatarLibrary guarda): o "Adulto" de segurar da escolha troca na hora (07/12). */
+  preload(bodies: BodyId[]) {
+    for (const b of bodies) void this.lib.create(b).then((r) => r.dispose()).catch(() => {})
+  }
+
+  /** Tira o personagem do palco. */
   hide() {
     this.seq++
     this.clearRig()
