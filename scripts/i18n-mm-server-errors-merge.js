@@ -194,6 +194,8 @@ const ROWS = [
   ["O congelador de genéticas está cheio", "The genetics freezer is full", "El congelador de genéticas está lleno"],
   ["Espécie inválida", "Invalid species", "Especie inválida"],
   ["Só para administrador", "Administrators only", "Solo para administradores"],
+  // 07/12: idade de teste do admin (jovem/adulto)
+  ["Idade inválida", "Invalid age", "Edad inválida"],
   // A8: compartilhar o Meu Mundo (afiliado)
   ["Não autenticado", "Not authenticated", "No autenticado"],
   ["Seu cadastro de afiliado está suspenso", "Your affiliate account is suspended", "Tu registro de afiliado está suspendido"],

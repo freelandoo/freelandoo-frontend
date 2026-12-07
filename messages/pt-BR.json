@@ -16977,7 +16977,12 @@
     "abilityLineBruxaDash": "Pulo do Fogo-Fátuo",
     "abilityLineBruxaShield": "Círculo da Bruxa",
     "gdObjective": "Objetivo",
-    "gdDrawerClose": "Recolher a missão"
+    "gdDrawerClose": "Recolher a missão",
+    "ageAdminLabel": "Idade (teste de admin)",
+    "ageYoung": "Jovem",
+    "ageAdult": "Adulto",
+    "ageNowAdult": "Agora ele é adulto.",
+    "ageNowYoung": "Agora ele é jovem."
   },
   "Sports": {
     "eyebrow": "Esportes",
@@ -17280,7 +17285,8 @@
     "Gold insuficiente": "Gold insuficiente",
     "Você já tem o máximo de Tickets de Faísca": "Você já tem o máximo de Tickets de Faísca",
     "Sem energia: ele precisa dormir para lutar de novo": "Sem energia: ele precisa dormir para lutar de novo",
-    "Ele já morreu: a Nívea o guardou só para a mistura": "Ele já morreu: a Nívea o guardou só para a mistura"
+    "Ele já morreu: a Nívea o guardou só para a mistura": "Ele já morreu: a Nívea o guardou só para a mistura",
+    "Idade inválida": "Idade inválida"
   },
   "Moedas": {
     "walletTitle": "Carteira",

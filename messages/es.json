@@ -17543,7 +17543,12 @@
     "abilityLineBruxaDash": "Salto del Fuego Fatuo",
     "abilityLineBruxaShield": "Círculo de la Bruja",
     "gdObjective": "Objetivo",
-    "gdDrawerClose": "Contraer la misión"
+    "gdDrawerClose": "Contraer la misión",
+    "ageAdminLabel": "Edad (prueba de admin)",
+    "ageYoung": "Joven",
+    "ageAdult": "Adulto",
+    "ageNowAdult": "Ahora es adulto.",
+    "ageNowYoung": "Ahora es joven."
   },
   "Sports": {
     "eyebrow": "Deportes",
@@ -17846,7 +17851,8 @@
     "Gold insuficiente": "Gold insuficiente",
     "Você já tem o máximo de Tickets de Faísca": "Ya tienes el máximo de Tickets de Chispa",
     "Sem energia: ele precisa dormir para lutar de novo": "Sin energía: necesita dormir para pelear de nuevo",
-    "Ele já morreu: a Nívea o guardou só para a mistura": "Ya murió: Nívea lo guardó solo para la mezcla"
+    "Ele já morreu: a Nívea o guardou só para a mistura": "Ya murió: Nívea lo guardó solo para la mezcla",
+    "Idade inválida": "Edad inválida"
   },
   "Moedas": {
     "walletTitle": "Cartera",

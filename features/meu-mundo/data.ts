@@ -166,7 +166,9 @@ export interface ClanState {
 export const fetchClan = (token: string) => call<ClanState>(token, "GET", "/clan")
 /** Escolha da classe (uma vez). O servidor já muda a casa para um bairro da classe. */
 // 05/12: `line` = uma linha de corpo da classe (clan-lines.ts; o sexo é o da linha); sem ela, o corpo de sempre
-export const postClanChoose = (token: string, clan: Clan, sex: Sex, line?: string | null) => call<ClanState>(token, "POST", "/clan", line ? { clan, sex, line } : { clan, sex })
+// 07/12: `stage` (jovem/adulto) só vale para ADMIN — o servidor recusa (403) para o jogador comum.
+export const postClanChoose = (token: string, clan: Clan, sex: Sex, line?: string | null, stage?: "young" | "adult" | null) =>
+  call<ClanState>(token, "POST", "/clan", { clan, sex, ...(line ? { line } : {}), ...(stage ? { stage } : {}) })
 /** Troca pelo artefato (consumido). Depois o jogo recarrega (casa nova). */
 export const postClanChange = (token: string, clan: Clan) => call<ClanState>(token, "POST", "/clan/change", { clan })
 
@@ -1079,6 +1081,9 @@ export const postCharacterFuse = (token: string, a: string, b: string, species: 
 /** TESTE (só admin joga hoje): ganha um personagem da espécie na cápsula. */
 export const postCharacterTestGrant = (token: string, species: string, sex?: "m" | "f", play?: boolean) =>
   call<CharactersResult>(token, "POST", "/characters/test-grant", { species, ...(sex ? { sex } : {}), ...(play ? { play: true } : {}) })
+/** 07/12 (só admin): o personagem ativo fica jovem ou adulto na hora, para testar os corpos. */
+export const postCharacterAdminStage = (token: string, stage: "young" | "adult") =>
+  changedActive(call<CharactersResult>(token, "POST", "/characters/admin-stage", { stage }))
 // ═══ Laboratório de Criogenia (refeito em 02/12/2026): "Usar fragmentos" e a loja de fragmentos ═══
 /** "Usar fragmentos": gasta os fragmentos (especial 200, deus 250) e o personagem desperta e SAI ANDANDO. `key` = chave do pedido. */
 export const postCharacterSummon = (token: string, species: string, key: string) =>

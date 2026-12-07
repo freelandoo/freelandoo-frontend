@@ -17563,7 +17563,12 @@
     "abilityLineBruxaDash": "Will-o'-Wisp Hop",
     "abilityLineBruxaShield": "Witch's Circle",
     "gdObjective": "Objective",
-    "gdDrawerClose": "Collapse the quest"
+    "gdDrawerClose": "Collapse the quest",
+    "ageAdminLabel": "Age (admin test)",
+    "ageYoung": "Young",
+    "ageAdult": "Adult",
+    "ageNowAdult": "They are an adult now.",
+    "ageNowYoung": "They are young now."
   },
   "Sports": {
     "eyebrow": "Sports",
@@ -17866,7 +17871,8 @@
     "Gold insuficiente": "Not enough Gold",
     "Você já tem o máximo de Tickets de Faísca": "You already have the most Spark Tickets",
     "Sem energia: ele precisa dormir para lutar de novo": "Out of energy: they need to sleep to fight again",
-    "Ele já morreu: a Nívea o guardou só para a mistura": "They already died: Nívea kept them only for mixing"
+    "Ele já morreu: a Nívea o guardou só para a mistura": "They already died: Nívea kept them only for mixing",
+    "Idade inválida": "Invalid age"
   },
   "Moedas": {
     "walletTitle": "Wallet",

@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { Award, FlaskConical, Loader2, Plus, Snowflake, X } from "lucide-react"
 import { getToken } from "@/lib/auth"
-import { getCharacters, postCharacterTestGrant, postCharacterUse } from "../../data"
+import { getCharacters, postCharacterAdminStage, postCharacterTestGrant, postCharacterUse } from "../../data"
 import type { CharacterSummary, CharactersResult } from "../../types"
 import { speciesName } from "../../characters/names"
 import { PORTRAIT } from "../portraits"
@@ -23,6 +23,7 @@ import { MONSTERS_BY_DOMAIN } from "../../monster-bodies"
 import { EvoButton, EvoToast } from "../hud/hud-kit"
 import { Chamfer, EVO, archivo, teko } from "./evo-skin"
 import { MM } from "../hud/tokens"
+import { AdminAgeSwitch } from "../clan/admin-age-pick"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -201,6 +202,15 @@ export default function CharacterCapsule({ t, admin = false, onClose, onChanged,
                   {t("chActive", "Ativo")}
                 </div>
                 {card(active, "active")}
+                {/* 07/12: admin troca o ativo entre jovem e adulto (testar os corpos); some para o jogador comum */}
+                {active.status === "alive" && (
+                  <AdminAgeSwitch
+                    t={t}
+                    adult={active.adult}
+                    disabled={busy}
+                    onPick={(stage) => run((tk) => postCharacterAdminStage(tk, stage), stage === "adult" ? t("ageNowAdult", "Agora ele é adulto.") : t("ageNowYoung", "Agora ele é jovem."))}
+                  />
+                )}
               </section>
             )}
             <section>
