@@ -1,0 +1,298 @@
+// features/meu-mundo/laminas/combat-av/max.ts — o PODER MÁXIMO com aparição de meio-corpo (07/12/2026).
+//
+// Pedido do Alex (07/12): o Máximo do Golem é "igual o escudo dele, mas 3x maior", com o pentagrama
+// verde no chão, e a aparição (summon) surge e BATE NO CHÃO COM AS DUAS MÃOS. Toda aparição é da
+// CINTURA PARA CIMA. Este arquivo é a receita para qualquer personagem que tenha a aparição pronta
+// (MEU MUNDO 3D/pipeline/laminas/abilities/build_summon_max.py: malha do Tripo cortada na cintura,
+// esqueleto simples e 1 clipe "Max" no MESMO relógio do Poder, contato no dano da regra 0,85 s).
+//
+// Camadas:  escudo da ficha × 3  ·  selo no chão (desenha do centro para fora, gira devagar)
+//           ·  aparição holográfica (EnergyMaterial casca com esqueleto) sobe do selo atrás de quem
+//           lança, faz o gesto, e no contato as mãos acendem o impacto  ·  some por dissolução.
+// A aparição é OPCIONAL: se o GLB faltar ou falhar, o Poder sai só com escudo e selo (a regra não muda).
+//
+// Relógio: o da REGRA (`clock(t)` = `p.t` do Poder, pelo diretor); no Studio, o próprio dt.
+
+import { Vector3 } from "@babylonjs/core/Maths/math.vector"
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode"
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture"
+import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader"
+import type { AssetContainer } from "@babylonjs/core/assetContainer"
+import type { AnimationGroup } from "@babylonjs/core/Animations/animationGroup"
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh"
+import type { Scene } from "@babylonjs/core/scene"
+import type { CamKey } from "../abilities/director"
+import type { Signature } from "../abilities/signatures"
+import { ensureLoaders } from "../../engine/avatars"
+import type { AvContext, AvMark, MarkArgs, SkillFx } from "./combat-av"
+import { EnergyMaterial } from "./energy-material"
+import { quadMesh } from "./geo"
+import { edgeOf, familyShield, impactSet, Kit, rampOf, type Ramp } from "./family/fx"
+import type { FamilyLook } from "./family/looks"
+
+export type SigilKind = "pentagram"
+
+export interface MaxSpec {
+  /** GLB da aparição (cintura em y=0, cintura→topo = 1, clipe "Max" de 1,6 s). */
+  file: string
+  /** Altura da aparição (cintura→topo) em alturas do corpo de quem lança. */
+  size: number
+  /** Quanto atrás de quem lança ela nasce (alturas do corpo). */
+  back: number
+  /** Duração do clipe no arquivo (s): o quadro = relógio do Poder. */
+  clip: number
+  sigil: SigilKind
+  /** Cor do selo e da aparição (escuro, corpo, núcleo). Sem = a rampa do personagem. */
+  ramp?: Ramp
+  /** Escudo da ficha maior (Alex: 3×). */
+  shieldK: number
+}
+
+const T = { sigil: 0.04, sigilEnd: 0.42, rise: 0.18, riseEnd: 0.55, fire: 0.85, shieldOff: 1.3, fade: 1.2, fadeEnd: 1.65, end: 1.9 }
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
+const ease = (u: number) => u * u * (3 - 2 * u)
+
+/** Um arquivo por cena (o Poder dos dois lados da luta usa o mesmo). */
+const loads = new WeakMap<Scene, Map<string, Promise<AssetContainer>>>()
+function summonFile(scene: Scene, url: string) {
+  let m = loads.get(scene)
+  if (!m) loads.set(scene, (m = new Map()))
+  let p = m.get(url)
+  if (!p) {
+    ensureLoaders()
+    p = LoadAssetContainerAsync(url, scene)
+    m.set(url, p)
+  }
+  return p
+}
+
+/** Selo desenhado num canvas (branco no preto: o shader usa o canal r como máscara). */
+function sigilTex(scene: Scene, name: string, kind: SigilKind, px: number) {
+  const dt = new DynamicTexture(name, { width: px, height: px }, scene, true)
+  const g = dt.getContext() as CanvasRenderingContext2D
+  const c = px / 2
+  const R = c * 0.86
+  g.fillStyle = "#000"
+  g.fillRect(0, 0, px, px)
+  g.strokeStyle = "#fff"
+  g.fillStyle = "#fff"
+  g.lineCap = "round"
+  g.lineJoin = "round"
+  const ring = (r: number, w: number) => {
+    g.lineWidth = w
+    g.beginPath()
+    g.arc(c, c, r, 0, Math.PI * 2)
+    g.stroke()
+  }
+  ring(R, px * 0.03)
+  ring(R * 0.92, px * 0.012)
+  if (kind === "pentagram") {
+    // ponta para "frente" (−y do canvas = +z do quad deitado)
+    const pts = Array.from({ length: 5 }, (_, i) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5
+      return [c + Math.cos(a) * R * 0.93, c + Math.sin(a) * R * 0.93] as const
+    })
+    g.lineWidth = px * 0.024
+    g.beginPath()
+    for (let i = 0; i <= 5; i++) {
+      const [x, y] = pts[(i * 2) % 5]
+      if (i) g.lineTo(x, y)
+      else g.moveTo(x, y)
+    }
+    g.stroke()
+    ring(R * 0.36, px * 0.014)
+    // um ponto em cada ponta
+    for (const [x, y] of pts) {
+      g.beginPath()
+      g.arc(x, y, px * 0.026, 0, Math.PI * 2)
+      g.fill()
+    }
+  }
+  dt.update(false)
+  return dt
+}
+
+export function maxUlt(look: FamilyLook, sig: Signature, spec: MaxSpec) {
+  return (ctx: AvContext): SkillFx => {
+    const { scene, tier } = ctx
+    const k = new Kit(ctx, `av-${sig.id}-max`)
+    const ramp = spec.ramp ?? rampOf(sig)
+    const shield = familyShield(look, sig, spec.shieldK)(ctx)
+
+    // selo: anel que abre do centro revelando o desenho (modo radial), gira devagar
+    const stex = sigilTex(scene, `${k.root.name}-sigil-tex`, spec.sigil, tier === "low" ? 512 : 1024)
+    k.texs.push(stex)
+    const sigilRamp: Ramp = spec.ramp ? [spec.ramp[0], spec.ramp[1], spec.ramp[1]] : edgeOf(sig)
+    const sigil = k.part(quadMesh(scene, `${k.root.name}-sigil`, 1), "radial", sigilRamp, { tex: stex, noise: 0.1, gain: 2, ring: 0.05 }, null)
+    sigil.mesh.position.y = 0.06
+
+    // impacto das duas mãos
+    const hitL = impactSet(k, look, sig, 3)
+    const hitR = impactSet(k, look, sig, 3)
+
+    // aparição: nasce desligada; o arquivo chega quando chegar
+    const holder = new TransformNode(`${k.root.name}-summon`, scene)
+    holder.setEnabled(false)
+    const holo = new EnergyMaterial(scene, `${k.root.name}-holo`, { mode: "shell", ramp, fresnel: 2.4, noise: 0.35, gain: 0.8 })
+    // só a face da frente (sem ver o avesso do gigante por dentro)
+    holo.mat.needDepthPrePass = true
+    holo.mat.backFaceCulling = true
+    let group: AnimationGroup | null = null
+    let hands: TransformNode[] = []
+    let meshes: AbstractMesh[] = []
+    let disposed = false
+    summonFile(scene, spec.file)
+      .then((c) => {
+        if (disposed) return
+        const e = c.instantiateModelsToScene((n) => `${n}-${sig.id}-max`, false, { doNotInstantiate: true })
+        for (const r of e.rootNodes) r.parent = holder
+        meshes = e.rootNodes.flatMap((r) => r.getChildMeshes(false)).filter((m) => m.getTotalVertices() > 0)
+        for (const m of meshes) {
+          m.material = holo.mat
+          m.isPickable = false
+          // pele: a caixa não acompanha o gesto; o gigante sempre desenha enquanto existe
+          m.alwaysSelectAsActiveMesh = true
+        }
+        hands = e.rootNodes.flatMap((r) => r.getDescendants(false)).filter((n): n is TransformNode => n instanceof TransformNode && /^hand\.[LR]/.test(n.name))
+        group = e.animationGroups[0] ?? null
+        for (const g of e.animationGroups.slice(1)) g.stop()
+        if (group) {
+          group.start(false, 1)
+          group.pause()
+          group.goToFrame(group.from)
+        }
+        // a variante com ossos é outro programa: compila agora, não no primeiro Poder
+        if (meshes[0]) void holo.mat.forceCompilationAsync(meshes[0]).catch(() => undefined)
+      })
+      .catch(() => {
+        // sem aparição: o Poder segue com escudo e selo
+      })
+
+    let t = -1
+    let ruled = false
+    let fired = false
+    let H = 2
+    const at = new Vector3()
+    const fwd = new Vector3(0, 0, 1)
+    const R = () => 0.95 * Math.max(0.7, H / 1.9) * spec.shieldK * 1.15
+
+    const hideAll = () => {
+      sigil.mesh.setEnabled(false)
+      holder.setEnabled(false)
+    }
+    const fire = () => {
+      if (fired) return
+      fired = true
+      const pts = hands.length === 2 ? hands.map((h) => h.getAbsolutePosition().clone()) : [-1, 1].map((s) => at.add(fwd.scale(H * 1.0)).add(new Vector3(fwd.z * s * H * 0.4, 0, -fwd.x * s * H * 0.4)))
+      ;[hitL, hitR].forEach((h, i) => h.fire(new Vector3(pts[i].x, Math.max(0.3, Math.min(pts[i].y, H * 0.3)), pts[i].z)))
+      ctx.shake(1)
+      ctx.hitStop(0.09)
+    }
+
+    return {
+      mark(m: AvMark, a: MarkArgs) {
+        if (m === "cast") {
+          t = 0
+          fired = false
+          H = ctx.bodyHeight()
+          at.set(a.at.x, 0, a.at.z)
+          const aim = a.aim ? a.aim.subtract(at) : null
+          const f = aim && aim.lengthSquared() > 0.25 ? Math.atan2(aim.x, aim.z) : a.facing
+          fwd.set(Math.sin(f), 0, Math.cos(f))
+          shield.mark("cast", { ...a, at: at.clone() })
+          const r = R()
+          sigil.mesh.position.set(at.x, 0.06, at.z)
+          sigil.mesh.scaling.setAll((2 * r) / 0.86)
+          sigil.mesh.rotation.y = f
+          sigil.mesh.setEnabled(true)
+          const s = spec.size * H
+          holder.position.set(at.x - fwd.x * spec.back * H, -s, at.z - fwd.z * spec.back * H)
+          holder.rotation.y = f
+          holder.scaling.setAll(s)
+          holder.setEnabled(!!group)
+        } else if (m === "impact") {
+          if (t < 0) return
+          if (t < T.fire) t = T.fire
+          fire()
+        } else if (m === "end") {
+          if (t >= 0 && !fired) fire()
+        }
+      },
+      track(_id: number, p: Vector3) {
+        // quem lança não anda no Poder; se a regra empurrar, o selo fica onde nasceu
+        void p
+      },
+      clock(rt: number) {
+        if (t < 0) return
+        t = rt
+        ruled = true
+      },
+      step(dt: number) {
+        let alive = shield.step(dt)
+        alive = hitL.step(dt, Math.max(0, t)) || alive
+        alive = hitR.step(dt, Math.max(0, t)) || alive
+        if (t < 0) return alive
+        if (!ruled) t += dt
+        ruled = false
+        if (!fired && t >= T.fire) fire()
+        if (t >= T.shieldOff) shield.mark("end", { at, facing: 0 })
+        ctx.dim?.(t < 0.3 ? 1 - 0.25 * ease(t / 0.3) : t < T.fadeEnd ? 0.75 : 0.75 + 0.25 * ease(clamp01((t - T.fadeEnd) / 0.25)))
+
+        // selo: abre do centro, pulsa no contato, apaga no fim
+        const su = clamp01((t - T.sigil) / (T.sigilEnd - T.sigil))
+        const pulse = fired ? Math.max(0, 1 - (t - T.fire) / 0.25) : 0
+        const sgone = clamp01((t - T.fade) / (T.fadeEnd + 0.15 - T.fade))
+        sigil.mesh.rotation.y += dt * 0.25
+        sigil.m.gain(2 + pulse * 1.5)
+        sigil.m.set(t, 0.05 + ease(su) * 0.95, 1 - sgone, sgone * 0.9)
+
+        // aparição: sobe do selo, faz o gesto pelo relógio, some por buracos
+        if (group && holder.isEnabled()) {
+          const s = spec.size * H
+          const rise = ease(clamp01((t - T.rise) / (T.riseEnd - T.rise)))
+          holder.position.y = -s * 0.85 * (1 - rise)
+          const fr = group.from + (group.to - group.from) * clamp01(t / spec.clip)
+          group.goToFrame(fr)
+          const gone = clamp01((t - T.fade) / (T.fadeEnd - T.fade))
+          holo.gain(0.8 + pulse * 0.7)
+          holo.set(t, rise, 0.25 + 0.75 * rise, Math.max(1 - rise, gone))
+        }
+        if (t >= T.end) {
+          hideAll()
+          t = -1
+          return alive
+        }
+        return true
+      },
+      stop() {
+        hideAll()
+        shield.stop()
+        k.stop()
+        t = -1
+      },
+      dispose() {
+        disposed = true
+        hideAll()
+        shield.dispose()
+        holo.dispose()
+        holder.dispose()
+        k.dispose()
+      },
+    }
+  }
+}
+
+/**
+ * Câmera do Máximo (AbilityDirector: dist para corpo de 1,8 m, escala pela altura). GRUA: o escudo 3× fecha
+ * um anel de placas mais alto que quem lança (prova na luta 07/12: câmera baixa só via parede), então ela
+ * fica ACIMA das placas olhando para dentro — vê o pentagrama se desenhar, a aparição subir atrás e as mãos
+ * baterem no chão — e só no fim desce de volta para as costas.
+ */
+export const MAX_CAMERA: CamKey[] = [
+  { t: 0, yaw: 20, dist: 3.2, high: 2.2, look: 0.3, lead: 1.5, fov: 1.05 },
+  { t: 0.45, yaw: 160, dist: 4.2, high: 3, look: 0.9, lead: 0, fov: 1.1 },
+  { t: 0.75, yaw: 165, dist: 4.6, high: 2.4, look: 1.4, lead: -0.5, fov: 1.12 },
+  { t: 0.86, yaw: 150, dist: 4.4, high: 2.8, look: 0.3, lead: 2.5, fov: 1.12 },
+  { t: 1.4, yaw: 140, dist: 4.4, high: 2.6, look: 0.4, lead: 2, fov: 1.08 },
+  { t: 1.85, yaw: 0, dist: 3.6, high: 0.9, look: 0.5, lead: 2, fov: 0.92 },
+]

@@ -7,6 +7,9 @@
 // `warm()`; cada uso é uma instância de material com parâmetros próprios (o Babylon reaproveita
 // o mesmo efeito compilado). Sem luz: emissivo puro (aditivo) ou fumaça (alfa) ou pedra (opaca).
 //
+// Malha com esqueleto (aparição do Poder Máximo, max.ts): o ShaderMaterial do Babylon liga os ossos
+// sozinho quando a malha tem esqueleto; os dois includes abaixo só existem nessa variante.
+//
 // Modos (uMode):
 //  0 FITA   — u ao longo, v através: afina nas pontas, cabeça clara, rabo some (cortes, rastros, raios)
 //  1 RADIAL — uv a partir do centro: anel/onda que abre por uLife (choque, rachadura no chão)
@@ -30,6 +33,7 @@ attribute vec3 position;
 attribute vec3 normal;
 attribute vec2 uv;
 #include<instancesDeclaration>
+#include<bonesDeclaration>
 uniform mat4 viewProjection;
 uniform vec3 cameraPosition;
 uniform float uTime;
@@ -40,6 +44,7 @@ varying vec3 vV;
 varying vec3 vW;
 void main(void) {
   #include<instancesVertex>
+  #include<bonesVertex>
   vec3 p = position;
   // tremor ao longo da normal (fita elétrica, borda de vórtice); 0 = parado
   p += normal * uWobble * sin(uv.x * 37.0 + uTime * 41.0) * sin(uv.y * 13.0 - uTime * 23.0);

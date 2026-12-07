@@ -27,10 +27,10 @@ import { arcMesh, boltPoints, BoltRibbon, quadMesh, shardMesh, stripMesh, tubeMe
 import { avTex, Burst, TEX_BASE } from "../parts"
 import type { FamilyLook } from "./looks"
 
-type Ramp = [string, string, string]
+export type Ramp = [string, string, string]
 /** Rampa principal (escuro, quente, topo) e de borda (escuro, corpo, borda). */
-const rampOf = (s: Signature): Ramp => [s.pal[0], s.pal[2], s.pal[4]]
-const edgeOf = (s: Signature): Ramp => [s.pal[0], s.pal[1], s.pal[3]]
+export const rampOf = (s: Signature): Ramp => [s.pal[0], s.pal[2], s.pal[4]]
+export const edgeOf = (s: Signature): Ramp => [s.pal[0], s.pal[1], s.pal[3]]
 
 /** Uma malha + material que nascem juntos e somem juntos. */
 interface Part {
@@ -38,7 +38,7 @@ interface Part {
   m: EnergyMaterial
 }
 
-class Kit {
+export class Kit {
   readonly parts: Part[] = []
   readonly texs: Texture[] = []
   readonly bursts: Burst[] = []
@@ -115,7 +115,7 @@ function grains(k: Kit, look: FamilyLook, s: Signature, name: string, cap: numbe
 }
 
 /** Clarão + marca no chão + grãos: o acerto de todo slot. */
-function impactSet(k: Kit, look: FamilyLook, s: Signature, size: number) {
+export function impactSet(k: Kit, look: FamilyLook, s: Signature, size: number) {
   const ramp = rampOf(s)
   const flash = k.part(quadMesh(k.ctx.scene, `${N(k)}-flash`, size, true), "plane", edgeOf(s), { tex: k.tex(look.grain), noise: 0, gain: 1.6 }, null)
   flash.mesh.billboardMode = TransformNode.BILLBOARDMODE_ALL
@@ -481,7 +481,8 @@ export function familyDash(look: FamilyLook, sig: Signature) {
 
 // ───────────────────────────────── ESCUDO ─────────────────────────────────
 
-export function familyShield(look: FamilyLook, sig: Signature) {
+/** `mult`: o Poder Máximo usa o mesmo escudo maior (07/12, Alex: "igual o escudo dele, mas 3x maior"). */
+export function familyShield(look: FamilyLook, sig: Signature, mult = 1) {
   return (ctx: AvContext): SkillFx => {
     const k = new Kit(ctx, `av-${sig.id}-shield`)
     const { scene, tier } = ctx
@@ -532,7 +533,7 @@ export function familyShield(look: FamilyLook, sig: Signature) {
     let up = -1
     let down = -1
     let hitT = -1
-    const scaleK = () => Math.max(0.7, ctx.bodyHeight() / 1.9)
+    const scaleK = () => Math.max(0.7, ctx.bodyHeight() / 1.9) * mult
     const show = (on: boolean) => {
       for (const l of layers) l.mesh.setEnabled(on)
       for (const p of plates) p.mesh.setEnabled(on)
