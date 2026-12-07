@@ -13,6 +13,8 @@ import { ARCH_WEIGHT, archClip, type AvArch } from "../archetypes"
 import { FAMILY_LOOK, famSfx, type FamilyLook } from "./looks"
 import { familyDash, familyShield, familySlash, familyUlt } from "./fx"
 import { MAX_CAMERA, MAX_SUMMONS, maxUlt } from "../max"
+import { SPECIAL_SHIELDS } from "../special/recipes"
+import { specialShield } from "../special/shields"
 
 /** Corpo pelo peso do arquétipo (o leve respira rápido e inclina muito; o pesado o contrário). */
 const PROFILE: Record<"light" | "mid" | "heavy", Omit<MotionProfile, "id">> = {
@@ -87,7 +89,8 @@ export function familySkills(sig: Signature, look: FamilyLook, arch: AvArch, sfx
       slot: "shield",
       kimodo: seg(archClip(arch, "Shield"), S.shield, 0.6),
       sfx: { cast: [{ id: sfxId("shield_up") }], hit: [{ id: sfxId("shield_hit") }], end: [{ id: sfxId("shield_off") }] },
-      fx: familyShield(look, sig),
+      // 08/12: quem tem escudo próprio (special/recipes.ts) usa o dele; o resto, a forma da família
+      fx: SPECIAL_SHIELDS[sig.id] ? specialShield(look, sig, SPECIAL_SHIELDS[sig.id]) : familyShield(look, sig),
     },
     ult: {
       slot: "ult",

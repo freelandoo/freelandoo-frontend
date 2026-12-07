@@ -29,8 +29,11 @@ import { EnergyMaterial } from "./energy-material"
 import { quadMesh } from "./geo"
 import { edgeOf, familyShield, impactSet, Kit, rampOf, type Ramp } from "./family/fx"
 import type { FamilyLook } from "./family/looks"
+import { drawSigil, type SigilId } from "./special/sigils"
+import { SPECIAL_SHIELDS, SPECIAL_SIGILS } from "./special/recipes"
+import { specialShield } from "./special/shields"
 
-export type SigilKind = "pentagram"
+export type SigilKind = SigilId
 
 export interface MaxSpec {
   /** GLB da aparição (cintura em y=0, cintura→topo = 1, clipe "Max" de 1,6 s). */
@@ -49,14 +52,14 @@ export interface MaxSpec {
 }
 
 /** Base do Máximo de todos: o mesmo tamanho e lugar da aparição (3 corpos de altura, um pouco atrás). */
-const BASE = { size: 3, back: 1.1, clip: 1.6, sigil: "pentagram" as const, shieldK: 3 }
+const BASE = { size: 3, back: 1.1, clip: 1.6, sigil: "pentagram" as SigilKind, shieldK: 3 }
 const F = (id: string, hash: string) => `/meu-mundo/laminas/abilities/summon-max/${id}-${hash}.glb`
 
 /**
  * Aparições de meio-corpo prontas (build_summon_max.py), pela assinatura. Quem não está aqui segue com o
  * Poder antigo até a aparição dele ficar pronta (objetos e bichos de quatro patas: Tripo, com OK do Alex).
  */
-export const MAX_SUMMONS: Record<string, MaxSpec> = {
+const SUMMONS: Record<string, MaxSpec> = {
   morkhan: { ...BASE, file: F("morkhan", "c5a05e27") },
   ciborgue: { ...BASE, file: F("ciborgue", "87bca1f8") },
   vampiro: { ...BASE, file: F("vampiro", "daa40d08") },
@@ -80,6 +83,8 @@ export const MAX_SUMMONS: Record<string, MaxSpec> = {
   line_manopla: { ...BASE, file: F("line_manopla", "dbeb7988") }, // colosso de latão: soco-canhão
   line_bruxa: { ...BASE, file: F("line_bruxa", "be05d513") }, // fera da raiz: conjura as raízes
 }
+// 08/12: cada um com o seu selo no chão (special/recipes.ts; o pentagrama é do Golem)
+export const MAX_SUMMONS: Record<string, MaxSpec> = Object.fromEntries(Object.entries(SUMMONS).map(([id, s]) => [id, { ...s, sigil: SPECIAL_SIGILS[id] ?? s.sigil }]))
 
 const T = { sigil: 0.04, sigilEnd: 0.42, rise: 0.18, riseEnd: 0.55, fire: 0.85, shieldOff: 1.3, fade: 1.2, fadeEnd: 1.65, end: 1.9 }
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
@@ -103,44 +108,13 @@ function summonFile(scene: Scene, url: string) {
 function sigilTex(scene: Scene, name: string, kind: SigilKind, px: number) {
   const dt = new DynamicTexture(name, { width: px, height: px }, scene, true)
   const g = dt.getContext() as CanvasRenderingContext2D
-  const c = px / 2
-  const R = c * 0.86
   g.fillStyle = "#000"
   g.fillRect(0, 0, px, px)
   g.strokeStyle = "#fff"
   g.fillStyle = "#fff"
   g.lineCap = "round"
   g.lineJoin = "round"
-  const ring = (r: number, w: number) => {
-    g.lineWidth = w
-    g.beginPath()
-    g.arc(c, c, r, 0, Math.PI * 2)
-    g.stroke()
-  }
-  ring(R, px * 0.03)
-  ring(R * 0.92, px * 0.012)
-  if (kind === "pentagram") {
-    // ponta para "frente" (−y do canvas = +z do quad deitado)
-    const pts = Array.from({ length: 5 }, (_, i) => {
-      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5
-      return [c + Math.cos(a) * R * 0.93, c + Math.sin(a) * R * 0.93] as const
-    })
-    g.lineWidth = px * 0.024
-    g.beginPath()
-    for (let i = 0; i <= 5; i++) {
-      const [x, y] = pts[(i * 2) % 5]
-      if (i) g.lineTo(x, y)
-      else g.moveTo(x, y)
-    }
-    g.stroke()
-    ring(R * 0.36, px * 0.014)
-    // um ponto em cada ponta
-    for (const [x, y] of pts) {
-      g.beginPath()
-      g.arc(x, y, px * 0.026, 0, Math.PI * 2)
-      g.fill()
-    }
-  }
+  drawSigil(g, px, kind)
   dt.update(false)
   return dt
 }
@@ -150,7 +124,9 @@ export function maxUlt(look: FamilyLook, sig: Signature, spec: MaxSpec) {
     const { scene, tier } = ctx
     const k = new Kit(ctx, `av-${sig.id}-max`)
     const ramp = spec.ramp ?? rampOf(sig)
-    const shield = familyShield(look, sig, spec.shieldK)(ctx)
+    // 08/12: o escudo PRÓPRIO 3× é o poder que nasce antes da aparição (o Golem segue com as placas da família)
+    const own = SPECIAL_SHIELDS[sig.id]
+    const shield = (own ? specialShield(look, sig, own, spec.shieldK) : familyShield(look, sig, spec.shieldK))(ctx)
 
     // selo: anel que abre do centro revelando o desenho (modo radial), gira devagar
     const stex = sigilTex(scene, `${k.root.name}-sigil-tex`, spec.sigil, tier === "low" ? 512 : 1024)
