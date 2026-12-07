@@ -400,6 +400,12 @@ const ARCHER_FILE = "anim-arqueiro-sergio-m69.glb"
 const GUN_FILE = "anim-atirador-sergio-m70.glb"
 /** A Dama das Garras (2026-11-06): golpes calculados em pipeline/laminas/build_garras_anim.py. Personagem e monstro. */
 const GARRAS_FILE = "anim-garras-sergio-m71.glb"
+/**
+ * Combat AV (07/12): movimentos gerados OFFLINE no Kimodo (texto → movimento, MEU MUNDO 3D/pipeline/combat-av/kimodo)
+ * e levados ao esqueleto de cada corpo. Só os corpos do piloto baixam (Kz = Zephyra, Kg = Golem).
+ */
+const KIMODO_FILE: Partial<Record<string, string>> = { zephyra: "anim-kimodo-zephyra-k1.glb", golem: "anim-kimodo-golem-k1.glb" }
+const KIMODO_CLIPS = ["KzIdle", "KzSlash", "KgIdle", "KgSlash", "KgDash"] as const
 /** A textura do Golem com os cristais verdes acesos (pipeline/armas/build_golem_luz.py). */
 const GOLEM_LIGHT = "avatar-golem-luz-1024.jpg"
 const GARRAS_CLIPS = ["GaIdle", "GaSlashR", "GaSlashL", "GaCross", "GaUpper", "GaSpin", "GaStab", "GaLeap", "GaHit", "GaDodge", "GaRoar"] as const
@@ -421,12 +427,12 @@ export interface GincanaPose {
 }
 /** Passadas na guarda (mm3d-45): velocidade natural de cada clipe (m/s, build_boxe_steps.py). */
 const BOXE_STEP_SPEED = { BStepF: 0.91, BStepB: 0.79, BStepL: 0.61, BStepR: 0.61 } as const
-export type BoxeClip = (typeof BOXE_CLIPS)[number] | ClanClip | BruteClip | (typeof GARRAS_CLIPS)[number]
+export type BoxeClip = (typeof BOXE_CLIPS)[number] | ClanClip | BruteClip | (typeof GARRAS_CLIPS)[number] | (typeof KIMODO_CLIPS)[number]
 /** Pose-base da luta: guarda, aquecimento, cansado, machucado, andando para o canto, vitória. */
-export type BoxeBase = "GaIdle" | "GaRoar" | "ArIdle" | "ArRun" | "ArWalkL" | "ArWalkB" | "FgPlay4" | "FgRel" | "FgWalk" | "FgRun" | "FgBack" | "FgStrafe" | "FgStrafe2" | "BGuard" | "BWarm" | "BWin" | "TiredIdle" | "InjuredIdle" | "Idle" | "Walk" | "VIdle" | "VPower" | "RBlock" | "RCast" | "RIdle" | "XIdle" | "XWalk" | "XRun" | "XThump"
+export type BoxeBase = "KzIdle" | "KgIdle" | "GaIdle" | "GaRoar" | "ArIdle" | "ArRun" | "ArWalkL" | "ArWalkB" | "FgPlay4" | "FgRel" | "FgWalk" | "FgRun" | "FgBack" | "FgStrafe" | "FgStrafe2" | "BGuard" | "BWarm" | "BWin" | "TiredIdle" | "InjuredIdle" | "Idle" | "Walk" | "VIdle" | "VPower" | "RBlock" | "RCast" | "RIdle" | "XIdle" | "XWalk" | "XRun" | "XThump"
 /** Golpes e reações tocam uma vez (quem dispara é o boxeAct, nunca o laço). */
 const BOXE_LOOP = new Set<string>(["BGuard", "BWarm", "BWin", "BStepF", "BStepB", "BStepL", "BStepR"])
-const ONE_SHOT = new Set<string>(["SkatePush", "Air", "AirSide", "Air2", ...BOXE_CLIPS.filter((c) => !BOXE_LOOP.has(c)), "GJump", "GFall", "GRise", "GUp", ...CLAN_CLIPS.filter((c) => !CLAN_LOOP.has(c)), ...BRUTE_CLIPS.filter((c) => !BRUTE_LOOP.has(c)), ...GARRAS_CLIPS.filter((c) => c !== "GaIdle")])
+const ONE_SHOT = new Set<string>(["SkatePush", "Air", "AirSide", "Air2", ...BOXE_CLIPS.filter((c) => !BOXE_LOOP.has(c)), "GJump", "GFall", "GRise", "GUp", ...CLAN_CLIPS.filter((c) => !CLAN_LOOP.has(c)), ...BRUTE_CLIPS.filter((c) => !BRUTE_LOOP.has(c)), ...GARRAS_CLIPS.filter((c) => c !== "GaIdle"), ...KIMODO_CLIPS.filter((c) => !c.endsWith("Idle"))])
 /** `anim` do ponto de uso (servidor) → clipe. */
 export const POSE_OF_ANIM: Record<string, PlacePose> = { run: "Run", squat: "GymSquat", punch: "GymPunch", boxjump: "GymBoxJump", situps: "GymSitups", kettlebell: "GymKettle", pray: "Pray" }
 /** Pulos do Paint: 0 parado/à frente, 1 de lado, 2 o segundo pulo (no ar). */
@@ -443,6 +449,7 @@ type Clip =
   | (typeof BOXE_CLIPS)[number]
   | (typeof GINCANA_CLIPS)[number]
   | (typeof GARRAS_CLIPS)[number]
+  | (typeof KIMODO_CLIPS)[number]
   | ClanClip
   | BruteClip
 /** Soco (mm3d-35): o jab toca acelerado e dura isto (s). */
@@ -518,6 +525,7 @@ export class AvatarLibrary {
   private archer: Promise<AssetContainer> | null = null
   private gun: Promise<AssetContainer> | null = null
   private claws: Promise<AssetContainer> | null = null
+  private kimodos = new Map<string, Promise<AssetContainer>>()
   private disposed = false
   /** Instâncias vivas (painel técnico e conferência de descarte). */
   live = 0
@@ -718,6 +726,16 @@ export class AvatarLibrary {
     return this.claws
   }
 
+  private kimodoSet(kit: string) {
+    let p = this.kimodos.get(kit)
+    if (!p) {
+      p = loadSource(BASE + KIMODO_FILE[kit], this.scene)
+      p.catch(() => this.kimodos.delete(kit))
+      this.kimodos.set(kit, p)
+    }
+    return p
+  }
+
   private gunSet() {
     if (!this.gun) {
       this.gun = loadSource(BASE + GUN_FILE, this.scene)
@@ -807,7 +825,9 @@ export class AvatarLibrary {
     const bruteP = this.withClan && ARCHER_BODIES.includes(kit) ? this.archerSet().catch(() => null) : kit === "brutamontes" || kit === "ciborgue" || kit === "golem" || foeGod || foeMon || (this.withClan && HAMMER_BODIES.includes(kit)) || (this.foeRig && (GUN_BODIES.includes(kit) || HAMMER_BODIES.includes(kit))) ? this.bruteSet().catch(() => null) : Promise.resolve(null)
     const gunP = kit === "ciborgue" || foeGod || ((this.withClan || this.foeRig) && GUN_BODIES.includes(kit)) ? this.gunSet().catch(() => null) : Promise.resolve(null)
     const clawP = kit === "garras" && this.withBoxe ? this.clawSet().catch(() => null) : Promise.resolve(null)
-    const [container, anims, sit, rest, ride, lodC, paint, place, boxe, gincana, clanC, loco, bruteC, gunC, clawC, idleC] = await Promise.all([
+    // Combat AV: sem o arquivo, a luta segue com os clipes de sempre
+    const kimoP = this.withBoxe && KIMODO_FILE[kit] ? this.kimodoSet(kit).catch(() => null) : Promise.resolve(null)
+    const [container, anims, sit, rest, ride, lodC, paint, place, boxe, gincana, clanC, loco, bruteC, gunC, clawC, idleC, kimoC] = await Promise.all([
       this.body(id),
       this.animSet(id),
       sitP,
@@ -824,6 +844,7 @@ export class AvatarLibrary {
       gunP,
       clawP,
       idleP,
+      kimoP,
     ])
     if (this.disposed) throw new Error("disposed")
     const entries = container.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true })
@@ -893,6 +914,10 @@ export class AvatarLibrary {
     }
     for (const clip of GARRAS_CLIPS) {
       const src = clawC?.animationGroups.find((g) => g.name === clip)
+      if (src) groups[clip] = src.clone(`${clip}#${++cloneSeq}`, (old: Node) => byName.get(old.name) ?? null, true)
+    }
+    for (const clip of KIMODO_CLIPS) {
+      const src = kimoC?.animationGroups.find((g) => g.name === clip)
       if (src) groups[clip] = src.clone(`${clip}#${++cloneSeq}`, (old: Node) => byName.get(old.name) ?? null, true)
     }
     const feet = [byName.get("mixamorig:LeftFoot"), byName.get("mixamorig:RightFoot")] as (TransformNode | undefined)[]
@@ -1010,6 +1035,7 @@ let cloneSeq = 0
 export class AvatarRig {
   private weights: Record<Clip, number> = {
     ...(Object.fromEntries(GARRAS_CLIPS.map((c) => [c, 0])) as Record<(typeof GARRAS_CLIPS)[number], number>),
+    ...(Object.fromEntries(KIMODO_CLIPS.map((c) => [c, 0])) as Record<(typeof KIMODO_CLIPS)[number], number>),
     ...(Object.fromEntries(IDLE_CLIPS.map((c) => [c, 0])) as Record<IdleClip, number>),
     Idle: 1, Walk: 0, SlowRun: 0, Sit: 0, Lie: 0, Sleep: 0, TiredIdle: 0, TiredWalk: 0, InjuredIdle: 0, InjuredWalk: 0,
     BikeA: 0, BikeB: 0, BikePedal: 0, SkateRide: 0, SkatePush: 0, SkatesGlide: 0, SkatesStride: 0,
@@ -1070,7 +1096,7 @@ export class AvatarRig {
     /** Malha leve (nível de LOD da primeira malha), se carregou. */
     private readonly lod: Mesh | null = null,
   ) {
-    this.clips = [...CLIPS, ...(["Sit", ...PAINT_CLIPS, ...PLACE_CLIPS, ...BOXE_CLIPS, ...GINCANA_CLIPS, ...CLAN_CLIPS, ...BRUTE_CLIPS, ...GARRAS_CLIPS] as const).filter((c) => !!groups[c])]
+    this.clips = [...CLIPS, ...(["Sit", ...PAINT_CLIPS, ...PLACE_CLIPS, ...BOXE_CLIPS, ...GINCANA_CLIPS, ...CLAN_CLIPS, ...BRUTE_CLIPS, ...GARRAS_CLIPS, ...KIMODO_CLIPS] as const).filter((c) => !!groups[c])]
     for (const clip of this.clips) {
       const g = groups[clip]!
       g.weight = this.weights[clip]
@@ -1728,6 +1754,7 @@ export class AvatarRig {
     if (!plain) this.idleReset()
     const target: Record<Clip, number> = {
       ...(Object.fromEntries(GARRAS_CLIPS.map((c) => [c, 0])) as Record<(typeof GARRAS_CLIPS)[number], number>),
+    ...(Object.fromEntries(KIMODO_CLIPS.map((c) => [c, 0])) as Record<(typeof KIMODO_CLIPS)[number], number>),
       ...(Object.fromEntries(IDLE_CLIPS.map((c) => [c, c === idle ? 1 : 0])) as Record<IdleClip, number>),
       Idle: still && !tiredIdle && !sickIdle && !idle ? 1 : 0,
       Walk: move === 1 && !tiredWalk && !sickWalk ? 1 : 0,

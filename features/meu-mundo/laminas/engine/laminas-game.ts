@@ -77,6 +77,8 @@ import { CLIMAX_MS, climaxStreaks, lightCross, screenArc } from "../abilities/ci
 import { createClimaxPass } from "./climax-pass"
 import { glitchFrame, grayVeil, introScript, OUTRO_LEAD_S, OUTRO_LOSE_S, OUTRO_WIN_S, outroScript, victorySign, whipStreaks } from "./fight-frame"
 import { abilityKit } from "../abilities/registry"
+import { CombatAv } from "../combat-av/combat-av"
+import { avKitOf } from "../combat-av/registry"
 import { signatureOf } from "../abilities/signatures"
 import { fightSamples } from "./fight-samples"
 import { MUSIC, fightMusic, piece as pieceSound, playSting, preloadSamples, sceneSound, type PieceSound } from "../../engine/audio"
@@ -657,7 +659,10 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   const claws = !ring && !mage && kitBody === "garras"
   const stoneHero = brute && kitBody === "golem" && !shopHeavy(opts.appearance?.weaponId)
   const moves = claws ? GARRAS_MOVES : stoneHero ? GOLEM_MOVES : bow ? ARCHER_MOVES : gun ? (kitBody === "ciborgue" ? { ...GUN_MOVES, guard: "XIdle" as const } : GUN_MOVES) : clan ? CLAN_MOVES[clan] : brute ? BRUTE_MOVES : null
-  const GUARD: BoxeBase = moves ? moves.guard : "BGuard"
+  // Combat AV (07/12): Zephyra e Golem de mãos nuas ganham corpo (clipes do Kimodo) + Corte novos (laminas/combat-av);
+  // todos os outros seguem no sistema de sempre. Sem o arquivo dos clipes, a guarda cai no "Idle" e o Corte no clipe antigo.
+  const avKit = !ring && (kitBody !== "golem" || stoneHero) ? avKitOf(kitBody) : null
+  const GUARD: BoxeBase = (avKit?.kimodoMoves?.guard as BoxeBase | undefined) ?? (moves ? moves.guard : "BGuard")
   const shadowMat = new StandardMaterial("laminas-shadow", scene)
   shadowMat.diffuseColor = new Color3(0, 0, 0)
   shadowMat.specularColor = new Color3(0, 0, 0)
@@ -1173,6 +1178,30 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   const hits = sig ? bloodHits(fxStage, sig) : null
   // lv2-B1: o Corte voa com a cara da família do personagem (lâmina, maga, martelo, arco, arma de fogo, garras, pedra)
   const waveFx = sig ? familyWave(scene, sig, strike, skillColors.slash, vfx, low, () => hero.height) : null
+  // Combat AV: monta tudo (efeitos, sons, shaders) enquanto a luta abre; até ficar pronto, o Corte sai pelo caminho antigo
+  const av = avKit
+    ? new CombatAv(avKit, {
+        scene,
+        tier: quality.tier,
+        eye: () => cam.position,
+        shake: (n) => (shake = Math.max(shake, calm ? n * 0.3 : n)),
+        hitStop: (s) => (hitStop = Math.max(hitStop, calm ? 0 : s)),
+      })
+    : null
+  let avReady = false
+  let avGone = false
+  const avWaves = new Set<number>()
+  const avTarget = new Vector3()
+  if (av) {
+    av.bodySource = "kimodo"
+    void (async () => {
+      while (!hero.loaded && !avGone) await new Promise((r) => setTimeout(r, 100))
+      await av.warm()
+      if (avGone) return
+      av.motion.bind((n) => hero.bone(n))
+      avReady = true
+    })().catch((err) => console.warn("[meu-mundo] combat-av não ficou pronto", err))
+  }
   hits?.warm()
   let hitDark = 0
   // ── apresentação 08: impacto dos golpes comuns ───────────────────────────
@@ -1463,7 +1492,12 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         }
         case "skill": {
           const feet = new Vector3(e.x, 0, e.z)
-          if (e.id === "slash") {
+          const avSeg = e.id === "slash" && av && avReady ? av.body("slash") : null
+          if (avSeg && av) {
+            // Combat AV: o gesto, o efeito e o som do Corte saem da ficha do personagem
+            hero.boxeAct(avSeg.clip as BoxeClip, avSeg.dur ?? SKILLS.slash.dur, avSeg.from, avSeg.to)
+            av.mark("slash", "cast", { at: feet, facing: fight.me.facing, hand: hero.bonePosition("mixamorig:RightHand") })
+          } else if (e.id === "slash") {
             vfx.ground(feet, skillColors.slash, 1.3, SKILLS.slash.dur + 0.2)
             const c = moves ? pick(moves.special) : SWING_CLIPS[2]
             hero.boxeAct(c.clip, SKILLS.slash.dur, c.from, c.to)
@@ -1498,13 +1532,18 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         }
         case "wave": {
           const w = fight.waves.find((x) => x.id === e.id)
-          if (w && waveFx) waveFx.start(e.id, new Vector3(w.x, 1.05 + hero.height * 0.12, w.z), Math.atan2(w.dx, w.dz))
+          if (w && av && avReady) {
+            avWaves.add(e.id)
+            av.mark("slash", "spawn", { at: new Vector3(w.x, 1.05 + hero.height * 0.12, w.z), facing: Math.atan2(w.dx, w.dz), id: e.id })
+          } else if (w && waveFx) waveFx.start(e.id, new Vector3(w.x, 1.05 + hero.height * 0.12, w.z), Math.atan2(w.dx, w.dz))
           else if (w) skillFx.wave(e.id, new Vector3(w.x, 1.05, w.z), Math.atan2(w.dx, w.dz))
           break
         }
         case "waveEnd":
           layers.hit({ at: new Vector3(e.x, 1.2, e.z), dir: yawTo(fight.me.x, fight.me.z, e.x, e.z), power: 1, pal })
-          if (waveFx) {
+          if (av && avWaves.delete(e.id)) {
+            av.mark("slash", "impact", { at: new Vector3(e.x, 1.05 + hero.height * 0.12, e.z), facing: Math.atan2(e.x - fight.me.x, e.z - fight.me.z), id: e.id })
+          } else if (waveFx) {
             waveFx.end(e.id)
             hits?.hit(new Vector3(e.x, 1.2, e.z), 1, 0)
             smp.slashHit()
@@ -1818,6 +1857,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     hero.place(p.x, p.z, p.facing, 0, 0)
     const sp = Math.hypot(p.vx, p.vz)
     const tgt = fight.target()
+    if (av && avReady) av.motion.feed({ vx: p.vx, vz: p.vz, facing: p.facing, target: tgt ? avTarget.set(tgt.x, hero.height * 0.6, tgt.z) : null, combat: p.hp > 0 })
     const near = !!tgt && Math.hypot(tgt.x - p.x, tgt.z - p.z) < 9
     let base: BoxeBase | null = GUARD
     if (p.state === "win") base = moves ? moves.win : "BWin"
@@ -1889,7 +1929,8 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       else vfx.moveShot(s.id, at)
     }
     for (const w of fight.waves) {
-      if (waveFx) waveFx.move(w.id, new Vector3(w.x, 1.05 + hero.height * 0.12, w.z))
+      if (av && avWaves.has(w.id)) av.track("slash", w.id, new Vector3(w.x, 1.05 + hero.height * 0.12, w.z))
+      else if (waveFx) waveFx.move(w.id, new Vector3(w.x, 1.05 + hero.height * 0.12, w.z))
       else skillFx.moveWave(w.id, new Vector3(w.x, 1.05, w.z))
     }
     const dashing = p.state === "skill" && p.skill === "dash"
@@ -2414,6 +2455,8 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       heroFix.dispose()
       spirits.dispose()
       skillFx.dispose()
+      avGone = true
+      av?.dispose()
       vfx.dispose()
       hero.dispose()
       lib.dispose()
