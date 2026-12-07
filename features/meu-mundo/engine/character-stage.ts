@@ -414,6 +414,12 @@ export class CharacterStage {
     }
   }
 
+  /** Tira o personagem do palco (a escolha da linha de corpo mostra o par no palco dela, 07/12). */
+  hide() {
+    this.seq++
+    this.clearRig()
+  }
+
   /**
    * Brilho no personagem (tela de equipamentos, 2026-11-12): o anel acende nos pés, o feixe
    * sobe pelo corpo e o corpo inteiro clareia na cor; tudo some em ~1,3 s. Sem malha nem

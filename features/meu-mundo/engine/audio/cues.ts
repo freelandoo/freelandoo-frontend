@@ -62,11 +62,12 @@ export const FIGHT = {
 const slug = (s: string) => s.replace(/_/g, "-")
 
 /** Poder Máximo de cada assinatura (abilities/signatures.ts: o id da assinatura). */
-export const ult = (sig: string) => ({
-  charge: `luta-${slug(sig)}-ult-carga`,
-  impact: `luta-${slug(sig)}-ult-impacto`,
-  quake: `luta-${slug(sig)}-ult-estrondo`,
-})
+/** 07/12: assinaturas sem som próprio do Poder ainda (linhas de corpo) → a voz de quem combina. */
+const ULT_VOICE: Record<string, string> = { line_brasa: "morkhan", line_rochedo: "brutamontes", line_manopla: "ciborgue", line_bruxa: "raposa" }
+export const ult = (sig: string) => {
+  const v = slug(ULT_VOICE[sig] ?? sig)
+  return { charge: `luta-${v}-ult-carga`, impact: `luta-${v}-ult-impacto`, quake: `luta-${v}-ult-estrondo` }
+}
 
 /**
  * 05/12 (poderes novos dos monstros e impacto de todos, planos/2026-12-05-armas-e-poderes-monstros.md):

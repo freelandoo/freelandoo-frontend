@@ -5,7 +5,10 @@
 // Refeita em 02/12/2026 (pedido do Alex). Abre ANTES do jogo para quem ainda não tem classe
 // (o GET /neighborhood responde 409 needs_clan) e ninguém entra sem passar por ela:
 //   1. "pick"  — Raposa ou Vampiro: tocar em um e ele aparece em 3D no palco (CharacterStage,
-//               05/12: + o CORPO — o de sempre ou uma das 3 linhas da classe (clan-lines.ts);
+//               05/12: + o CORPO — o de sempre ou uma das linhas da classe (clan-lines.ts);
+//               07/12: a linha (Brasa/Rochedo, Manopla/Bruxa) mostra o menino e a menina dela em
+//               3D lado a lado (LinePairStage) para tocar no que quer; "Adulto" de SEGURAR em cada
+//               um mostra a versão adulta enquanto está apertado (toque do celular incluso);
 //               o mesmo da Criogenia/Ficha); tocar no outro troca. Menino/Menina. Embaixo
 //               dele, o NOME DO PERSONAGEM. "Escolher" = POST /clan (a mesma rota de antes)
 //               e POST /life/pet-name.
@@ -29,8 +32,9 @@ import { PORTRAIT } from "../portraits"
 import { CLANS, YOUNG_BODY, type Clan, type Sex } from "../../classes"
 import { postClanChoose, postLifeNickname, postLifePetName } from "../../data"
 import { linesOfClan, speciesSex } from "../../characters/rules"
-import { type LineBody, type LineSpecies, LINE_HINT_PT } from "../../clan-lines"
+import { type LineBody, type LineFamily, type LineSpecies, LINE_FAMILY_PT, LINE_HINT_PT, lineFamilyOf } from "../../clan-lines"
 import type { CharacterStage } from "../../engine/character-stage"
+import type { LinePairStage } from "../../engine/line-pair-stage"
 import { BACKDROP, StageBackdrop } from "../kit/stage-backdrop"
 import TEXT from "../talk/npc-text.json"
 
@@ -70,8 +74,14 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
   const [step, setStep] = useState<Step>("pick")
   const [clan, setClan] = useState<Clan | null>(null)
   const [sex, setSex] = useState<Sex>("m")
-  // 05/12: a linha de corpo (null = o corpo de sempre); trocar de classe volta ao de sempre
-  const [line, setLine] = useState<LineSpecies | null>(null)
+  // 05/12: a linha de corpo (null = o corpo de sempre); trocar de classe volta ao de sempre.
+  // 07/12: escolhe-se a FAMÍLIA (Brasa, Rochedo…) e depois quem dela no palco do par (0 menino, 1 menina)
+  const [family, setFamily] = useState<LineFamily | null>(null)
+  const [pick, setPick] = useState<0 | 1>(0)
+  // o "Adulto" que está apertado agora (null = nenhum)
+  const [held, setHeld] = useState<0 | 1 | null>(null)
+  // sobe quando o palco do par fica pronto (os efeitos de mostrar rodam de novo)
+  const [pairReady, setPairReady] = useState(0)
   const [pet, setPet] = useState("")
   const [nick, setNick] = useState("")
   const [page, setPage] = useState(0)
@@ -80,6 +90,8 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
   const [flat, setFlat] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const stageRef = useRef<CharacterStage | null>(null)
+  const pairCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const pairRef = useRef<LinePairStage | null>(null)
 
   const title: Record<Clan, string> = { raposa: t("clanFox", "Raposa"), vampiro: t("clanVampire", "Vampiro") }
   const what: Record<Clan, string> = {
@@ -87,7 +99,13 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
     vampiro: t("clanVampireLine", "Espada na mão: golpes rápidos de perto."),
   }
   const lines = clan ? (linesOfClan(clan) as LineSpecies[]) : []
-  const body = clan ? (line ? (`${line}_jovem` as LineBody) : YOUNG_BODY[clan][sex]) : null
+  const families = [...new Set(lines.map(lineFamilyOf))]
+  // o par da família: menino primeiro, menina depois
+  const pair = family ? lines.filter((l) => lineFamilyOf(l) === family).sort((a, b) => (speciesSex(a, "m") === "m" ? -1 : 0) - (speciesSex(b, "m") === "m" ? -1 : 0)) : []
+  const line: LineSpecies | null = pair[pick] ?? null
+  const pairKey = pair.join(",")
+  // no palco grande só o corpo de sempre; a linha aparece no palco do par
+  const body = clan && !family ? YOUNG_BODY[clan][sex] : null
   const lineName = (l: LineSpecies) => t(`lineBody_${l}`, l)
 
   // o palco 3D (motor próprio; sair da tela descarta tudo)
@@ -114,6 +132,7 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
 
   // tocou em um: ele aparece no palco (e troca quando toca no outro ou no sexo)
   useEffect(() => {
+    if (clan && !body) stageRef.current?.hide()
     if (!clan || !body) return
     let tries = 0
     const show = () => {
@@ -124,6 +143,42 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
     }
     show()
   }, [clan, body])
+
+  // 07/12: o palco do par (só enquanto há família escolhida; sai da tela = descarta)
+  const hasPair = !!family && !flat
+  useEffect(() => {
+    if (!hasPair || !clan) return
+    const canvas = pairCanvasRef.current
+    if (!canvas) return
+    let alive = true
+    let stage: LinePairStage | null = null
+    void import("../../engine/line-pair-stage")
+      .then(({ LinePairStage }) => {
+        if (!alive) return
+        const reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+        stage = new LinePairStage(canvas, reduced, ACCENT[clan])
+        pairRef.current = stage
+        setPairReady((n) => n + 1)
+      })
+      .catch(() => alive && setFlat(true))
+    return () => {
+      alive = false
+      pairRef.current = null
+      stage?.dispose()
+    }
+  }, [hasPair, clan])
+
+  // os dois da família no palco (jovens; o apertado vira adulto) + os adultos baixados antes
+  useEffect(() => {
+    const st = pairRef.current
+    if (!st || !pairKey) return
+    const sp = pairKey.split(",") as LineSpecies[]
+    st.preload(sp as LineBody[])
+    sp.forEach((s, i) => void st.show(i as 0 | 1, (held === i ? s : `${s}_jovem`) as LineBody, true).catch(() => setFlat(true)))
+  }, [pairKey, held, pairReady])
+  useEffect(() => {
+    pairRef.current?.select(pick)
+  }, [pick, pairReady])
 
   const story = clan ? storyOf(clan) : []
 
@@ -216,7 +271,7 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
                     role="radio"
                     aria-checked={on}
                     onClick={() => {
-                      if (c !== clan) setLine(null)
+                      if (c !== clan) setFamily(null)
                       setClan(c)
                     }}
                     className="flex h-14 min-w-[148px] items-center gap-2 pl-1.5 pr-4 text-left sm:min-w-[180px]"
@@ -241,34 +296,39 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
             {/* 05/12: o corpo — o de sempre ou uma linha da classe (cada linha tem o sexo dela) */}
             {clan && (
               <div className="pointer-events-auto mt-2 flex max-w-[760px] flex-wrap justify-center gap-1.5" role="radiogroup" aria-label={t("clanLineTitle", "Corpo")}>
-                {[null, ...lines].map((l) => {
-                  const on = line === l
-                  const pic = l ? PORTRAIT[`${l}_jovem` as LineBody] : PORTRAIT[YOUNG_BODY[clan][sex]]
+                {[null, ...families].map((f) => {
+                  const on = family === f
+                  const first = f ? lines.find((l) => lineFamilyOf(l) === f) : null
+                  const pic = first ? PORTRAIT[`${first}_jovem` as LineBody] : PORTRAIT[YOUNG_BODY[clan][sex]]
                   return (
                     <button
-                      key={l ?? "classic"}
+                      key={f ?? "classic"}
                       type="button"
                       role="radio"
                       aria-checked={on}
-                      onClick={() => setLine(l)}
+                      onClick={() => {
+                        setFamily(f)
+                        setPick(sex === "f" ? 1 : 0)
+                        setHeld(null)
+                      }}
                       className="flex h-10 items-center gap-1.5 pl-1 pr-3 text-[11px] font-bold uppercase tracking-[0.08em]"
                       style={{
                         borderRadius: MM.radius.chip,
                         background: on ? `${ACCENT[clan]}33` : MM.card,
-                        border: `1px solid ${on ? ACCENT[clan] : MM.border}`,
-                        color: on ? ACCENT[clan] : MM.text,
+                        border: `${on ? 2 : 1}px solid ${on ? ACCENT[clan] : MM.border}`,
+                        color: MM.text,
                       }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- retrato estático do jogo, como o resto da HUD */}
                       <img src={pic} alt="" className="h-8 w-8 shrink-0 object-cover object-top" style={{ borderRadius: MM.radius.chip }} draggable={false} />
-                      {l ? lineName(l) : t("clanLineClassic", "Clássico")}
+                      {f ? t(`lineFamily_${f}`, LINE_FAMILY_PT[f]) : t("clanLineClassic", "Clássico")}
                     </button>
                   )
                 })}
               </div>
             )}
 
-            {!line && (
+            {!family && (
             <div className="pointer-events-auto mt-2 flex gap-2" role="radiogroup" aria-label={tx("capsuleBody")}>
               {(["m", "f"] as const).map((s) => (
                 <button
@@ -291,7 +351,89 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
             </div>
             )}
 
-            <div className="flex-1" />
+            {family && clan ? (
+              // 07/12: o menino e a menina da linha em 3D; tocar escolhe, "Adulto" de segurar mostra o adulto
+              <div className="relative mt-2 w-full max-w-[760px] flex-1" style={{ minHeight: 220 }}>
+                {flat ? (
+                  <div className="pointer-events-none absolute inset-0 flex">
+                    {pair.map((s, i) => (
+                      // eslint-disable-next-line @next/next/no-img-element -- retrato local (aparelho fraco / sem WebGL)
+                      <img key={s} src={PORTRAIT[(held === i ? s : `${s}_jovem`) as LineBody]} alt="" draggable={false} className="h-full w-1/2 object-contain object-bottom" />
+                    ))}
+                  </div>
+                ) : (
+                  <canvas ref={pairCanvasRef} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
+                )}
+                <div className="absolute inset-0 flex" role="radiogroup" aria-label={t("clanLineTitle", "Corpo")}>
+                  {pair.map((s, i) => {
+                    const on = pick === i
+                    return (
+                      <div key={s} className="flex h-full w-1/2 flex-col items-center justify-end gap-1.5 pb-1">
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          aria-label={lineName(s)}
+                          onClick={() => setPick(i as 0 | 1)}
+                          className="pointer-events-auto w-full flex-1"
+                          style={{ background: "transparent" }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setPick(i as 0 | 1)}
+                          className="pointer-events-auto h-8 px-3.5 text-[11px] font-bold uppercase tracking-[0.1em]"
+                          style={{
+                            borderRadius: MM.radius.chip,
+                            background: on ? `${ACCENT[clan]}33` : MM.card,
+                            border: `${on ? 2 : 1}px solid ${on ? ACCENT[clan] : MM.border}`,
+                            color: MM.text,
+                            boxShadow: on ? `0 0 0 3px ${ACCENT[clan]}33` : undefined,
+                          }}
+                        >
+                          {speciesSex(s, "m") === "m" ? t("clanBoy", "Menino") : t("clanGirl", "Menina")}
+                        </button>
+                        {/* segurar = adulto; soltou (ou o dedo saiu) = jovem de novo */}
+                        <button
+                          type="button"
+                          aria-pressed={held === i}
+                          onPointerDown={(e) => {
+                            e.preventDefault()
+                            e.currentTarget.setPointerCapture?.(e.pointerId)
+                            setHeld(i as 0 | 1)
+                          }}
+                          onPointerUp={() => setHeld(null)}
+                          onPointerCancel={() => setHeld(null)}
+                          onLostPointerCapture={() => setHeld(null)}
+                          onKeyDown={(e) => {
+                            if (e.key === " " || e.key === "Enter") {
+                              e.preventDefault()
+                              setHeld(i as 0 | 1)
+                            }
+                          }}
+                          onKeyUp={() => setHeld(null)}
+                          onBlur={() => setHeld(null)}
+                          onContextMenu={(e) => e.preventDefault()}
+                          className="pointer-events-auto h-9 select-none px-4 text-[11px] font-black uppercase tracking-[0.12em]"
+                          style={{
+                            borderRadius: MM.radius.chip,
+                            background: held === i ? ACCENT[clan] : MM.surface,
+                            border: `1px solid ${held === i ? ACCENT[clan] : MM.border}`,
+                            color: held === i ? "#0A0C10" : MM.text,
+                            touchAction: "none",
+                            WebkitTouchCallout: "none",
+                            WebkitUserSelect: "none",
+                          }}
+                        >
+                          {t("clanAdultHold", "Adulto")}
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="flex-1" />
+            )}
 
             {/* embaixo dele: o nome do personagem */}
             {clan && (

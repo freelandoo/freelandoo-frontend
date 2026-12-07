@@ -6,11 +6,10 @@
 // (LINE_SPECIES: espécie de sexo fixo, jovem `<id>_jovem` → adulto `<id>`, kit da luta); aqui só o
 // que é desenho: corpos, nomes, alturas do modelo e o PROVISÓRIO.
 //
-// Provisório (até o Tripo do Alex chegar): o corpo usa o GLB da classe (vampiro/vampira/raposa…)
-// com a largura mudada no nó do esqueleto (LINE_SHAPE) e o retrato da arte nova quando já existe
-// (ui/portraits.ts). Chegou o modelo: pipeline/npcs (npc_list.py) + build_deuses.py como os
-// monstros v3, arquivo `avatar-<corpo>-p4.glb`; tirar o corpo de LINE_STANDIN e pôr a altura
-// do modelo em LINE_MODEL_H (front e meuMundoHeights.js no back).
+// 07/12: os 16 corpos chegaram do Tripo do Alex (MEU MUNDO 3D/arte/personagens-novos/tripo, MAPA.md) →
+// pipeline/npcs (npc_list.py LINHAS) + build_deuses.py como os monstros v3, arquivo `avatar-<corpo>-p4.glb`.
+// LINE_OWN_GLB diz quem já tem modelo (todos); LINE_STANDIN segue como o corpo da classe de referência
+// (retrato do adulto até a arte dele chegar, ui/portraits.ts) e LINE_MODEL_H tem a altura de cada modelo.
 
 import type { ClanBody } from "./classes"
 
@@ -36,23 +35,29 @@ export const lineSpeciesOf = (b: LineBody): LineSpecies => b.replace(/_jovem$/, 
 export const isYoungLine = (b: LineBody) => b.endsWith("_jovem")
 const isFemLine = (b: LineBody) => /^vampira_|_f(_jovem)?$/.test(b)
 
-/**
- * Corpo da classe que empresta o GLB enquanto o modelo próprio não chega (o mesmo sexo e a mesma fase).
- * Corpo fora daqui = já tem `avatar-<corpo>-p4.glb` próprio.
- */
+/** Corpo da classe de referência de cada linha (o mesmo sexo e a mesma fase): retrato provisório e GLB emprestado. */
 export const LINE_STANDIN: Partial<Record<LineBody, ClanBody>> = byLineBody((b): ClanBody => {
   const fox = b.startsWith("raposa")
   const fem = isFemLine(b)
   if (isYoungLine(b)) return fox ? (fem ? "raposa_f" : "raposa") : fem ? "vampira" : "vampiro"
   return fox ? (fem ? "raposa_adulta" : "raposa_adulto") : fem ? "vampira_adulta" : "vampiro_adulto"
 })
+/** Corpos que já têm `avatar-<corpo>-p4.glb` próprio (07/12: os 16); fora daqui, o GLB de LINE_STANDIN. */
+export const LINE_OWN_GLB: ReadonlySet<LineBody> = new Set(LINE_BODIES)
+/** O GLB emprestado de um corpo de linha (null = tem o próprio). */
+export const lineBorrowOf = (b: LineBody): ClanBody | null => (LINE_OWN_GLB.has(b) ? null : LINE_STANDIN[b] ?? null)
 
 /** Altura dos GLB das classes (heights.ts): o provisório nasce do tamanho do corpo emprestado. */
 const STANDIN_H: Record<string, number> = { vampiro: 1.7, raposa: 1.7, vampira: 1.65, raposa_f: 1.65, vampiro_adulto: 2.7, vampira_adulta: 2.7, raposa_adulto: 2.7, raposa_adulta: 2.7 }
-/** Altura do modelo próprio (m) quando chegar: a do personagem na regra (characters/rules LINE_DEFS). */
-const LINE_MODEL_H: Partial<Record<LineBody, number>> = {}
+/** Altura do modelo próprio (m): a do personagem na regra (characters/rules LINE_DEFS; npc_list.py LINHAS `h`). */
+const LINE_MODEL_H: Partial<Record<LineBody, number>> = {
+  vampiro_brasa_jovem: 1.7, vampiro_brasa: 2.9, vampira_brasa_jovem: 1.65, vampira_brasa: 2.85,
+  vampiro_rochedo_jovem: 1.6, vampiro_rochedo: 2.8, vampira_rochedo_jovem: 1.6, vampira_rochedo: 2.7,
+  raposa_manopla_jovem: 1.7, raposa_manopla: 2.8, raposa_manopla_f_jovem: 1.65, raposa_manopla_f: 2.7,
+  raposa_bruxa_jovem: 1.3, raposa_bruxa: 2.8, raposa_bruxa_f_jovem: 1.3, raposa_bruxa_f: 2.7,
+}
 /** Altura do MODELO de cada corpo de linha (heights.ts). A sala escala para a altura de agora (rules). */
-export const lineBodyHeight = (b: LineBody): number => LINE_MODEL_H[b] ?? STANDIN_H[LINE_STANDIN[b] ?? "vampiro"] ?? 1.7
+export const lineBodyHeight = (b: LineBody): number => LINE_MODEL_H[b] ?? STANDIN_H[lineBorrowOf(b) ?? "vampiro"] ?? 1.7
 
 /**
  * Silhueta do provisório: largura (x) e profundidade (z) no nó do esqueleto, sobre o corpo emprestado.
@@ -70,7 +75,7 @@ const SHAPE_OF: Record<LineSpecies, [young: { w: number; d: number }, adult: { w
 }
 export const LINE_SHAPE: Partial<Record<LineBody, { w: number; d: number }>> = byLineBody((b) => SHAPE_OF[lineSpeciesOf(b)][isYoungLine(b) ? 0 : 1])
 /** Silhueta que vale agora (só enquanto o corpo usa o GLB emprestado). */
-export const lineShapeOf = (b: string): { w: number; d: number } | null => (isLineBody(b) && LINE_STANDIN[b] ? LINE_SHAPE[b] ?? null : null)
+export const lineShapeOf = (b: string): { w: number; d: number } | null => (isLineBody(b) && lineBorrowOf(b) ? LINE_SHAPE[b] ?? null : null)
 
 /** Nome de cada linha (pt; a tela traduz por `lineBody_<espécie>`). Adulto não muda o nome. */
 export const LINE_NAME_PT: Record<LineSpecies, string> = {
@@ -85,15 +90,20 @@ export const LINE_NAME_PT: Record<LineSpecies, string> = {
 }
 /** O jeito do corpo, para a escolha (pt; chave `lineBodyHint_<espécie>`). */
 export const LINE_HINT_PT: Record<LineSpecies, string> = {
-  vampiro_brasa: "Diabrete magrelo; adulto vira um demônio de chama roxa, de espada.",
-  vampira_brasa: "Diabrete magrela; adulta vira uma demônia de chama roxa, de espada.",
-  vampiro_rochedo: "Demônio forte; adulto vira um gigante de armadura de 4 m, de martelo.",
-  vampira_rochedo: "Demônia parruda; adulta vira uma gigante de armadura, de martelo.",
-  raposa_manopla: "Manoplas mecânicas mágicas: atira com as mãos, o cajado fica nas costas.",
-  raposa_manopla_f: "Manoplas mecânicas mágicas: atira com as mãos, o cajado fica nas costas.",
-  raposa_bruxa: "Raposinho bruxo de chapéu; adulto vira um bruxo encapuzado, de cajado.",
-  raposa_bruxa_f: "Raposinha bruxa de chapéu; adulta vira uma bruxa encapuzada, de cajado.",
+  vampiro_brasa: "Diabrete de orelhonas; adulto vira um demônio de armadura de pedra, de espada.",
+  vampira_brasa: "Diabrete de orelhonas; adulta vira uma demônia de armadura de pedra, de espada.",
+  vampiro_rochedo: "Demônio de rachaduras brilhando; adulto de cabelo branco e sobretudo prata, de martelo.",
+  vampira_rochedo: "Demônia de rachaduras brilhando; adulta de cabelo branco e sobretudo prata, de martelo.",
+  raposa_manopla: "Manoplas de latão: atira com as mãos; adulto vira mecha de mão e canhão.",
+  raposa_manopla_f: "Manoplas de latão: atira com as mãos; adulta vira mecha de mão e canhão.",
+  raposa_bruxa: "Raposinho bruxo de chapéu; adulto vira fera de juba com cristal verde, de cajado.",
+  raposa_bruxa_f: "Raposinha bruxa de chapéu; adulta vira fera de juba com cristal verde, de cajado.",
 }
+/** A família de uma linha (o desenho, com menino e menina): brasa, rochedo, manopla, bruxa. */
+export type LineFamily = "brasa" | "rochedo" | "manopla" | "bruxa"
+export const lineFamilyOf = (s: LineSpecies): LineFamily => s.split("_")[1] as LineFamily
+/** Nome da família na escolha (pt; chave `lineFamily_<família>`). */
+export const LINE_FAMILY_PT: Record<LineFamily, string> = { brasa: "Brasa", rochedo: "Rochedo", manopla: "Manopla", bruxa: "Bruxa" }
 
 type Tr = (key: string, fallback: string) => string
 export const lineBodyName = (b: LineBody, t: Tr) => {

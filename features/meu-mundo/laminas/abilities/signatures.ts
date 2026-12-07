@@ -735,6 +735,64 @@ export const SIGNATURES: Record<string, Signature> = {
     art: "brutamontes",
     names: n("mon_elefante", "Racha-Chão", "Martelo Rubro-Negro", "Aríete", "Couro de Muralha"),
   },
+  // ── 07/12: as LINHAS DE CORPO das classes (clan-lines.ts), uma por desenho (menino e menina iguais) ──
+  // paleta pelas artes do Alex (MEU MUNDO 3D/arte/personagens-novos/tripo); costas/golpe/chão/peça que não
+  // repetem a classe. Som do Poder emprestado (engine/audio/cues.ts ULT_VOICE) até ganharem o próprio.
+  // Brasa: diabrete roxo → demônio de armadura de pedra, de espada — chama roxa, asas, lâmina fina, erupção.
+  line_brasa: {
+    id: "line_brasa",
+    family: "ember",
+    pal: ["#12021f", "#6a12b8", "#c54dff", "#ff7ae0", "#fbe6ff"],
+    back: "wings",
+    strike: "sword",
+    rise: "flames",
+    piece: "eruption",
+    glyph: "pact",
+    art: "vampiro",
+    names: n("line_brasa", "Chama do Abismo", "Corte de Brasa Roxa", "Salto do Diabrete", "Couraça de Pedra Viva"),
+  },
+  // Rochedo: rachaduras roxas brilhando na pele → demônio de cabelo branco e sobretudo prata, de martelo —
+  // pedra com a rachadura correndo, martelada, colunas do chão.
+  line_rochedo: {
+    id: "line_rochedo",
+    family: "stone",
+    pal: ["#0b0614", "#3a2366", "#9b5cff", "#e0c8ff", "#ffffff"],
+    back: "horns",
+    strike: "smash",
+    rise: "columns",
+    piece: "quake",
+    glyph: "basalt",
+    art: "brutamontes",
+    names: n("line_rochedo", "Racha-Mundo", "Martelo Rachado", "Asa de Rocha", "Sobretudo de Prata"),
+  },
+  // Manopla: manoplas de latão com cristal verde → mecha de mão e canhão; atira com as mãos — engrenagem,
+  // tiro largo, cristais e o gêiser de vapor da caldeira.
+  line_manopla: {
+    id: "line_manopla",
+    family: "gear",
+    pal: ["#140c02", "#8a5a14", "#e0a83a", "#7dff5a", "#f4ffe8"],
+    back: "gear",
+    strike: "blast",
+    rise: "crystals",
+    piece: "geyser",
+    glyph: "cog",
+    art: "raposa",
+    names: n("line_manopla", "Caldeira de Latão", "Soco-Canhão", "Arranque a Vapor", "Manoplas em Cruz"),
+  },
+  // Bruxa: raposinha de chapéu → fera de juba com o cristal verde no peito, de cajado — raízes, chuva de
+  // cristal, cauda nas costas.
+  line_bruxa: {
+    id: "line_bruxa",
+    family: "verdant",
+    pal: ["#061404", "#1f6b1a", "#5ff04a", "#ffb02e", "#fff6d8"],
+    back: "tails",
+    strike: "rain",
+    rise: "crystals",
+    piece: "roots",
+    glyph: "runestone",
+    art: "raposa",
+    names: n("line_bruxa", "Feitiço da Raiz Verde", "Chuva de Cristal", "Pulo do Fogo-Fátuo", "Círculo da Bruxa"),
+  },
 }
 
 const OF_BODY: Record<string, string> = {
@@ -746,15 +804,15 @@ const OF_BODY: Record<string, string> = {
   raposa_f: "raposa",
   raposa_adulto: "raposa",
   raposa_adulta: "raposa",
-  // 05/12: as linhas de corpo das classes têm a assinatura da classe
-  vampiro_brasa: "vampiro",
-  vampira_brasa: "vampiro",
-  vampiro_rochedo: "vampiro",
-  vampira_rochedo: "vampiro",
-  raposa_manopla: "raposa",
-  raposa_manopla_f: "raposa",
-  raposa_bruxa: "raposa",
-  raposa_bruxa_f: "raposa",
+  // 05/12: as linhas de corpo das classes; 07/12: cada desenho com a sua (o jovem cai no adulto)
+  vampiro_brasa: "line_brasa",
+  vampira_brasa: "line_brasa",
+  vampiro_rochedo: "line_rochedo",
+  vampira_rochedo: "line_rochedo",
+  raposa_manopla: "line_manopla",
+  raposa_manopla_f: "line_manopla",
+  raposa_bruxa: "line_bruxa",
+  raposa_bruxa_f: "line_bruxa",
   aurion: "aurion",
   morkhan: "morkhan",
   zephyra: "zephyra",

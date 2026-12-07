@@ -45,7 +45,7 @@ import { adultBody } from "../characters/rules"
 import { byNpcBody } from "../npc-bodies"
 import { byMonsterBody, isMonsterBody } from "../monster-bodies"
 import { ARCHER_BODIES, byClanBody, clanOfBody, GUN_BODIES, isClanBody, CLAN_ANIMS, HAMMER_BODIES, type Clan, type ClanBody } from "../classes"
-import { byLineBody, isLineBody, LINE_STANDIN, lineShapeOf } from "../clan-lines"
+import { byLineBody, isLineBody, LINE_BODIES, lineBorrowOf, lineShapeOf } from "../clan-lines"
 
 export const AVATAR_ASSET_VERSION = "v3"
 /** Arquivo do corpo de cada classe (a versão de cada um; `-lod` = a malha leve). */
@@ -79,7 +79,7 @@ const ASSETS = {
     // 04/12: os monstros dos Domínios v3 (Tripo do Alex → pipeline/npcs + build_deuses.py, ~7 mil tris)
     ...byMonsterBody((b) => `avatar-${b}-basecolor-1024.jpg`),
     // 05/12: as linhas de corpo das classes (clan-lines.ts) — provisório = a textura da classe emprestada
-    ...byLineBody((b) => { const s = LINE_STANDIN[b]; return s ? `avatar-${s}-m58e-basecolor-1024.jpg` : `avatar-${b}-basecolor-1024.jpg` }),
+    ...byLineBody((b) => { const s = lineBorrowOf(b); return s ? `avatar-${s}-m58e-basecolor-1024.jpg` : `avatar-${b}-basecolor-1024.jpg` }),
   } satisfies Record<BodyId, string>,
   bodies: {
     // mm3d-22: pesos do ombro suavizados (pipeline/fix_sergio_shoulder.py) —
@@ -136,7 +136,7 @@ const ASSETS = {
     ...byYoung((b) => `avatar-${b}-p4.glb`),
     ...byMonsterBody((b) => `avatar-${b}-p4.glb`),
     // 05/12: linhas de corpo — provisório = o GLB da classe (mesmo sexo e fase), mais largo/fino pelo esqueleto (LINE_SHAPE)
-    ...byLineBody((b) => { const s = LINE_STANDIN[b]; return s ? clanBodyFile(s) : `avatar-${b}-p4.glb` }),
+    ...byLineBody((b) => { const s = lineBorrowOf(b); return s ? clanBodyFile(s) : `avatar-${b}-p4.glb` }),
   } satisfies Record<BodyId, string>,
   // Malha leve de cada corpo (mm3d-19, `pipeline/build_avatar_lod.js`):
   // ~1,5 mil triângulos, MESMOS ossos na mesma ordem — usa o esqueleto do
@@ -145,7 +145,7 @@ const ASSETS = {
   lod: {
     ...byClanBody((b) => clanBodyFile(b, "-lod")),
     // 05/12: linhas de corpo no provisório = a malha leve da classe emprestada
-    ...(Object.fromEntries(Object.entries(LINE_STANDIN).map(([b, s]) => [b, clanBodyFile(s, "-lod")])) as Partial<Record<BodyId, string>>),
+    ...(Object.fromEntries(LINE_BODIES.flatMap((b) => { const s = lineBorrowOf(b); return s ? [[b, clanBodyFile(s, "-lod")]] : [] })) as Partial<Record<BodyId, string>>),
   } as Partial<Record<BodyId, string>>,
   // 2026-10-29 (pipeline/build_idle_a45.py): o Idle de TODOS virou a pose de
   // descanso pedida pelo Alex — braços quase caídos, abertos 22° do CORPO (m52; o m50/m51 mediam da horizontal).
