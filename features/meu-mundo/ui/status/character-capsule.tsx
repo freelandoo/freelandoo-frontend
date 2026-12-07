@@ -16,7 +16,7 @@ import { useCallback, useEffect, useState } from "react"
 import { Award, FlaskConical, Loader2, Plus, Snowflake, X } from "lucide-react"
 import { getToken } from "@/lib/auth"
 import { getCharacters, postCharacterAdminStage, postCharacterTestGrant, postCharacterUse } from "../../data"
-import type { CharacterSummary, CharactersResult } from "../../types"
+import type { BodyId, CharacterSummary, CharactersResult } from "../../types"
 import { speciesName } from "../../characters/names"
 import { PORTRAIT } from "../portraits"
 import { MONSTERS_BY_DOMAIN } from "../../monster-bodies"
@@ -176,7 +176,7 @@ export default function CharacterCapsule({ t, admin = false, onClose, onChanged,
                 <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
                   {/* 07/12 (Alex: "libera o golem pro admin, pra eu testar o motor de luta dele"): o Golem de Pedra
                       (sem jovem, fora do jogo) entra aqui na frente; o back só aceita com play. */}
-                  {["golem", ...Object.values(MONSTERS_BY_DOMAIN).flatMap((ms) => ms ?? [])].map((id) => (
+                  {(["golem", ...Object.values(MONSTERS_BY_DOMAIN).flatMap((ms) => ms ?? [])] as BodyId[]).map((id) => (
                     <button
                       key={id}
                       type="button"
