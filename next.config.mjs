@@ -33,7 +33,7 @@ const cspReportOnly = [
   "font-src 'self' data:",
   `connect-src 'self' ${BACKEND_PUBLIC} wss://freelandoo-backend-production.up.railway.app https://*.r2.cloudflarestorage.com ${R2_PUBLIC} https://*.r2.dev https://cdn.jsdelivr.net https://storage.googleapis.com https://accounts.google.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://*.adtrafficquality.google wss:`,
   "worker-src 'self' blob:",
-  `frame-src https://accounts.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://vercel.live https://gsrefrigeracao.tec.br https://hidrovap.com.br https://excelencia.tec.br https://xn--vivaarclimatizao-snb5e.com.br https://xn--rhclimatizao-dcb9c.com.br`,
+  `frame-src https://accounts.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://vercel.live https://gsrefrigeracao.tec.br https://hidrovap.com.br https://excelencia.tec.br https://xn--vivaarclimatizao-snb5e.com.br https://xn--rhclimatizao-dcb9c.com.br https://www.mfrefrigeracao.tec.br`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -86,13 +86,11 @@ const nextConfig = {
       // entradas casando o mesmo caminho deixam a ordem decidir qual vale — e
       // essa ordem não está escrita em lugar nenhum. Aqui cada caminho casa
       // com exatamente uma regra.
-      { source: "/:path((?!site-preview|(?:russamaisrussa|mf|allineare)(?:/|$)).*)", headers: securityHeaders },
+      { source: "/:path((?!site-preview|(?:russamaisrussa|allineare)(?:/|$)).*)", headers: securityHeaders },
       { source: "/site-preview/:path*", headers: previewHeaders },
       // Sites externos aparecem em iframe na tela Site da comunidade (lib/external-sites.ts).
       { source: "/russamaisrussa", headers: previewHeaders },
       { source: "/russamaisrussa/:path*", headers: previewHeaders },
-      { source: "/mf", headers: previewHeaders },
-      { source: "/mf/:path*", headers: previewHeaders },
       { source: "/allineare", headers: previewHeaders },
       { source: "/allineare/:path*", headers: previewHeaders },
     ]
@@ -154,6 +152,12 @@ const nextConfig = {
       // RH no domínio próprio rhclimatização.com.br (2026-11-13): o projeto deixou de ter basePath.
       { source: "/rh", destination: "https://xn--rhclimatizao-dcb9c.com.br", permanent: true },
       { source: "/rh/:path*", destination: "https://xn--rhclimatizao-dcb9c.com.br/:path*", permanent: true },
+      // MF Refrigeração no domínio próprio www.mfrefrigeracao.tec.br (2026-12-07): o serviço do Railway
+      // deixou de ter basePath. O domínio sem www aponta para a Vercel (registro.br não aceita CNAME
+      // na raiz e o Railway não tem IP fixo) e daqui segue para o www.
+      { source: "/mf", destination: "https://www.mfrefrigeracao.tec.br", permanent: true },
+      { source: "/mf/:path*", destination: "https://www.mfrefrigeracao.tec.br/:path*", permanent: true },
+      { source: "/:path*", has: [{ type: "host", value: "mfrefrigeracao.tec.br" }], destination: "https://www.mfrefrigeracao.tec.br/:path*", permanent: true },
     ]
   },
   async rewrites() {
@@ -170,10 +174,6 @@ const nextConfig = {
         // (serviço russamaisrussa, basePath /russamaisrussa) porque o token da Vercel não cria projeto.
         { source: "/russamaisrussa", destination: "https://russamaisrussa-production.up.railway.app/russamaisrussa" },
         { source: "/russamaisrussa/:path*", destination: "https://russamaisrussa-production.up.railway.app/russamaisrussa/:path*" },
-        // MF Refrigeração (SITES/mf-refrigeracao): site 3D procedural, serviço mf-refrigeracao no
-        // Railway com basePath /mf, até o cliente ter domínio (aí vira 308, como GS/RH/VivaAr).
-        { source: "/mf", destination: "https://mf-refrigeracao-production.up.railway.app/mf" },
-        { source: "/mf/:path*", destination: "https://mf-refrigeracao-production.up.railway.app/mf/:path*" },
         // Allineare Odontologia (SITES/allineare-odontologia): site 3D com API própria (avaliações,
         // busca; agendamento só pelo WhatsApp, sem formulário), serviço allineare-odontologia no Railway com basePath /allineare,
         // até a clínica ter domínio (aí vira 308, como GS/RH/VivaAr). Em pré-lançamento: noindex.
