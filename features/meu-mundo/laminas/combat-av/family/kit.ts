@@ -46,6 +46,9 @@ export const ARCH_SEGS: Record<AvArch, { slash: [number, number]; dash: [number,
   gn: { slash: [0.12, 0.75], dash: [0.15, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
   bx: { slash: [0.15, 0.75], dash: [0.1, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
   hd: { slash: [0.15, 0.8], dash: [0.1, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
+  m1: { slash: [0.15, 0.8], dash: [0.1, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
+  // canhão: o braço estica a ~8% do clipe e dá o coice a ~20%; começa antes para o coice cair no tiro (0,22 s)
+  cn: { slash: [0.02, 0.7], dash: [0.1, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
   zp: { slash: [0.12, 0.82], dash: [0.15, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
   gl: { slash: [0.6, 1], dash: [0.15, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
 }

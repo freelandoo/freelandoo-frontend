@@ -79,7 +79,7 @@ import { glitchFrame, grayVeil, introScript, OUTRO_LEAD_S, OUTRO_LOSE_S, OUTRO_W
 import { abilityKit } from "../abilities/registry"
 import { CombatAv } from "../combat-av/combat-av"
 import { avKitOf } from "../combat-av/registry"
-import { archOf } from "../combat-av/archetypes"
+import { archOf, castHandsOf } from "../combat-av/archetypes"
 import type { AvSlot } from "../combat-av/combat-av"
 import { signatureOf } from "../abilities/signatures"
 import { fightSamples } from "./fight-samples"
@@ -664,8 +664,10 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   // Combat AV (07/12): Zephyra e Golem de mãos nuas ganham corpo (clipes do Kimodo) + Corte novos (laminas/combat-av);
   // todos os outros seguem no sistema de sempre. Sem o arquivo dos clipes, a guarda cai no "Idle" e o Corte no clipe antigo.
   // 07/12 (elenco): todo corpo fora do ringue entra no motor; o arquétipo (arma + postura) escolhe os clipes do Kimodo
-  const avArch = archOf({ body: kitBody, ring: !!ring, claws, stoneHero, bow, gun, brute, clan })
+  const avArch = archOf({ body: opts.body, ring: !!ring, claws, stoneHero, bow, gun, brute, clan })
   lib.kimodoArch = avArch
+  // Manopla e Brasa (07/12): poderes saem das MÃOS; a arma fica nas costas e só o golpe básico a usa
+  const castHands = !ring && !bow && !gun && clan ? castHandsOf(opts.body) : null
   const avKit = avKitOf(kitBody, avArch)
   const GUARD: BoxeBase = (avKit?.kimodoMoves?.guard as BoxeBase | undefined) ?? (moves ? moves.guard : "BGuard")
   const shadowMat = new StandardMaterial("laminas-shadow", scene)
@@ -777,7 +779,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   const stone = clan === "raposa" ? vfx.orb(weaponProfile?.paint ? weaponColor : SHOT) : null
   const heroTrail = vfx.trail(() => {
     const node = clan || brute ? grip?.root : ring ? null : sword
-    if (!node || !node.isEnabled()) return null
+    if (!node || !node.isEnabled() || grip?.onBack) return null
     const m = node.getWorldMatrix()
     return [Vector3.TransformCoordinates(bladeLocal[0], m), Vector3.TransformCoordinates(bladeLocal[1], m)]
   }, weaponColor)
@@ -837,6 +839,16 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         weaponRoot.parent = turn
       }
       else if (clan === "raposa") grip.root.scaling.setAll((adult ? 3 : 1.8) / STAFF_LEN)
+      if (castHands) {
+        const hips = hero.bone("mixamorig:Hips")
+        const neck = hero.bone("mixamorig:Neck")
+        const leftArm = hero.bone("mixamorig:LeftArm")
+        const rightArm = hero.bone("mixamorig:RightArm")
+        if (hips && neck && leftArm && rightArm) {
+          grip.back = { hips, neck, leftArm, rightArm, forward: () => new Vector3(Math.sin(fight.me.facing), 0, Math.cos(fight.me.facing)), height: hero.height }
+          grip.onBack = true
+        }
+      }
       weaponRoot.setEnabled(true)
     }
   }
@@ -1271,6 +1283,27 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     if (node?.isEnabled()) return Vector3.TransformCoordinates(bladeLocal[1], node.getWorldMatrix())
     return hero.bonePosition(HAND)
   }
+  /** De onde o poder sai em quem lança com as mãos: o meio das duas (jovem), a direita ou o canhão (esquerda). */
+  const castPoint = (): Vector3 | null => {
+    const r = hero.bonePosition("mixamorig:RightHand")
+    const l = hero.bonePosition("mixamorig:LeftHand")
+    if (castHands === "two") return r && l ? r.add(l).scaleInPlace(0.5) : (r ?? l)
+    return castHands === "left" ? l : r
+  }
+  // A arma nas costas acende na cor do personagem antes de o poder sair das mãos
+  const glowColor = Color3.FromHexString(pal[3])
+  let backGlowT = 0
+  const glowBase = new Map<PBRMaterial, Color3>()
+  /** Depois do golpe básico a arma fica na mão mais um pouco (combo seguido não fica trocando). */
+  const ARMED_TAIL = 0.35
+  let armedLeft = 0
+  let backGlowDur = 0
+  const backGlow = (lead: number) => {
+    if (!castHands || !grip?.onBack) return
+    layers.charge({ at: heroTip, dur: lead, pal, power: 2 })
+    backGlowDur = lead + 0.3
+    backGlowT = backGlowDur
+  }
   /** As cores de quem bate no herói (o monstro): a rampa do bicho. */
   const foeHitPal = (m: Mob | null): Pal => {
     if (foeSig && m) return foeSig.pal
@@ -1351,6 +1384,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         guard: powerClips.pre[0] === "BBox2",
         subject,
         blade: () => {
+          if (castHands) return castPoint()
           const node = grip?.root
           return node?.isEnabled() ? Vector3.TransformCoordinates(bladeLocal[1], node.getWorldMatrix()) : null
         },
@@ -1439,6 +1473,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
           counter.power()
           ultFramed = false
           if (av && avOn("ult")) av.mark("ult", "cast", { at: new Vector3(e.x, 0, e.z), facing: fight.me.facing })
+          backGlow(POWER.fireAt * 0.8)
           if (blood) {
             director.start(blood.script())
             audio.excite(1)
@@ -1512,6 +1547,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
           // Combat AV (07/12, elenco): o gesto, o efeito e o som das 3 habilidades saem da ficha do personagem;
           // slot sem clipe carregado usa o gesto antigo, slot sem som carregado toca o som antigo
           const avSlot = e.id === "slash" || e.id === "dash" || e.id === "shield" ? e.id : null
+          backGlow(e.id === "slash" ? SKILLS.slash.fireAt : e.id === "dash" ? 0.18 : 0.24)
           if (avSlot && av && avOn(avSlot)) {
             const seg = av.body(avSlot)
             const still = Math.hypot(fight.me.vx, fight.me.vz) < 0.5 && fight.me.state === "idle"
@@ -1521,7 +1557,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
                 const c = moves ? pick(moves.special) : SWING_CLIPS[2]
                 hero.boxeAct(c.clip, SKILLS.slash.dur, c.from, c.to)
               }
-              av.mark("slash", "cast", { at: feet, facing: fight.me.facing, hand: hero.bonePosition("mixamorig:RightHand") })
+              av.mark("slash", "cast", { at: feet, facing: fight.me.facing, hand: castHands ? castPoint() : hero.bonePosition("mixamorig:RightHand") })
               if (!av.hasSound("slash", "cast") && !smp.slash()) {
                 audio.slash()
                 sfx.family(strike, "slash")
@@ -1936,9 +1972,27 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     lastState = p.state
     placeSword()
     placeWeapon()
+    if (grip?.back) {
+      // só o golpe básico usa a arma: na mão durante o golpe e um respiro depois, senão nas costas
+      armedLeft = p.state === "attack" ? ARMED_TAIL : Math.max(0, armedLeft - dt)
+      grip.onBack = armedLeft <= 0
+    }
+    if (backGlowT > 0 && weaponRoot) {
+      backGlowT = Math.max(0, backGlowT - dt)
+      // sobe rápido, segura e apaga no fim
+      const u = 1 - backGlowT / backGlowDur
+      const k = u < 0.25 ? u / 0.25 : u > 0.75 ? (1 - u) / 0.25 : 1
+      for (const m of weaponRoot.getChildMeshes(false)) {
+        const mat = m.material
+        if (!(mat instanceof PBRMaterial)) continue
+        let base = glowBase.get(mat)
+        if (!base) glowBase.set(mat, (base = mat.emissiveColor.clone()))
+        Color3.LerpToRef(base, glowColor.scale(3), k, mat.emissiveColor)
+      }
+    }
     const still = !hero.boxeBusy && p.state !== "win" && p.hp > 0
     heroFix.guardWant = still && base === "BGuard" ? 1 : 0
-    heroFix.staffWant = still && !ranged && clan === "raposa" && base === GUARD && sp < 0.3 ? 1 : 0
+    heroFix.staffWant = still && !ranged && clan === "raposa" && base === GUARD && sp < 0.3 && !grip?.onBack ? 1 : 0
     if (grip) grip.upright = heroFix.staffW
     // o personagem Ciborgue carrega a arma como o monstro: cintura, cotovelo em L
     if (gun && kitBody === "ciborgue") {

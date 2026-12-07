@@ -8,10 +8,10 @@
 //
 // Sem Babylon: avatars.ts lê a lista de clipes daqui.
 
-export type AvArch = "st" | "sw" | "hm" | "cl" | "bw" | "gn" | "bx" | "hd" | "zp" | "gl"
+export type AvArch = "st" | "sw" | "hm" | "cl" | "bw" | "gn" | "bx" | "hd" | "m1" | "cn" | "zp" | "gl"
 
 /** Prefixo dos clipes no jogo (anim-kimodo-<arch>-k1.glb): st → KstIdle, KstSlash… */
-const PREFIX: Record<AvArch, string> = { st: "Kst", sw: "Ksw", hm: "Khm", cl: "Kcl", bw: "Kbw", gn: "Kgn", bx: "Kbx", hd: "Khd", zp: "Kz", gl: "Kg" }
+const PREFIX: Record<AvArch, string> = { st: "Kst", sw: "Ksw", hm: "Khm", cl: "Kcl", bw: "Kbw", gn: "Kgn", bx: "Kbx", hd: "Khd", m1: "Km1", cn: "Kcn", zp: "Kz", gl: "Kg" }
 
 export const KIMODO_ARCH_FILE: Record<AvArch, string> = {
   st: "anim-kimodo-st-k1.glb",
@@ -22,6 +22,8 @@ export const KIMODO_ARCH_FILE: Record<AvArch, string> = {
   gn: "anim-kimodo-gn-k1.glb",
   bx: "anim-kimodo-bx-k1.glb",
   hd: "anim-kimodo-hd-k1.glb",
+  m1: "anim-kimodo-m1-k1.glb",
+  cn: "anim-kimodo-cn-k1.glb",
   zp: "anim-kimodo-zephyra-k2.glb",
   gl: "anim-kimodo-golem-k2.glb",
 }
@@ -30,7 +32,7 @@ export type AvMove = "Idle" | "Slash" | "Dash" | "Shield" | "Ult"
 export const archClip = (a: AvArch, m: AvMove) => `${PREFIX[a]}${m}`
 
 /** Pesado = carga mais longa, mistura mais lenta, inclina pouco. */
-export const ARCH_WEIGHT: Record<AvArch, "light" | "mid" | "heavy"> = { st: "light", sw: "mid", hm: "heavy", cl: "mid", bw: "light", gn: "mid", bx: "mid", hd: "light", zp: "light", gl: "heavy" }
+export const ARCH_WEIGHT: Record<AvArch, "light" | "mid" | "heavy"> = { st: "light", sw: "mid", hm: "heavy", cl: "mid", bw: "light", gn: "mid", bx: "mid", hd: "light", m1: "light", cn: "mid", zp: "light", gl: "heavy" }
 
 export interface ArchFlags {
   body: string
@@ -43,6 +45,19 @@ export interface ArchFlags {
   clan: "raposa" | "vampiro" | null
 }
 
+/**
+ * Quem solta os poderes com as MÃOS (pedido do Alex, 07/12): Manopla e Brasa. A arma fica nas costas e
+ * brilha antes de soltar; só o golpe básico usa a arma. Jovem = as duas mãos; adulto = uma: o Brasa a
+ * direita, a Manopla o canhão do braço esquerdo.
+ */
+export type CastHands = "two" | "right" | "left"
+export function castHandsOf(body: string): CastHands | null {
+  const m = /^(vampiro_brasa|vampira_brasa|raposa_manopla|raposa_manopla_f)(_jovem)?$/.exec(body)
+  if (!m) return null
+  if (m[2]) return "two"
+  return m[1].startsWith("raposa") ? "left" : "right"
+}
+
 /** Corpo + sinais da luta → arquétipo (null = ringue do Boxe, fica no sistema de sempre). */
 export function archOf(f: ArchFlags): AvArch | null {
   if (f.ring) return null
@@ -53,7 +68,9 @@ export function archOf(f: ArchFlags): AvArch | null {
   if (f.bow) return "bw"
   if (f.gun) return "gn"
   if (f.brute) return "hm"
-  if (f.clan === "raposa") return /^raposa_manopla/.test(b) ? "hd" : "st"
+  const hands = castHandsOf(f.body)
+  if (hands) return hands === "two" ? "hd" : hands === "left" ? "cn" : "m1"
+  if (f.clan === "raposa") return "st"
   if (f.clan === "vampiro") return "sw"
   return "bx"
 }

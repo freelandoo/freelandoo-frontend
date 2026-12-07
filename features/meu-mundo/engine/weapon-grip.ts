@@ -62,8 +62,33 @@ export interface SecondHand {
   middle: TransformNode
 }
 
+/**
+ * Arma NAS COSTAS (07/12, quem solta os poderes com as mãos: Manopla e Brasa). Quadril, pescoço e
+ * os dois ombros dão o "cima" e a "direita" do tronco; `forward` é a frente do corpo no mundo.
+ * A arma fica em pé, inclinada para o ombro direito, com a face larga deitada nas costas.
+ */
+export interface BackTargets {
+  hips: TransformNode
+  neck: TransformNode
+  leftArm: TransformNode
+  rightArm: TransformNode
+  forward: () => Vector3
+  /** Altura do corpo (m): o afastamento das costas sai dela (ombreira larga não empurra a arma para longe). */
+  height: number
+}
+
+/** Inclinação da arma nas costas (rad a partir do "cima" do tronco, para o ombro direito). */
+const BACK_TILT = 0.5
+/** Afastamento das costas, em alturas do corpo (≈ 18 cm no jovem de 1,7 m, 30 cm no adulto de 2,9 m). */
+const BACK_DEPTH = 0.105
+/** Altura do punho acima do quadril, em comprimentos de tronco (quadril → pescoço). */
+const BACK_RISE = 0.18
+
 export class WeaponGrip {
   readonly root: TransformNode
+  /** Com `back`: true = a arma está nas costas (a mão fica livre). */
+  onBack = false
+  back: BackTargets | null = null
   /** 0–1: quanto a mão esquerda está segurando agora (para o IK fino dela). */
   twoHanded = 0
   /**
@@ -103,7 +128,42 @@ export class WeaponGrip {
     this.targets = t
   }
 
+  private updateBack(b: BackTargets) {
+    b.hips.computeWorldMatrix(true)
+    b.neck.computeWorldMatrix(true)
+    b.leftArm.computeWorldMatrix(true)
+    b.rightArm.computeWorldMatrix(true)
+    const hips = b.hips.getAbsolutePosition()
+    const up = b.neck.getAbsolutePosition().subtract(hips)
+    const torso = up.length()
+    if (torso < 1e-4) return
+    up.scaleInPlace(1 / torso)
+    const right = b.rightArm.getAbsolutePosition().subtract(b.leftArm.getAbsolutePosition())
+    right.subtractInPlace(up.scale(Vector3.Dot(right, up)))
+    if (right.lengthSquared() < 1e-8) return
+    right.normalize()
+    // costas = o contrário da frente, deitado no tronco
+    const back = b.forward().scale(-1)
+    back.subtractInPlace(up.scale(Vector3.Dot(back, up))).subtractInPlace(right.scale(Vector3.Dot(back, right)))
+    if (back.lengthSquared() < 1e-8) return
+    back.normalize()
+    // +Y da arma: para cima e para o ombro direito; +Z: para fora das costas; +X = Y × Z
+    const s = this.s.copyFrom(up.scale(Math.cos(BACK_TILT)).addInPlace(right.scale(Math.sin(BACK_TILT)))).normalize()
+    const n = this.n.copyFrom(back)
+    n.subtractInPlace(s.scale(Vector3.Dot(n, s))).normalize()
+    Vector3.CrossToRef(s, n, this.f)
+    const f = this.f.normalize()
+    Matrix.FromXYZAxesToRef(f, s, n, this.m)
+    Quaternion.FromRotationMatrixToRef(this.m, this.root.rotationQuaternion!)
+    this.root.position.copyFrom(hips.add(up.scale(torso * BACK_RISE)).addInPlace(back.scale(b.height * BACK_DEPTH)).addInPlace(right.scale(-b.height * 0.02)))
+  }
+
   update() {
+    if (this.onBack && this.back) {
+      this.twoHanded = 0
+      this.updateBack(this.back)
+      return
+    }
     const { hand, index, thumb } = this.targets
     hand.computeWorldMatrix(true)
     index.computeWorldMatrix(true)
