@@ -82,6 +82,8 @@ const SUMMONS: Record<string, MaxSpec> = {
   line_rochedo: { ...BASE, file: F("line_rochedo", "9e7dff93") }, // titã rachado: marreta de punhos juntos
   line_manopla: { ...BASE, file: F("line_manopla", "dbeb7988") }, // colosso de latão: soco-canhão
   line_bruxa: { ...BASE, file: F("line_bruxa", "be05d513") }, // fera da raiz: conjura as raízes
+  // 08/12: Varkos, o Leão da Guerra — punhos cruzados no alto que rasgam o ar para baixo e para fora
+  varkos: { ...BASE, file: F("varkos", "2c67bccd") },
 }
 // 08/12: cada um com o seu selo no chão (special/recipes.ts; o pentagrama é do Golem)
 export const MAX_SUMMONS: Record<string, MaxSpec> = Object.fromEntries(Object.entries(SUMMONS).map(([id, s]) => [id, { ...s, sigil: SPECIAL_SIGILS[id] ?? s.sigil }]))

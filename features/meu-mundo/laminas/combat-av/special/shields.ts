@@ -26,7 +26,7 @@ import { edgeOf, Kit, rampOf, type Ramp } from "../family/fx"
 import type { FamilyLook } from "../family/looks"
 
 /** Peça de um anel. */
-export type PieceMesh = "shard" | "column" | "blade" | "panel" | "tri" | "boulder" | "feather" | "spike"
+export type PieceMesh = "shard" | "column" | "blade" | "panel" | "tri" | "boulder" | "feather" | "spike" | "fin" | "plate" | "tusk"
 
 export type Layer =
   /** Anel de peças em volta do corpo. */
@@ -100,12 +100,19 @@ const pieceMesh = (k: Kit, name: string, m: PieceMesh): Mesh => {
       return boulderMesh(s, name, 0.34, 0.3, 0.32, name.length)
     case "feather":
       return shardMesh(s, name, 0.2, 1, 4, 0)
+    // 08/12 (monstros): barbatana (triângulo fino), placa de carapaça/casca (hexágono largo), presa (fina e pontuda)
+    case "fin":
+      return shardMesh(s, name, 0.5, 1, 3, 0.02)
+    case "plate":
+      return shardMesh(s, name, 0.55, 1, 6, 0.75)
+    case "tusk":
+      return shardMesh(s, name, 0.13, 1, 6, 0.02)
     default:
       return shardMesh(s, name, 0.3, 1, 5, 0.18)
   }
 }
 /** Achatamento de cada peça (x, z): painel e pena são placas, lâmina é fina. */
-const FLAT: Partial<Record<PieceMesh, [number, number]>> = { panel: [1, 0.16], feather: [1, 0.22], blade: [1, 0.35] }
+const FLAT: Partial<Record<PieceMesh, [number, number]>> = { panel: [1, 0.16], feather: [1, 0.22], blade: [1, 0.35], fin: [1, 0.12], plate: [1, 0.18] }
 
 const ease = (u: number) => u * u * (3 - 2 * u)
 
