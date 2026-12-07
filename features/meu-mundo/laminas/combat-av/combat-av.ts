@@ -23,6 +23,8 @@
 import type { Scene } from "@babylonjs/core/scene"
 import type { Observer } from "@babylonjs/core/Misc/observable"
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector"
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh"
+import type { CamKey, TimeKey } from "../abilities/director"
 import type { QualityTier } from "../../engine/quality"
 import { SfxLayers, type SfxCue } from "./sfx-layers"
 import { MotionLayer, type MotionProfile, type PoseKey } from "./motion"
@@ -37,6 +39,8 @@ export interface MarkArgs {
   facing: number
   /** Mão que lança, se o corpo já carregou (cast). */
   hand?: Vector3 | null
+  /** Alvo mais perto no leque à frente (cast do Poder), para o efeito cair NELE; sem = à frente na distância de sempre. */
+  aim?: Vector3 | null
   /** Id do projétil (Corte), para seguir mais de um. */
   id?: number
 }
@@ -47,6 +51,8 @@ export interface SkillFx {
   track?(id: number, at: Vector3): void
   /** Um quadro; false = nada mais no ar. */
   step(dt: number): boolean
+  /** Relógio da REGRA (`p.t` do Poder, pelo diretor): quem tem linha do tempo longa anda por ele (câmera lenta não dessincroniza). */
+  clock?(t: number): void
   stop(): void
   dispose(): void
 }
@@ -79,6 +85,12 @@ export interface SkillAv {
   loops?: string[]
   /** Monta o efeito (no warm). */
   fx: (ctx: AvContext) => SkillFx
+  /**
+   * Diretor Cinematográfico (07/12): a ficha é DONA do Poder inteiro — o grande final antigo
+   * (signature-fx, coluna, círculo no chão, quadro de anime tingindo a tela) não toca; a câmera
+   * vem daqui (AbilityDirector, mistura sobre a câmera do jogo; o "calmo" zera).
+   */
+  own?: { camera: CamKey[]; time?: TimeKey[]; closeUntil?: number }
 }
 
 export interface AvContext {
@@ -91,6 +103,15 @@ export interface AvContext {
   hitStop: (s: number) => void
   /** Altura do corpo (m): escudo, aura e rastro acompanham o tamanho (1,5 m do Suricato a 4 m do Golem). */
   bodyHeight: () => number
+  /** Malhas do corpo de quem lança (duplo/estátua da pose de agora). Sem = o efeito usa um cartão. */
+  body?: () => AbstractMesh[]
+  /** Escurece o fundo (1 = normal). Sem = não escurece. */
+  dim?: (k: number) => void
+  /**
+   * Golem: leva as duas pedras dos ombros (os anciãos, float-stones.ts) para `a` e `b`; null = de volta.
+   * true = o jogo moveu as dele (o efeito não desenha cópia).
+   */
+  elders?: (a: Vector3 | null, b: Vector3 | null, grow?: number) => boolean
 }
 
 export interface AvKit {
@@ -210,6 +231,20 @@ export class CombatAv {
     }
     l.on = true
     this.listen()
+  }
+
+  /** A ficha é dona do Poder (ver SkillAv.own). */
+  owns(slot: AvSlot) {
+    return !!this.kit.skills[slot]?.own && this.live.has(slot)
+  }
+
+  /** Relógio da regra para quem tem linha do tempo (o diretor chama a cada quadro). */
+  clock(slot: AvSlot, t: number) {
+    try {
+      this.live.get(slot)?.fx.clock?.(t)
+    } catch (err) {
+      console.warn("[meu-mundo] combat-av relógio falhou", slot, err)
+    }
   }
 
   track(slot: AvSlot, id: number, at: Vector3) {

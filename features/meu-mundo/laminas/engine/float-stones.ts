@@ -69,6 +69,10 @@ export class FloatStones {
   join = 0
   private readonly muzzles = [new Vector3(), new Vector3()]
   private readonly center = new Vector3()
+  /** Diretor Cinematográfico (07/12): o Poder do Golem leva os anciãos para fora (combat-av/kits/golem-ult.ts). */
+  private lent: [Vector3, Vector3] | null = null
+  /** Tamanho emprestado (o Poder aumenta os anciãos longe dos ombros). */
+  private grow = 1
 
   constructor(
     scene: Scene,
@@ -106,8 +110,33 @@ export class FloatStones {
     return Math.max(Vector3.Distance(wrist, tip) * 1.15, this.char.height * 0.24)
   }
 
+  /** Leva as duas pedras para `a` e `b` (null = voltam aos ombros pelo caminho de sempre). false = ainda não carregou. */
+  lend(a: Vector3 | null, b: Vector3 | null, grow = 1) {
+    if (!a || !b) {
+      this.lent = null
+      if (this.size) for (const n of this.nodes) n.scaling.setAll(this.size)
+      return this.ready
+    }
+    if (!this.ready) return false
+    this.lent = [a.clone(), b.clone()]
+    this.grow = grow
+    return true
+  }
+
   update(dt: number, facing: number, x: number, z: number) {
     if (this.nodes.length < 2) return
+    if (this.lent && this.size) {
+      this.t += dt
+      for (let i = 0; i < 2; i++) {
+        const n = this.nodes[i]
+        n.position.copyFrom(this.lent[i])
+        n.scaling.setAll(this.size * this.grow)
+        n.rotation.y += dt * (i ? -1.2 : 1.2)
+        this.muzzles[i].copyFrom(n.position)
+      }
+      this.center.copyFrom(this.muzzles[0]).addInPlace(this.muzzles[1]).scaleInPlace(0.5)
+      return
+    }
     const head = this.char.bonePosition(`${B}Head`)
     const left = this.char.bonePosition(`${B}LeftArm`)
     const right = this.char.bonePosition(`${B}RightArm`)

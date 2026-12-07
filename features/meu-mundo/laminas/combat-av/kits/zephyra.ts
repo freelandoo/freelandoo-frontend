@@ -16,6 +16,7 @@ import { arcMesh, boltPoints, BoltRibbon, quadMesh, stripMesh } from "../geo"
 import { signatureOf } from "../../abilities/signatures"
 import { familySkills } from "../family/kit"
 import { FAMILY_LOOK } from "../family/looks"
+import { zephyraUlt, ZEPHYRA_ULT_CAMERA } from "./zephyra-ult"
 import { avTex, Burst } from "../parts"
 
 // rampa: escuro, corpo, núcleo (signatures.ts zephyra.pal: #03102b #1656d9 #4dc3ff #d8f6ff #ffffff)
@@ -236,7 +237,13 @@ function windSlash(ctx: AvContext): SkillFx {
 const rest = ({ dash, shield, ult }: ReturnType<typeof familySkills>) => {
   shield.sfx = { ...shield.sfx, cast: [{ id: "zp_shield_up" }, { id: "zp_shield_loop", loop: true, gain: 0.45, at: 0.15 }] }
   shield.loops = ["zp_shield_loop"]
-  ult.sfx = { cast: [{ id: "zp_ult_charge" }, { id: "zp_ult_wheel", at: 0.45 }], impact: [{ id: "zp_ult_impact", gain: 1.15 }], end: [{ id: "zp_ult_tail" }] }
+  // Diretor Cinematográfico (07/12): o Poder é da ficha — efeito, câmera e linha do tempo próprios (estudio/direcao/zephyra-poder.md)
+  ult.sfx = { cast: [{ id: "zp_ult_charge" }, { id: "zp_ult_wheel", at: 0.7 }], impact: [{ id: "zp_ult_impact", gain: 1.15 }], end: [{ id: "zp_ult_tail" }] }
+  ult.fx = zephyraUlt
+  ult.own = { camera: ZEPHYRA_ULT_CAMERA }
+  // Kimodo "zp_ult3b" (07/12): passo longo com a perna direita e a mão direita esticada à frente.
+  // Trecho 0,1–0,72 do clipe (1,4 s) em 0,95 s: fundo do passo ~0,72 s, congela até o dano e o duplo corre
+  ult.kimodo = { clip: "KzUlt", from: 0.1, to: 0.72, dur: 0.95 }
   return { dash, shield, ult }
 }
 

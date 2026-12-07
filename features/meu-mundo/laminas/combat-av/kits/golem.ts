@@ -19,6 +19,7 @@ import { boulderMesh, quadMesh, shardMesh, stripMesh } from "../geo"
 import { signatureOf } from "../../abilities/signatures"
 import { familySkills } from "../family/kit"
 import { FAMILY_LOOK } from "../family/looks"
+import { golemUlt, GOLEM_ULT_CAMERA } from "./golem-ult"
 import { avTex, Burst, TEX_BASE } from "../parts"
 import { Texture } from "@babylonjs/core/Materials/Textures/texture"
 
@@ -261,7 +262,13 @@ function groundRip(ctx: AvContext): SkillFx {
 }
 
 const rest = ({ dash, shield, ult }: ReturnType<typeof familySkills>) => {
-  ult.sfx = { cast: [{ id: "gl_ult_charge" }, { id: "gl_ult_rise", at: 0.5 }], impact: [{ id: "gl_ult_impact", gain: 1.15 }], end: [{ id: "gl_ult_tail" }] }
+  // Diretor Cinematográfico (07/12): o Poder é da ficha — efeito, câmera e linha do tempo próprios (estudio/direcao/golem-poder.md)
+  ult.sfx = { cast: [{ id: "gl_ult_charge" }, { id: "gl_ult_rise", at: 0.42 }], impact: [{ id: "gl_ult_impact", gain: 1.2 }], end: [{ id: "gl_ult_tail" }] }
+  ult.fx = golemUlt
+  ult.own = { camera: GOLEM_ULT_CAMERA }
+  // Kimodo "gl_ult3b" (07/12): braços sobem devagar acima da cabeça e despencam num agachamento, punhos no chão.
+  // Trecho 0,42–0,95 do clipe (2,0 s) em 0,95 s: braços no alto ~0,3 s, punhos no chão ~0,82 s (o dano é 0,85)
+  ult.kimodo = { clip: "KgUlt", from: 0.42, to: 0.95, dur: 0.95 }
   return { dash, shield, ult }
 }
 

@@ -1204,6 +1204,10 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         shake: (n) => (shake = Math.max(shake, calm ? n * 0.3 : n)),
         hitStop: (s) => (hitStop = Math.max(hitStop, calm ? 0 : s)),
         bodyHeight: () => hero.height,
+        // Diretor Cinematográfico (07/12): o Poder dono da ficha usa o corpo (duplo da Zephyra), o céu e os anciãos do Golem
+        body: () => hero.bodyMeshes,
+        dim: (k) => setDim(calm ? 1 - (1 - k) * 0.4 : k),
+        elders: (a, b, g) => heroStones?.lend(a, b, g) ?? false,
       })
     : null
   let avReady = false
@@ -1472,8 +1476,43 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         case "power": {
           counter.power()
           ultFramed = false
-          if (av && avOn("ult")) av.mark("ult", "cast", { at: new Vector3(e.x, 0, e.z), facing: fight.me.facing })
+          if (av && avOn("ult")) {
+            // alvo do Poder: o vivo mais perto dentro do leque à frente (só apresentação; a regra decide o dano)
+            const fx0 = Math.sin(fight.me.facing)
+            const fz0 = Math.cos(fight.me.facing)
+            let aim: Vector3 | null = null
+            let best = Infinity
+            for (const m of fight.mobs) {
+              if (m.hp <= 0) continue
+              const dx = m.x - e.x
+              const dz = m.z - e.z
+              const d = Math.hypot(dx, dz)
+              if (d < best && d < 9 && (dx * fx0 + dz * fz0) > d * 0.5) {
+                best = d
+                aim = new Vector3(m.x, 0, m.z)
+              }
+            }
+            av.mark("ult", "cast", { at: new Vector3(e.x, 0, e.z), facing: fight.me.facing, hand: hero.bonePosition("mixamorig:RightHand"), aim })
+          }
           backGlow(POWER.fireAt * 0.8)
+          // o Poder é da ficha (Zephyra, Golem): corpo do Kimodo, efeito e câmera próprios; o grande final antigo não toca
+          const own = av && avOn("ult") && av.owns("ult") ? avKit?.skills.ult?.own : null
+          if (av && own) {
+            const us = av.body("ult")
+            if (us) hero.boxeAct(us.clip as BoxeClip, us.dur ?? POWER.dur, us.from, us.to)
+            director.start({
+              id: `av-${avKit?.id}-ult`,
+              dur: POWER.dur + 0.5,
+              time: own.time ?? [{ t: 0, k: 1 }],
+              camera: own.camera,
+              cues: [],
+              step: (t) => av.clock("ult", t),
+              finish: () => {},
+              closeUntil: own.closeUntil ?? 0.9,
+            })
+            audio.excite(1)
+            break
+          }
           if (blood) {
             director.start(blood.script())
             audio.excite(1)
@@ -1506,6 +1545,12 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             break
           }
           if (av && avOn("ult")) av.mark("ult", "impact", { at: new Vector3(e.x, 0, e.z), facing: e.facing })
+          if (av && avOn("ult") && av.owns("ult")) {
+            heroRayLeft = 0
+            if (e.heal) pop(new Vector3(e.x, 2.4, e.z), `+${e.heal}`, "#7CFFB2", 24)
+            arena.cheer(0.8)
+            break
+          }
           if (blood) {
             playPiece(e.x, e.z, e.facing)
             heroRayLeft = stoneHero ? POWER.dur - POWER.fireAt : 0
@@ -1682,16 +1727,21 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             else if (e.src === "skill") pop(at.add(new Vector3(0, 0.5, 0)), String(e.dmg), SKILL_NUM, 24, 2)
             else pop(at.add(new Vector3(0, 0.5, 0)), e.rank >= 2 ? `${RANKS[e.rank]} ${e.dmg}` : String(e.dmg), RANK_COLOR[e.rank], RANK_SIZE[e.rank], e.rank)
             // fatia B: o clímax do golpe (núcleo, anel, faíscas para onde empurra, fumaça, poeira, marca)
+            // o Poder dono da ficha traz o próprio clímax (a muralha, o raio): sem estrela/núcleo genérico e sem faísca de sangue
+            const ownUlt = e.src === "ult" && !!av && avOn("ult") && av.owns("ult")
             {
               const force = e.src === "ult" ? 3 : e.src === "skill" ? 2 : Math.min(3, e.rank + chain + (e.heavy ? 1 : 0))
-              layers.hit({ at, dir: yawTo(fight.me.x, fight.me.z, e.x, e.z), power: e.dead ? 3 : force, pal, floor: e.y })
+              if (!ownUlt || e.dead) layers.hit({ at, dir: yawTo(fight.me.x, fight.me.z, e.x, e.z), power: e.dead ? 3 : force, pal, floor: e.y })
               const mv = models.get(e.id)
               if (mv) layers.flash(flashMeshes(mv.model.root), pal)
               // quadro de anime: S, nocaute e o 1º acerto do Poder
-              if (e.rank === 3 || e.dead || (e.src === "ult" && !ultFramed)) animeFrame(pal[2], e.src === "ult")
+              // o Poder dono da ficha não tinge a tela (o raio/a muralha é o clímax); nocaute e S seguem
+              if (ownUlt ? e.dead : e.rank === 3 || e.dead || (e.src === "ult" && !ultFramed)) animeFrame(pal[2], e.src === "ult")
               if (e.src === "ult") ultFramed = true
             }
-            if (e.src === "ult" && blood) blood.hit(at)
+            if (ownUlt) {
+              // nada aqui: o efeito da ficha já bateu
+            } else if (e.src === "ult" && blood) blood.hit(at)
             else if (hits) {
               const force = e.src === "skill" ? 3 : Math.min(3, e.rank + chain)
               hits.hit(at, force, chain)
@@ -2009,7 +2059,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     if (shotTrail) shotTrail.active = fight.shots.length > 0
     for (const c of clawTrails) c.active = p.state === "attack" || (p.state === "skill" && p.skill === "slash")
     if (heroStones) {
-      heroStones.join = p.state === "power" ? 1 : 0
+      heroStones.join = p.state === "power" && !(av && avOn("ult") && av.owns("ult")) ? 1 : 0
       heroStones.update(dt, p.facing, p.x, p.z)
       heroRayLeft = Math.max(0, heroRayLeft - dt)
       if (heroRayLeft > 0 && heroStones.ready) {
