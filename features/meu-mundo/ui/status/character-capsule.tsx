@@ -174,7 +174,9 @@ export default function CharacterCapsule({ t, admin = false, onClose, onChanged,
                   {t("chMonTestHow", "Jogar cria o monstro e já troca para ele; o de agora vai para a cápsula.")}
                 </p>
                 <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
-                  {Object.values(MONSTERS_BY_DOMAIN).flatMap((ms) => ms ?? []).map((id) => (
+                  {/* 07/12 (Alex: "libera o golem pro admin, pra eu testar o motor de luta dele"): o Golem de Pedra
+                      (sem jovem, fora do jogo) entra aqui na frente; o back só aceita com play. */}
+                  {["golem", ...Object.values(MONSTERS_BY_DOMAIN).flatMap((ms) => ms ?? [])].map((id) => (
                     <button
                       key={id}
                       type="button"
