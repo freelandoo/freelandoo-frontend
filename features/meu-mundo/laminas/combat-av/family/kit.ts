@@ -12,6 +12,7 @@ import type { MotionProfile, PoseKey } from "../motion"
 import { ARCH_WEIGHT, archClip, type AvArch } from "../archetypes"
 import { FAMILY_LOOK, famSfx, type FamilyLook } from "./looks"
 import { familyDash, familyShield, familySlash, familyUlt } from "./fx"
+import { MAX_CAMERA, MAX_SUMMONS, maxUlt } from "../max"
 
 /** Corpo pelo peso do arquétipo (o leve respira rápido e inclina muito; o pesado o contrário). */
 const PROFILE: Record<"light" | "mid" | "heavy", Omit<MotionProfile, "id">> = {
@@ -106,6 +107,9 @@ export function familyKit(body: string, arch: AvArch): AvKit {
   //  - a Dama das Garras não fecha a guarda (o Escudo do arquétipo cruza os braços na frente do rosto) → sem gesto
   //  - o Ciborgue carrega a arma na cintura, cotovelo em L → guarda de sempre (XIdle), não a pistola erguida
   if (body === "garras") delete skills.shield.kimodo
+  // 07/12 (Alex): Máximo = Escudo 3× + selo no chão + aparição de meio-corpo com gesto no dano (max.ts)
+  const max = MAX_SUMMONS[sig.id]
+  if (max) skills.ult = { ...skills.ult, fx: maxUlt(look, sig, max), own: { camera: MAX_CAMERA } }
   const guard = body === "ciborgue" ? undefined : { guard: archClip(arch, "Idle") }
   return {
     id: `${sig.id}:${arch}`,

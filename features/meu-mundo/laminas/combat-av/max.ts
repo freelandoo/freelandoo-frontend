@@ -48,6 +48,22 @@ export interface MaxSpec {
   shieldK: number
 }
 
+/** Base do Máximo de todos: o mesmo tamanho e lugar da aparição (3 corpos de altura, um pouco atrás). */
+const BASE = { size: 3, back: 1.1, clip: 1.6, sigil: "pentagram" as const, shieldK: 3 }
+const F = (id: string, hash: string) => `/meu-mundo/laminas/abilities/summon-max/${id}-${hash}.glb`
+
+/**
+ * Aparições de meio-corpo prontas (build_summon_max.py), pela assinatura. Quem não está aqui segue com o
+ * Poder antigo até a aparição dele ficar pronta (objetos e bichos de quatro patas: Tripo, com OK do Alex).
+ */
+export const MAX_SUMMONS: Record<string, MaxSpec> = {
+  morkhan: { ...BASE, file: F("morkhan", "c5a05e27") },
+  ciborgue: { ...BASE, file: F("ciborgue", "87bca1f8") },
+  vampiro: { ...BASE, file: F("vampiro", "daa40d08") },
+  aeryn: { ...BASE, file: F("aeryn", "4b4ae0bb") },
+  maru: { ...BASE, file: F("maru", "10ff9063") },
+}
+
 const T = { sigil: 0.04, sigilEnd: 0.42, rise: 0.18, riseEnd: 0.55, fire: 0.85, shieldOff: 1.3, fade: 1.2, fadeEnd: 1.65, end: 1.9 }
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 const ease = (u: number) => u * u * (3 - 2 * u)
