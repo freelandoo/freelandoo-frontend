@@ -15,6 +15,7 @@ import { familyDash, familyShield, familySlash, familyUlt } from "./fx"
 import { MAX_CAMERA, MAX_SUMMONS, maxUlt } from "../max"
 import { SPECIAL_SHIELDS } from "../special/recipes"
 import { specialShield } from "../special/shields"
+import { withEcho } from "../special/echo"
 
 /** Corpo pelo peso do arquétipo (o leve respira rápido e inclina muito; o pesado o contrário). */
 const PROFILE: Record<"light" | "mid" | "heavy", Omit<MotionProfile, "id">> = {
@@ -77,13 +78,15 @@ export function familySkills(sig: Signature, look: FamilyLook, arch: AvArch, sfx
       pose: slashPose(w),
       sfx: { cast: [{ id: sfxId("slash_cast"), at: 0.1 }], spawn: [{ id: sfxId("slash_travel"), loop: true, gain: 0.5 }], impact: [{ id: sfxId("slash_impact"), gain: 1.1 }] },
       loops: [sfxId("slash_travel")],
-      fx: familySlash(look, sig),
+      // 08/12: no acerto, as peças do personagem brotam em volta do alvo (special/echo.ts)
+      fx: SPECIAL_SHIELDS[sig.id] ? withEcho(familySlash(look, sig), look, sig, SPECIAL_SHIELDS[sig.id], { on: ["end"], mult: 0.7, life: 0.45 }) : familySlash(look, sig),
     },
     dash: {
       slot: "dash",
       kimodo: seg(archClip(arch, "Dash"), S.dash),
       sfx: { cast: [{ id: sfxId("dash") }], impact: [{ id: sfxId("dash_end") }] },
-      fx: familyDash(look, sig),
+      // 08/12: eco das peças na saída e na chegada
+      fx: SPECIAL_SHIELDS[sig.id] ? withEcho(familyDash(look, sig), look, sig, SPECIAL_SHIELDS[sig.id], { on: ["cast", "end"], mult: 0.55, life: 0.35 }) : familyDash(look, sig),
     },
     shield: {
       slot: "shield",
