@@ -128,3 +128,134 @@
 .card[data-ready] {
   filter: drop-shadow(0 0 10px rgba(140, 240, 176, 0.45));
 }
+
+/* 07/12 (Alex): a missão virou GAVETA — fundo TRANSPARENTE (sem placa, sem engrenagens), texto
+ * com sombra por cima do jogo; a setinha abre e fecha. Fechada, fica só a setinha. */
+.drawer {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 50px + var(--mm-radar-h, 0px));
+  right: max(4px, env(safe-area-inset-right));
+  z-index: 64;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: min(260px, 64vw);
+  pointer-events: none;
+  color: #f3efe6;
+  text-shadow:
+    0 1px 0 #000,
+    0 0 4px rgba(0, 0, 0, 0.95),
+    0 0 10px rgba(0, 0, 0, 0.7);
+}
+.drawerBody {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  padding-top: 4px;
+  pointer-events: auto;
+  animation: qh-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.drawerGoal {
+  display: flex;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: right;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.drawerGoal:focus-visible,
+.drawerTab:focus-visible,
+.drawerLinks button:focus-visible {
+  outline: 2px solid #ffb347;
+  outline-offset: 3px;
+}
+.drawerGoal:active {
+  opacity: 0.8;
+}
+.drawer[data-ready] .mark {
+  background: #4be38a;
+}
+.drawer .where[data-tone="ready"] {
+  color: #4be38a;
+}
+.drawer .where[data-tone="near"] {
+  color: #ffe2a0;
+}
+.drawerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 10px;
+}
+.drawerLinks button {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #e5be70;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* a setinha: alvo de toque 34×44, sem fundo (só o desenho com sombra) */
+.drawerTab {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffd27a;
+  cursor: pointer;
+  pointer-events: auto;
+  filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 4px rgba(0, 0, 0, 0.9));
+  -webkit-tap-highlight-color: transparent;
+}
+.drawerTab svg {
+  width: 26px;
+  height: 26px;
+  transition: transform 200ms ease;
+}
+.drawer[data-open] .drawerTab svg {
+  transform: rotate(180deg);
+}
+.drawerTab:active {
+  opacity: 0.75;
+}
+/* pronto para entregar: a setinha fica verde e pulsa (dá para ver mesmo fechada) */
+.drawer[data-ready] .drawerTab {
+  color: #4be38a;
+  animation: qh-ready 1.4s ease-in-out infinite;
+}
+@keyframes qh-ready {
+  50% {
+    opacity: 0.55;
+  }
+}
+:global(html[data-mm-fx="low"]) .drawerBody,
+:global(html[data-mm-fx="low"]) .drawer[data-ready] .drawerTab {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawerBody,
+  .drawer[data-ready] .drawerTab {
+    animation: none;
+  }
+  .drawerTab svg {
+    transition: none;
+  }
+}

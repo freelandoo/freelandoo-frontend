@@ -16243,7 +16243,7 @@
     "gdTwStress": "The violet strip is stress. Lots of stress means we perform worse: resting and having fun help.",
     "gdTwPower": "And the number below is my POWER: the sum of everything — attributes, health and gear.",
     "gdTwRadar": "This is the radar. Tap it to open the map of the whole city.",
-    "gdTwMission": "This is our current quest. Tap it to see everything we need to do.",
+    "gdTwMission": "This is our current quest. Tap the little arrow to open or close it; tap the objective and I'll tell you what we need to do.",
     "gdTwArrow": "See the glowing arrow on the ground? It always shows where we need to go.",
     "gdTwMenu": "Now tap here to open the menu.",
     "gdTwMenuKey": "Now click here (or press M) to open the menu.",
@@ -17561,7 +17561,9 @@
     "abilityLineBruxaUlt": "Green Root Hex",
     "abilityLineBruxaSlash": "Crystal Rain",
     "abilityLineBruxaDash": "Will-o'-Wisp Hop",
-    "abilityLineBruxaShield": "Witch's Circle"
+    "abilityLineBruxaShield": "Witch's Circle",
+    "gdObjective": "Objective",
+    "gdDrawerClose": "Collapse the quest"
   },
   "Sports": {
     "eyebrow": "Sports",

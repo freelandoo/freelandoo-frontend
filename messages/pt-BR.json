@@ -15657,7 +15657,7 @@
     "gdTwStress": "A tira violeta é o estresse. Muito estresse rende menos: descansar e se divertir ajudam.",
     "gdTwPower": "E o número embaixo é o meu PODER: a soma de tudo — atributos, vida e equipamento.",
     "gdTwRadar": "Esse é o radar. Tocando nele, abre o mapa da cidade inteira.",
-    "gdTwMission": "Aqui fica a nossa missão de agora. Toca nela pra ver tudo que a gente tem que fazer.",
+    "gdTwMission": "Aqui fica a nossa missão de agora. Toca na setinha pra abrir ou fechar; tocando no objetivo, eu conto o que a gente tem que fazer.",
     "gdTwArrow": "E tá vendo a seta brilhante no chão? Ela sempre mostra pra onde a gente tem que ir.",
     "gdTwMenu": "Agora aperta aqui pra abrir o menu.",
     "gdTwMenuKey": "Agora aperta aqui (ou a tecla M) pra abrir o menu.",
@@ -16975,7 +16975,9 @@
     "abilityLineBruxaUlt": "Feitiço da Raiz Verde",
     "abilityLineBruxaSlash": "Chuva de Cristal",
     "abilityLineBruxaDash": "Pulo do Fogo-Fátuo",
-    "abilityLineBruxaShield": "Círculo da Bruxa"
+    "abilityLineBruxaShield": "Círculo da Bruxa",
+    "gdObjective": "Objetivo",
+    "gdDrawerClose": "Recolher a missão"
   },
   "Sports": {
     "eyebrow": "Esportes",

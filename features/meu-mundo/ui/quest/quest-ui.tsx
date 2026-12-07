@@ -13,7 +13,7 @@
 import { useDrawerOpen } from "../hud/hud-kit"
 import { useGameCovered } from "../hud/game-cover"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Loader2, Lock } from "lucide-react"
+import { ChevronLeft, Loader2, Lock } from "lucide-react"
 import { getToken } from "@/lib/auth"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { OPEN_ARCHIVE, advanceQuest, getArchive, getQuest, type LoreVideo as LoreVideoData, type QuestState, type QuestView } from "../../data"
@@ -61,6 +61,17 @@ function moodOf(check: string | undefined): Emotion {
   return "happy"
 }
 const stepTxt = (t: T, chapter: string, step: string, part: "what" | "where") => tx(t, `qs_${chapter}_${step}_${part}`)
+
+// 07/12 (Alex): a missão é uma GAVETA com setinha. Fechada = só a setinha; a escolha fica no
+// aparelho. Sem escolha ainda: aberta na tela larga (PC), fechada no celular.
+const DRAWER_KEY = "freelandoo:mm-quest-drawer"
+function readDrawer(): boolean {
+  try {
+    const v = localStorage.getItem(DRAWER_KEY)
+    if (v === "1" || v === "0") return v === "1"
+  } catch {}
+  return window.innerWidth >= 900
+}
 
 /**
  * Lore v2 C1: o que a história conta quando um passo é entregue (o "fecho": sonho,
@@ -118,6 +129,15 @@ export function QuestTracker({
   const t = useTranslations("MeuMundo") as T
   const [state, setState] = useState<QuestState | null>(null)
   const [open, setOpen] = useState(false)
+  const [drawer, setDrawer] = useState(readDrawer)
+  const toggleDrawer = useCallback(() => {
+    const next = !drawer
+    setDrawer(next)
+    try {
+      localStorage.setItem(DRAWER_KEY, next ? "1" : "0")
+    } catch {}
+    uiSound(next ? "drawerOpen" : "drawerClose", 0.5)
+  }, [drawer])
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   // C1: o fecho do passo que acabou de ser entregue (+ o gancho, se fechou o capítulo)
@@ -371,62 +391,78 @@ export function QuestTracker({
     if ((type === "weapon" || type === "material") && !cur.ready) out.push({ label: t("questOpenBag", "Abrir a mochila"), run: then(() => onOpenGear("bag")) })
     const ack = type === "ack" || type === "minigame"
     if (!cur.waiting && (cur.ready || ack)) out.push({ label: ack ? t("questUnderstood", "Entendi") : t("questDeliver", "Entregar"), primary: true, busy, run: () => void deliver() })
-    if (spec)
-      out.push({
-        label: arrowHidden ? tx(t, "gdArrowOn") : tx(t, "gdArrowOff"),
-        run: () => {
-          setGuideHidden(!arrowHidden)
-          rememberGuide({ hidden: !arrowHidden })
-        },
-      })
-    out.push({ label: tx(t, "gdStory"), run: then(() => setOpen(true)) })
+    // 07/12: "esconder a seta" e "história" moram na gaveta da missão (o card fica pequeno)
     if (eatHome && where === "centro") out.push({ label: tx(t, "gdGoBairro"), primary: true, run: then(onGoHome) })
     if (spec && !cur.ready) out.push({ label: tx(t, "gdLetsGo"), primary: !out.some((a) => a.primary), run: closeTalk })
     return out
   }
+  const sub = guideLine()
   return (
     <>
       {!hidden && !drawerOpen && !covered && (
-        // 01/12 (Alex): a missão virou o card marrom de engrenagens com o rosto de quem joga
-        <div
-          role="button"
-          tabIndex={0}
-          data-tour="mission"
-          onClick={() => (cur ? openTalk() : setOpen(true))}
-          onKeyDown={(e) => {
-            if (e.key !== "Enter" && e.key !== " ") return
-            e.preventDefault()
-            if (cur) openTalk()
-            else setOpen(true)
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-          className={q.card}
-          data-ready={cur?.ready ? "" : undefined}
-          aria-label={t("questOpen", "Abrir a missão")}
-        >
-          <GuideCard
-            compact
-            art={emotionArt(body, cur ? moodOf(cur.check) : "happy")}
-            eyebrow={`${missionName}${cur ? ` · ${quest.step + 1}/${quest.total}` : ""}${bldMissions.length ? ` · +${bldMissions.length}` : ""}`}
-            text={cur ? stepTxt(t, quest.id, cur.key, "what") : (lockedLine ?? "")}
-            sub={guideLine()}
-          />
+        // 07/12 (Alex): a missão é uma GAVETA de fundo transparente (só texto com sombra por cima
+        // do jogo); a setinha abre e fecha. Tocar no objetivo chama o guia (ou a história).
+        <div data-tour="mission" data-open={drawer ? "" : undefined} data-ready={cur?.ready ? "" : undefined} className={q.drawer} onPointerDown={(e) => e.stopPropagation()}>
+          {drawer && (
+            <div className={q.drawerBody}>
+              <button type="button" className={q.drawerGoal} onClick={() => (cur ? openTalk() : setOpen(true))} aria-label={t("questOpen", "Abrir a missão")}>
+                <span className={q.name}>{`${missionName}${cur ? ` · ${quest.step + 1}/${quest.total}` : ""}${bldMissions.length ? ` · +${bldMissions.length}` : ""}`}</span>
+                <span className={q.goal}>
+                  {cur ? <i className={q.mark} aria-hidden /> : <Lock className={q.lock} aria-hidden />}
+                  {cur ? stepTxt(t, quest.id, cur.key, "what") : (lockedLine ?? "")}
+                </span>
+                {sub && (
+                  <span className={q.where} data-tone={sub.tone}>
+                    {sub.text}
+                  </span>
+                )}
+              </button>
+              <span className={q.drawerLinks}>
+                <button type="button" onClick={() => setOpen(true)}>
+                  {tx(t, "gdStory")}
+                </button>
+                {spec && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGuideHidden(!arrowHidden)
+                      rememberGuide({ hidden: !arrowHidden })
+                    }}
+                  >
+                    {arrowHidden ? tx(t, "gdArrowOn") : tx(t, "gdArrowOff")}
+                  </button>
+                )}
+              </span>
+            </div>
+          )}
+          <button
+            type="button"
+            data-mm-drawer-tab
+            className={q.drawerTab}
+            aria-expanded={drawer}
+            aria-label={drawer ? tx(t, "gdDrawerClose") : t("questOpen", "Abrir a missão")}
+            onClick={toggleDrawer}
+          >
+            <ChevronLeft strokeWidth={3} aria-hidden />
+          </button>
         </div>
       )}
       {talk && cur && (
         <div
           ref={talkRef}
+          data-mm-guide-talk
           className="pointer-events-none fixed inset-x-0 z-[74] flex justify-center px-2"
           style={{ bottom: "max(12px, env(safe-area-inset-bottom))" }}
           onPointerDown={(e) => e.stopPropagation()}
         >
+          {/* 07/12 (Alex): UM objetivo por vez (o de agora), card pequeno; cumpriu, o próximo aparece sozinho */}
           <GuideCard
+            slim
             art={emotionArt(body, moodOf(cur.check))}
-            eyebrow={`${tx(t, "gdMission")} · ${tx(t, "questChapterN").replace("{n}", String(quest.chapter))}`}
-            name={missionName}
+            eyebrow={`${tx(t, "gdObjective")} ${quest.step + 1}/${quest.total}`}
             text={tx(t, speechOf(cur.check, !!spec, food)).replace("{where}", stepTxt(t, quest.id, cur.key, "where"))}
-            sub={guideLine()}
-            list={quest.steps.map((st) => ({ key: st.key, label: stepTxt(t, quest.id, st.key, "what"), state: st.state === "done" ? "done" : st.state === "current" ? "now" : "later" }))}
+            sub={sub}
+            list={[{ key: cur.key, label: stepTxt(t, quest.id, cur.key, "what"), state: "now" }]}
             actions={talkActions()}
             onClose={closeTalk}
             closeLabel={t("close", "Fechar")}

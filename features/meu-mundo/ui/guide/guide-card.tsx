@@ -41,6 +41,8 @@ export interface GuideCardProps {
   onClose?: () => void
   closeLabel?: string
   compact?: boolean
+  /** 07/12 (Alex): o card que fala, pequeno (um objetivo por vez, sem cobrir o jogo no celular). */
+  slim?: boolean
   leaving?: boolean
   /** Sem letra a letra (card do canto, texto que só muda de valor). */
   instant?: boolean
@@ -85,11 +87,11 @@ function useTyped(text: string, instant: boolean) {
   return { shown: text.slice(0, n), done: n >= text.length, finish: () => setN(text.length) }
 }
 
-export function GuideCard({ art, eyebrow, name, text, sub, list, actions, dots, onClose, closeLabel, compact, leaving, instant, className, style, children }: GuideCardProps) {
+export function GuideCard({ art, eyebrow, name, text, sub, list, actions, dots, onClose, closeLabel, compact, slim, leaving, instant, className, style, children }: GuideCardProps) {
   const typed = useTyped(text, !!instant || !!compact)
   const live = useRef<HTMLParagraphElement>(null)
   return (
-    <div className={`${s.root} ${compact ? s.compact : ""} ${leaving ? s.leaving : ""} ${art ? "" : s.noArt} ${archivo.className} ${className ?? ""}`} style={style}>
+    <div className={`${s.root} ${compact ? s.compact : ""} ${slim ? s.slim : ""} ${leaving ? s.leaving : ""} ${art ? "" : s.noArt} ${archivo.className} ${className ?? ""}`} style={style}>
       <div className={s.panel}>
         <div className={s.leather}>
           <i className={`${s.rivet} ${s.r1}`} aria-hidden />
