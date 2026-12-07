@@ -38,6 +38,13 @@ interface Pop {
   on: boolean
 }
 
+/** Escala das rochas do Golem (Alex, 07/12: "as rochas precisam ficar 5x maiores"). */
+const ROCK_K = 5
+/** Distância entre lascas na fileira (m). */
+const POP_GAP = 2.2
+/** A fileira começa a esta distância do ponto de saída (a lasca tem 2,7 m de raio; o Golem fica livre). */
+const POP_START = 3.4
+
 /** Soco de Pedra: o soco no chão manda uma fileira de lascas rasgando a terra até o alvo. */
 function groundRip(ctx: AvContext): SkillFx {
   const { scene, tier } = ctx
@@ -47,9 +54,10 @@ function groundRip(ctx: AvContext): SkillFx {
   const crackTex = avTex(scene, "gl_cracks", tier)
   const dustTex = new Texture(`${TEX_BASE}gl_dust-a${tier === "low" ? "-128" : ""}.webp`, scene, false, true, Texture.TRILINEAR_SAMPLINGMODE)
 
-  // lascas: UMA malha, várias instâncias (uma chamada de desenho)
-  const shard = shardMesh(scene, "gl-shard", 0.55, 1, 5, 0.14) as Mesh
-  const shardM = new EnergyMaterial(scene, "gl-shard-m", { mode: "rock", ramp: RAMP_ROCK, tex: rockTex, tile: [1, 2], gain: 1.4, twoSided: true })
+  // lascas: UMA malha, várias instâncias (uma chamada de desenho). Escala: Alex (07/12) pediu as
+  // rochas 5× maiores — lasca de ~2,7 m de raio e 7–11 m de altura para um corpo de 4 m (ROCK_K).
+  const shard = shardMesh(scene, "gl-shard", 0.55 * ROCK_K, 1, 5, 0.14) as Mesh
+  const shardM = new EnergyMaterial(scene, "gl-shard-m", { mode: "rock", ramp: RAMP_ROCK, tex: rockTex, tile: [3, 5], gain: 1.4, twoSided: true })
   shard.material = shardM.mat
   // instância só desenha com a base LIGADA (prova de 07/12: no low as lascas sumiam): a base
   // fica ligada e enterrada; quem aparece são as instâncias
@@ -66,7 +74,7 @@ function groundRip(ctx: AvContext): SkillFx {
     return { inst, t: 0, life: 0.55, h: 1, base: new Vector3(), tilt: new Quaternion(), on: false }
   })
   // pedregulhos do impacto (voam com gravidade)
-  const chunk = boulderMesh(scene, "gl-chunk", 0.45, 0.36, 0.4, 3) as Mesh
+  const chunk = boulderMesh(scene, "gl-chunk", 0.45 * ROCK_K, 0.36 * ROCK_K, 0.4 * ROCK_K, 3) as Mesh
   chunk.material = shardM.mat
   bury(chunk)
   const NC = hi ? 9 : 5
@@ -80,10 +88,10 @@ function groundRip(ctx: AvContext): SkillFx {
   const fissureM = new EnergyMaterial(scene, "gl-fissure-m", { mode: "ribbon", ramp: RAMP_VEIN, noise: 0.9, taper: 0.15, gain: 1.5, twoSided: true })
   fissure.material = fissureM.mat
   // rachadura do impacto (decalque radial)
-  const crater = quadMesh(scene, "gl-crater", 5.2)
+  const crater = quadMesh(scene, "gl-crater", 5.2 * 2.2)
   const craterM = new EnergyMaterial(scene, "gl-crater-m", { mode: "plane", ramp: RAMP_VEIN, tex: crackTex, noise: 0.2, gain: 1.4, twoSided: true })
   crater.material = craterM.mat
-  const dust = new Burst(scene, "gl-dust", tier, { tex: dustTex, cap: 26, from: "#cfc6b4", to: "#8a8273", size: [1.1, 2.4], life: [0.7, 1.4], speed: [1, 3], gravity: 0.4, smoke: true, up: true, spin: 1.2 })
+  const dust = new Burst(scene, "gl-dust", tier, { tex: dustTex, cap: 26, from: "#cfc6b4", to: "#8a8273", size: [2.2, 4.8], life: [0.7, 1.4], speed: [1.5, 4.5], gravity: 0.4, smoke: true, up: true, spin: 1.2 })
   const grit = new Burst(scene, "gl-grit", tier, { tex: dustTex, cap: 30, from: "#e6ffc8", to: "#1fd14a", size: [0.08, 0.2], life: [0.35, 0.7], speed: [4, 9], gravity: -14, up: true })
 
   let t = 0
@@ -100,8 +108,8 @@ function groundRip(ctx: AvContext): SkillFx {
     const s = pops[nextPop++ % pops.length]
     s.on = true
     s.t = 0
-    s.h = (1.4 + Math.random() * 0.9) * big
-    s.base.set(p.x + (Math.random() - 0.5) * 0.5, 0, p.z + (Math.random() - 0.5) * 0.5)
+    s.h = (1.4 + Math.random() * 0.9) * big * ROCK_K
+    s.base.set(p.x + (Math.random() - 0.5) * 1.2, 0, p.z + (Math.random() - 0.5) * 1.2)
     Quaternion.RotationYawPitchRollToRef(Math.random() * 6.28, (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.7, s.tilt)
     s.inst.rotationQuaternion!.copyFrom(s.tilt)
     s.inst.setEnabled(true)
@@ -139,7 +147,9 @@ function groundRip(ctx: AvContext): SkillFx {
         fissure.rotation.y = yaw
         fissure.scaling.z = 0.01
         fissure.setEnabled(true)
-        pop(start, 0.7)
+        // a primeira lasca nasce à frente: com 2,7 m de raio, no ponto de saída ela engoliria o próprio Golem
+        pop(new Vector3(start.x + Math.sin(yaw) * POP_START, 0, start.z + Math.cos(yaw) * POP_START), 0.7)
+        lastPop = POP_START
         ctx.shake(0.12)
       } else if (m === "impact") {
         phase = "hit"
@@ -153,8 +163,8 @@ function groundRip(ctx: AvContext): SkillFx {
           c.on = true
           c.inst.position.set(at.x, 0.3, at.z)
           const ang = Math.random() * 6.28
-          const sp = 2.5 + Math.random() * 3.5
-          c.v.set(Math.sin(ang) * sp, 5 + Math.random() * 4, Math.cos(ang) * sp)
+          const sp = 3 + Math.random() * 4
+          c.v.set(Math.sin(ang) * sp, 7 + Math.random() * 5, Math.cos(ang) * sp)
           c.spin.set(Math.random() * 8, Math.random() * 8, Math.random() * 8)
           c.inst.scaling.setAll(0.7 + Math.random() * 0.9)
           c.inst.setEnabled(true)
@@ -195,7 +205,7 @@ function groundRip(ctx: AvContext): SkillFx {
         c.v.y -= 22 * dt
         c.inst.position.addInPlace(c.v.scale(dt))
         c.inst.rotation.addInPlace(c.spin.scale(dt))
-        if (c.inst.position.y < -0.3) {
+        if (c.inst.position.y < -0.45 * ROCK_K) {
           c.on = false
           c.inst.setEnabled(false)
         }
@@ -205,9 +215,9 @@ function groundRip(ctx: AvContext): SkillFx {
         const len = Math.hypot(at.x - start.x, at.z - start.z)
         fissure.scaling.z = Math.max(0.01, len)
         fissureM.set(t, ripT, 1, 0, 1, 0)
-        // uma lasca a cada 0,55 m de caminho
-        while (len - lastPop > 0.7) {
-          lastPop += 0.7
+        // uma lasca a cada POP_GAP de caminho (rocha 5× maior → espaçadas para não virar um bloco só)
+        while (len - lastPop > POP_GAP) {
+          lastPop += POP_GAP
           pop(new Vector3(start.x + Math.sin(yaw) * lastPop, 0, start.z + Math.cos(yaw) * lastPop))
         }
         return true
