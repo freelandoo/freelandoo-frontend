@@ -17568,7 +17568,8 @@
     "ageYoung": "Young",
     "ageAdult": "Adult",
     "ageNowAdult": "They are an adult now.",
-    "ageNowYoung": "They are young now."
+    "ageNowYoung": "They are young now.",
+    "ageAdminTag": "ADM"
   },
   "Sports": {
     "eyebrow": "Sports",

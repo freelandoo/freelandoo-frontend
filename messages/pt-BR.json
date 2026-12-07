@@ -16982,7 +16982,8 @@
     "ageYoung": "Jovem",
     "ageAdult": "Adulto",
     "ageNowAdult": "Agora ele é adulto.",
-    "ageNowYoung": "Agora ele é jovem."
+    "ageNowYoung": "Agora ele é jovem.",
+    "ageAdminTag": "ADM"
   },
   "Sports": {
     "eyebrow": "Esportes",

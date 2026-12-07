@@ -34,10 +34,12 @@ interface SegProps {
   value: AdminStage
   disabled?: boolean
   onPick: (stage: AdminStage) => void
+  /** Pílula na linha dos chips (sem etiqueta em cima; o "ADM" vai dentro). */
+  compact?: boolean
 }
 
 /** Os dois botões (Jovem | Adulto) com a etiqueta de admin. */
-function Seg({ t, value, disabled, onPick }: SegProps) {
+function Seg({ t, value, disabled, onPick, compact = false }: SegProps) {
   const opt = (stage: AdminStage, label: string) => {
     const on = value === stage
     return (
@@ -46,13 +48,23 @@ function Seg({ t, value, disabled, onPick }: SegProps) {
         disabled={disabled}
         aria-pressed={on}
         onClick={() => !on && onPick(stage)}
-        className="min-h-9 flex-1 px-3 text-[13px] font-semibold uppercase tracking-[0.08em] disabled:opacity-50"
+        className={`${compact ? "h-9 px-3 text-[11px] font-bold tracking-[0.1em]" : "min-h-9 flex-1 px-3 text-[13px] font-semibold tracking-[0.08em]"} uppercase disabled:opacity-50`}
         style={{ background: on ? MM.borderStrong : MM.card, color: on ? "#14171C" : MM.text, border: `1px solid ${on ? MM.borderStrong : MM.border}` }}
       >
         {label}
       </button>
     )
   }
+  if (compact)
+    return (
+      <div className="flex items-center overflow-hidden" role="group" aria-label={t("ageAdminLabel", "Idade (teste de admin)")} title={t("ageAdminLabel", "Idade (teste de admin)")} style={{ borderRadius: MM.radius.chip, border: `1px solid ${MM.border}` }}>
+        <span className="flex h-9 items-center px-2.5 text-[10px] font-black tracking-[0.14em]" style={{ background: MM.surface, color: MM.muted }}>
+          {t("ageAdminTag", "ADM")}
+        </span>
+        {opt("young", t("ageYoung", "Jovem"))}
+        {opt("adult", t("ageAdult", "Adulto"))}
+      </div>
+    )
   return (
     <div className="flex flex-col gap-1">
       <span className="text-[11px] uppercase tracking-[0.16em]" style={{ color: MM.muted }}>
@@ -71,13 +83,14 @@ export interface AdminAgePickProps {
   value: AdminStage
   onChange: (stage: AdminStage) => void
   disabled?: boolean
+  compact?: boolean
 }
 
 /** Na escolha da classe/linha: só admin vê; o valor vai como `stage` no POST /clan. */
-export default function AdminAgePick({ t, value, onChange, disabled }: AdminAgePickProps) {
+export default function AdminAgePick({ t, value, onChange, disabled, compact }: AdminAgePickProps) {
   const admin = useMmAdmin()
   if (!admin) return null
-  return <Seg t={t} value={value} disabled={disabled} onPick={onChange} />
+  return <Seg t={t} value={value} disabled={disabled} onPick={onChange} compact={compact} />
 }
 
 export interface AdminAgeSwitchProps {

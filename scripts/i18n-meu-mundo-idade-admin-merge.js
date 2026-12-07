@@ -8,6 +8,7 @@ const dir = path.join(__dirname, "..", "messages")
 
 const KEYS = {
   ageAdminLabel: ["Idade (teste de admin)", "Age (admin test)", "Edad (prueba de admin)"],
+  ageAdminTag: ["ADM", "ADM", "ADM"],
   ageYoung: ["Jovem", "Young", "Joven"],
   ageAdult: ["Adulto", "Adult", "Adulto"],
   ageNowAdult: ["Agora ele é adulto.", "They are an adult now.", "Ahora es adulto."],

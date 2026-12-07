@@ -36,6 +36,7 @@ import { type LineFamily, type LineSpecies, LINE_FAMILY_PT, LINE_HINT_PT, lineFa
 import type { CharacterStage } from "../../engine/character-stage"
 import type { BodyId } from "../../types"
 import { choiceBody, lineOf } from "./choice-body"
+import AdminAgePick, { type AdminStage, useMmAdmin } from "./admin-age-pick"
 import { BACKDROP, StageBackdrop } from "../kit/stage-backdrop"
 import TEXT from "../talk/npc-text.json"
 
@@ -80,6 +81,9 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
   const [family, setFamily] = useState<LineFamily | null>(null)
   // "Adulto" apertado agora (segurar = adulto; soltou = jovem de novo)
   const [held, setHeld] = useState(false)
+  // 07/12: só ADMIN escolhe entrar já adulto (testar os corpos); o comum entra jovem (o servidor confere)
+  const admin = useMmAdmin()
+  const [age, setAge] = useState<AdminStage>("young")
   const [pet, setPet] = useState("")
   const [nick, setNick] = useState("")
   const [page, setPage] = useState(0)
@@ -100,7 +104,7 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
   const families = [...new Set(lines.map(lineFamilyOf))]
   // a linha escolhida (null = Clássico) e o corpo no palco (jovem; segurando "Adulto", o adulto)
   const line: LineSpecies | null = clan && family ? lineOf(clan, family, sex) : null
-  const body: BodyId | null = clan ? choiceBody(clan, family, sex, held) : null
+  const body: BodyId | null = clan ? choiceBody(clan, family, sex, held || age === "adult") : null
 
   // o palco 3D (motor próprio; sair da tela descarta tudo)
   useEffect(() => {
@@ -156,7 +160,7 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
     setBusy(true)
     setErr(null)
     // a linha já é do sexo escolhido (lineOf); o servidor confere e grava a linha na classe
-    const r = await postClanChoose(token, clan, sex, line)
+    const r = await postClanChoose(token, clan, sex, line, admin && age === "adult" ? "adult" : null)
     // "clan_chosen" = já tinha classe (outra aba): segue do mesmo jeito
     if (!r.ok && r.code !== "clan_chosen") {
       setBusy(false)
@@ -298,7 +302,7 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
 
             {/* Menino/Menina (em toda linha, como no Clássico) e o "Adulto" de segurar ao lado */}
             {clan && (
-              <div className="pointer-events-auto mt-2 flex items-center gap-2">
+              <div className="pointer-events-auto mt-2 flex flex-wrap items-center justify-center gap-2">
                 <div className="flex gap-2" role="radiogroup" aria-label={tx("capsuleBody")}>
                   {(["m", "f"] as const).map((s) => (
                     <button
@@ -356,6 +360,8 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
                 >
                   {t("clanAdultHold", "Adulto")}
                 </button>
+                {/* 07/12: Jovem | Adulto de verdade (entra com essa idade) — só administrador vê */}
+                {admin && <AdminAgePick t={t} value={age} onChange={setAge} disabled={busy} compact />}
               </div>
             )}
 
