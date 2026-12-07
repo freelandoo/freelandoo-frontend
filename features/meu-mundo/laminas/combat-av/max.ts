@@ -62,6 +62,23 @@ export const MAX_SUMMONS: Record<string, MaxSpec> = {
   vampiro: { ...BASE, file: F("vampiro", "daa40d08") },
   aeryn: { ...BASE, file: F("aeryn", "4b4ae0bb") },
   maru: { ...BASE, file: F("maru", "10ff9063") },
+  // 07/12: as 16 aparições novas do Tripo, cada uma com o seu gesto (Alex: "não precisa ser todas batendo no chão")
+  zephyra: { ...BASE, file: F("zephyra", "34041c0f") }, // braços ao céu → aponta o raio
+  aurion: { ...BASE, file: F("aurion", "cc1bcd96") }, // arcanjo solar: junta a luz e abre em V
+  brutamontes: { ...BASE, file: F("brutamontes", "d545292f") }, // minotauro: rugido de braços abertos
+  cavaleiro: { ...BASE, file: F("cavaleiro", "9afe99cd") }, // paladino: braços cruzados que abrem em X
+  aventura: { ...BASE, file: F("aventura", "2324b1ac") }, // ferreiro: martelada de um braço
+  ekaterina: { ...BASE, file: F("ekaterina", "ee9a7673") }, // donzela de gelo: empurra as palmas
+  sergio: { ...BASE, file: F("sergio", "dfdd4343") }, // colosso a vapor: bate palmas à frente
+  kragor: { ...BASE, file: F("kragor", "b032c2dc") }, // basalto: bate as duas mãos no chão
+  garras: { ...BASE, file: F("garras", "ce033e56") }, // harpia: asas varrem para a frente
+  raposa: { ...BASE, file: F("raposa", "9b7f2723") }, // nove caudas: bate as patas
+  iris: { ...BASE, file: F("iris", "b5e74449") }, // camaleão de cristal: bote com as patas
+  noctis: { ...BASE, file: F("noctis", "114a84c9") }, // onça da lua: unhada cruzando
+  line_brasa: { ...BASE, file: F("line_brasa", "04a30efb") }, // diabo de pedra viva: rugido
+  line_rochedo: { ...BASE, file: F("line_rochedo", "9e7dff93") }, // titã rachado: marreta de punhos juntos
+  line_manopla: { ...BASE, file: F("line_manopla", "dbeb7988") }, // colosso de latão: soco-canhão
+  line_bruxa: { ...BASE, file: F("line_bruxa", "be05d513") }, // fera da raiz: conjura as raízes
 }
 
 const T = { sigil: 0.04, sigilEnd: 0.42, rise: 0.18, riseEnd: 0.55, fire: 0.85, shieldOff: 1.3, fade: 1.2, fadeEnd: 1.65, end: 1.9 }
