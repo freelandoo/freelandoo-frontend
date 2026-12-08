@@ -363,7 +363,8 @@ function openArms(hips: TransformNode, segs: TransformNode[], hands: readonly (T
  * cima para a frente (em torno do eixo do lado do corpo, depois das animações) vai sendo ajustado até a MÉDIA do
  * ciclo chegar a RUN_HAND_DEG. O balanço do clipe fica.
  */
-export const RUN_HAND_DEG = 60
+// 60 de média ainda parecia 45° (Alex, na folha: o quadro pega o balanço baixo, mínimo ~41°): média 75 → mínimo ~55°
+export const RUN_HAND_DEG = 75
 type RunArmNodes = { arms: TransformNode[]; hands: TransformNode[]; feet: TransformNode[]; toes: TransformNode[] }
 function bodyAxes(n: RunArmNodes) {
   const up = new Vector3(0, 1, 0)
