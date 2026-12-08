@@ -92,6 +92,15 @@ const SUMMONS: Record<string, MaxSpec> = {
   mon_suricato: { ...BASE, file: F("mon_suricato", "8a7b1d0d") }, // suricato: sinaliza de pé
   mon_chacal: { ...BASE, file: F("mon_chacal", "1066728c") }, // chacal: lança a pata à frente
   mon_abutre: { ...BASE, file: F("mon_abutre", "dea574c9") }, // abutre: fecha as asas como manto
+  // F4 lote 2 (Tripo nº 28–35)
+  mon_bisao: { ...BASE, file: F("mon_bisao", "0e3190f8") }, // bisão: escarva e pisoteia
+  mon_carneiro: { ...BASE, file: F("mon_carneiro", "69552a53") }, // carneiro: tomba para trás e marra
+  mon_pinguim: { ...BASE, file: F("mon_pinguim", "c1c30f41") }, // pinguim: abana e mergulha de barriga
+  mon_foca: { ...BASE, file: F("mon_foca", "a1e68d71") }, // foca: acena e dá o tapa
+  mon_tubarao: { ...BASE, file: F("mon_tubarao", "71487072") }, // tubarão: frenesi de cortes
+  mon_morsa: { ...BASE, file: F("mon_morsa", "ec051d20") }, // morsa: crava as presas no chão
+  mon_leviata: { ...BASE, file: F("mon_leviata", "35fc4a32") }, // leviatã: a onda sobe e quebra
+  mon_pardal: { ...BASE, file: F("mon_pardal", "374ce1c4") }, // pardal de corda: catraca e solta
 }
 // 08/12: cada um com o seu selo no chão (special/recipes.ts; o pentagrama é do Golem)
 export const MAX_SUMMONS: Record<string, MaxSpec> = Object.fromEntries(Object.entries(SUMMONS).map(([id, s]) => [id, { ...s, sigil: SPECIAL_SIGILS[id] ?? s.sigil }]))
