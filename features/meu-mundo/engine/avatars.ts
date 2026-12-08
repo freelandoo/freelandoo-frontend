@@ -97,7 +97,9 @@ const ASSETS = {
     aurion: "avatar-aurion-h320p.glb",
     morkhan: "avatar-morkhan-h320.glb",
     kragor: "avatar-kragor-h320p.glb",
-    zephyra: "avatar-zephyra-h320.glb",
+    // 08/12 (-rd1): pesos do Rig Doctor — bone heat no próprio esqueleto + mãos rígidas, soma exata (o anterior
+    // reprovava no glTF-Validator: 449 pesos com soma ≠ 1); pele esticada nos clipes 54,5 → 17,3 (pipeline/rigging).
+    zephyra: "avatar-zephyra-h320-rd1.glb",
     maru: "avatar-maru-h320.glb",
     // -h320q: ombreiras inteiras (ponta + corpo) com tronco + clavícula — a ponta estava na cabeça e ficava parada.
     iris: "avatar-iris-h320q.glb",
@@ -109,7 +111,9 @@ const ASSETS = {
     varkos: "avatar-varkos-p1.glb",
     cavaleiro: "avatar-cavaleiro-p.glb",
     // 2026-11-07 (-h400b): queixo inteiro na cabeça (`head_rigid` do Golem) — deformava com o pescoço.
-    golem: "avatar-golem-h400b.glb",
+    // 08/12 (-rd1): pesos do Rig Doctor — mãos e peças pequenas rígidas, transição endurecida (pedra), soma exata
+    // (o anterior reprovava no glTF-Validator: 389 erros); pele esticada nos clipes 154 → 85 (pipeline/rigging).
+    golem: "avatar-golem-h400b-rd1.glb",
     // 2026-11-02: -h401 rosto/queixo 100% na cabeça (`head_rigid` no build_deuses.py — estava 70–84% no peito);
     // -h402 ombreiras e placas soltas do ombro andam como bloco (`rigid_pieces`) — esticavam na corrida;
     // -h403 botas para a frente (`feet_fwd`, estavam 32° para fora), como o vampiro adulto.
