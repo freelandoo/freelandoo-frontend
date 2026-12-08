@@ -51,3 +51,27 @@ export function familyMoves(arch: AvArch | null): FamMoves | null {
 
 /** Morrer: o clipe da família é longo (3 s) — toca em 2,2 s e fica deitado. */
 export const FAM_FALL_DUR = 2.2
+
+/**
+ * Brasa no ar (08/12, Alex: "gerar os ataques como os ataques comuns do Dragon Ball, solta pequenas bolas com as duas
+ * mãos"): golpes comuns de rajada de energia do Tripo (texto→movimento, pernas de voo; tripo-anim/clipes-br →
+ * anim-tripo-voo-<conjunto>-t2.glb, nomes FlyAtk1..4/FlyCombo). Trechos com o pico da mão a ~48% (tripo-anim maos.py).
+ * Só vale para quem paira na luta; sem o clipe, cai na família.
+ */
+export const FLY_FAM: Pick<FamMoves, "swings" | "special"> = {
+  swings: [
+    [{ clip: "FlyAtk1", from: 0.05, to: 0.7 }],
+    [{ clip: "FlyAtk2", from: 0.18, to: 0.8 }],
+    [{ clip: "FlyAtk3", from: 0.2, to: 0.85 }, { clip: "FlyAtk4", from: 0.2, to: 0.75 }],
+  ],
+  special: [{ clip: "FlyCombo", from: 0.15, to: 0.9 }],
+}
+
+/** Bolinhas de energia de cada golpe no ar: [fração do golpe em que sai, mão ("B" = as duas juntas, bola maior)]. */
+export const KI_BALLS: Record<string, [number, "R" | "L" | "B"][]> = {
+  FlyAtk1: [[0.46, "R"]],
+  FlyAtk2: [[0.46, "L"]],
+  FlyAtk3: [[0.25, "R"], [0.5, "L"], [0.82, "R"]],
+  FlyAtk4: [[0.54, "B"]],
+  FlyCombo: [[0.22, "R"], [0.36, "L"], [0.5, "R"], [0.64, "L"], [0.86, "B"]],
+}

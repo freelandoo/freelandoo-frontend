@@ -109,7 +109,8 @@ export interface Vfx {
   addGlow: (m: AbstractMesh) => void
   orb: (color: VfxColor) => Orb
   /** Bola de fogo `id` (maga): nasce, anda com `moveShot`, some com `endShot` (a explosão é impact/burst). */
-  shot: (id: number, at: Vector3, heavy: boolean, scale?: number) => void
+  /** `color` (opcional): bola na cor de quem atira (Brasa: rajada de energia); sem ela, a bola de fogo. */
+  shot: (id: number, at: Vector3, heavy: boolean, scale?: number, color?: VfxColor) => void
   moveShot: (id: number, at: Vector3) => void
   endShot: (id: number) => void
   /**
@@ -601,10 +602,17 @@ export function createVfx(scene: Scene, low: boolean): Vfx {
       groundRise.emitRate = (low ? 30 : 110) * (pillar ? 1.6 : 0.8)
       riseLeft = dur * 0.8
     },
-    shot(id, at, heavy, scale = 1) {
+    shot(id, at, heavy, scale = 1, color) {
       const b = balls.find((x) => !x.on) ?? balls[0]
       b.id = id
       b.on = true
+      const main = color?.main ?? FIRE.main
+      const edge = color?.edge ?? null
+      ;(b.halo.material as StandardMaterial).emissiveColor = main
+      ;(b.core.material as StandardMaterial).emissiveColor = edge ? Color3.Lerp(edge, new Color3(1, 1, 1), 0.55) : new Color3(1, 0.88, 0.55)
+      b.fire.color1 = edge ? new Color4(edge.r, edge.g, edge.b, 1) : new Color4(1, 0.75, 0.2, 1)
+      b.fire.color2 = color ? new Color4(main.r, main.g, main.b, 1) : new Color4(1, 0.35, 0.05, 1)
+      b.fire.colorDead = color ? new Color4(main.r * 0.3, main.g * 0.3, main.b * 0.3, 0) : new Color4(0.4, 0.05, 0, 0)
       const k = (heavy ? 1.7 : 1) * scale
       b.core.scaling.setAll(0.62 * k)
       b.halo.scaling.setAll(1.35 * k)

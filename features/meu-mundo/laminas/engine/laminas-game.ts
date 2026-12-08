@@ -82,7 +82,7 @@ import { avKitOf } from "../combat-av/registry"
 import type { AvKit, AvSlot as FoeAvSlot } from "../combat-av/combat-av"
 import { isFlyer } from "../../engine/anim-machine"
 import { archOf, castHandsOf } from "../combat-av/archetypes"
-import { FAM_FALL_DUR, familyMoves, type FamSeg } from "../combat-av/family/common"
+import { FAM_FALL_DUR, familyMoves, FLY_FAM, KI_BALLS, type FamSeg } from "../combat-av/family/common"
 import type { AvSlot } from "../combat-av/combat-av"
 import { signatureOf } from "../abilities/signatures"
 import { fightSamples } from "./fight-samples"
@@ -829,6 +829,43 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     return [a, a.add(b.subtract(a).normalize().scale(hero.height * 0.16))]
   }
   const handColor: VfxColor = sig ? { main: Color3.FromHexString(sig.pal[2]), edge: Color3.FromHexString(sig.pal[3]) } : fxColor
+  // Brasa no ar (08/12): as bolinhas de energia dos golpes comuns (KI_BALLS) — só imagem; o dano segue a regra
+  type Ki = { id: number; wait: number; hand: "R" | "L" | "B"; from: Vector3 | null; to: Vector3 | null; t: number }
+  const kiBalls: Ki[] = []
+  let kiSeq = -1000
+  const KI_FLY = 0.13
+  const stepKi = (dt: number) => {
+    for (let i = kiBalls.length - 1; i >= 0; i--) {
+      const k = kiBalls[i]
+      if (!k.from) {
+        k.wait -= dt
+        if (k.wait > 0) continue
+        const r = hero.bonePosition("mixamorig:RightHand")
+        const l = hero.bonePosition("mixamorig:LeftHand")
+        const from = k.hand === "R" ? r : k.hand === "L" ? l : r && l ? r.add(l).scaleInPlace(0.5) : (r ?? l)
+        if (!from) {
+          kiBalls.splice(i, 1)
+          continue
+        }
+        const tg = fight.target()
+        const f = fight.me.facing
+        const to = tg ? new Vector3(tg.x, 0, tg.z) : new Vector3(fight.me.x + Math.sin(f) * 5, 0, fight.me.z + Math.cos(f) * 5)
+        to.y = Math.max(0.8, from.y - 0.35)
+        k.from = from
+        k.to = to
+        vfx.shot(k.id, from, k.hand === "B", k.hand === "B" ? 0.6 : 0.34, handColor)
+        continue
+      }
+      k.t += dt
+      const u = Math.min(1, k.t / KI_FLY)
+      vfx.moveShot(k.id, Vector3.Lerp(k.from, k.to!, u))
+      if (u >= 1) {
+        vfx.endShot(k.id)
+        vfx.impact(k.to!, handColor, k.hand === "B", k.hand === "B" ? 0.8 : 0.45)
+        kiBalls.splice(i, 1)
+      }
+    }
+  }
   const handTrails = handOnly ? (castHands === "two" ? (["Right", "Left"] as const) : (["Right"] as const)).map((s) => vfx.trail(() => brasaHand(s), handColor)) : []
   const heroStones = stoneHero ? new FloatStones(scene, hero, (m) => vfx.addGlow(m)) : null
   const heroRay = stoneHero ? new Ray(scene, VFX_COLORS.golem.main, (m) => vfx.addGlow(m)) : null
@@ -1521,8 +1558,10 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             if (clan !== "raposa") vfx.burst(new Vector3(fight.me.x, 1.2, fight.me.z), gc)
             pop(new Vector3(fight.me.x, 2.6, fight.me.z), "S!", "#FFE45C", 40, 3)
           }
-          const c = (fam ? famPick(e.rank === 3 ? fam.special : fam.swings[e.combo]) : null) ?? (!moves ? SWING_CLIPS[e.combo] : e.rank === 3 ? pick(moves.special) : pick(moves.swings[e.combo]))
+          // Brasa no ar: rajada de energia (FLY_FAM) antes da família
+          const c = (hoverFight ? famPick(e.rank === 3 ? FLY_FAM.special : FLY_FAM.swings[e.combo]) : null) ?? (fam ? famPick(e.rank === 3 ? fam.special : fam.swings[e.combo]) : null) ?? (!moves ? SWING_CLIPS[e.combo] : e.rank === 3 ? pick(moves.special) : pick(moves.swings[e.combo]))
           hero.boxeAct(c.clip, dur, c.from, c.to)
+          for (const [at, hand] of KI_BALLS[c.clip] ?? []) kiBalls.push({ id: --kiSeq, wait: dur * at, hand, from: null, to: null, t: 0 })
           if (!smp.swing(e.combo)) audio.whoosh()
           // fatia B: antecipação — o brilho junta na ponta da arma até o contato
           layers.charge({ at: heroTip, dur: ((fight.combo[e.combo]?.hitAt ?? dur * 0.4) * (e.rank === 3 ? 1.15 : 1)) / fight.me.rate, pal, power: e.rank })
@@ -2161,6 +2200,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     if (shotTrail) shotTrail.active = fight.shots.length > 0
     for (const c of clawTrails) c.active = p.state === "attack" || (p.state === "skill" && p.skill === "slash")
     for (const c of handTrails) c.active = p.state === "attack"
+    stepKi(dt)
     if (heroStones) {
       heroStones.join = p.state === "power" && !(av && avOn("ult") && av.owns("ult")) ? 1 : 0
       heroStones.update(dt, p.facing, p.x, p.z)

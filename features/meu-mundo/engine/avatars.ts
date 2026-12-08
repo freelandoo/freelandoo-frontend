@@ -511,7 +511,8 @@ const TRIPO_EXTRA: Record<"sergio" | "ekaterina", string> = { sergio: "anim-trip
  * Voo dos VOADORES (anim-machine.ts FLYING_BODIES): clipes da frente A (texto→movimento no Tripo, pernas de voo do
  * build_tripo_anim.py), renomeados para os nomes do motor (jogo/renomear.js). Sem o arquivo, o voador anda no chão.
  */
-const TRIPO_FLY: Partial<Record<"sergio" | "ekaterina", string>> = { sergio: "anim-tripo-voo-sergio-t1.glb", ekaterina: "anim-tripo-voo-ekaterina-t1.glb" }
+// t2 (08/12, Alex): FlyHover novo (cabeça erguida, ombros baixos) + golpes de rajada de energia FlyAtk1..4/FlyCombo
+const TRIPO_FLY: Partial<Record<"sergio" | "ekaterina", string>> = { sergio: "anim-tripo-voo-sergio-t2.glb", ekaterina: "anim-tripo-voo-ekaterina-t2.glb" }
 /** A textura do Golem com os cristais verdes acesos (pipeline/armas/build_golem_luz.py). */
 const GOLEM_LIGHT = "avatar-golem-luz-1024.jpg"
 const GARRAS_CLIPS = ["GaIdle", "GaSlashR", "GaSlashL", "GaCross", "GaUpper", "GaSpin", "GaStab", "GaLeap", "GaHit", "GaDodge", "GaRoar"] as const

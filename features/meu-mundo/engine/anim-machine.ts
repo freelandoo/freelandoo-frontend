@@ -60,7 +60,8 @@ export const FLYING_BODIES: ReadonlySet<string> = new Set(["vampiro_brasa", "vam
 export const isFlyer = (body: string) => FLYING_BODIES.has(body)
 
 /** Clipes do voo (nomes no motor; arquivo anim-tripo-voo-<conjunto>). FlyHover é o que liga o voo. */
-export const FLY_CLIPS = ["FlyHover", "FlyForward", "FlyFast", "FlyUp", "FlyDown", "FlyTakeoff", "FlyLand"] as const
+// FlyAtk1..4/FlyCombo (08/12): golpes comuns da Brasa no ar, rajada de energia (laminas/combat-av/family/common.ts FLY_FAM)
+export const FLY_CLIPS = ["FlyHover", "FlyForward", "FlyFast", "FlyUp", "FlyDown", "FlyTakeoff", "FlyLand", "FlyAtk1", "FlyAtk2", "FlyAtk3", "FlyAtk4", "FlyCombo"] as const
 export type FlyClip = (typeof FLY_CLIPS)[number]
 
 /** Altura (m, × escala do esqueleto) em que o voador paira: os pés nunca encostam. */
