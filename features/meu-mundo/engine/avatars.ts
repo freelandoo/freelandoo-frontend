@@ -205,6 +205,13 @@ const ASSETS = {
   // Prédios do centro (mm3d-37b, pipeline/build_place_mocap.py, biblioteca de
   // animações do Alex): academia (agachamento, saco de pancada, caixa de
   // salto, abdominal, kettlebell) e a reza da igreja. Só os interiores baixam.
+  // Pulo SEM arma fora do Paint (09/12, Kimodo: MEU MUNDO 3D/pipeline/combat-av/kimodo/jump_kimodo.mjs):
+  // o Air do pacote do Paint é "Rifle Jump In Place" e o corpo pulava segurando um fuzil invisível.
+  // Mesmos nomes de clipe (Air, AirSide, Air2), só o trecho no ar, quadril parado na altura em pé.
+  jump: {
+    sergio: "anim-jump-kimodo-sergio-k1.glb",
+    ekaterina: "anim-jump-kimodo-ekaterina-k1.glb",
+  },
   place: {
     sergio: "anim-place-sergio-m37.glb",
     ekaterina: "anim-place-ekaterina-m37.glb",
@@ -589,6 +596,7 @@ export class AvatarLibrary {
   private readonly idles = new Map<AnimSet, Promise<AssetContainer>>()
   private readonly rides = new Map<AnimSet, Promise<AssetContainer>>()
   private readonly paints = new Map<AnimSet, Promise<AssetContainer>>()
+  private readonly jumps = new Map<AnimSet, Promise<AssetContainer>>()
   private readonly places = new Map<AnimSet, Promise<AssetContainer>>()
   private readonly boxes = new Map<AnimSet, Promise<AssetContainer>>()
   private readonly clans = new Map<Clan, Promise<AssetContainer>>()
@@ -611,8 +619,8 @@ export class AvatarLibrary {
    */
   skinMax: 512 | 1024 = 1024
   /**
-   * Pulo fora do Paint (02/12: bairro, centro e Domínios): baixa o pacote do Paint mas usa só os
-   * clipes de ar (Air, AirSide, Air2). Ligar ANTES de criar os personagens.
+   * Pulo fora do Paint (02/12: bairro, centro e Domínios): clipes de ar (Air, AirSide, Air2) do pulo
+   * sem arma do Kimodo (09/12; se o arquivo falhar, os do pacote do Paint). Ligar ANTES de criar os personagens.
    */
   withJump = false
   /**
@@ -755,6 +763,17 @@ export class AvatarLibrary {
     return p
   }
 
+  private jumpSet(id: BodyId) {
+    const key = ANIM_SET[id]
+    let p = this.jumps.get(key)
+    if (!p) {
+      p = loadSource(BASE + ASSETS.jump[key], this.scene)
+      p.catch(() => this.jumps.delete(key))
+      this.jumps.set(key, p)
+    }
+    return p
+  }
+
   private boxeSet(id: BodyId) {
     const key = ANIM_SET[id]
     let p = this.boxes.get(key)
@@ -886,7 +905,7 @@ export class AvatarLibrary {
     const idleP = this.idleSet(id).catch(() => null)
     const rideP = this.withRide ? this.rideSet(id).catch(() => null) : Promise.resolve(null)
     const lodP = this.lodBody(id).catch(() => null)
-    const paintP = this.withPaint || this.withJump ? this.paintSet(id).catch(() => null) : Promise.resolve(null)
+    const paintP = this.withPaint ? this.paintSet(id).catch(() => null) : this.withJump ? this.jumpSet(id).catch(() => this.paintSet(id)).catch(() => null) : Promise.resolve(null)
     const placeP = this.withPlace ? this.placeSet(id).catch(() => null) : Promise.resolve(null)
     const boxeP = this.withBoxe ? this.boxeSet(id).catch(() => null) : Promise.resolve(null)
     const gincanaP = this.withGincana ? this.gincanaSet(id).catch(() => null) : Promise.resolve(null)
@@ -1084,7 +1103,7 @@ export class AvatarLibrary {
 
   dispose() {
     this.disposed = true
-    const all = [...this.bodies.values(), ...this.lods.values(), ...this.anims.values(), ...this.sits.values(), ...this.rests.values(), ...this.idles.values(), ...this.rides.values(), ...this.paints.values(), ...this.places.values(), ...this.boxes.values(), ...this.gincanas.values(), ...this.clans.values(), ...this.locos.values(), ...(this.brute ? [this.brute] : []), ...(this.archer ? [this.archer] : []), ...(this.gun ? [this.gun] : [])]
+    const all = [...this.bodies.values(), ...this.lods.values(), ...this.anims.values(), ...this.sits.values(), ...this.rests.values(), ...this.idles.values(), ...this.rides.values(), ...this.paints.values(), ...this.jumps.values(), ...this.places.values(), ...this.boxes.values(), ...this.gincanas.values(), ...this.clans.values(), ...this.locos.values(), ...(this.brute ? [this.brute] : []), ...(this.archer ? [this.archer] : []), ...(this.gun ? [this.gun] : [])]
     for (const p of all) p.then((c) => c.dispose()).catch(() => {})
     this.bodies.clear()
     this.lods.clear()
@@ -1094,6 +1113,7 @@ export class AvatarLibrary {
     this.idles.clear()
     this.rides.clear()
     this.paints.clear()
+    this.jumps.clear()
     this.places.clear()
     this.boxes.clear()
     this.gincanas.clear()
