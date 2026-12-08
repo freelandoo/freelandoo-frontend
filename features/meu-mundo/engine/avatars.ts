@@ -266,8 +266,11 @@ type LocoSet = {
  */
 const LOCO = {
   // Sergio, deuses e classes (mesmo esqueleto)
-  sergio: { file: "anim-tripo-loco-sergio-t1.glb", walk: 2.25, run: 3.235, gait: 0.256, steps: { walk: [0, 0.275, 0.5, 0.775], run: [0, 0.256, 0.487, 0.744] }, stance: { walk: [[0.025, 0.125], [0.275, 0.375]], run: [[0.256, 0.333], [0.487, 0.564]] } },
-  ekaterina: { file: "anim-tripo-loco-ekaterina-t1.glb", walk: 2.3, run: 3.923, gait: -0.213, steps: { walk: [0.222, 0.444, 0.722, 0.944], run: [0, 0.231, 0.487, 0.744] }, stance: { walk: [[0.444, 0.583], [0.222, 0.333]], run: [[0.231, 0.308], [0.487, 0.564]] } },
+  // 08/12 (Alex: o andar estava "muito sensual"): t2 = mesmo andar com braços, ombros, coluna e quadril puxados para a média
+  // do laço (pipeline tripo-anim/neutro_andar.py; pernas intactas); a Ekaterina passa a usar o andar base masculino (o
+  // feminino vinha de passarela, braços abertos) — passos/apoio iguais ao do sergio, velocidade × quadril dela.
+  sergio: { file: "anim-tripo-loco-sergio-t2.glb", walk: 2.25, run: 3.235, gait: 0.256, steps: { walk: [0, 0.275, 0.5, 0.775], run: [0, 0.256, 0.487, 0.744] }, stance: { walk: [[0.025, 0.125], [0.275, 0.375]], run: [[0.256, 0.333], [0.487, 0.564]] } },
+  ekaterina: { file: "anim-tripo-loco-ekaterina-t2.glb", walk: 2.73, run: 3.923, gait: 0.256, steps: { walk: [0, 0.275, 0.5, 0.775], run: [0, 0.231, 0.487, 0.744] }, stance: { walk: [[0.025, 0.125], [0.275, 0.375]], run: [[0.231, 0.308], [0.487, 0.564]] } },
 } as const satisfies Record<keyof typeof ASSETS.anims, LocoSet>
 /**
  * Lore v2 B5: onde o pé pisa em cada clipe, em fração do ciclo (Blender, pé mais baixo de
