@@ -105,12 +105,15 @@ export const SPECIAL_SHIELDS: Record<string, ShieldRecipe> = {
       { k: "motes", tex: "zp_spark", up: 3, r: 0.9, rate: 2 },
     ],
   },
+  // 08/12 (Alex: "o escudo dele tem que ser diferente"): Couraça de Pedra Viva — duas asas de chama roxa fechando
+  // na frente, lascas de pedra rachada girando em volta, brasas subindo e um vórtice no chão (sai a Coroa Violeta)
   line_brasa: {
-    name: "Coroa Violeta",
+    name: "Asas de Pedra Viva",
     layers: [
-      { k: "tube", r0: 1.1, r1: 0.5, h: 2.8, twist: 0.6, n: 2, spin: 0.7, scroll: [0, -2.2], tex: "fx_flame", gain: 1.3, fresnel: 2.4 },
-      { k: "ring", mesh: "spike", n: 6, r: 1.3, h: 1.4, w: 1.2, lean: 0.28, rise: "grow", edge: true },
-      { k: "floor", size: 3.2, tex: "gl_cracks" },
+      { k: "arcs", n: 2, r: 1.25, sweep: 2.6, w: 0.7, stand: "moon", y: 1.35, tilt: 0.5, phase: 0, spin: 0, tex: "fx_flame", gain: 1.7 },
+      { k: "ring", mesh: "tri", n: 8, r: 1.15, h: 0.38, w: 0.5, y: 1.0, spin: -1.6, bob: 0.2, rise: "pop", tex: "gl_cracks", edge: true, gain: 1.5 },
+      { k: "motes", tex: "fx_flame", up: 2.5, r: 1.0, rate: 3 },
+      { k: "floor", size: 3.2, tex: "zp_vortex", spin: -1, edge: true },
     ],
   },
   varkos: {

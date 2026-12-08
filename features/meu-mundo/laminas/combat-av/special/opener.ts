@@ -9,7 +9,7 @@
 // Relógio (o do Máximo, max.ts): parte em L0, chega no alvo em L1, some até END — a aparição sobe DEPOIS de L1
 // e bate no contato da regra (0,85 s). Só apresentação: a regra (sim/fight.ts) não muda.
 
-import { Vector3 } from "@babylonjs/core/Maths/math.vector"
+import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector"
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture"
 import { Constants } from "@babylonjs/core/Engines/constants"
 import type { Mesh } from "@babylonjs/core/Meshes/mesh"
@@ -21,7 +21,7 @@ import { Burst } from "../parts"
 import { Kit, type Ramp } from "../family/fx"
 import { drawSigil } from "./sigils"
 
-export type OpenerId = "foxes" | "fire" | "ice" | "dark" | "elec" | "wind" | "holy" | "heal" | "shield" | "slash" | "shards"
+export type OpenerId = "foxes" | "fire" | "ice" | "dark" | "elec" | "wind" | "holy" | "heal" | "shield" | "slash" | "shards" | "beam"
 
 /** Cores da folha de referência (escuro, corpo, núcleo). */
 export const ELEMENT_RAMP: Record<OpenerId, Ramp> = {
@@ -36,6 +36,7 @@ export const ELEMENT_RAMP: Record<OpenerId, Ramp> = {
   shield: ["#020c2e", "#3a8cff", "#eaf4ff"],
   slash: ["#24021e", "#ff3ad2", "#ffe6fb"],
   shards: ["#1a0f08", "#ff7a2a", "#ffe0b0"],
+  beam: ["#140a2e", "#8a5cff", "#f2ecff"],
 }
 
 export interface OpenerSpec {
@@ -340,6 +341,27 @@ export function makeOpener(k: Kit, spec: OpenerSpec): Opener {
   const foxes = Array.from({ length: nFox }, (_, i) => k.part(P(quadMesh(scene, `${N}-fox${i}`, 1, true)), "plane", [R[0], R[1], R[2]], { tex: ftex, noise: 0.05, gain: 1.35 }, null))
   const foxHit = Array.from({ length: nFox }, () => false)
 
+  // CANHÃO DE ENERGIA (08/12, Alex: "um canhão de energia saindo da mão dele, bem grosso junto com a aparição"; Brasa
+  // e Manopla): feixe GROSSO da mão até o alvo — casca, núcleo claro e espiral por fora — e o clarão na boca da mão
+  const beamOn = id === "beam"
+  const bRoot = beamOn ? new TransformNode(`${N}-bm`, scene) : null
+  if (bRoot) {
+    bRoot.parent = k.root
+    bRoot.rotationQuaternion = new Quaternion()
+  }
+  const bShell = bRoot ? k.part(P(tubeMesh(scene, `${N}-bms`, 1, 1, 1, 24, 2)), "shell", R, { tex: k.tex("zp_wind_streak", true), scroll: [0.4, -6], fresnel: 0.5, noise: 0.3, gain: 1.8 }, bRoot) : null
+  const bCore = bRoot ? k.part(P(tubeMesh(scene, `${N}-bmc`, 1, 1, 1, 16, 2)), "shell", [R[1], R[2], R[2]], { tex: k.tex("zp_wind_streak", true), scroll: [-0.8, -9], fresnel: 0.05, gain: 3 }, bRoot) : null
+  const bSpiral = bRoot && !low ? k.part(P(tubeMesh(scene, `${N}-bmw`, 1, 1, 1, 20, 8, Math.PI * 6)), "shell", edge, { tex: k.tex("zp_wind_streak", true), scroll: [3, -4], fresnel: 2.2, noise: 0.5, gain: 1.2 }, bRoot) : null
+  const muzzle = beamOn ? k.part(P(quadMesh(scene, `${N}-bmm`, 1, true)), "plane", R, { tex: gtex, noise: 0, gain: 2 }, null) : null
+  if (muzzle) {
+    muzzle.mesh.billboardMode = TransformNode.BILLBOARDMODE_ALL
+    muzzle.m.mat.depthFunction = Constants.ALWAYS
+  }
+  const bFrom = new Vector3()
+  const bTo = new Vector3()
+  const bDir = new Vector3()
+  let bPulse = 0
+
   // ── estado ──
   const from = new Vector3()
   const to = new Vector3()
@@ -430,6 +452,7 @@ export function makeOpener(k: Kit, spec: OpenerSpec): Opener {
       hit = false
       imp = -1
       popped = false
+      bPulse = 0
       born.fill(0)
       foxHit.fill(false)
       hideAll()
@@ -754,6 +777,56 @@ export function makeOpener(k: Kit, spec: OpenerSpec): Opener {
         if (t >= L1) doHit()
       }
 
+      if (bRoot && bShell && bCore && muzzle) {
+        // carga na mão (L0 → B1), o feixe estica até o alvo (B1 → B2), segura grosso enquanto a aparição sobe e afina no fim
+        const B1 = L0 + 0.12
+        const B2 = B1 + 0.08
+        const B3 = 0.7
+        const hp = ctx.hand?.()
+        if (hp) bFrom.copyFrom(hp)
+        else bFrom.set(from.x + dir.x * 0.45 * H, H * 0.6, from.z + dir.z * 0.45 * H)
+        bTo.set(to.x, H * 0.45, to.z)
+        const W = 0.2 * H
+        const out = seg(t, B3, END)
+        const vis = t >= L0 && t < END
+        on(muzzle.mesh, vis)
+        if (vis) {
+          muzzle.mesh.position.copyFrom(bFrom)
+          muzzle.mesh.scaling.setAll(W * 5 * (0.35 + 0.75 * easeOut(seg(t, L0, B1)) + 0.12 * Math.sin(time * 40)) * (1 - out))
+          muzzle.m.set(time, 1, 1 - out, 0)
+        }
+        const firing = t >= B1 && t < END
+        for (const p of [bShell, bCore, bSpiral]) if (p) on(p.mesh, firing)
+        if (firing) {
+          bDir.copyFrom(bTo).subtractInPlace(bFrom)
+          const len = Math.max(0.5, bDir.length())
+          bDir.scaleInPlace(1 / len)
+          Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, bDir, bRoot.rotationQuaternion!)
+          bRoot.position.copyFrom(bFrom)
+          const reach = ease(seg(t, B1, B2))
+          const thick = (1 - 0.85 * out) * (1 + 0.08 * Math.sin(time * 55))
+          bShell.mesh.scaling.set(W * thick, len * reach, W * thick)
+          bShell.m.set(time, reach, 1 - out, out * 0.8)
+          bCore.mesh.scaling.set(W * 0.5 * thick, len * reach, W * 0.5 * thick)
+          bCore.m.set(time, reach, 1 - out, out * 0.6)
+          if (bSpiral) {
+            bSpiral.mesh.scaling.set(W * 1.3 * thick, len * reach, W * 1.3 * thick)
+            bSpiral.m.set(time, reach, 0.9 * (1 - out), out)
+          }
+          // chegou: explode no alvo e segue estourando enquanto o feixe segura
+          if (t >= B2 && !hit) {
+            hit = true
+            impact(tmp.set(to.x, bTo.y, to.z), 1.1)
+            ctx.shake(0.8)
+            bPulse = t
+          } else if (hit && t < B3 && t - bPulse >= 0.12) {
+            bPulse = t
+            impact(tmp.set(to.x, bTo.y, to.z), 0.55)
+            ctx.shake(0.25)
+          }
+        }
+      }
+
       if (t >= END) {
         hideAll()
         live = false
@@ -771,11 +844,11 @@ export function makeOpener(k: Kit, spec: OpenerSpec): Opener {
 export const OPENERS: Record<string, OpenerSpec> = {
   // Raposas
   raposa: { id: "foxes" }, // a Esteira das Raposas de Choque
-  line_manopla: { id: "elec" },
+  line_manopla: { id: "beam", ramp: ["#0c1a02", "#7dff5a", "#f4ffe8"] }, // 08/12: canhão de energia da mão (verde da caldeira)
   line_bruxa: { id: "heal" },
   // Vampiros
   vampiro: { id: "dark", ramp: ["#1e0204", "#e0182c", "#ffd6d6"] },
-  line_brasa: { id: "fire", ramp: ["#16021e", "#b33cff", "#f6e0ff"] },
+  line_brasa: { id: "beam", ramp: ["#16021e", "#b33cff", "#f6e0ff"] }, // 08/12: canhão de energia da mão, roxo
   line_rochedo: { id: "shards", ramp: ["#1a0606", "#d8402a", "#ffd0b8"] },
   // deuses
   aurion: { id: "holy" },
@@ -802,4 +875,5 @@ export const OPENER_NAMES: Record<OpenerId, string> = {
   shield: "Prisão de Cristal",
   slash: "Corte de Energia",
   shards: "Trilha de Lascas",
+  beam: "Canhão de Energia",
 }

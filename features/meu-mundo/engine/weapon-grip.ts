@@ -75,6 +75,11 @@ export interface BackTargets {
   forward: () => Vector3
   /** Altura do corpo (m): o afastamento das costas sai dela (ombreira larga não empurra a arma para longe). */
   height: number
+  /**
+   * Cabo para CIMA (08/12, Alex: o Brasa leva a espada "de ponta cabeça, com o cabo pra cima nas costas"):
+   * o punho fica atrás do ombro direito e a lâmina desce para o quadril esquerdo.
+   */
+  hiltUp?: boolean
 }
 
 /** Inclinação da arma nas costas (rad a partir do "cima" do tronco, para o ombro direito). */
@@ -83,6 +88,8 @@ const BACK_TILT = 0.5
 const BACK_DEPTH = 0.105
 /** Altura do punho acima do quadril, em comprimentos de tronco (quadril → pescoço). */
 const BACK_RISE = 0.18
+/** Com o cabo para cima: o punho fica perto do ombro (comprimentos de tronco acima do quadril). */
+const BACK_RISE_HILT_UP = 0.92
 
 export class WeaponGrip {
   readonly root: TransformNode
@@ -148,14 +155,18 @@ export class WeaponGrip {
     if (back.lengthSquared() < 1e-8) return
     back.normalize()
     // +Y da arma: para cima e para o ombro direito; +Z: para fora das costas; +X = Y × Z
+    // (cabo para cima: o +Y, do punho para a ponta, desce para o quadril esquerdo)
     const s = this.s.copyFrom(up.scale(Math.cos(BACK_TILT)).addInPlace(right.scale(Math.sin(BACK_TILT)))).normalize()
+    if (b.hiltUp) s.scaleInPlace(-1)
     const n = this.n.copyFrom(back)
     n.subtractInPlace(s.scale(Vector3.Dot(n, s))).normalize()
     Vector3.CrossToRef(s, n, this.f)
     const f = this.f.normalize()
     Matrix.FromXYZAxesToRef(f, s, n, this.m)
     Quaternion.FromRotationMatrixToRef(this.m, this.root.rotationQuaternion!)
-    this.root.position.copyFrom(hips.add(up.scale(torso * BACK_RISE)).addInPlace(back.scale(b.height * BACK_DEPTH)).addInPlace(right.scale(-b.height * 0.02)))
+    const rise = b.hiltUp ? BACK_RISE_HILT_UP : BACK_RISE
+    const side = b.hiltUp ? b.height * 0.05 : -b.height * 0.02
+    this.root.position.copyFrom(hips.add(up.scale(torso * rise)).addInPlace(back.scale(b.height * BACK_DEPTH)).addInPlace(right.scale(side)))
   }
 
   update() {

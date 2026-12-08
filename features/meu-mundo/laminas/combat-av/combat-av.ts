@@ -103,6 +103,8 @@ export interface AvContext {
   hitStop: (s: number) => void
   /** Altura do corpo (m): escudo, aura e rastro acompanham o tamanho (1,5 m do Suricato a 4 m do Golem). */
   bodyHeight: () => number
+  /** 08/12: de onde sai o poder de quem lança com as MÃOS (Brasa, Manopla), a cada quadro; sem = à frente do peito. */
+  hand?: () => Vector3 | null
   /** Malhas do corpo de quem lança (duplo/estátua da pose de agora). Sem = o efeito usa um cartão. */
   body?: () => AbstractMesh[]
   /** Escurece o fundo (1 = normal). Sem = não escurece. */

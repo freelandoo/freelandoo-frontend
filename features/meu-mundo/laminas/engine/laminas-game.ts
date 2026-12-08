@@ -692,6 +692,8 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   const famOn = (c: FamSeg | undefined): Seg | null => (c && hero.hasClip(c.clip) ? (c as Seg) : null)
   // Manopla e Brasa (07/12): poderes saem das MÃOS; a arma fica nas costas e só o golpe básico a usa
   const castHands = !ring && !bow && !gun && clan ? castHandsOf(opts.body) : null
+  // 08/12 (Alex): o Brasa NUNCA usa a espada — fica nas costas com o cabo para cima, e o golpe básico também sai da mão
+  const handOnly = !!castHands && /brasa/.test(opts.body)
   const avKit = avKitOf(kitBody, avArch)
   const GUARD: BoxeBase = (avKit?.kimodoMoves?.guard as BoxeBase | undefined) ?? (moves ? moves.guard : "BGuard")
   const shadowMat = new StandardMaterial("laminas-shadow", scene)
@@ -819,6 +821,15 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   }, weaponColor) : null
   // garras: o rastro sai das duas mãos; o Golem: as pedras atrás dos ombros e o raio do poder
   const clawTrails = claws ? [vfx.trail(() => handEdge(hero, "Right"), fxColor), vfx.trail(() => handEdge(hero, "Left"), fxColor)] : []
+  // Brasa (08/12): o golpe básico é da MÃO — rastro curto na cor dele (jovem: as duas mãos); liga só no golpe
+  const brasaHand = (side: "Left" | "Right"): [Vector3, Vector3] | null => {
+    const a = hero.bonePosition(`mixamorig:${side}Hand`)
+    const b = hero.bonePosition(`mixamorig:${side}HandIndex3`)
+    if (!a || !b) return null
+    return [a, a.add(b.subtract(a).normalize().scale(hero.height * 0.16))]
+  }
+  const handColor: VfxColor = sig ? { main: Color3.FromHexString(sig.pal[2]), edge: Color3.FromHexString(sig.pal[3]) } : fxColor
+  const handTrails = handOnly ? (castHands === "two" ? (["Right", "Left"] as const) : (["Right"] as const)).map((s) => vfx.trail(() => brasaHand(s), handColor)) : []
   const heroStones = stoneHero ? new FloatStones(scene, hero, (m) => vfx.addGlow(m)) : null
   const heroRay = stoneHero ? new Ray(scene, VFX_COLORS.golem.main, (m) => vfx.addGlow(m)) : null
   let heroRayLeft = 0
@@ -873,7 +884,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         const leftArm = hero.bone("mixamorig:LeftArm")
         const rightArm = hero.bone("mixamorig:RightArm")
         if (hips && neck && leftArm && rightArm) {
-          grip.back = { hips, neck, leftArm, rightArm, forward: () => new Vector3(Math.sin(fight.me.facing), 0, Math.cos(fight.me.facing)), height: hero.height }
+          grip.back = { hips, neck, leftArm, rightArm, forward: () => new Vector3(Math.sin(fight.me.facing), 0, Math.cos(fight.me.facing)), height: hero.height, hiltUp: handOnly }
           grip.onBack = true
         }
       }
@@ -1232,6 +1243,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         shake: (n) => (shake = Math.max(shake, calm ? n * 0.3 : n)),
         hitStop: (s) => (hitStop = Math.max(hitStop, calm ? 0 : s)),
         bodyHeight: () => hero.height,
+        hand: () => (castHands ? castPoint() : null),
         // Diretor Cinematográfico (07/12): o Poder dono da ficha usa o corpo (duplo da Zephyra), o céu e os anciãos do Golem
         body: () => hero.bodyMeshes,
         dim: (k) => setDim(calm ? 1 - (1 - k) * 0.4 : k),
@@ -1358,6 +1370,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   }
   /** Ponta da arma (ou o punho) agora: onde a antecipação junta o brilho. */
   const heroTip = () => {
+    if (handOnly) return castPoint() ?? hero.bonePosition(HAND)
     const node = grip?.root
     if (node?.isEnabled()) return Vector3.TransformCoordinates(bladeLocal[1], node.getWorldMatrix())
     return hero.bonePosition(HAND)
@@ -2113,7 +2126,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     placeWeapon()
     if (grip?.back) {
       // só o golpe básico usa a arma: na mão durante o golpe e um respiro depois, senão nas costas
-      armedLeft = p.state === "attack" ? ARMED_TAIL : Math.max(0, armedLeft - dt)
+      armedLeft = p.state === "attack" && !handOnly ? ARMED_TAIL : Math.max(0, armedLeft - dt)
       grip.onBack = armedLeft <= 0
     }
     if (backGlowT > 0 && weaponRoot) {
@@ -2147,6 +2160,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     heroTrail.active = (p.state === "attack" || (p.state === "skill" && p.skill === "slash") || (!!blood && p.state === "power" && p.t > 0.62 && p.t < POWER.fireAt + 0.1)) && clan !== "raposa"
     if (shotTrail) shotTrail.active = fight.shots.length > 0
     for (const c of clawTrails) c.active = p.state === "attack" || (p.state === "skill" && p.skill === "slash")
+    for (const c of handTrails) c.active = p.state === "attack"
     if (heroStones) {
       heroStones.join = p.state === "power" && !(av && avOn("ult") && av.owns("ult")) ? 1 : 0
       heroStones.update(dt, p.facing, p.x, p.z)
