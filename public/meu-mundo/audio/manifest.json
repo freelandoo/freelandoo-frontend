@@ -3076,6 +3076,27 @@
       "versao": 1,
       "modelo": "Stable Audio 3 Small-SFX",
       "origem": "recorte de passos-rua.v1.mp3 (1.24–1.54 s)"
+    },
+    "passo-rua-seco-1": {
+      "arquivo": "sfx/deslocamento_ar/passo-rua-seco-1.v1.mp3",
+      "duracao_s": 0.11,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "passo-rua-1.v1.mp3 sem a cauda de sala (0–0.075 s + fade 0.035 s, passa-baixa 2,2 kHz)"
+    },
+    "passo-rua-seco-2": {
+      "arquivo": "sfx/deslocamento_ar/passo-rua-seco-2.v1.mp3",
+      "duracao_s": 0.11,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "passo-rua-2.v1.mp3 sem a cauda de sala (0–0.075 s + fade 0.035 s, passa-baixa 2,2 kHz)"
+    },
+    "passo-rua-seco-3": {
+      "arquivo": "sfx/deslocamento_ar/passo-rua-seco-3.v1.mp3",
+      "duracao_s": 0.11,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "passo-rua-3.v1.mp3 sem a cauda de sala (0–0.075 s + fade 0.035 s, passa-baixa 2,2 kHz)"
     }
   },
   "importado_em": "2026-12-05T12:49:51-03:00"

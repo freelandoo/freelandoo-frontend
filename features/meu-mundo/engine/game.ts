@@ -401,7 +401,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
   }
   let bloom = makeBloom(quality)
   // áudio S1: passos de quem joga (rua e praça)
-  const steps = createFootsteps()
+  const steps = createFootsteps(undefined, true) // na rua: pisada seca, sem eco de sala
   // áudio S2: a música do lugar (centro de dia/noite; bairro pela classe) e o fundo da praça.
   // S3: de noite sem fundo (o da praça noturna incomodava atrás da música; virou o som do ganho de status)
   const sceneSnd = sceneSound()
