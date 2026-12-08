@@ -79,6 +79,7 @@ import { glitchFrame, grayVeil, introScript, OUTRO_LEAD_S, OUTRO_LOSE_S, OUTRO_W
 import { abilityKit } from "../abilities/registry"
 import { CombatAv } from "../combat-av/combat-av"
 import { avKitOf } from "../combat-av/registry"
+import type { AvKit, AvSlot as FoeAvSlot } from "../combat-av/combat-av"
 import { archOf, castHandsOf } from "../combat-av/archetypes"
 import type { AvSlot } from "../combat-av/combat-av"
 import { signatureOf } from "../abilities/signatures"
@@ -226,6 +227,19 @@ export interface LaminasGameHandle {
 /** mm3d-72: cor e altura (m) de cada monstro para os poderes dele. */
 const foeColor = (k: MobKind) => (k === "stone" || k === "ciborgue" ? VFX_COLORS.golem : k === "cavaleiro" ? VFX_COLORS.lamina : VFX_COLORS.brutamontes)
 const FOE_H: Record<MobKind, number> = { cavaleiro: 2, ciborgue: 2.7, garras: 2, brute: 4, wolf: 2.5, stone: 4 }
+// 08/12 (Alex: "os monstros têm que usar tudo que vc criou"): o lado INIMIGO também desenha pelo Combat AV.
+// Quem o monstro é: o corpo do adversário (monstro v3, personagem) ou, na rua, o personagem do tipo. Lobo não tem
+// ficha (o raio roxo pela boca segue no caminho de sempre); o ringue do Boxe fica fora.
+const MOB_AV_BODY: Partial<Record<MobKind, string>> = { cavaleiro: "cavaleiro", ciborgue: "ciborgue", garras: "garras", brute: "brutamontes", stone: "golem" }
+/** A ficha do inimigo só com o EFEITO: som e gesto do monstro já saem pelo caminho dele (sem dobrar). */
+function foeFxKit(k: AvKit): AvKit {
+  const skills: AvKit["skills"] = {}
+  for (const [slot, sk] of Object.entries(k.skills) as [FoeAvSlot, NonNullable<AvKit["skills"][FoeAvSlot]>][]) {
+    // o escudo do monstro é o da regra (mobShield); a ficha dele não tem dono de câmera
+    skills[slot] = { slot: sk.slot, sfx: {}, fx: sk.fx }
+  }
+  return { id: `foe:${k.id}`, bodies: k.bodies, profile: k.profile, skills, sounds: [], textures: k.textures }
+}
 
 /** Trecho do clipe do boxe para cada golpe do combo (0–1 do clipe; medidos em build_boxe_mocap). */
 const SWING_CLIPS: { clip: BoxeClip; from: number; to: number }[] = [
@@ -1226,6 +1240,53 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       avReady = true
     })().catch((err) => console.warn("[meu-mundo] combat-av não ficou pronto", err))
   }
+  // ── 08/12: o lado inimigo no Combat AV (escudo, Corte com eco, Investida, Máximo com aparição) ──
+  // Um motor por TIPO de monstro; no médio/alto, até 3 instâncias com o próprio (vários juntos na rua = orçamento).
+  // A regra não muda: as marcas saem dos estados que o servidor já decide (windup/strike/recover, mobShield).
+  type FoeAv = { av: CombatAv; ready: boolean }
+  const foeAvs = new Map<string, FoeAv>()
+  const foeAvOf = new Map<number, FoeAv>()
+  const foeLive = new Map<number, { shield: boolean; slash: { from: Vector3; to: Vector3; t: number; dur: number } | null; dash: boolean; ult: number }>()
+  if (!ring) {
+    let own = 0
+    for (const m of fight.mobs) {
+      const body = opts.foe?.body ?? MOB_AV_BODY[m.kind]
+      if (!body || (!opts.foe && m.kind === "wolf")) continue
+      const solo = quality.tier !== "low" && own < 3
+      const key = solo ? `${body}#${m.id}` : body
+      let f = foeAvs.get(key)
+      if (!f) {
+        const base = body === "golem" ? avKitOf("golem", "gl") : avKitOf(body, "st")
+        if (!base) continue
+        if (solo) own++
+        const fav = new CombatAv(foeFxKit(base), {
+          scene,
+          tier: quality.tier,
+          eye: () => cam.position,
+          // o golpe do monstro treme menos que o de quem joga e não para o mundo
+          shake: (n) => (shake = Math.max(shake, (calm ? n * 0.3 : n) * 0.5)),
+          hitStop: () => undefined,
+          bodyHeight: () => FOE_H[m.kind],
+          foe: true,
+        })
+        const nf: FoeAv = { av: fav, ready: false }
+        f = nf
+        foeAvs.set(key, nf)
+        void fav
+          .warm()
+          .then(() => {
+            if (!avGone) nf.ready = true
+          })
+          .catch((err) => console.warn("[meu-mundo] combat-av do inimigo não ficou pronto", err))
+      }
+      foeAvOf.set(m.id, f)
+      foeLive.set(m.id, { shield: false, slash: null, dash: false, ult: -1 })
+    }
+  }
+  const foeAv = (id: number, slot: FoeAvSlot) => {
+    const f = foeAvOf.get(id)
+    return f && f.ready && f.av.has(slot) ? f.av : null
+  }
   hits?.warm()
   let hitDark = 0
   // ── apresentação 08: impacto dos golpes comuns ───────────────────────────
@@ -1713,6 +1774,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         case "hit":
           if (e.on === "mob") {
             const at = new Vector3(e.x, e.y + 1.3, e.z)
+            if (foeLive.get(e.id)?.shield) foeAv(e.id, "shield")?.mark("shield", "hit", { at, facing: yawTo(fight.me.x, fight.me.z, e.x, e.z) })
             // combo (2026-11-03): 1º golpe faísca pequena, 2º mais forte, o 3º fecha com explosão curta e tranco
             const chain = !e.src && fight.me.state === "attack" ? fight.me.chain : 0
             counter.hit(e.dmg, e.src === "ult")
@@ -1842,8 +1904,15 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
           const m = fight.mobs.find((x) => x.id === e.id)
           if (m) {
             const c = mobColor(m.kind)
-            vfx.ground(new Vector3(m.x, 0, m.z), c, MOBS[m.kind].radius + 1.2, MOB_SHIELD.dur, true)
-            vfx.burst(new Vector3(m.x, 1.4, m.z), c)
+            const fav = foeAv(m.id, "shield")
+            if (fav) {
+              fav.mark("shield", "cast", { at: new Vector3(m.x, 0, m.z), facing: m.facing })
+              const fl = foeLive.get(m.id)
+              if (fl) fl.shield = true
+            } else {
+              vfx.ground(new Vector3(m.x, 0, m.z), c, MOBS[m.kind].radius + 1.2, MOB_SHIELD.dur, true)
+              vfx.burst(new Vector3(m.x, 1.4, m.z), c)
+            }
             word(`m${m.id}`, new Vector3(m.x, FOE_H[m.kind] + 0.4, m.z), opts.labels?.armored, c.edge.toHexString())
             audio.shieldUp()
           }
@@ -2167,18 +2236,98 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
           if (cur.skill === "ult") {
             vfx.ground(new Vector3(m.x, 0, m.z), c, cur.area ?? 4, m.windup + 0.3, true)
             audio.charge(m.windup)
+            // 08/12: Máximo do monstro pelo motor (escudo 3× + selo + aparição): nasce no windup, o contato cai no strike
+            const fu = !quiet ? foeAv(m.id, "ult") : null
+            const fl = foeLive.get(m.id)
+            if (fu && fl) {
+              fu.mark("ult", "cast", { at: new Vector3(m.x, 0, m.z), facing: m.facing, aim: new Vector3(p.x, 0, p.z) })
+              fl.ult = 0
+            }
           } else vfx.ground(new Vector3(m.x, 0, m.z), c, 1.6, m.windup, false)
         }
       }
       if (entered && !quiet) smp.mobStrike(m.kind)
-      if (entered && !quiet && foeSig?.piece && (a?.heavy || cur?.skill === "ult")) {
+      if (entered && !quiet && foeSig?.piece && (a?.heavy || cur?.skill === "ult") && !(cur?.skill === "ult" && (foeLive.get(m.id)?.ult ?? -1) >= 0)) {
         const from = new Vector3(m.x, 0, m.z)
         // passa do herói: a peça corre por baixo dele e aparece atrás, fora do corpo do monstro
         const reach = Math.max(5, Math.hypot(p.x - m.x, p.z - m.z) + 3)
         const to = new Vector3(m.x + Math.sin(m.facing) * reach, 0, m.z + Math.cos(m.facing) * reach)
         elements.play(foeSig.piece, { from, to, pal: foeSig.pal, power: cur?.skill === "ult" ? 1 : 0.5, height: FOE_H[m.kind] })
       }
-      if (entered && cur?.skill && !quiet) {
+      const fl = foeLive.get(m.id)
+      const fSlash = entered && !quiet && cur?.skill === "slash" ? foeAv(m.id, "slash") : null
+      const fDash = entered && !quiet && cur?.skill === "dash" ? foeAv(m.id, "dash") : null
+      const fUlt = entered && !quiet && cur?.skill === "ult" && fl && fl.ult >= 0 ? foeAv(m.id, "ult") : null
+      if (fl && fSlash && cur) {
+        const sx = Math.sin(m.facing)
+        const sz = Math.cos(m.facing)
+        const y = FOE_H[m.kind] * 0.45
+        const from = new Vector3(m.x + sx * 0.6, y, m.z + sz * 0.6)
+        const to = new Vector3(m.x + sx * cur.range, y, m.z + sz * cur.range)
+        fSlash.mark("slash", "cast", { at: new Vector3(m.x, 0, m.z), facing: m.facing })
+        fSlash.mark("slash", "spawn", { at: from, facing: m.facing, id: 9000 + m.id })
+        fl.slash = { from, to, t: 0, dur: Math.max(0.12, cur.active) }
+        audio.slash()
+      }
+      if (fl && fDash) {
+        fDash.mark("dash", "cast", { at: new Vector3(m.x, 0, m.z), facing: m.facing })
+        fl.dash = true
+        audio.dash()
+      }
+      if (fUlt) {
+        fUlt.mark("ult", "impact", { at: new Vector3(m.x, 0, m.z), facing: m.facing })
+        shake = Math.max(shake, 0.45)
+        audio.boom()
+      }
+      // golpe forte comum: as peças do monstro brotam onde ele bate (o eco do Corte), por cima do clarão de sempre
+      if (entered && !quiet && a?.heavy && !cur?.skill) {
+        const fh = foeAv(m.id, "slash")
+        if (fh) {
+          const reach = a.area ? (a.reach ?? 0) : a.range * 0.6
+          const at = new Vector3(m.x + Math.sin(m.facing) * reach, FOE_H[m.kind] * 0.4, m.z + Math.cos(m.facing) * reach)
+          fh.mark("slash", "cast", { at, facing: m.facing })
+          fh.mark("slash", "impact", { at, facing: m.facing })
+        }
+      }
+      if (fl) {
+        // o Máximo do monstro anda no relógio da regra: windup inteiro = os 0,85 s até o contato; depois, tempo real
+        if (fl.ult >= 0) {
+          const fu = foeAv(m.id, "ult")
+          if (m.state === "windup" && cur?.skill === "ult") fl.ult = Math.min(0.85, (m.t / Math.max(0.05, m.windup)) * 0.85)
+          else fl.ult += dt
+          fu?.clock("ult", fl.ult)
+          if (!fu || fl.ult > 2 || m.state === "dead") fl.ult = -1
+        }
+        if (fl.slash) {
+          const sl = fl.slash
+          sl.t += dt
+          const u = Math.min(1, sl.t / sl.dur)
+          const at = Vector3.Lerp(sl.from, sl.to, u)
+          const fs = foeAv(m.id, "slash")
+          fs?.track("slash", 9000 + m.id, at)
+          if (u >= 1 || m.state === "dead") {
+            fs?.mark("slash", "impact", { at, facing: m.facing, id: 9000 + m.id })
+            fl.slash = null
+          }
+        }
+        if (fl.dash) {
+          const fd = foeAv(m.id, "dash")
+          fd?.track("dash", 0, new Vector3(m.x, 0, m.z))
+          if (m.state !== "strike") {
+            fd?.mark("dash", "impact", { at: new Vector3(m.x, 0, m.z), facing: m.facing })
+            fl.dash = false
+          }
+        }
+        if (fl.shield) {
+          const fs = foeAv(m.id, "shield")
+          fs?.track("shield", 0, new Vector3(m.x, 0, m.z))
+          if (m.shieldUntil <= fight.time || m.state === "dead") {
+            fs?.mark("shield", "end", { at: new Vector3(m.x, 0, m.z), facing: m.facing })
+            fl.shield = false
+          }
+        }
+      }
+      if (entered && cur?.skill && !quiet && !fSlash && !fDash && !fUlt) {
         const c = mobColor(m.kind)
         const sx = Math.sin(m.facing)
         const sz = Math.cos(m.facing)
@@ -2628,6 +2777,8 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       skillFx.dispose()
       avGone = true
       av?.dispose()
+      for (const f of foeAvs.values()) f.av.dispose()
+      foeAvs.clear()
       vfx.dispose()
       hero.dispose()
       lib.dispose()

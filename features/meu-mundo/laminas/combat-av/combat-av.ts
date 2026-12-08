@@ -112,6 +112,11 @@ export interface AvContext {
    * true = o jogo moveu as dele (o efeito não desenha cópia).
    */
   elders?: (a: Vector3 | null, b: Vector3 | null, grow?: number) => boolean
+  /**
+   * 08/12: o efeito é do INIMIGO (o monstro na luta). O Máximo encolhe o escudo (3× de um corpo de 4 m punha a
+   * câmera de quem joga dentro de uma placa) e não escurece o mundo.
+   */
+  foe?: boolean
 }
 
 export interface AvKit {

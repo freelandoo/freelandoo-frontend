@@ -128,7 +128,9 @@ export function maxUlt(look: FamilyLook, sig: Signature, spec: MaxSpec) {
     const ramp = spec.ramp ?? rampOf(sig)
     // 08/12: o escudo PRÓPRIO 3× é o poder que nasce antes da aparição (o Golem segue com as placas da família)
     const own = SPECIAL_SHIELDS[sig.id]
-    const shield = (own ? specialShield(look, sig, own, spec.shieldK) : familyShield(look, sig, spec.shieldK))(ctx)
+    // 08/12: no inimigo o escudo do Máximo fica menor (a câmera de quem joga ficava dentro dele)
+    const shieldK = ctx.foe ? Math.min(spec.shieldK, 1.4) : spec.shieldK
+    const shield = (own ? specialShield(look, sig, own, shieldK) : familyShield(look, sig, shieldK))(ctx)
 
     // selo: anel que abre do centro revelando o desenho (modo radial), gira devagar
     const stex = sigilTex(scene, `${k.root.name}-sigil-tex`, spec.sigil, tier === "low" ? 512 : 1024)
@@ -185,7 +187,7 @@ export function maxUlt(look: FamilyLook, sig: Signature, spec: MaxSpec) {
     let H = 2
     const at = new Vector3()
     const fwd = new Vector3(0, 0, 1)
-    const R = () => 0.95 * Math.max(0.7, H / 1.9) * spec.shieldK * 1.15
+    const R = () => 0.95 * Math.max(0.7, H / 1.9) * shieldK * 1.15
 
     const hideAll = () => {
       sigil.mesh.setEnabled(false)
