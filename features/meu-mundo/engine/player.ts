@@ -239,6 +239,11 @@ export class Character {
   }
   private fightHover = false
 
+  /** Caído no último quadro (queda/morte): camadas que somam rotação nos ossos devem parar. */
+  get boxeHolding() {
+    return !!this.rig?.holding
+  }
+
   /** Golpe/reação/queda de uma vez, do trecho from–to do clipe, em `dur` s (ver AvatarRig.boxeAct). */
   boxeAct(clip: BoxeClip, dur: number, from = 0, to = 1, hold = false) {
     return this.rig?.boxeAct(clip, dur, from, to, hold) ?? false

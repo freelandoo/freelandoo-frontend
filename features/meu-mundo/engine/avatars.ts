@@ -1779,6 +1779,10 @@ export class AvatarRig {
   private boxeClip: BoxeClip | null = null
   private boxeLeft = 0
   private boxeHold = false
+  /** Parado no último quadro de um gesto (queda/morte): o grupo pausado não reescreve os ossos. */
+  get holding() {
+    return this.boxeHold
+  }
 
   /**
    * Toca `clip` uma vez, do trecho `from`–`to` (0–1 do clipe), esticado para

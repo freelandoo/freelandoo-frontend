@@ -57,6 +57,12 @@ export interface MotionInput {
   /** Alvo no mundo (cabeça segue), ou null. */
   target: Vector3 | null
   combat: boolean
+  /**
+   * 08/12 (Alex: "depois que perdem, ficam com a parte de cima da cintura girando"): caído/morto, o clipe fica
+   * PAUSADO no último quadro e não reescreve os ossos — somar rotação a cada quadro acumulava e o tronco girava.
+   * true = a camada não toca em nada.
+   */
+  still?: boolean
 }
 
 type Bones = { hips: TransformNode; spine: TransformNode; chest: TransformNode; neck: TransformNode; head: TransformNode; lsh: TransformNode | null; rsh: TransformNode | null }
@@ -138,6 +144,7 @@ export class MotionLayer {
     this.t += dt
     const P = this.profile
     const i = this.input
+    if (i.still) return
     const lowTier = this.tier === "low"
 
     // postura própria (sempre, inclusive no low: é a identidade)

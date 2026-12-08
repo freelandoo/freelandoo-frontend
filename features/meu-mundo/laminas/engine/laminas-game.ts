@@ -2100,7 +2100,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     hero.place(p.x, p.z, p.facing, 0, 0)
     const sp = Math.hypot(p.vx, p.vz)
     const tgt = fight.target()
-    if (av && avReady) av.motion.feed({ vx: p.vx, vz: p.vz, facing: p.facing, target: tgt ? avTarget.set(tgt.x, hero.height * 0.6, tgt.z) : null, combat: p.hp > 0 })
+    if (av && avReady) av.motion.feed({ vx: p.vx, vz: p.vz, facing: p.facing, target: tgt ? avTarget.set(tgt.x, hero.height * 0.6, tgt.z) : null, combat: p.hp > 0, still: p.hp <= 0 || hero.boxeHolding })
     const near = !!tgt && Math.hypot(tgt.x - p.x, tgt.z - p.z) < 9
     let base: BoxeBase | null = GUARD
     if (p.state === "win") base = moves ? moves.win : "BWin"
