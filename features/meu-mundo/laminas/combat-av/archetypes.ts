@@ -15,23 +15,24 @@ const PREFIX: Record<AvArch, string> = { st: "Kst", sw: "Ksw", hm: "Khm", cl: "K
 
 // 08/12 (Alex: "liga tudo já pra eu testar"): as 10 famílias passam a tocar os golpes do Tripo por família de arma
 // (texto→movimento, mesmos nomes K<arch><Move>; MEU MUNDO 3D/pipeline/locomocao/tripo-anim/FAMILIAS.md, spec-fam.json).
+// t2 (08/12): o mesmo arquivo ganha ataques comuns, combo, levar golpe e morrer (family/common.ts, spec-fam2.json).
 // Os anim-kimodo-<arch>-k1.glb ficam no public para voltar trocando só o nome. Zephyra e Golem seguem com a ficha à mão.
 export const KIMODO_ARCH_FILE: Record<AvArch, string> = {
-  st: "anim-tripo-st-t1.glb",
-  sw: "anim-tripo-sw-t1.glb",
-  hm: "anim-tripo-hm-t1.glb",
-  cl: "anim-tripo-cl-t1.glb",
-  bw: "anim-tripo-bw-t1.glb",
-  gn: "anim-tripo-gn-t1.glb",
-  bx: "anim-tripo-bx-t1.glb",
-  hd: "anim-tripo-hd-t1.glb",
-  m1: "anim-tripo-m1-t1.glb",
-  cn: "anim-tripo-cn-t1.glb",
+  st: "anim-tripo-st-t2.glb",
+  sw: "anim-tripo-sw-t2.glb",
+  hm: "anim-tripo-hm-t2.glb",
+  cl: "anim-tripo-cl-t2.glb",
+  bw: "anim-tripo-bw-t2.glb",
+  gn: "anim-tripo-gn-t2.glb",
+  bx: "anim-tripo-bx-t2.glb",
+  hd: "anim-tripo-hd-t2.glb",
+  m1: "anim-tripo-m1-t2.glb",
+  cn: "anim-tripo-cn-t2.glb",
   zp: "anim-kimodo-zephyra-k2.glb",
   gl: "anim-kimodo-golem-k2.glb",
 }
 
-export type AvMove = "Idle" | "Slash" | "Dash" | "Shield" | "Ult"
+export type AvMove = "Idle" | "Slash" | "Dash" | "Shield" | "Ult" | "Atk1" | "Atk2" | "Atk3" | "Atk4" | "Combo" | "Hit" | "Die"
 export const archClip = (a: AvArch, m: AvMove) => `${PREFIX[a]}${m}`
 
 /** Pesado = carga mais longa, mistura mais lenta, inclina pouco. */

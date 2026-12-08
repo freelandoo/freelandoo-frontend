@@ -80,7 +80,9 @@ import { abilityKit } from "../abilities/registry"
 import { CombatAv } from "../combat-av/combat-av"
 import { avKitOf } from "../combat-av/registry"
 import type { AvKit, AvSlot as FoeAvSlot } from "../combat-av/combat-av"
+import { isFlyer } from "../../engine/anim-machine"
 import { archOf, castHandsOf } from "../combat-av/archetypes"
+import { FAM_FALL_DUR, familyMoves, type FamSeg } from "../combat-av/family/common"
 import type { AvSlot } from "../combat-av/combat-av"
 import { signatureOf } from "../abilities/signatures"
 import { fightSamples } from "./fight-samples"
@@ -680,6 +682,14 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   // 07/12 (elenco): todo corpo fora do ringue entra no motor; o arquétipo (arma + postura) escolhe os clipes do Kimodo
   const avArch = archOf({ body: opts.body, ring: !!ring, claws, stoneHero, bow, gun, brute, clan })
   lib.kimodoArch = avArch
+  // 08/12 (Alex): ataques comuns, combo, levar golpe e morrer pela FAMÍLIA (Tripo, family/common.ts); sem o clipe no
+  // corpo (arquivo não baixou), cai no da classe abaixo
+  const fam = familyMoves(avArch)
+  const famPick = (list: FamSeg[] | undefined): Seg | null => {
+    const c = list && list.length ? pick(list) : null
+    return c && hero.hasClip(c.clip) ? (c as Seg) : null
+  }
+  const famOn = (c: FamSeg | undefined): Seg | null => (c && hero.hasClip(c.clip) ? (c as Seg) : null)
   // Manopla e Brasa (07/12): poderes saem das MÃOS; a arma fica nas costas e só o golpe básico a usa
   const castHands = !ring && !bow && !gun && clan ? castHandsOf(opts.body) : null
   const avKit = avKitOf(kitBody, avArch)
@@ -691,6 +701,10 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   shadowMat.alpha = 0.35
   const hero = new Character(scene, lib, { shadow: shadowMat }, opts.body, null, true, opts.look ?? "")
   hero.setBoxe(GUARD)
+  // 08/12 (Alex: "deixa ele pairando na luta"): a Brasa luta no ar — guarda = pairar do voo (frente A), golpes da família
+  // por cima; sem os clipes de voo, fica no chão como antes
+  const hoverFight = !ring && isFlyer(opts.body)
+  hero.setFightHover(hoverFight)
   // Ajustes depois das animações (antes da pegada da arma, que nasce depois):
   // guarda baixa dos corpos volumosos e a mão do cajado de mago.
   // Efeitos (mm3d-58): arco da arma, clarão e anel no acerto, raios na vitória, poeira.
@@ -1494,7 +1508,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             if (clan !== "raposa") vfx.burst(new Vector3(fight.me.x, 1.2, fight.me.z), gc)
             pop(new Vector3(fight.me.x, 2.6, fight.me.z), "S!", "#FFE45C", 40, 3)
           }
-          const c = !moves ? SWING_CLIPS[e.combo] : e.rank === 3 ? pick(moves.special) : pick(moves.swings[e.combo])
+          const c = (fam ? famPick(e.rank === 3 ? fam.special : fam.swings[e.combo]) : null) ?? (!moves ? SWING_CLIPS[e.combo] : e.rank === 3 ? pick(moves.special) : pick(moves.swings[e.combo]))
           hero.boxeAct(c.clip, dur, c.from, c.to)
           if (!smp.swing(e.combo)) audio.whoosh()
           // fatia B: antecipação — o brilho junta na ponta da arma até o contato
@@ -1516,7 +1530,8 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             shotOff.set(e.id, { off: from.subtract(new Vector3(s.x, s.y, s.z)), range: Math.max(s.left, 0.01), at: from.clone() })
             if (arrows) {
               arrows.shot(e.id, from, e.heavy, e.rank === 3 ? 1.6 : 1)
-              if (bow) hero.boxeAct("ArShot", 0.34, 0, 0.9)
+              // o recuo do arco antigo só sem o golpe da família (o do Tripo já solta a flecha)
+              if (bow && !famOn(fam?.swings[0][0])) hero.boxeAct("ArShot", 0.34, 0, 0.9)
             }
             else vfx.shot(e.id, from, e.heavy, e.rank === 3 ? 1.6 : 1)
           }
@@ -1869,7 +1884,11 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             if (!calm) hitStop = Math.max(hitStop, e.dead ? 0.14 : e.heavy ? 0.09 : 0.035)
             if (!smp.took(e.heavy, false)) audio.punch(e.heavy ? 1 : 0.5, false)
             shake = Math.max(shake, e.heavy ? 0.32 : 0.16)
-            if (moves) {
+            const famFall = e.dead && fam ? famOn({ clip: fam.fall[0], from: 0, to: 1 }) : null
+            const famHit = !e.dead && fam ? famOn(e.heavy ? fam.hitHeavy : fam.hit) : null
+            if (famFall) hero.boxeAct(famFall.clip, FAM_FALL_DUR, 0, 1, true)
+            else if (famHit) hero.boxeAct(famHit.clip, e.heavy ? 0.7 : 0.36, famHit.from, famHit.to)
+            else if (moves) {
               if (e.dead) hero.boxeAct(pick(moves.fall), 1.6, 0, 1, true)
               else if (e.heavy) hero.boxeAct(moves.hitHeavy.clip, 0.7, moves.hitHeavy.from, moves.hitHeavy.to)
               else hero.boxeAct(moves.hit.clip, 0.36, moves.hit.from, moves.hit.to)
@@ -2072,6 +2091,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     const near = !!tgt && Math.hypot(tgt.x - p.x, tgt.z - p.z) < 9
     let base: BoxeBase | null = GUARD
     if (p.state === "win") base = moves ? moves.win : "BWin"
+    else if (hoverFight && p.state === "idle" && hero.hasClip("FlyHover") && !(sp > 0.3 && !near)) base = "FlyHover"
     else if (ranged && p.state === "idle" && sp > 0.3) {
       // anda de costas e de lado mirando (o arco só tem o passo para a esquerda)
       const fwd = (p.vx * Math.sin(p.facing) + p.vz * Math.cos(p.facing)) / sp

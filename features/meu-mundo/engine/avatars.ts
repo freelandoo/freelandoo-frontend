@@ -498,7 +498,7 @@ const GARRAS_FILE = "anim-garras-sergio-m71.glb"
  */
 const KIMODO_FILE: Partial<Record<string, string>> = { zephyra: "anim-kimodo-zephyra-k1.glb", golem: "anim-kimodo-golem-k1.glb" }
 // 07/12 (elenco): um arquivo por ARQUÉTIPO (laminas/combat-av/archetypes.ts); a luta diz qual em `kimodoArch`
-const KIMODO_CLIPS = ["KzIdle", "KzSlash", "KzDash", "KzShield", "KzUlt", "KgIdle", "KgSlash", "KgDash", "KgShield", "KgUlt", "KstIdle", "KstSlash", "KstDash", "KstShield", "KstUlt", "KswIdle", "KswSlash", "KswDash", "KswShield", "KswUlt", "KhmIdle", "KhmSlash", "KhmDash", "KhmShield", "KhmUlt", "KclIdle", "KclSlash", "KclDash", "KclShield", "KclUlt", "KbwIdle", "KbwSlash", "KbwDash", "KbwShield", "KbwUlt", "KgnIdle", "KgnSlash", "KgnDash", "KgnShield", "KgnUlt", "KbxIdle", "KbxSlash", "KbxDash", "KbxShield", "KbxUlt", "KhdIdle", "KhdSlash", "KhdDash", "KhdShield", "KhdUlt", "Km1Idle", "Km1Slash", "Km1Dash", "Km1Shield", "Km1Ult", "KcnIdle", "KcnSlash", "KcnDash", "KcnShield", "KcnUlt"] as const
+const KIMODO_CLIPS = ["KzIdle", "KzSlash", "KzDash", "KzShield", "KzUlt", "KgIdle", "KgSlash", "KgDash", "KgShield", "KgUlt", "KstIdle", "KstSlash", "KstDash", "KstShield", "KstUlt", "KswIdle", "KswSlash", "KswDash", "KswShield", "KswUlt", "KhmIdle", "KhmSlash", "KhmDash", "KhmShield", "KhmUlt", "KclIdle", "KclSlash", "KclDash", "KclShield", "KclUlt", "KbwIdle", "KbwSlash", "KbwDash", "KbwShield", "KbwUlt", "KgnIdle", "KgnSlash", "KgnDash", "KgnShield", "KgnUlt", "KbxIdle", "KbxSlash", "KbxDash", "KbxShield", "KbxUlt", "KhdIdle", "KhdSlash", "KhdDash", "KhdShield", "KhdUlt", "Km1Idle", "Km1Slash", "Km1Dash", "Km1Shield", "Km1Ult", "KcnIdle", "KcnSlash", "KcnDash", "KcnShield", "KcnUlt", "KstAtk1", "KstAtk2", "KstAtk3", "KstAtk4", "KstCombo", "KstHit", "KstDie", "KswAtk1", "KswAtk2", "KswAtk3", "KswAtk4", "KswCombo", "KswHit", "KswDie", "KhmAtk1", "KhmAtk2", "KhmAtk3", "KhmAtk4", "KhmCombo", "KhmHit", "KhmDie", "KclAtk1", "KclAtk2", "KclAtk3", "KclAtk4", "KclCombo", "KclHit", "KclDie", "KbwAtk1", "KbwAtk2", "KbwAtk3", "KbwAtk4", "KbwCombo", "KbwHit", "KbwDie", "KgnAtk1", "KgnAtk2", "KgnAtk3", "KgnAtk4", "KgnCombo", "KgnHit", "KgnDie", "KbxAtk1", "KbxAtk2", "KbxAtk3", "KbxAtk4", "KbxCombo", "KbxHit", "KbxDie", "KhdAtk1", "KhdAtk2", "KhdAtk3", "KhdAtk4", "KhdCombo", "KhdHit", "KhdDie", "Km1Atk1", "Km1Atk2", "Km1Atk3", "Km1Atk4", "Km1Combo", "Km1Hit", "Km1Die", "KcnAtk1", "KcnAtk2", "KcnAtk3", "KcnAtk4", "KcnCombo", "KcnHit", "KcnDie"] as const
 /**
  * Máquina de animações (08/12): o resto dos clipes do Tripo (emoções, gestos, danças, vitória/derrota, golpes e
  * reações), `T_<clipe>`, num arquivo por conjunto que só baixa no primeiro emote (anim-machine.ts EMOTES).
@@ -532,7 +532,7 @@ export interface GincanaPose {
 const BOXE_STEP_SPEED = { BStepF: 0.91, BStepB: 0.79, BStepL: 0.61, BStepR: 0.61 } as const
 export type BoxeClip = (typeof BOXE_CLIPS)[number] | ClanClip | BruteClip | (typeof GARRAS_CLIPS)[number] | (typeof KIMODO_CLIPS)[number]
 /** Pose-base da luta: guarda, aquecimento, cansado, machucado, andando para o canto, vitória. */
-export type BoxeBase = "KzIdle" | "KgIdle" | "GaIdle" | "GaRoar" | "ArIdle" | "ArRun" | "ArWalkL" | "ArWalkB" | "FgPlay4" | "FgRel" | "FgWalk" | "FgRun" | "FgBack" | "FgStrafe" | "FgStrafe2" | "BGuard" | "BWarm" | "BWin" | "TiredIdle" | "InjuredIdle" | "Idle" | "Walk" | "VIdle" | "VPower" | "RBlock" | "RCast" | "RIdle" | "XIdle" | "XWalk" | "XRun" | "XThump"
+export type BoxeBase = "FlyHover" | "KzIdle" | "KgIdle" | "GaIdle" | "GaRoar" | "ArIdle" | "ArRun" | "ArWalkL" | "ArWalkB" | "FgPlay4" | "FgRel" | "FgWalk" | "FgRun" | "FgBack" | "FgStrafe" | "FgStrafe2" | "BGuard" | "BWarm" | "BWin" | "TiredIdle" | "InjuredIdle" | "Idle" | "Walk" | "VIdle" | "VPower" | "RBlock" | "RCast" | "RIdle" | "XIdle" | "XWalk" | "XRun" | "XThump"
 /** Golpes e reações tocam uma vez (quem dispara é o boxeAct, nunca o laço). */
 const BOXE_LOOP = new Set<string>(["BGuard", "BWarm", "BWin", "BStepF", "BStepB", "BStepL", "BStepR"])
 const ONE_SHOT = new Set<string>(["Land", "SkatePush", "Air", "AirSide", "Air2", ...BOXE_CLIPS.filter((c) => !BOXE_LOOP.has(c)), "GJump", "GFall", "GRise", "GUp", ...CLAN_CLIPS.filter((c) => !CLAN_LOOP.has(c)), ...BRUTE_CLIPS.filter((c) => !BRUTE_LOOP.has(c)), ...GARRAS_CLIPS.filter((c) => c !== "GaIdle"), ...KIMODO_CLIPS.filter((c) => !c.endsWith("Idle"))])
@@ -1911,6 +1911,9 @@ export class AvatarRig {
   private hoverClock = Math.random() * 10
 
   /** Voador com os clipes de voo carregados (sem eles, o marcador: anda no chão). */
+  /** Na luta, o voador (Brasa) paira em vez de pisar (08/12, Alex: "deixa ele pairando na luta"); caído, desce. */
+  fightHover = false
+
   get flyReady() {
     return isFlyer(this.body) && !!this.peek("FlyHover")
   }
@@ -2010,7 +2013,7 @@ export class AvatarRig {
     this.emoteOut = this.layer === "emote" && layer !== "emote" ? 0.4 : Math.max(0, this.emoteOut - dt)
     this.prevLayer = this.layer
     this.layer = layer
-    this.hover(dt, layer === "fly")
+    this.hover(dt, layer === "fly" || (layer === "fight" && this.fightHover && this.flyReady && !this.boxeHold))
     if (layer !== "emote" && layer !== "ground" && this.emoteClip) this.stopEmote()
     if (layer === "gincana") return this.gincanaUpdate(dt, this.gincana!)
     if (layer === "fight" && this.boxe) {

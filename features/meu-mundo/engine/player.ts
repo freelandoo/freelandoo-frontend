@@ -166,6 +166,7 @@ export class Character {
     next.setParent(this.sizer)
     next.pose = this.pose
     next.boxe = this.boxeBase
+    next.fightHover = this.fightHover
     next.gincana = this.gincanaPose
     next.idleStyle = this.idle
     next.update(0, this.move, this.speed, this.tired, this.unwell)
@@ -230,6 +231,13 @@ export class Character {
     if (this.rig) this.rig.boxe = base
   }
   private boxeBase: BoxeBase | null = null
+
+  /** Luta: o voador paira (AvatarRig.fightHover). */
+  setFightHover(on: boolean) {
+    this.fightHover = on
+    if (this.rig) this.rig.fightHover = on
+  }
+  private fightHover = false
 
   /** Golpe/reação/queda de uma vez, do trecho from–to do clipe, em `dur` s (ver AvatarRig.boxeAct). */
   boxeAct(clip: BoxeClip, dur: number, from = 0, to = 1, hold = false) {
