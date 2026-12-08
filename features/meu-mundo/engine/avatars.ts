@@ -363,9 +363,9 @@ function openArms(hips: TransformNode, segs: TransformNode[], hands: readonly (T
  * cima para a frente (em torno do eixo do lado do corpo, depois das animações) vai sendo ajustado até a MÉDIA do
  * ciclo chegar a RUN_HAND_DEG. O balanço do clipe fica.
  */
-// 60 de média ainda parecia 45° (Alex, na folha: o quadro pega o balanço baixo, mínimo ~41°): média 75 → mínimo ~55°
-export const RUN_HAND_DEG = 75
-type RunArmNodes = { arms: TransformNode[]; hands: TransformNode[]; feet: TransformNode[]; toes: TransformNode[] }
+// com o cotovelo em L (runElbowL) a mão já fica ~45° à frente com o braço de cima na vertical
+export const RUN_HAND_DEG = 60
+type RunArmNodes = { arms: TransformNode[]; fores: TransformNode[]; hands: TransformNode[]; feet: TransformNode[]; toes: TransformNode[] }
 function bodyAxes(n: RunArmNodes) {
   const up = new Vector3(0, 1, 0)
   const fw = n.toes[0].getAbsolutePosition().subtract(n.feet[0].getAbsolutePosition()).addInPlace(n.toes[1].getAbsolutePosition().subtract(n.feet[1].getAbsolutePosition()))
@@ -385,6 +385,30 @@ function runHandAngle(n: RunArmNodes): number | null {
     return acc + Math.atan2(Vector3.Dot(d, ax.fw), -d.y)
   }, 0) / n.arms.length
   return Number.isFinite(v) ? v : null
+}
+/**
+ * 08/12 (Alex: "a curva tem que ser em L, não em C, ângulo reto"): o SlowRun fecha o cotovelo até ~55° por dentro.
+ * O antebraço fica a 90° do braço de cima, apontado para a frente do corpo; `w` mistura com a pose do clipe.
+ */
+function runElbowL(n: RunArmNodes, w: number) {
+  for (const t of n.toes) freshWorld(t)
+  const ax = bodyAxes(n)
+  if (!ax) return
+  n.arms.forEach((a, i) => {
+    freshWorld(n.hands[i])
+    const sh = a.getAbsolutePosition(), el = n.fores[i].getAbsolutePosition()
+    const u = el.subtract(sh).normalize()
+    const f = n.hands[i].getAbsolutePosition().subtract(el)
+    // antebraço para a FRENTE do corpo (no clipe ele dobra para dentro e, nos corpos largos, cruzava a barriga):
+    // 80% frente + 20% o plano do clipe, sempre a 90° do braço de cima
+    const ort = (v: Vector3) => v.subtract(u.scale(Vector3.Dot(v, u)))
+    const pf = ort(ax.fw), pc = ort(f)
+    if (pf.lengthSquared() < 1e-10 || pc.lengthSquared() < 1e-10) return
+    const dir = ort(pf.normalize().scale(0.8).addInPlace(pc.normalize().scale(0.2)))
+    if (dir.lengthSquared() < 1e-10) return
+    const to = Vector3.Lerp(f.normalizeToNew(), dir.normalize(), w)
+    aimBone(n.fores[i], f, to)
+  })
 }
 /** Gira os dois braços de cima `off` rad para a frente (depois das animações). */
 function runArmsApply(n: RunArmNodes, off: number) {
@@ -1263,17 +1287,19 @@ export class AvatarRig {
     }
     if (!fix) {
       const nm = (n: string) => (["Left", "Right"] as const).map((sd) => this.node(`mixamorig:${sd}${n}`))
-      const [arms, hands, feet, toes] = [nm("Arm"), nm("Hand"), nm("Foot"), nm("ToeBase")]
+      const [arms, fores, hands, feet, toes] = [nm("Arm"), nm("ForeArm"), nm("Hand"), nm("Foot"), nm("ToeBase")]
       const hips = this.node("mixamorig:Hips")
-      const all = [...arms, ...hands, ...feet, ...toes]
-      if (hips?.parent && all.every((b) => b) && arms.every((b) => b!.rotationQuaternion)) {
+      const all = [...arms, ...fores, ...hands, ...feet, ...toes]
+      if (hips?.parent && all.every((b) => b) && [...arms, ...fores].every((b) => b!.rotationQuaternion)) {
         const scene = root.getScene()
-        const n = { arms, hands, feet, toes } as RunArmNodes
+        const n = { arms, fores, hands, feet, toes } as RunArmNodes
         const runW = () => (this.groups.SlowRun?.isPlaying ? this.groups.SlowRun.weight : 0)
         this.runArmObs = scene.onAfterAnimationsObservable.add(() => {
           if (this.frozen || this.disposed) return
           const wr = runW()
-          if (wr >= 0.01) runArmsApply(n, this.runArmOff * wr)
+          if (wr < 0.01) return
+          runElbowL(n, wr)
+          runArmsApply(n, this.runArmOff * wr)
         })
         this.runArmObs2 = scene.onAfterRenderObservable.add(() => {
           if (this.frozen || this.disposed || runW() < 0.9) return
