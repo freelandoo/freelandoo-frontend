@@ -322,7 +322,7 @@ const _X = new Vector3(1, 0, 0)
  * pai de cada osso (a direção é medida no mundo, depois das animações). Conferido no harness das classes:
  * 20° exatos nas 4 fases do Walk, dos dois lados.
  */
-function openArms(hips: TransformNode, segs: TransformNode[], hands: readonly (TransformNode | null)[], th: number, w: number) {
+function openArms(hips: TransformNode, segs: TransformNode[], hands: readonly (TransformNode | null)[], th: number, w: number, minOnly = false) {
   const top = hips.parent as TransformNode
   const chain: TransformNode[] = []
   for (let n: Node | null = segs[0].parent; n; n = n.parent) chain.unshift(n as TransformNode)
@@ -342,6 +342,7 @@ function openArms(hips: TransformNode, segs: TransformNode[], hands: readonly (T
     const d = b.getAbsolutePosition().subtract(ap).normalize()
     const o = X.scale(Vector3.Dot(ap.subtract(hp), X) >= 0 ? 1 : -1)
     const s = Vector3.Dot(d, o)
+    if (minOnly && s >= Math.sin(th)) continue // só abre: o que já está mais aberto fica
     const r = d.subtract(o.scale(s))
     const rl = r.length()
     if (rl < 1e-4) continue
@@ -365,6 +366,8 @@ function openArms(hips: TransformNode, segs: TransformNode[], hands: readonly (T
  */
 // com o cotovelo em L (runElbowL) a mão já fica ~45° à frente com o braço de cima na vertical
 export const RUN_HAND_DEG = 60
+/** 08/12 (Alex: "o braço ficou cruzado, abre os braços pra eles ficarem retos pra baixo"): parado, braço e antebraço ficam pelo menos esse ângulo (graus) para fora do lado do corpo. */
+export const IDLE_ARM_OPEN = 6
 type RunArmNodes = { arms: TransformNode[]; fores: TransformNode[]; hands: TransformNode[]; mids: TransformNode[]; feet: TransformNode[]; toes: TransformNode[] }
 function bodyAxes(n: RunArmNodes) {
   const up = new Vector3(0, 1, 0)
@@ -1327,6 +1330,10 @@ export class AvatarRig {
     {
       const walk = this.groups.Walk
       const shs = (["Left", "Right"] as const).map((sd) => this.node(`mixamorig:${sd}Shoulder`))
+      const upa = (["Left", "Right"] as const).map((sd) => [this.node(`mixamorig:${sd}Arm`), this.node(`mixamorig:${sd}ForeArm`)] as const)
+      const hips = this.node("mixamorig:Hips")
+      const segs = [upa[0][0], upa[0][1], upa[1][0], upa[1][1]]
+      const hands = [this.node("mixamorig:LeftHand"), this.node("mixamorig:RightHand")] as const
       const wq = shs.map((n) => {
         const a = n && walk?.targetedAnimations.find((t) => t.target === n && t.animation.targetProperty === "rotationQuaternion")?.animation
         const q = a?.evaluate(walk.from) as Quaternion | undefined
@@ -1341,7 +1348,23 @@ export class AvatarRig {
             if (g?.isPlaying) w += g.weight
           }
           if (w < 0.01) return
+          // o braço pendura da clavícula: baixar a clavícula girava o braço para dentro (mãos cruzadas na barriga,
+          // Alex: "o braço ficou cruzado, abre os braços pra eles ficarem retos pra baixo"); o braço de cima volta
+          // à direção que tinha no clipe e só o ombro desce
+          const dirs = upa.map(([ar, fo]) => {
+            if (!ar || !fo) return null
+            freshWorld(fo)
+            return fo.getAbsolutePosition().subtract(ar.getAbsolutePosition())
+          })
           shs.forEach((n, i) => Quaternion.SlerpToRef(n!.rotationQuaternion!, wq[i]!, Math.min(1, w), n!.rotationQuaternion!))
+          upa.forEach(([ar, fo], i) => {
+            const d0 = dirs[i]
+            if (!ar || !fo || !d0) return
+            freshWorld(fo)
+            aimBone(ar, fo.getAbsolutePosition().subtract(ar.getAbsolutePosition()), d0)
+          })
+          // e braço/antebraço pelo menos IDLE_ARM_OPEN° para fora do lado do corpo (reto para baixo, a mão não cruza)
+          if (hips?.parent && segs.every((x) => x?.rotationQuaternion)) openArms(hips, segs as TransformNode[], hands, (IDLE_ARM_OPEN * Math.PI) / 180, Math.min(1, w), true)
         })
       }
     }
