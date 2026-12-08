@@ -352,7 +352,7 @@ export function createPlaceGame(opts: PlaceGameOptions): PlaceGameHandle {
     visualFacing = lerpAngle(visualFacing, body.facing, 1 - Math.exp(-12 * dt))
     char.place(body.x, body.z, visualFacing, body.y)
     char.animate(dt, move, Math.hypot(body.vx, body.vz))
-    steps.update(move, Math.hypot(body.vx, body.vz), interiorFloor(def, body.floor, body.x, body.z))
+    steps.update(move, Math.hypot(body.vx, body.vz), interiorFloor(def, body.floor, body.x, body.z), char.takeFootfalls())
     if (barbells.count) barbells.update(dt, char, pose === "GymSquat", body.x, body.z, body.floor, visualFacing)
     if (kettles.count) kettles.update(dt, char, pose === "GymKettle", body.x, body.z, body.floor)
     for (const n of npcs) {

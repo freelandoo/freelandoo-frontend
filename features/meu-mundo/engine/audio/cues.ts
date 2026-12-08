@@ -34,6 +34,12 @@ export type UiCue = keyof typeof UI
 /** Piso → passos (interiores: `mat` das salas de meuMundoCenterInteriors.js; fora: o chão do lugar). */
 export type Floor = "wood" | "tile" | "carpet" | "stone" | "rubber" | "rua" | "grama" | "terra" | "areia" | "neve" | "metal"
 export const steps = (floor: Floor, run: boolean) => `passos-${floor}${run ? "-correr" : ""}`
+/**
+ * 07/12: UMA pisada por arquivo, tocada no quadro em que o pé encosta (AvatarRig.takeFootfalls). Recortes dos laços
+ * acima (pipeline/combat-av/comfy/passos_avulsos.py); piso sem recorte = sem passo, como antes.
+ */
+const STEP_SHOTS: Partial<Record<Floor, number>> = { wood: 2, tile: 3, carpet: 3, stone: 3, rubber: 3, rua: 3 }
+export const stepShots = (floor: Floor): string[] => Array.from({ length: STEP_SHOTS[floor] ?? 0 }, (_, i) => `passo-${floor}-${i + 1}`)
 export const FLOORS: Floor[] = ["wood", "tile", "carpet", "stone", "rubber", "rua", "grama", "terra", "areia", "neve", "metal"]
 
 /** Luta das Lâminas: o que toca em cada FightEvent (laminas/sim/fight.ts). */

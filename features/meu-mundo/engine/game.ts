@@ -972,7 +972,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     if (driving && veh) {
       input.jumpQueued = false
       driveFrame(Math.min(engine.getDeltaTime() / 1000, 0.25), boxes, now)
-      steps.update(0, 0, "rua")
+      steps.update(0, 0, "rua", 0)
     } else {
       local.char.tired = myPace < 1 || winded
       // 02/12: o pulo é desenho (a sala segue decidindo x/z); os outros veem pela mensagem "jump"
@@ -981,7 +981,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
         if (!input.blocked && local.jump()) net.send("jump", {})
       }
       local.update(dt, winded && intent.run ? { ...intent, run: false } : intent, boxes, limit, paceSpeeds(myPace, speeds, bodyStride(myBody, myHeight())))
-      steps.update(local.move, Math.hypot(local.body.vx, local.body.vz), "rua")
+      steps.update(local.move, Math.hypot(local.body.vx, local.body.vz), "rua", local.char.takeFootfalls())
     }
     // Dirigindo, a intenção a pé é zero (o controle a pé não age).
     local.char.tickBubble()

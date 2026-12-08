@@ -2957,6 +2957,125 @@
       "duracao_s": 1.0,
       "versao": 1,
       "modelo": "Stable Audio 3 Small-SFX"
+    },
+    "passo-wood-1": {
+      "arquivo": "sfx/deslocamento_ar/passo-wood-1.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-wood.v1.mp3 (0.55–0.85 s)"
+    },
+    "passo-wood-2": {
+      "arquivo": "sfx/deslocamento_ar/passo-wood-2.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-wood.v1.mp3 (1.46–1.76 s)"
+    },
+    "passo-tile-1": {
+      "arquivo": "sfx/deslocamento_ar/passo-tile-1.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-tile.v1.mp3 (0.21–0.51 s)"
+    },
+    "passo-tile-2": {
+      "arquivo": "sfx/deslocamento_ar/passo-tile-2.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-tile.v1.mp3 (0.71–1.01 s)"
+    },
+    "passo-tile-3": {
+      "arquivo": "sfx/deslocamento_ar/passo-tile-3.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-tile.v1.mp3 (1.18–1.48 s)"
+    },
+    "passo-carpet-1": {
+      "arquivo": "sfx/deslocamento_ar/passo-carpet-1.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-carpet.v1.mp3 (0.12–0.42 s)"
+    },
+    "passo-carpet-2": {
+      "arquivo": "sfx/deslocamento_ar/passo-carpet-2.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-carpet.v1.mp3 (0.59–0.89 s)"
+    },
+    "passo-carpet-3": {
+      "arquivo": "sfx/deslocamento_ar/passo-carpet-3.v1.mp3",
+      "duracao_s": 0.16,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-carpet.v1.mp3 (1.84–2.00 s)"
+    },
+    "passo-stone-1": {
+      "arquivo": "sfx/deslocamento_ar/passo-stone-1.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-stone.v1.mp3 (0.02–0.32 s)"
+    },
+    "passo-stone-2": {
+      "arquivo": "sfx/deslocamento_ar/passo-stone-2.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-stone.v1.mp3 (0.68–0.98 s)"
+    },
+    "passo-stone-3": {
+      "arquivo": "sfx/deslocamento_ar/passo-stone-3.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-stone.v1.mp3 (1.18–1.48 s)"
+    },
+    "passo-rubber-1": {
+      "arquivo": "sfx/deslocamento_ar/passo-rubber-1.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-rubber.v1.mp3 (0.14–0.44 s)"
+    },
+    "passo-rubber-2": {
+      "arquivo": "sfx/deslocamento_ar/passo-rubber-2.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-rubber.v1.mp3 (0.63–0.93 s)"
+    },
+    "passo-rubber-3": {
+      "arquivo": "sfx/deslocamento_ar/passo-rubber-3.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-rubber.v1.mp3 (1.24–1.54 s)"
+    },
+    "passo-rua-1": {
+      "arquivo": "sfx/deslocamento_ar/passo-rua-1.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-rua.v1.mp3 (0.05–0.35 s)"
+    },
+    "passo-rua-2": {
+      "arquivo": "sfx/deslocamento_ar/passo-rua-2.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-rua.v1.mp3 (0.71–1.01 s)"
+    },
+    "passo-rua-3": {
+      "arquivo": "sfx/deslocamento_ar/passo-rua-3.v1.mp3",
+      "duracao_s": 0.3,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "origem": "recorte de passos-rua.v1.mp3 (1.24–1.54 s)"
     }
   },
   "importado_em": "2026-12-05T12:49:51-03:00"

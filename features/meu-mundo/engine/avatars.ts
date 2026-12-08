@@ -228,19 +228,73 @@ const ASSETS = {
  * do conjunto (pé de apoio, build/classes_locomotion*_report.json).
  * -m61 (2026-11-02): mão reta na direção do antebraço (o punho chegava dobrado
  * até 41°; `straight_hands` no build).
+ * -kimodo-k1 (07/12, Alex: "está andando com as duas pernas simultâneas ... use o motor Kimodo para animar e
+ * corrigir todos"): andar e correr gerados no Kimodo (MEU MUNDO 3D/pipeline/combat-av/kimodo/loco.sh), pé de apoio
+ * travado no chão por IK e laço exato (loco_kimodo.mjs). `steps` = onde cada pé encosta, em fração do ciclo
+ * (esquerdo e direito misturados, em ordem: os sons de passo caem aí); `gait` = o GAIT_OFFSET (relatorio-<conjunto>.json).
  */
+type LocoSet = {
+  file: string
+  walk: number
+  run: number
+  gait: number
+  steps: { walk: readonly number[]; run: readonly number[] }
+  /** Miolo do apoio do pé esquerdo e do direito (fração do ciclo; o fim pode passar de 1): stanceSpeed mede aí cada corpo. */
+  stance?: { walk: readonly (readonly [number, number])[]; run: readonly (readonly [number, number])[] }
+}
 const LOCO = {
   // Sergio, deuses e classes (mesmo esqueleto)
-  sergio: { file: "anim-loco-classe-m-m61.glb", walk: 1.03, run: 3.394 },
-  ekaterina: { file: "anim-loco-ekaterina-m61.glb", walk: 1.32, run: 4.454 },
-} as const satisfies Record<keyof typeof ASSETS.anims, { file: string; walk: number; run: number }>
+  sergio: { file: "anim-loco-kimodo-sergio-k1.glb", walk: 1.32, run: 1.668, gait: -0.014, steps: { walk: [0.448, 0.931], run: [0.458, 0.917] }, stance: { walk: [[1.034, 1.31], [0.552, 0.828]], run: [[1, 1.167], [0.5, 0.708]] } },
+  ekaterina: { file: "anim-loco-kimodo-ekaterina-k1.glb", walk: 0.819, run: 2.182, gait: 0.035, steps: { walk: [0.39, 0.878], run: [0.435, 0.913] }, stance: { walk: [[1, 1.317], [0.488, 0.829]], run: [[1, 1.174], [0.522, 0.696]] } },
+} as const satisfies Record<keyof typeof ASSETS.anims, LocoSet>
 /**
  * Lore v2 B5: onde o pé pisa em cada clipe, em fração do ciclo (Blender, pé mais baixo de
  * cada lado). No m61 o correr pisa ~0,12 do ciclo antes do andar nos cinco conjuntos
  * (esquerdo: andar 0,50–0,52, correr 0,37; direito 0,96–1,00 × 0,87–0,93). `fallback` =
  * o Walk/SlowRun do arquivo de animações base (m59), quando a locomoção não carregou.
+ * 07/12: o deslocamento de cada conjunto mora em LOCO[conjunto].gait.
  */
-const GAIT_OFFSET = { loco: { sergio: -0.11, ekaterina: -0.11 }, fallback: -0.03 } as const
+const GAIT_OFFSET = { fallback: -0.03 } as const
+/**
+ * 07/12: m/s que o pé de apoio anda no clipe a 1× NESTE corpo — FK de cada perna com os ossos do corpo e as
+ * chaves do clipe, do começo ao fim do miolo do apoio de cada pé (média dos dois). Cada corpo tem coxa, canela e quadril próprios
+ * (juntas do build_deuses.py); a escala do nó do esqueleto sozinha errava 7–17% nos adultos e o pé de apoio
+ * escorregava (harness pipeline/locomocao). null = não deu para medir (fica a escala de sempre).
+ */
+function stanceSpeed(g: AnimationGroup, byName: Map<string, Node>, wins: readonly (readonly [number, number])[]): number | null {
+  const vs = wins.map((w, i) => footSpeed(g, byName, w, i === 0 ? "Left" : "Right")).filter((v): v is number => v !== null)
+  return vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null
+}
+function footSpeed(g: AnimationGroup, byName: Map<string, Node>, win: readonly [number, number], side: "Left" | "Right"): number | null {
+  const names = ["mixamorig:Hips", `mixamorig:${side}UpLeg`, `mixamorig:${side}Leg`, `mixamorig:${side}Foot`]
+  const nodes = names.map((n) => byName.get(n) as TransformNode | undefined)
+  if (nodes.some((n) => !n)) return null
+  const skel = nodes[0]!.parent as TransformNode | null
+  const anim = (n: Node, p: string) => g.targetedAnimations.find((t) => t.target === n && t.animation.targetProperty === p)?.animation
+  const rot0 = anim(nodes[0]!, "rotationQuaternion")
+  if (!rot0) return null
+  const span = g.to - g.from
+  const ankle = (u: number) => {
+    const fr = g.from + (((u % 1) + 1) % 1) * span
+    let p = ((anim(nodes[0]!, "position")?.evaluate(fr) as Vector3 | undefined) ?? nodes[0]!.position).clone()
+    let q = ((rot0.evaluate(fr) as Quaternion | undefined) ?? Quaternion.Identity()).clone()
+    for (let i = 1; i < nodes.length; i++) {
+      const n = nodes[i]!
+      p = p.add(n.position.rotateByQuaternionToRef(q, new Vector3()))
+      const lq = (anim(n, "rotationQuaternion")?.evaluate(fr) as Quaternion | undefined) ?? n.rotationQuaternion ?? Quaternion.Identity()
+      q = q.multiply(lq)
+    }
+    return skel ? p.multiplyInPlace(skel.scaling) : p
+  }
+  const [a, b] = win
+  if (!(b > a)) return null
+  const d = Vector3.Distance(ankle(a), ankle(b))
+  const secs = ((b - a) * span) / (rot0.framePerSecond || 60)
+  const v = d / Math.max(1e-3, secs)
+  return Number.isFinite(v) && v > 0.05 ? v : null
+}
+/** Passos do Walk/SlowRun do arquivo base (m59), quando a locomoção não carregou: dois por ciclo. */
+const STEPS_FALLBACK = { walk: [0, 0.5], run: [0, 0.5] } as const
 /**
  * Corpos VOLUMOSOS andando/correndo (2026-11-02, "os braços do ciborgue ficam
  * indo pra cima e cruzando"): o clipe do Sergio dobra o cotovelo e leva o
@@ -873,6 +927,8 @@ export class AvatarLibrary {
     // tocava o passo rápido demais e o pé escorregava.
     let natural: { walk: number; run: number } = { ...ANIM_NATURAL_SPEED }
     let gaitOffset: number = GAIT_OFFSET.fallback
+    let steps: { walk: readonly number[]; run: readonly number[] } = STEPS_FALLBACK
+    let stance: LocoSet["stance"] = undefined
     const locoWalk = loco?.animationGroups.find((g) => g.name === "Walk")
     const locoRun = loco?.animationGroups.find((g) => g.name === "SlowRun")
     if (locoWalk && locoRun) {
@@ -882,7 +938,9 @@ export class AvatarLibrary {
       groups.SlowRun = locoRun.clone(`SlowRun#${++cloneSeq}`, (old: Node) => byName.get(old.name) ?? null, true)
       const l = LOCO[ANIM_SET[id]]
       natural = { walk: l.walk, run: l.run }
-      gaitOffset = GAIT_OFFSET.loco[ANIM_SET[id]]
+      gaitOffset = l.gait
+      steps = l.steps
+      stance = "stance" in l ? l.stance : undefined
     }
     // 05/12: linha de corpo no provisório — largura/profundidade no nó do esqueleto (a altura segue a escala de sempre)
     const shape = lineShapeOf(id)
@@ -891,9 +949,18 @@ export class AvatarLibrary {
       skel.scaling.x *= shape.w
       skel.scaling.z *= shape.d
     }
-    if (isClanBody(id) || isTall(id) || isYoungBody(id) || isLineBody(id) || id === "brutamontes") {
-      const k = Math.abs((byName.get("mixamorig:Hips")?.parent as TransformNode | null)?.scaling.y ?? 1)
-      if (k > 0.5 && k < 5) natural = { walk: natural.walk * k, run: natural.run * k }
+    const kSkel = Math.abs((byName.get("mixamorig:Hips")?.parent as TransformNode | null)?.scaling.y ?? 1)
+    const scaled = isClanBody(id) || isTall(id) || isYoungBody(id) || isLineBody(id) || id === "brutamontes"
+    if (scaled && kSkel > 0.5 && kSkel < 5) natural = { walk: natural.walk * kSkel, run: natural.run * kSkel }
+    // 07/12: com a locomoção do Kimodo, a velocidade natural é MEDIDA no corpo (stanceSpeed); fora de 0,5–2× da
+    // estimativa com a escala do esqueleto (medida estranha) fica a estimativa. Os monstros (fora da lista acima)
+    // ficavam com a velocidade do Sergio: o clipe batia no teto de 2,2× e o pé escorregava ~3 m/s.
+    if (stance) {
+      const kk = !scaled && kSkel > 0.5 && kSkel < 5 ? kSkel : 1
+      const mw = stanceSpeed(groups.Walk, byName, stance.walk)
+      const mr = stanceSpeed(groups.SlowRun, byName, stance.run)
+      if (mw && mw > natural.walk * kk * 0.5 && mw < natural.walk * kk * 2) natural = { ...natural, walk: mw }
+      if (mr && mr > natural.run * kk * 0.5 && mr < natural.run * kk * 2) natural = { ...natural, run: mr }
     }
     const sitSrc = sit?.animationGroups.find((g) => g.name === "Sit")
     if (sitSrc) groups.Sit = sitSrc.clone(`Sit#${++cloneSeq}`, (old: Node) => byName.get(old.name) ?? null, true)
@@ -959,6 +1026,7 @@ export class AvatarLibrary {
     const rig = new AvatarRig(this, id, entries, root, groups, meshes, feet, ANKLE_REST[ANIM_SET[id]], lod)
     rig.natural = natural
     rig.gaitOffset = gaitOffset
+    rig.steps = steps
     // Descanso e veículo só viram cópia quando o corpo precisa: com 26 na rua, as 13
     // cópias paradas de cada um eram a maior parte da memória das animações.
     for (const [set, clips] of [[rest, REST_CLIPS], [ride, RIDE_CLIPS], [idleC, IDLE_CLIPS]] as const) {
@@ -1064,6 +1132,10 @@ export class AvatarRig {
   natural: { walk: number; run: number } = { ...ANIM_NATURAL_SPEED }
   /** B5: fração do ciclo do correr = a do andar + isto (o mesmo pé no chão; GAIT_OFFSET). */
   gaitOffset: number = GAIT_OFFSET.fallback
+  /** 07/12: onde cada pé encosta no Walk e no SlowRun (fração do ciclo; LOCO[conjunto].steps). */
+  steps: { walk: readonly number[]; run: readonly number[] } = STEPS_FALLBACK
+  /** Fração do ciclo do Walk/SlowRun no último takeFootfalls (-1 = parado). */
+  private stepAt = { walk: -1, run: -1 }
   private disposed = false
   /** Longe ou fora da tela (mm3d-19): a pose fica parada, nada é avaliado. */
   private frozen = false
@@ -1853,6 +1925,37 @@ export class AvatarRig {
     const ph = (at - lead.from) / span(lead) + (lead === walk ? this.gaitOffset : -this.gaitOffset)
     const u = ((ph % 1) + 1) % 1
     follow.goToFrame(follow.from + u * span(follow))
+  }
+
+  /**
+   * 07/12 (passos no tempo do pé): quantas vezes um pé encostou no chão desde a última chamada — o clipe de
+   * MAIOR peso entre Walk e SlowRun passou por uma das frações de `steps`. Chamar uma vez por quadro (quem toca
+   * os passos: engine/audio/footsteps.ts). Parado, de veículo ou num golpe: 0.
+   */
+  takeFootfalls(): number {
+    const ww = this.weights.Walk
+    const wr = this.weights.SlowRun
+    let n = 0
+    for (const kind of ["walk", "run"] as const) {
+      const g = kind === "walk" ? this.groups.Walk : this.groups.SlowRun
+      const w = kind === "walk" ? ww : wr
+      if (this.frozen || w < 0.05 || !g.isPlaying) {
+        this.stepAt[kind] = -1
+        continue
+      }
+      const span = Math.max(1e-3, g.to - g.from)
+      const at = g.animatables[0]?.masterFrame ?? g.from
+      const u = ((((at - g.from) / span) % 1) + 1) % 1
+      const prev = this.stepAt[kind]
+      this.stepAt[kind] = u
+      // só o clipe que manda na pose conta (na mistura os dois estão em fase: syncGait)
+      if (prev < 0 || (kind === "walk" ? ww < wr : wr <= ww)) continue
+      for (const s of this.steps[kind]) {
+        // passou por s indo de prev a u (com a volta do laço)
+        if (u >= prev ? s > prev && s <= u : s > prev || s <= u) n++
+      }
+    }
+    return Math.min(n, 2)
   }
 
   dispose() {

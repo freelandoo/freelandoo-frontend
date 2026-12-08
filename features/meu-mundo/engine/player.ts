@@ -397,6 +397,11 @@ export class Character {
     return Math.hypot(this.holder.position.x - cam.globalPosition.x, this.holder.position.z - cam.globalPosition.z) > this.rig.lodDistance
   }
 
+  /** 07/12: pés que encostaram no chão desde a última chamada (AvatarRig.takeFootfalls; sem corpo = 0). */
+  takeFootfalls() {
+    return this.rig?.takeFootfalls() ?? 0
+  }
+
   animate(dt: number, move: MoveState, speed: number) {
     this.move = move
     this.speed = speed

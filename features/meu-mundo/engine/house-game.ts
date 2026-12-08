@@ -677,7 +677,7 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
       char.place(body.x, body.z, visualFacing, body.y)
       char.animate(dt, move, speed)
     }
-    steps.update(myKind ? 0 : move, speed, interiorFloor(def, body.floor, body.x, body.z))
+    steps.update(myKind ? 0 : move, speed, interiorFloor(def, body.floor, body.x, body.z), char.takeFootfalls())
     char.tickBubble()
     syncNetwork(performance.now(), intent)
     if (myKind && myKind !== "car") Object.assign(myPose, { x: body.x, z: body.z, y: body.y, facing: visualFacing, sp: speed })

@@ -1,47 +1,50 @@
 // features/meu-mundo/engine/audio/footsteps.ts — passos de quem joga (áudio S1, 2026-11-11).
 //
-// Um laço por piso e por passo (andar / correr), trocado com cruzamento curto quando muda o
-// MoveState (motion.ts: 1 andando, 2 correndo) ou o piso; a velocidade do arquivo acompanha a
-// velocidade do corpo (mesma referência da animação, ANIM_NATURAL_SPEED). Parado, sentado,
-// deitado, de bicicleta/skate/patins: sem passos. Sem arquivo aprovado: silêncio.
+// 07/12 (locomoção do Kimodo, Alex: "os sons para corrigir passos"): UMA pisada por vez, no quadro em que o pé
+// encosta no chão — quem conta é o corpo (Character.takeFootfalls → AvatarRig: o Walk/SlowRun passou pela
+// fração do ciclo em que cada pé pisa). Antes era um laço de 2 s por piso com a velocidade do arquivo seguindo a do
+// corpo, que nunca caía no pé. Correndo, a pisada sai mais forte. Parado, sentado, deitado, de
+// bicicleta/skate/patins: o corpo não conta pisada. Piso sem recorte aprovado: silêncio.
 // Só os passos de QUEM JOGA (com ~20 pessoas na sala, passos de todos virariam ruído).
 
 import type { FloorMat, InteriorDef } from "../../types"
-import { ANIM_NATURAL_SPEED, type MoveState } from "../motion"
-import { loadSample, playSample, type Voice } from "./bank"
-import { steps, type Floor } from "./cues"
+import type { MoveState } from "../motion"
+import { loadSample, playSample } from "./bank"
+import { stepShots, type Floor } from "./cues"
 
 export interface Footsteps {
-  update(move: MoveState, speed: number, floor: Floor): void
+  /** `falls` = pés que encostaram neste quadro (Character.takeFootfalls). */
+  update(move: MoveState, speed: number, floor: Floor, falls: number): void
   dispose(): void
 }
 
-// 0.5 → 0.22 (2026-11-12): o Alex achou os passos altos demais
+// 0.5 → 0.22 (2026-11-12): o Alex achou os passos altos demais (o laço tinha 2–5 pisadas sobrepostas; a pisada
+// avulsa sai com o mesmo volume de pico)
 export function createFootsteps(gain = 0.22): Footsteps {
-  let voice: Voice | null = null
-  let key = ""
+  let floorNow: Floor | "" = ""
+  let shots: string[] = []
+  let last = -1
   return {
-    update(move, speed, floor) {
-      const run = move === 2
-      const want = move === 1 || move === 2 ? steps(floor, run) : ""
-      if (want !== key) {
-        voice?.stop(0.12)
-        voice = null
-        key = want
-        if (want) {
-          void loadSample(want)
-          void loadSample(steps(floor, !run))
-        }
+    update(move, _speed, floor, falls) {
+      if (floor !== floorNow) {
+        floorNow = floor
+        shots = stepShots(floor)
+        for (const s of shots) void loadSample(s)
+        last = -1
       }
-      if (!want) return
-      if (!voice || voice.ended) voice = playSample(want, { loop: true, fadeIn: 0.08, gain, vary: 0 })
-      const ref = run ? ANIM_NATURAL_SPEED.run : ANIM_NATURAL_SPEED.walk
-      voice?.setRate(Math.max(0.8, Math.min(1.3, speed / ref)))
+      if ((move !== 1 && move !== 2) || falls <= 0 || !shots.length) return
+      const run = move === 2
+      for (let i = 0; i < falls; i++) {
+        // nunca o mesmo recorte duas vezes seguidas
+        let k = Math.floor(Math.random() * shots.length)
+        if (shots.length > 1 && k === last) k = (k + 1) % shots.length
+        last = k
+        playSample(shots[k], { gain: gain * (run ? 1.3 : 1) * (0.9 + Math.random() * 0.2), vary: 0.05, rate: run ? 1.06 : 1 })
+      }
     },
     dispose() {
-      voice?.stop(0.08)
-      voice = null
-      key = ""
+      floorNow = ""
+      shots = []
     },
   }
 }
