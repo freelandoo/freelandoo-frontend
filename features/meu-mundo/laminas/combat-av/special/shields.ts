@@ -115,40 +115,73 @@ const pieceMesh = (k: Kit, name: string, m: PieceMesh): Mesh => {
 const FLAT: Partial<Record<PieceMesh, [number, number]>> = { panel: [1, 0.16], feather: [1, 0.22], blade: [1, 0.35], fin: [1, 0.12], plate: [1, 0.18] }
 
 const ease = (u: number) => u * u * (3 - 2 * u)
+/** Sobe passando ~10% do ponto e assenta (espinho brotando com força). */
+const backOut = (u: number) => {
+  const v = u - 1
+  return 1 + 2.7 * v * v * v + 1.7 * v * v
+}
+/** Peças finas que ganham núcleo claro por dentro (cristal), 08/12. */
+const CORE = new Set<PieceMesh>(["spike", "blade", "tusk", "shard"])
 
 function ringLayer(k: Kit, L: Extract<Layer, { k: "ring" }>, i0: number, ramp: Ramp, edge: Ramp): Live {
   const name = `${k.root.name}-r${i0}`
   const base = pieceMesh(k, name, L.mesh)
   const mode = L.mode ?? "shell"
-  const p = k.part(base, mode, L.edge ? edge : ramp, { tex: L.tex ? k.tex(L.tex, true) : null, tile: [1, 2], gain: L.gain ?? 1.3, fresnel: 2, noise: 0.35 }, null)
+  // 08/12 ("brilhos mais bonitos"): sem textura a casca saía branca chapada (o shader joga tudo no núcleo);
+  // as rachaduras dão veios de luz e deixam o corpo na cor do personagem
+  const tex = L.tex ? k.tex(L.tex, true) : mode === "shell" ? k.tex("gl_cracks", true) : null
+  const p = k.part(base, mode, L.edge ? edge : ramp, { tex, tile: [1, 2], gain: L.gain ?? 1.3, fresnel: 2, noise: 0.35 }, null)
+  // núcleo: a mesma peça mais fina e bem clara dentro da casca (uma chamada a mais por anel; fora do low)
+  const coreBase = mode === "shell" && CORE.has(L.mesh) && k.ctx.tier !== "low" ? pieceMesh(k, `${name}-c`, L.mesh) : null
+  const core = coreBase ? k.part(coreBase, "shell", ramp, { tex, tile: [1, 2], gain: (L.gain ?? 1.3) + 0.3, fresnel: 0.8, noise: 0.35 }, null) : null
+  if (coreBase) coreBase.position.y = -200
   // a instância só desenha com a base ligada: ela fica enterrada e só liga junto com o escudo
   p.mesh.position.y = -200
   const holder = new TransformNode(`${name}-h`, k.ctx.scene)
   holder.parent = k.root
   const [fx, fz] = FLAT[L.mesh] ?? [1, 1]
   const w = L.w ?? 1
-  const items: { inst: InstancedMesh; a: number; ph: number }[] = Array.from({ length: L.n }, (_, i) => {
+  const items: { inst: InstancedMesh; cinst: InstancedMesh | null; a: number; ph: number }[] = Array.from({ length: L.n }, (_, i) => {
     const inst = base.createInstance(`${name}-${i}`)
     inst.parent = holder
     inst.setEnabled(false)
     inst.isPickable = false
     inst.alwaysSelectAsActiveMesh = true
-    return { inst, a: (i / L.n) * Math.PI * 2, ph: i * 1.7 }
+    let cinst: InstancedMesh | null = null
+    if (coreBase) {
+      cinst = coreBase.createInstance(`${name}-c${i}`)
+      cinst.parent = holder
+      cinst.setEnabled(false)
+      cinst.isPickable = false
+      cinst.alwaysSelectAsActiveMesh = true
+    }
+    return { inst, cinst, a: (i / L.n) * Math.PI * 2, ph: i * 1.7 }
   })
   const y0 = L.y ?? 0
   return {
     show(on) {
       base.setEnabled(on)
-      for (const it of items) it.inst.setEnabled(on)
+      coreBase?.setEnabled(on)
+      for (const it of items) {
+        it.inst.setEnabled(on)
+        it.cinst?.setEnabled(on)
+      }
       if (on) holder.rotation.y = 0
     },
     step(t, up, grow, gone, pulse, dt) {
       holder.rotation.y += dt * (L.spin ?? 0)
       p.m.set(t, up, (0.85 + pulse * 0.4) * (1 - gone * 0.6), gone)
-      p.m.gain((L.gain ?? 1.3) + pulse * 0.8)
+      // clarão ao brotar: acende forte enquanto sobe e assenta na cor
+      const birth = 1 - Math.min(1, grow)
+      p.m.gain((L.gain ?? 1.3) + pulse * 0.8 + birth * 0.7)
+      if (core) {
+        core.m.set(t, up, (0.9 + pulse * 0.4) * (1 - gone * 0.8), gone)
+        core.m.gain((L.gain ?? 1.3) + 0.3 + pulse * 0.8 + birth * 0.7)
+      }
       items.forEach((it, i) => {
         // cada peça nasce um pouco depois da anterior (o anel "fecha" em volta)
-        const g = ease(Math.max(0, Math.min(1, grow * 1.35 - (i / items.length) * 0.35)))
+        const u = Math.max(0, Math.min(1, grow * 1.35 - (i / items.length) * 0.35))
+        const g = L.rise === "grow" || !L.rise ? backOut(u) : ease(u)
         const bob = L.bob ? Math.sin(t * 2.2 + it.ph) * L.bob : 0
         let y = y0 + bob
         let sy = L.h
@@ -160,6 +193,11 @@ function ringLayer(k: Kit, L: Extract<Layer, { k: "ring" }>, i0: number, ramp: R
         it.inst.position.set(Math.sin(it.a) * L.r, y, Math.cos(it.a) * L.r)
         it.inst.rotation.set(L.lean ?? 0, it.a, L.roll ?? 0)
         it.inst.scaling.set(s * fx, L.rise === "pop" ? L.h * Math.max(0.01, g) : sy, s * fz)
+        if (it.cinst) {
+          it.cinst.position.copyFrom(it.inst.position)
+          it.cinst.rotation.copyFrom(it.inst.rotation)
+          it.cinst.scaling.set(it.inst.scaling.x * 0.3, it.inst.scaling.y * 0.95, it.inst.scaling.z * 0.3)
+        }
       })
     },
   }

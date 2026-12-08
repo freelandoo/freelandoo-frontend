@@ -11,6 +11,7 @@
 
 import { Vector3 } from "@babylonjs/core/Maths/math.vector"
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture"
+import { Constants } from "@babylonjs/core/Engines/constants"
 import type { Mesh } from "@babylonjs/core/Meshes/mesh"
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode"
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder"
@@ -147,6 +148,72 @@ function sigilTex(k: Kit, px: number) {
   return dt
 }
 
+/** Brilho macio (quase gaussiano): núcleo branco que vira a cor e some na borda — clarão, poça de luz no chão. */
+function glowTex(k: Kit, px: number) {
+  const dt = new DynamicTexture(`${k.root.name}-op-glow`, { width: px, height: px }, k.ctx.scene, true)
+  const g = dt.getContext() as CanvasRenderingContext2D
+  const c = px / 2
+  const gr = g.createRadialGradient(c, c, 0, c, c, c)
+  const stops: [number, string][] = [[0, "#fff"], [0.08, "#f4f4f4"], [0.2, "#b0b0b0"], [0.38, "#5e5e5e"], [0.6, "#262626"], [0.82, "#0b0b0b"], [1, "#000"]]
+  for (const [o, col] of stops) gr.addColorStop(o, col)
+  g.fillStyle = gr
+  g.fillRect(0, 0, px, px)
+  dt.update(false)
+  k.texs.push(dt)
+  return dt
+}
+
+/** Estrela de brilho: 4 raios longos e finos + 4 curtos nas diagonais, núcleo redondo (a "piscada" da luz). */
+function starTex(k: Kit, px: number) {
+  const dt = new DynamicTexture(`${k.root.name}-op-star`, { width: px, height: px }, k.ctx.scene, true)
+  const g = dt.getContext() as CanvasRenderingContext2D
+  g.fillStyle = "#000"
+  g.fillRect(0, 0, px, px)
+  g.globalCompositeOperation = "lighter"
+  const c = px / 2
+  for (let i = 0; i < 8; i++) {
+    const long = i % 2 === 0
+    const len = c * (long ? 0.98 : 0.5)
+    const w = px * (long ? 0.02 : 0.013)
+    g.save()
+    g.translate(c, c)
+    g.rotate((i * Math.PI) / 4)
+    const lg = g.createLinearGradient(0, 0, len, 0)
+    lg.addColorStop(0, "#fff")
+    lg.addColorStop(0.3, "#909090")
+    lg.addColorStop(1, "#000")
+    g.fillStyle = lg
+    g.beginPath()
+    g.moveTo(0, -w)
+    g.lineTo(len, 0)
+    g.lineTo(0, w)
+    g.closePath()
+    g.fill()
+    g.restore()
+  }
+  const gr = g.createRadialGradient(c, c, 0, c, c, c * 0.32)
+  gr.addColorStop(0, "#fff")
+  gr.addColorStop(0.35, "#7a7a7a")
+  gr.addColorStop(1, "#000")
+  g.fillStyle = gr
+  g.fillRect(0, 0, px, px)
+  dt.update(false)
+  k.texs.push(dt)
+  return dt
+}
+
+/** Sobe passando um pouco do ponto e assenta (espinho brotando com força). */
+const backOut = (u: number) => {
+  const c = 1.9
+  const v = u - 1
+  return 1 + (c + 1) * v * v * v + c * v * v
+}
+/** Acaso fixo por índice (cada espinho tem o seu tamanho e inclinação, igual em toda luta). */
+const hr = (i: number, j: number) => {
+  const x = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453
+  return x - Math.floor(x)
+}
+
 export interface Opener {
   /** Quem lança (pés) e onde cai (pés do alvo); H = altura do corpo. */
   start(from: Vector3, to: Vector3, H: number): void
@@ -178,19 +245,31 @@ export function makeOpener(k: Kit, spec: OpenerSpec): Opener {
   // ── peças comuns a todos ──
   const holder = new TransformNode(`${N}-at`, scene)
   holder.parent = k.root
-  const flash = k.part(P(quadMesh(scene, `${N}-flash`, 1, true)), "plane", edge, { tex: k.tex("zp_spark"), noise: 0, gain: 1.8 }, null)
-  flash.mesh.billboardMode = TransformNode.BILLBOARDMODE_ALL
+  // IMPACTO em camadas (pedido 08/12: "brilhos mais bonitos"): núcleo macio que estoura e apaga devagar,
+  // estrela de raios finos, anel de choque no ar, poça de luz no chão e brasas que flutuam depois
+  const gtex = glowTex(k, low ? 128 : 256)
+  const stex = starTex(k, low ? 256 : 512)
+  const glow = k.part(P(quadMesh(scene, `${N}-glow`, 1, true)), "plane", R, { tex: gtex, noise: 0, gain: 1.6 }, null)
+  const star = k.part(P(quadMesh(scene, `${N}-star`, 1, true)), "plane", R, { tex: stex, noise: 0, gain: 2.4 }, null)
+  const shock = k.part(P(quadMesh(scene, `${N}-shock`, 1, true)), "radial", edge, { noise: 0.2, gain: 1.7, ring: 0.045 }, null)
+  for (const p of [glow, star, shock]) p.mesh.billboardMode = TransformNode.BILLBOARDMODE_ALL
+  // prova 08/12: no centro do alvo o corpo (opaco) tampava o núcleo e a estrela → desenham por cima, como clarão de lente
+  for (const p of [glow, star]) p.m.mat.depthFunction = Constants.ALWAYS
+  const pool = k.part(P(quadMesh(scene, `${N}-pool`, 1)), "plane", R, { tex: gtex, noise: 0.25, gain: 1.1 }, null)
+  const embers = k.burst(
+    new Burst(scene, `${N}-embers`, tier, { tex: gtex, cap: 40, from: R[2], to: R[1], size: [0.07, 0.18], life: [0.6, 1.3], speed: [0.8, 3], gravity: id === "fire" || id === "shards" ? 1.4 : 0.5, up: true }),
+  )
   const ring = k.part(P(quadMesh(scene, `${N}-ring`, 1)), "radial", R, { tex: k.tex(id === "fire" || id === "shards" ? "fx_flame" : id === "ice" ? "fx_ice" : id === "dark" ? "zp_vortex" : id === "wind" ? "zp_vortex" : id === "heal" ? "fx_leaf" : id === "shield" ? "fx_hex" : id === "holy" ? "fx_rays" : "zp_bolt"), noise: 0.35, gain: 1.4, ring: 0.06 }, holder)
   ring.mesh.position.y = 0.05
   const sparks = k.burst(
     new Burst(scene, `${N}-sparks`, tier, {
       tex: k.tex(id === "heal" ? "fx_leaf" : "zp_spark"),
-      cap: 70,
+      cap: 90,
       from: R[2],
       to: R[1],
-      size: [0.08, 0.3],
-      life: [0.25, 0.7],
-      speed: [3, 9],
+      size: [0.06, 0.24],
+      life: [0.25, 0.65],
+      speed: [4, 12],
       gravity: id === "heal" || id === "holy" ? 2 : -6,
       up: true,
       stretch: id !== "heal",
@@ -212,9 +291,24 @@ export function makeOpener(k: Kit, spec: OpenerSpec): Opener {
   const beams = id === "holy" ? [0, 1, 2, 3, 4].map((i) => k.part(P(tubeMesh(scene, `${N}-beam${i}`, 0.12, 0.12, 1, 12, 1)), "shell", R, { tex: k.tex("fx_rays", true), scroll: [0, -3], fresnel: 0.8, gain: 1.8 }, holder)) : []
 
   // gelo / lascas: fileira de cristais brotando até o alvo + coroa no alvo
-  const nShard = id === "ice" || id === "shards" ? (low ? 8 : 12) : 0
-  const shards = Array.from({ length: nShard }, (_, i) => k.part(P(shardMesh(scene, `${N}-sh${i}`, 0.35, 1, 5, 0.1)), "shell", R, { tex: k.tex(id === "ice" ? "fx_ice" : "gl_cracks"), fresnel: 1.4, gain: 1.6 }, null))
-  const crown = Array.from({ length: nShard ? 7 : 0 }, (_, i) => k.part(P(shardMesh(scene, `${N}-cr${i}`, 0.45, 1, 5, 0.08)), "shell", R, { tex: k.tex(id === "ice" ? "fx_ice" : "gl_cracks"), fresnel: 1.3, gain: 1.7 }, holder))
+  // 08/12 (2ª): cristal de verdade = casca com Fresnel forte (borda acesa, meio translúcido na cor) + núcleo fino
+  // bem claro dentro; brota passando do ponto, pisca na ponta, nasce de uma rachadura acesa no chão e afunda ao sumir
+  const nShard = id === "ice" || id === "shards" ? (low ? 8 : 14) : 0
+  // prova 08/12: a textura de gelo é clara e somava branco; as rachaduras (escuras com veio) deixam o corpo na cor
+  const ctex = nShard ? k.tex("gl_cracks") : null
+  const crystal = (name: string, r: number, parent: TransformNode | null) => k.part(P(shardMesh(scene, name, r, 1, 6, 0.05)), "shell", R, { tex: ctex, fresnel: 2, gain: 0.85 }, parent)
+  const coreOf = (name: string, r: number, parent: TransformNode | null) => (low ? null : k.part(P(shardMesh(scene, name, r, 1, 4, 0.04)), "shell", R, { tex: ctex, fresnel: 0.9, gain: 1.6 }, parent))
+  const shards = Array.from({ length: nShard }, (_, i) => crystal(`${N}-sh${i}`, 0.35, null))
+  const shardCores = Array.from({ length: nShard }, (_, i) => coreOf(`${N}-shc${i}`, 0.13, null))
+  const nCrown = nShard ? (low ? 7 : 9) : 0
+  const crown = Array.from({ length: nCrown }, (_, i) => crystal(`${N}-cr${i}`, 0.45, holder))
+  const crownCores = Array.from({ length: nCrown }, (_, i) => coreOf(`${N}-crc${i}`, 0.17, holder))
+  const fissure = nShard ? k.part(P(stripMesh(scene, `${N}-fis`, 1, 1, 24)), "ribbon", R, { tex: k.tex("gl_cracks", true), tile: [7, 1], noise: 0.55, taper: 0.12, gain: 1.7 }, null) : null
+  const fissureGlow = nShard ? k.part(P(stripMesh(scene, `${N}-fisg`, 1, 1, 16)), "ribbon", edge, { tex: k.tex("zp_wind_streak", true), tile: [2, 1], scroll: [-1.5, 0], noise: 0.4, taper: 0.1, gain: 0.9 }, null) : null
+  const twinkle = nShard
+    ? k.burst(new Burst(scene, `${N}-tw`, tier, { tex: stex, cap: 30, from: R[2], to: R[1], size: [0.6, 1.3], life: [0.14, 0.3], speed: [0, 0.2], gravity: 0, spin: 2 }))
+    : null
+  const born = new Array<number>(nShard + nCrown).fill(0)
 
   // trevas: vórtice de frente para a câmera + casca
   const vortex = id === "dark" ? k.part(P(quadMesh(scene, `${N}-vortex`, 1, true)), "plane", R, { tex: k.tex("zp_vortex"), noise: 0.25, gain: 1.6 }, null) : null
@@ -265,20 +359,57 @@ export function makeOpener(k: Kit, spec: OpenerSpec): Opener {
   const on = (m: Mesh, v: boolean) => {
     if (m.isEnabled() !== v) m.setEnabled(v)
   }
-  const blast = (at: Vector3, n: number, size: number) => {
-    sparks.fire(at, n)
-    flash.mesh.position.copyFrom(at)
-    flash.mesh.scaling.setAll(size)
+  // impacto: `p` = força (1 = o golpe chegando; raposa sozinha ≈ 0,45)
+  const impAt = new Vector3()
+  let imp = -1
+  let impP = 1
+  let starSpin = 0
+  const impact = (at: Vector3, p: number) => {
+    // um pouco para o lado de quem bate (o acerto é na frente do corpo, não dentro)
+    impAt.set(at.x - dir.x * 0.45 * s, at.y, at.z - dir.z * 0.45 * s)
+    imp = 0
+    impP = p
+    starSpin += 0.7
+    sparks.fire(impAt, Math.round(70 * p))
+    embers.fire(impAt, Math.round(36 * p))
   }
+  const stepImpact = (time: number, dt: number) => {
+    if (imp < 0) return
+    imp += dt
+    const p = impP * s
+    // núcleo: incha em 0,07 s e apaga devagar (exponencial, não linear: o olho lê "luz", não "recorte")
+    on(glow.mesh, imp < 0.55)
+    glow.mesh.position.copyFrom(impAt)
+    glow.mesh.scaling.setAll(2.6 * p * (0.5 + 0.5 * easeOut(clamp01(imp / 0.07))))
+    glow.m.set(time, 1, Math.exp(-imp * 6.5), 0)
+    // estrela: abre girando e some rápido
+    const su = clamp01(imp / 0.24)
+    on(star.mesh, su < 1)
+    star.mesh.position.copyFrom(impAt)
+    star.mesh.rotation.z = starSpin + su * 0.5
+    star.mesh.scaling.setAll(5.2 * p * (0.55 + 0.65 * easeOut(su)))
+    star.m.set(time, 1, (1 - su) * (1 - su), 0)
+    // anel de choque no ar: abre e afina
+    const ku = clamp01(imp / 0.3)
+    on(shock.mesh, ku < 1)
+    shock.mesh.position.copyFrom(impAt)
+    shock.mesh.scaling.setAll(6.5 * p)
+    shock.m.set(time, 0.06 + 0.9 * easeOut(ku), 1 - ku, 0)
+    // poça de luz no chão, debaixo do acerto
+    on(pool.mesh, imp < 0.8)
+    pool.mesh.position.set(impAt.x, 0.04, impAt.z)
+    pool.mesh.scaling.setAll(5.5 * p * (0.7 + 0.3 * easeOut(clamp01(imp / 0.1))))
+    pool.m.set(time, 1, 0.85 * Math.exp(-imp * 3.6), 0)
+    if (imp >= 0.8) imp = -1
+  }
+  let popped = false
   /** Ponto a u (0..1) do caminho, na altura y. */
   const path = (u: number, y: number, out: Vector3) => out.set(from.x + (to.x - from.x) * u, y, from.z + (to.z - from.z) * u)
 
-  let flashT = -1
   const doHit = () => {
     if (hit) return
     hit = true
-    flashT = 0
-    blast(tmp.set(to.x, H * 0.5, to.z), 60, 3.2 * s)
+    impact(tmp.set(to.x, H * 0.5, to.z), 1)
     ctx.shake(0.6)
   }
 
@@ -297,7 +428,9 @@ export function makeOpener(k: Kit, spec: OpenerSpec): Opener {
       holder.rotation.y = yaw
       live = true
       hit = false
-      flashT = -1
+      imp = -1
+      popped = false
+      born.fill(0)
       foxHit.fill(false)
       hideAll()
     },
@@ -314,11 +447,7 @@ export function makeOpener(k: Kit, spec: OpenerSpec): Opener {
       const time = t
 
       // clarão do acerto
-      if (flashT >= 0) {
-        flashT += dt
-        on(flash.mesh, flashT < 0.16)
-        flash.m.set(time, flashT, Math.max(0, 1 - flashT / 0.16), 0)
-      }
+      stepImpact(time, dt)
       // anel no chão do alvo
       if (t >= L1) {
         on(ring.mesh, after < 1)
@@ -420,7 +549,10 @@ export function makeOpener(k: Kit, spec: OpenerSpec): Opener {
           dome.mesh.position.set(0, H * 0.55, 0)
           dome.mesh.scaling.setAll((0.6 + 1.9 * g + 1.2 * pop) * s)
           dome.m.set(time, g, 1 - pop, pop)
-          if (pop > 0 && pop < 0.1) blast(tmp.set(to.x, H * 0.55, to.z), 30, 3 * s)
+          if (pop > 0 && !popped) {
+            popped = true
+            impact(tmp.set(to.x, H * 0.55, to.z), 0.8)
+          }
         }
       }
 
@@ -496,32 +628,76 @@ export function makeOpener(k: Kit, spec: OpenerSpec): Opener {
 
       if (shards.length) {
         // cristais brotam um atrás do outro no caminho e se desfazem; a coroa abre no alvo
+        // um espinho: brota passando do ponto, clarão de nascença no material, pisca na ponta, afunda ao sumir
+        const grow = (i: number, sh: (typeof shards)[number], core: (typeof shardCores)[number], t0: number, life: number, h: number, w: number) => {
+          const vis = t >= t0 && t < t0 + life
+          on(sh.mesh, vis)
+          if (core) on(core.mesh, vis)
+          if (!vis) return
+          const gu = seg(t, t0, t0 + 0.11)
+          const g = backOut(gu)
+          const die = seg(t, t0 + life * 0.5, t0 + life)
+          sh.mesh.position.y -= h * 0.35 * ease(die)
+          sh.mesh.scaling.set(w, Math.max(0.001, h * g), w)
+          sh.m.gain(0.85 + 1.4 * (1 - seg(t, t0, t0 + 0.18)))
+          sh.m.set(time, gu, 1, die * 0.9)
+          if (core) {
+            core.mesh.position.copyFrom(sh.mesh.position)
+            core.mesh.rotation.copyFrom(sh.mesh.rotation)
+            core.mesh.scaling.set(w, Math.max(0.001, h * g * 0.94), w)
+            core.m.set(time, gu, 1 - die, die)
+          }
+          if (born[i] === 0) {
+            born[i] = 1
+            sh.mesh.computeWorldMatrix(true)
+            sparks.fire(sh.mesh.getAbsolutePosition(), 5)
+          }
+          if (born[i] === 1 && gu >= 1 && twinkle) {
+            born[i] = 2
+            // ponta do espinho (com a inclinação) = (0, 1, 0) da malha no mundo
+            sh.mesh.computeWorldMatrix(true)
+            twinkle.fire(Vector3.TransformCoordinatesFromFloatsToRef(0, 1, 0, sh.mesh.getWorldMatrix(), tmp2), 1)
+          }
+        }
         shards.forEach((sh, i) => {
           const u = (i + 1) / (shards.length + 1)
-          const t0 = L0 + (L1 - L0) * u
-          const vis = t >= t0 && t < t0 + 0.4
-          on(sh.mesh, vis)
-          if (!vis) return
-          const g = easeOut(seg(t, t0, t0 + 0.08))
-          const die = seg(t, t0 + 0.18, t0 + 0.4)
-          const side = (i % 2 ? 1 : -1) * 0.35 * s
+          const side = (i % 2 ? 1 : -1) * (0.22 + 0.35 * hr(i, 1)) * s
           path(u, 0, tmp)
           sh.mesh.position.set(tmp.x + dir.z * side, 0, tmp.z - dir.x * side)
-          sh.mesh.rotation.set(0.35 * (i % 2 ? 1 : -1), yaw + i, 0.25)
-          sh.mesh.scaling.set(s * (0.7 + 0.5 * u), H * (0.35 + 0.5 * u) * g, s * (0.7 + 0.5 * u))
-          sh.m.set(time, g, 1, die)
+          // inclina para fora do caminho (leque), cada um com a sua torção
+          const lean = (0.2 + 0.3 * hr(i, 2)) * (i % 2 ? -1 : 1)
+          sh.mesh.rotation.set(0.15 * (hr(i, 3) - 0.5), yaw + (hr(i, 4) - 0.5) * 0.8, 0)
+          sh.mesh.rotation.z = lean
+          const w = s * (0.6 + 0.5 * u) * (0.8 + 0.4 * hr(i, 5))
+          const h = H * (0.38 + 0.6 * u) * (0.75 + 0.5 * hr(i, 6))
+          grow(i, sh, shardCores[i], L0 + (L1 - L0) * u * 0.94, 0.46, h, w)
         })
         crown.forEach((c, i) => {
-          const vis = t >= L1 && t < END
-          on(c.mesh, vis)
-          if (!vis) return
-          const g = easeOut(seg(t, L1, L1 + 0.1))
-          const a = (i / crown.length) * Math.PI * 2
-          c.mesh.position.set(Math.sin(a) * 0.9 * s, 0, Math.cos(a) * 0.9 * s)
-          c.mesh.rotation.set(Math.cos(a) * 0.45, 0, -Math.sin(a) * 0.45)
-          c.mesh.scaling.set(s * 1.1, H * (0.9 + 0.25 * (i % 3)) * g, s * 1.1)
-          c.m.set(time, g, 1, fade)
+          const a = (i / crown.length) * Math.PI * 2 + hr(i, 7) * 0.3
+          const r = (0.8 + 0.35 * hr(i, 8)) * s
+          c.mesh.position.set(Math.sin(a) * r, 0, Math.cos(a) * r)
+          // abre para fora do alvo, como uma flor de cristal
+          const out = 0.18 + 0.2 * hr(i, 9)
+          c.mesh.rotation.set(Math.cos(a) * out, 0, -Math.sin(a) * out)
+          const w = s * (0.9 + 0.4 * hr(i, 11))
+          const h = H * (0.85 + 0.5 * hr(i, 12))
+          grow(nShard + i, c, crownCores[i], L1 + 0.025 * (i % 3), END - L1 - 0.03, h, w)
         })
+        if (fissure && fissureGlow) {
+          // rachadura acesa no chão: vai na frente dos espinhos, de quem lança até o alvo
+          const vis = t >= L0 && t < END
+          on(fissure.mesh, vis)
+          on(fissureGlow.mesh, vis)
+          if (vis) {
+            const draw = easeOut(seg(t, L0, L1))
+            for (const [p, wd, al] of [[fissure, 0.9, 1], [fissureGlow, 3.4, 0.55]] as const) {
+              p.mesh.position.set(from.x + dir.x * 0.5 * s, 0.035, from.z + dir.z * 0.5 * s)
+              p.mesh.rotation.set(0, yaw, 0)
+              p.mesh.scaling.set(wd * s, 1, Math.max(0.01, (dist - 0.5 * s) * draw))
+              p.m.set(time, draw, al * (1 - fade), fade * 0.8)
+            }
+          }
+        }
         if (t >= L1) doHit()
       }
 
@@ -553,8 +729,7 @@ export function makeOpener(k: Kit, spec: OpenerSpec): Opener {
           if (b) on(b.mesh, vis)
           if (u >= 1 && !foxHit[i]) {
             foxHit[i] = true
-            blast(tmp.set(to.x, H * 0.45, to.z), 14, 1.6 * s)
-            flashT = 0
+            impact(tmp.set(to.x, H * 0.45, to.z), 0.45)
             ctx.shake(0.25)
           }
           if (!vis) return
