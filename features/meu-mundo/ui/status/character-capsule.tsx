@@ -20,6 +20,8 @@ import type { BodyId, CharacterSummary, CharactersResult } from "../../types"
 import { speciesName } from "../../characters/names"
 import { PORTRAIT } from "../portraits"
 import { MONSTERS_BY_DOMAIN } from "../../monster-bodies"
+import { playableSpecies } from "../../characters/rules"
+import { speciesPortrait } from "../species-portrait"
 import { EvoButton, EvoToast } from "../hud/hud-kit"
 import { Chamfer, EVO, archivo, teko } from "./evo-skin"
 import { MM } from "../hud/tokens"
@@ -39,6 +41,9 @@ export interface CharacterCapsuleProps {
 }
 
 /** B12: o gelo das cápsulas do laboratório. */
+/** Os monstros dos Domínios (grade própria do admin; ficam fora da grade dos jogáveis). */
+const MONSTER_SET = new Set<string>(Object.values(MONSTERS_BY_DOMAIN).flatMap((ms) => ms ?? []))
+
 const ICE = { glow: "#73E0FF", deep: "#0B1E2C", panel: "#0F2636", frost: "#D6EEF6", line: "rgba(115,224,255,.45)" }
 
 export default function CharacterCapsule({ t, admin = false, onClose, onChanged, frozen = false }: CharacterCapsuleProps) {
@@ -162,6 +167,40 @@ export default function CharacterCapsule({ t, admin = false, onClose, onChanged,
 
         {data && (
           <div className="mt-4 space-y-4">
+            {admin && (
+              // 07/12 (Alex: "para os admin, todos os personagens ficam à disposição para escolher assim como
+              // esses monstros. todos deuses, todos vampiros, raposas, todos"): a mesma grade dos monstros com
+              // todo jogável do servidor. "Jogar" cria e já troca, sem olhar a vaga da cápsula.
+              <section>
+                <div className={`${teko.className} mb-1 text-[18px] uppercase tracking-[0.18em]`} style={{ color: EVO.mudo }}>
+                  {t("stLabAdminAll", "Todos os personagens (teste de admin)")}
+                </div>
+                <p className="mb-2 text-[12px]" style={{ color: EVO.mudo }}>
+                  {t("stLabAdminHow", "Tocar cria o personagem e já troca para ele; o de agora vai para a cápsula.")}
+                </p>
+                <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+                  {data.characters.species.filter((sp) => playableSpecies(sp) && !MONSTER_SET.has(sp)).map((sp) => (
+                    <button
+                      key={sp}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => run((tk) => postCharacterTestGrant(tk, sp, undefined, true), t("chMonPlaying", "Agora você é {name}.").replace("{name}", speciesName(sp, t)))}
+                      className="flex flex-col items-stretch overflow-hidden text-left disabled:opacity-50"
+                      style={{ background: "#0d0b04", border: `1px solid ${MM.border}`, borderRadius: MM.radius.card }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={speciesPortrait(sp)} alt="" loading="lazy" className="aspect-[2/3] w-full object-cover" />
+                      <span className={`${archivo.className} px-1.5 pt-1 text-[11px] font-semibold leading-tight`} style={{ color: EVO.branco }}>
+                        {speciesName(sp, t)}
+                      </span>
+                      <span className={`${teko.className} px-1.5 pb-1 text-[15px] uppercase tracking-[0.1em]`} style={{ color: EVO.dourado }}>
+                        {t("chMonPlay", "Jogar")}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
             {admin && (
               // 04/12 (Alex: "liberar todos esses personagens para o admin usar, pra eu testar"): os 35 monstros
               // dos Domínios v3, do M1 ao M5 de cada Domínio. "Jogar" cria e já troca (não ocupa vaga da cápsula).

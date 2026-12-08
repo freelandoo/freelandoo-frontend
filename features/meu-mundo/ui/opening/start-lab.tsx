@@ -6,7 +6,7 @@
 // quer jogar, entre os que ela tem (o ativo e os da cápsula). Tocar num da cápsula = "Usar"
 // (POST /characters/:id/use — o de agora vai para a cápsula). O admin vê também todos os
 // jogáveis e os monstros dos Domínios, como na cápsula do jogo (ui/status/character-capsule.tsx):
-// monstro = "Jogar" (cria e já troca); jogável = ganha e já usa (duas chamadas; precisa de vaga).
+// tocar = "Jogar" (cria e já troca, sem olhar a vaga da cápsula) — monstro ou jogável.
 // Personagem novo registrado no servidor (lista `species`) aparece aqui sozinho.
 // O Laboratório de Criogenia do jogo (freezer, mistura, fragmentos) continua no prédio.
 // Só apresentação: quem decide tudo é o servidor (MeuMundoCharacterService).
@@ -18,17 +18,14 @@ import { getToken } from "@/lib/auth"
 import { getCharacters, postCharacterTestGrant, postCharacterUse } from "../../data"
 import type { BodyId, CharacterSummary, CharactersResult } from "../../types"
 import { speciesName } from "../../characters/names"
-import { speciesBody } from "../../characters/rules"
+import { playableSpecies } from "../../characters/rules"
 import { MONSTERS_BY_DOMAIN } from "../../monster-bodies"
 import { PORTRAIT } from "../portraits"
+import { speciesPortrait } from "../species-portrait"
 import s from "./start.module.css"
 
 type Res = { ok: true; data: CharactersResult } | { ok: false; error: string }
 
-const youngPortrait = (species: string) => {
-  const body = speciesBody(species, "m", "young") as BodyId | null
-  return (body && PORTRAIT[body]) || PORTRAIT[species as BodyId] || PORTRAIT.sergio
-}
 
 export function StartLab({ admin, onClose, onChanged }: { admin: boolean; onClose: () => void; onChanged: (active: CharacterSummary | null) => void }) {
   const t = useTranslations("MeuMundo")
@@ -75,7 +72,8 @@ export function StartLab({ admin, onClose, onChanged }: { admin: boolean; onClos
   const owned = [...(active ? [active] : []), ...list.filter((c) => c.status === "capsule")]
   const monsters = Object.values(MONSTERS_BY_DOMAIN).flatMap((ms) => ms ?? [])
   const monsterSet = new Set<string>(monsters)
-  const playable = (data?.characters.species ?? []).filter((sp) => !monsterSet.has(sp))
+  // só quem o servidor aceita no "Jogar" (Cavaleiro e Brutamontes não têm jovem; o Golem é exceção do admin)
+  const playable = (data?.characters.species ?? []).filter((sp) => !monsterSet.has(sp) && (playableSpecies(sp) || sp === "golem"))
 
   const card = (c: CharacterSummary) => {
     const on = c.id === active?.id
@@ -121,20 +119,13 @@ export function StartLab({ admin, onClose, onChanged }: { admin: boolean; onClos
       onClick={() =>
         run(
           sp,
-          async (tk) => {
-            if (monster) return postCharacterTestGrant(tk, sp, undefined, true)
-            // jogável: o servidor só põe na cápsula — usa o novo logo em seguida
-            const g = await postCharacterTestGrant(tk, sp)
-            if (!g.ok) return g
-            const id = g.data.granted?.[0] ?? g.data.characters.list.filter((c) => c.status === "capsule" && c.species === sp).at(-1)?.id
-            return id ? postCharacterUse(tk, id) : g
-          },
+          (tk) => postCharacterTestGrant(tk, sp, undefined, true),
           t("chMonPlaying", "Agora você é {name}.").replace("{name}", speciesName(sp, t)),
         )
       }
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- retrato local, lista do admin */}
-      <img src={monster ? PORTRAIT[sp as BodyId] ?? PORTRAIT.sergio : youngPortrait(sp)} alt="" loading="lazy" className={s.labImg} />
+      <img src={monster ? PORTRAIT[sp as BodyId] ?? PORTRAIT.sergio : speciesPortrait(sp)} alt="" loading="lazy" className={s.labImg} />
       <span className={s.labShade} />
       <span className={s.labName}>{speciesName(sp, t)}</span>
       {busy === sp && <Loader2 className={s.labSpin} />}
