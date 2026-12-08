@@ -33,6 +33,7 @@ import type { BodyId } from "../types"
 import { bodyHeight, myHeight, onMyHeight } from "../heights"
 import { WalkReconciler } from "./walk-sync"
 import { airPose, Hop } from "./jump"
+import { parseEmote } from "./anim-machine"
 
 /** Nome 30 cm acima da cabeça; balão de fala 82 cm (era 2,1 e 2,62 com 1,8 m). */
 const TAG_ABOVE = 0.3
@@ -371,6 +372,13 @@ export class Character {
    */
   say(text: string) {
     if (this.disposed) return
+    // 08/12 (máquina de animações): "/dançar", "/acenar"... = emote, sem balão. O chat já chega a quem está perto,
+    // então todos veem o mesmo gesto (anim-machine.ts EMOTES).
+    const em = parseEmote(text)
+    if (em) {
+      void this.rig?.emote(em.clip, em.loop)
+      return
+    }
     this.bubble ??= new SpeechBubble(this.scene, this.holder, this.height + BUBBLE_ABOVE)
     this.bubble.say(text)
     this.tickBubble()

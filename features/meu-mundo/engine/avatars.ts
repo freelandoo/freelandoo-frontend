@@ -40,6 +40,7 @@ import type { Node } from "@babylonjs/core/node"
 import type { Scene } from "@babylonjs/core/scene"
 import type { Plane } from "@babylonjs/core/Maths/math.plane"
 import { ANIM_NATURAL_SPEED, type MoveState } from "./motion"
+import { BLEND, emoteClipName, FLY_CLIPS, flyTargets, HOVER_BOB, HOVER_HEIGHT, isFlyer, LAND, pickLayer, type FlyClip } from "./anim-machine"
 import type { BodyId } from "../types"
 import { byTall, byYoung, isGod, isTall, isYoungBody } from "../gods"
 import { adultBody } from "../characters/rules"
@@ -179,9 +180,11 @@ const ASSETS = {
   },
   // IDLES de verdade (02/12, pipeline/build_idles_mocap.py; Alex: "eles precisam de idles"): 10
   // clipes de parado do Mixamo. ~340 KB por conjunto (20 fps + meshopt). Se falhar, fica o Idle de sempre.
+  // 08/12 (Alex aprovou as do Tripo: "usa só as do Tripo"): os 10 parados vêm do Tripo (MEU MUNDO 3D/pipeline/
+  // locomocao/tripo-anim/build_tripo_jogo.py, grupo idles), mesmos nomes. O m82 do Mixamo fica no disco.
   idles: {
-    sergio: "anim-idles-sergio-m82.glb",
-    ekaterina: "anim-idles-ekaterina-m82.glb",
+    sergio: "anim-tripo-idles-sergio-t1.glb",
+    ekaterina: "anim-tripo-idles-ekaterina-t1.glb",
   },
   // Bicicleta, skate e patins — no referencial do veículo; só a rua baixa
   // estes arquivos. mm3d-22 (pipeline/build_ride_mocap.py): SkateRide (o
@@ -254,10 +257,17 @@ type LocoSet = {
   /** Miolo do apoio do pé esquerdo e do direito (fração do ciclo; o fim pode passar de 1): stanceSpeed mede aí cada corpo. */
   stance?: { walk: readonly (readonly [number, number])[]; run: readonly (readonly [number, number])[] }
 }
+/*
+ * 08/12 (Alex: "a gente tá se matando pra criar o correr e tá tudo ruim — tira essas, usa só as do Tripo"): andar,
+ * correr, pulo (Air/AirSide/Air2: só o trecho no ar, quadril parado) e pouso (Land) do Tripo, num arquivo por
+ * conjunto (MEU MUNDO 3D/pipeline/locomocao/tripo-anim/build_tripo_jogo.py, grupo loco). Walk = a marcha rápida do
+ * texto→movimento (t2m_walk_fast/_f; o `walk` pronto anda 0,9 m/s e o jogo 1,9); Walk e SlowRun têm DOIS ciclos cada; passos/apoio/gait do relatório (jogo/tripo-loco-<conjunto>-relatorio.json); m/s = medida do clipe cru
+ * × k do quadril (o motor mede de novo no corpo: stanceSpeed). Os Kimodo k3 ficam no disco até o Alex aprovar.
+ */
 const LOCO = {
   // Sergio, deuses e classes (mesmo esqueleto)
-  sergio: { file: "anim-loco-kimodo-sergio-k3.glb", walk: 1.32, run: 1.668, gait: -0.014, steps: { walk: [0.448, 0.931], run: [0.458, 0.917] }, stance: { walk: [[1.034, 1.31], [0.552, 0.828]], run: [[1, 1.167], [0.5, 0.708]] } },
-  ekaterina: { file: "anim-loco-kimodo-ekaterina-k3.glb", walk: 0.819, run: 2.182, gait: 0.035, steps: { walk: [0.39, 0.878], run: [0.435, 0.913] }, stance: { walk: [[1, 1.317], [0.488, 0.829]], run: [[1, 1.174], [0.522, 0.696]] } },
+  sergio: { file: "anim-tripo-loco-sergio-t1.glb", walk: 2.25, run: 3.235, gait: 0.256, steps: { walk: [0, 0.275, 0.5, 0.775], run: [0, 0.256, 0.487, 0.744] }, stance: { walk: [[0.025, 0.125], [0.275, 0.375]], run: [[0.256, 0.333], [0.487, 0.564]] } },
+  ekaterina: { file: "anim-tripo-loco-ekaterina-t1.glb", walk: 2.3, run: 3.923, gait: -0.213, steps: { walk: [0.222, 0.444, 0.722, 0.944], run: [0, 0.231, 0.487, 0.744] }, stance: { walk: [[0.444, 0.583], [0.222, 0.333]], run: [[0.231, 0.308], [0.487, 0.564]] } },
 } as const satisfies Record<keyof typeof ASSETS.anims, LocoSet>
 /**
  * Lore v2 B5: onde o pé pisa em cada clipe, em fração do ciclo (Blender, pé mais baixo de
@@ -486,6 +496,16 @@ const GARRAS_FILE = "anim-garras-sergio-m71.glb"
 const KIMODO_FILE: Partial<Record<string, string>> = { zephyra: "anim-kimodo-zephyra-k1.glb", golem: "anim-kimodo-golem-k1.glb" }
 // 07/12 (elenco): um arquivo por ARQUÉTIPO (laminas/combat-av/archetypes.ts); a luta diz qual em `kimodoArch`
 const KIMODO_CLIPS = ["KzIdle", "KzSlash", "KzDash", "KzShield", "KzUlt", "KgIdle", "KgSlash", "KgDash", "KgShield", "KgUlt", "KstIdle", "KstSlash", "KstDash", "KstShield", "KstUlt", "KswIdle", "KswSlash", "KswDash", "KswShield", "KswUlt", "KhmIdle", "KhmSlash", "KhmDash", "KhmShield", "KhmUlt", "KclIdle", "KclSlash", "KclDash", "KclShield", "KclUlt", "KbwIdle", "KbwSlash", "KbwDash", "KbwShield", "KbwUlt", "KgnIdle", "KgnSlash", "KgnDash", "KgnShield", "KgnUlt", "KbxIdle", "KbxSlash", "KbxDash", "KbxShield", "KbxUlt", "KhdIdle", "KhdSlash", "KhdDash", "KhdShield", "KhdUlt", "Km1Idle", "Km1Slash", "Km1Dash", "Km1Shield", "Km1Ult", "KcnIdle", "KcnSlash", "KcnDash", "KcnShield", "KcnUlt"] as const
+/**
+ * Máquina de animações (08/12): o resto dos clipes do Tripo (emoções, gestos, danças, vitória/derrota, golpes e
+ * reações), `T_<clipe>`, num arquivo por conjunto que só baixa no primeiro emote (anim-machine.ts EMOTES).
+ */
+const TRIPO_EXTRA: Record<"sergio" | "ekaterina", string> = { sergio: "anim-tripo-extra-sergio-t1.glb", ekaterina: "anim-tripo-extra-ekaterina-t1.glb" }
+/**
+ * Voo dos VOADORES (anim-machine.ts FLYING_BODIES): clipes da frente A (texto→movimento no Tripo, pernas de voo do
+ * build_tripo_anim.py), renomeados para os nomes do motor (jogo/renomear.js). Sem o arquivo, o voador anda no chão.
+ */
+const TRIPO_FLY: Partial<Record<"sergio" | "ekaterina", string>> = { sergio: "anim-tripo-voo-sergio-t1.glb", ekaterina: "anim-tripo-voo-ekaterina-t1.glb" }
 /** A textura do Golem com os cristais verdes acesos (pipeline/armas/build_golem_luz.py). */
 const GOLEM_LIGHT = "avatar-golem-luz-1024.jpg"
 const GARRAS_CLIPS = ["GaIdle", "GaSlashR", "GaSlashL", "GaCross", "GaUpper", "GaSpin", "GaStab", "GaLeap", "GaHit", "GaDodge", "GaRoar"] as const
@@ -512,7 +532,7 @@ export type BoxeClip = (typeof BOXE_CLIPS)[number] | ClanClip | BruteClip | (typ
 export type BoxeBase = "KzIdle" | "KgIdle" | "GaIdle" | "GaRoar" | "ArIdle" | "ArRun" | "ArWalkL" | "ArWalkB" | "FgPlay4" | "FgRel" | "FgWalk" | "FgRun" | "FgBack" | "FgStrafe" | "FgStrafe2" | "BGuard" | "BWarm" | "BWin" | "TiredIdle" | "InjuredIdle" | "Idle" | "Walk" | "VIdle" | "VPower" | "RBlock" | "RCast" | "RIdle" | "XIdle" | "XWalk" | "XRun" | "XThump"
 /** Golpes e reações tocam uma vez (quem dispara é o boxeAct, nunca o laço). */
 const BOXE_LOOP = new Set<string>(["BGuard", "BWarm", "BWin", "BStepF", "BStepB", "BStepL", "BStepR"])
-const ONE_SHOT = new Set<string>(["SkatePush", "Air", "AirSide", "Air2", ...BOXE_CLIPS.filter((c) => !BOXE_LOOP.has(c)), "GJump", "GFall", "GRise", "GUp", ...CLAN_CLIPS.filter((c) => !CLAN_LOOP.has(c)), ...BRUTE_CLIPS.filter((c) => !BRUTE_LOOP.has(c)), ...GARRAS_CLIPS.filter((c) => c !== "GaIdle"), ...KIMODO_CLIPS.filter((c) => !c.endsWith("Idle"))])
+const ONE_SHOT = new Set<string>(["Land", "SkatePush", "Air", "AirSide", "Air2", ...BOXE_CLIPS.filter((c) => !BOXE_LOOP.has(c)), "GJump", "GFall", "GRise", "GUp", ...CLAN_CLIPS.filter((c) => !CLAN_LOOP.has(c)), ...BRUTE_CLIPS.filter((c) => !BRUTE_LOOP.has(c)), ...GARRAS_CLIPS.filter((c) => c !== "GaIdle"), ...KIMODO_CLIPS.filter((c) => !c.endsWith("Idle"))])
 /** `anim` do ponto de uso (servidor) → clipe. */
 export const POSE_OF_ANIM: Record<string, PlacePose> = { run: "Run", squat: "GymSquat", punch: "GymPunch", boxjump: "GymBoxJump", situps: "GymSitups", kettlebell: "GymKettle", pray: "Pray" }
 /** Pulos do Paint: 0 parado/à frente, 1 de lado, 2 o segundo pulo (no ar). */
@@ -532,6 +552,8 @@ type Clip =
   | (typeof KIMODO_CLIPS)[number]
   | ClanClip
   | BruteClip
+  | "Land"
+  | FlyClip
 /** Soco (mm3d-35): o jab toca acelerado e dura isto (s). */
 const PUNCH_RATE = 2.4
 const PUNCH_TIME = 0.7
@@ -607,6 +629,8 @@ export class AvatarLibrary {
   private gun: Promise<AssetContainer> | null = null
   private claws: Promise<AssetContainer> | null = null
   private kimodos = new Map<string, Promise<AssetContainer>>()
+  private readonly extras = new Map<AnimSet, Promise<AssetContainer>>()
+  private readonly flies = new Map<AnimSet, Promise<AssetContainer>>()
   /** Combat AV (07/12): arquétipo do corpo na luta → baixa anim-kimodo-<arch>; sem = só os do piloto por corpo. */
   kimodoArch: AvArch | null = null
   private disposed = false
@@ -812,6 +836,31 @@ export class AvatarLibrary {
     return p
   }
 
+  /** Emotes (anim-tripo-extra): baixa no primeiro emote de quem usa o conjunto. */
+  extraSet(id: BodyId) {
+    const key = ANIM_SET[id]
+    let p = this.extras.get(key)
+    if (!p) {
+      p = loadSource(BASE + TRIPO_EXTRA[key], this.scene)
+      p.catch(() => this.extras.delete(key))
+      this.extras.set(key, p)
+    }
+    return p
+  }
+
+  private flySet(id: BodyId): Promise<AssetContainer | null> {
+    const key = ANIM_SET[id]
+    const file = TRIPO_FLY[key]
+    if (!file || !isFlyer(id)) return Promise.resolve(null)
+    let p = this.flies.get(key)
+    if (!p) {
+      p = loadSource(BASE + file, this.scene)
+      p.catch(() => this.flies.delete(key))
+      this.flies.set(key, p)
+    }
+    return p
+  }
+
   private clawSet() {
     if (!this.claws) {
       this.claws = loadSource(BASE + GARRAS_FILE, this.scene)
@@ -905,7 +954,15 @@ export class AvatarLibrary {
     const idleP = this.idleSet(id).catch(() => null)
     const rideP = this.withRide ? this.rideSet(id).catch(() => null) : Promise.resolve(null)
     const lodP = this.lodBody(id).catch(() => null)
-    const paintP = this.withPaint ? this.paintSet(id).catch(() => null) : this.withJump ? this.jumpSet(id).catch(() => this.paintSet(id)).catch(() => null) : Promise.resolve(null)
+    // Andar/correr/pulo/pouso do Tripo (08/12): se falhar, ficam o Walk/SlowRun do conjunto de sempre.
+    const locoP = this.locoSet(id).catch(() => null)
+    // pulo fora do Paint = o Air do Tripo (no mesmo arquivo da locomoção); sem ele, o do Kimodo; o Paint segue com o de fuzil
+    const paintP = this.withPaint
+      ? this.paintSet(id).catch(() => null)
+      : this.withJump
+        ? locoP.then((c) => (c?.animationGroups.some((g) => g.name === "Air") ? c : this.jumpSet(id))).catch(() => null)
+        : Promise.resolve(null)
+    const flyP = this.flySet(id).catch(() => null)
     const placeP = this.withPlace ? this.placeSet(id).catch(() => null) : Promise.resolve(null)
     const boxeP = this.withBoxe ? this.boxeSet(id).catch(() => null) : Promise.resolve(null)
     const gincanaP = this.withGincana ? this.gincanaSet(id).catch(() => null) : Promise.resolve(null)
@@ -918,15 +975,13 @@ export class AvatarLibrary {
     // 04/12: monstro v3 armado (espada/cajado = cortes do Cavaleiro; machado/foice = golpes do Brutamontes)
     const foeMon = this.foeRig && isMonsterBody(kit)
     const clanP = this.withClan || (this.withBoxe && kit === "cavaleiro") || (this.foeRig && isClanBody(kit)) || foeGod || foeMon ? this.clanSet(id).catch(() => null) : Promise.resolve(null)
-    // Andar/correr novos (m60): se falhar, ficam os do conjunto de sempre.
-    const locoP = this.locoSet(id).catch(() => null)
     // quem aparece como monstro (2026-11-06) tem os clipes do personagem mesmo sem kit: Golem e Brutamontes de machado, Ciborgue também atira
     const bruteP = this.withClan && ARCHER_BODIES.includes(kit) ? this.archerSet().catch(() => null) : kit === "brutamontes" || kit === "ciborgue" || kit === "golem" || foeGod || foeMon || (this.withClan && HAMMER_BODIES.includes(kit)) || (this.foeRig && (GUN_BODIES.includes(kit) || HAMMER_BODIES.includes(kit))) ? this.bruteSet().catch(() => null) : Promise.resolve(null)
     const gunP = kit === "ciborgue" || foeGod || ((this.withClan || this.foeRig) && GUN_BODIES.includes(kit)) ? this.gunSet().catch(() => null) : Promise.resolve(null)
     const clawP = kit === "garras" && this.withBoxe ? this.clawSet().catch(() => null) : Promise.resolve(null)
     // Combat AV: sem o arquivo, a luta segue com os clipes de sempre
     const kimoP = this.withBoxe && this.kimodoFile(kit) ? this.kimodoSet(kit).catch(() => null) : Promise.resolve(null)
-    const [container, anims, sit, rest, ride, lodC, paint, place, boxe, gincana, clanC, loco, bruteC, gunC, clawC, idleC, kimoC] = await Promise.all([
+    const [container, anims, sit, rest, ride, lodC, paint, place, boxe, gincana, clanC, loco, bruteC, gunC, clawC, idleC, kimoC, flyC] = await Promise.all([
       this.body(id),
       this.animSet(id),
       sitP,
@@ -944,6 +999,7 @@ export class AvatarLibrary {
       clawP,
       idleP,
       kimoP,
+      flyP,
     ])
     if (this.disposed) throw new Error("disposed")
     const entries = container.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true })
@@ -1032,6 +1088,11 @@ export class AvatarLibrary {
       const src = kimoC?.animationGroups.find((g) => g.name === clip)
       if (src) groups[clip] = src.clone(`${clip}#${++cloneSeq}`, (old: Node) => byName.get(old.name) ?? null, true)
     }
+    // pouso pesado (Tripo) e voo dos voadores (frente A; sem o arquivo, o voador anda no chão)
+    for (const [set, clip] of [[loco, "Land"], ...FLY_CLIPS.map((c) => [flyC, c] as const)] as const) {
+      const src = set?.animationGroups.find((g) => g.name === clip)
+      if (src) groups[clip] = src.clone(`${clip}#${++cloneSeq}`, (old: Node) => byName.get(old.name) ?? null, true)
+    }
     const feet = [byName.get("mixamorig:LeftFoot"), byName.get("mixamorig:RightFoot")] as (TransformNode | undefined)[]
     const meshes = root.getChildMeshes(false) as AbstractMesh[]
     const known = this.bindBoxes.get(id)
@@ -1060,6 +1121,7 @@ export class AvatarLibrary {
     const lod = lodC ? this.attachLod(lodC, meshes[0] as Mesh, id, look) : null
     this.live++
     const rig = new AvatarRig(this, id, entries, root, groups, meshes, feet, ANKLE_REST[ANIM_SET[id]], lod)
+    rig.cloneFrom = (src: AnimationGroup, name: string) => src.clone(`${name}#${++cloneSeq}`, (old: Node) => byName.get(old.name) ?? null, true)
     rig.natural = natural
     rig.gaitOffset = gaitOffset
     rig.steps = steps
@@ -1103,7 +1165,7 @@ export class AvatarLibrary {
 
   dispose() {
     this.disposed = true
-    const all = [...this.bodies.values(), ...this.lods.values(), ...this.anims.values(), ...this.sits.values(), ...this.rests.values(), ...this.idles.values(), ...this.rides.values(), ...this.paints.values(), ...this.jumps.values(), ...this.places.values(), ...this.boxes.values(), ...this.gincanas.values(), ...this.clans.values(), ...this.locos.values(), ...(this.brute ? [this.brute] : []), ...(this.archer ? [this.archer] : []), ...(this.gun ? [this.gun] : [])]
+    const all = [...this.bodies.values(), ...this.lods.values(), ...this.anims.values(), ...this.sits.values(), ...this.rests.values(), ...this.idles.values(), ...this.rides.values(), ...this.paints.values(), ...this.jumps.values(), ...this.places.values(), ...this.boxes.values(), ...this.gincanas.values(), ...this.clans.values(), ...this.locos.values(), ...this.extras.values(), ...this.flies.values(), ...(this.brute ? [this.brute] : []), ...(this.archer ? [this.archer] : []), ...(this.gun ? [this.gun] : [])]
     for (const p of all) p.then((c) => c.dispose()).catch(() => {})
     this.bodies.clear()
     this.lods.clear()
@@ -1119,6 +1181,8 @@ export class AvatarLibrary {
     this.gincanas.clear()
     this.clans.clear()
     this.locos.clear()
+    this.extras.clear()
+    this.flies.clear()
     this.brute = null
     this.archer = null
     this.gun = null
@@ -1151,6 +1215,8 @@ export class AvatarRig {
     ...(Object.fromEntries(GARRAS_CLIPS.map((c) => [c, 0])) as Record<(typeof GARRAS_CLIPS)[number], number>),
     ...(Object.fromEntries(KIMODO_CLIPS.map((c) => [c, 0])) as Record<(typeof KIMODO_CLIPS)[number], number>),
     ...(Object.fromEntries(IDLE_CLIPS.map((c) => [c, 0])) as Record<IdleClip, number>),
+    ...(Object.fromEntries(FLY_CLIPS.map((c) => [c, 0])) as Record<FlyClip, number>),
+    Land: 0,
     Idle: 1, Walk: 0, SlowRun: 0, Sit: 0, Lie: 0, Sleep: 0, TiredIdle: 0, TiredWalk: 0, InjuredIdle: 0, InjuredWalk: 0,
     BikeA: 0, BikeB: 0, BikePedal: 0, SkateRide: 0, SkatePush: 0, SkatesGlide: 0, SkatesStride: 0,
     PIdle: 0, PFire: 0, PWalk: 0, PRun: 0, PStrafe: 0, Air: 0, AirSide: 0, Air2: 0, Punch: 0,
@@ -1214,7 +1280,7 @@ export class AvatarRig {
     /** Malha leve (nível de LOD da primeira malha), se carregou. */
     private readonly lod: Mesh | null = null,
   ) {
-    this.clips = [...CLIPS, ...(["Sit", ...PAINT_CLIPS, ...PLACE_CLIPS, ...BOXE_CLIPS, ...GINCANA_CLIPS, ...CLAN_CLIPS, ...BRUTE_CLIPS, ...GARRAS_CLIPS, ...KIMODO_CLIPS] as const).filter((c) => !!groups[c])]
+    this.clips = [...CLIPS, ...(["Sit", "Land", ...FLY_CLIPS, ...PAINT_CLIPS, ...PLACE_CLIPS, ...BOXE_CLIPS, ...GINCANA_CLIPS, ...CLAN_CLIPS, ...BRUTE_CLIPS, ...GARRAS_CLIPS, ...KIMODO_CLIPS] as const).filter((c) => !!groups[c])]
     for (const clip of this.clips) {
       const g = groups[clip]!
       g.weight = this.weights[clip]
@@ -1825,10 +1891,126 @@ export class AvatarRig {
     this.boxeHold = false
   }
 
+  // ── máquina de animações (08/12, anim-machine.ts) ──
+  /** Copia um clipe de um arquivo para este esqueleto (a biblioteca põe no create; emotes baixam depois). */
+  cloneFrom: ((src: AnimationGroup, name: string) => AnimationGroup) | null = null
+  /** Camada que mandou no último quadro (painel técnico e harness). */
+  layer: ReturnType<typeof pickLayer> = "ground"
+  private emoteClip: Clip | null = null
+  private emoteLeft = 0
+  private emoteToken = 0
+  private emoteOut = 0
+  private prevLayer: ReturnType<typeof pickLayer> = "ground"
+  private airFor = 0
+  private wasAir = false
+  private landLeft = 0
+  private hoverY = 0
+  private hoverClock = Math.random() * 10
+
+  /** Voador com os clipes de voo carregados (sem eles, o marcador: anda no chão). */
+  get flyReady() {
+    return isFlyer(this.body) && !!this.peek("FlyHover")
+  }
+
+  /**
+   * Emote (dança, aceno...; anim-machine.ts EMOTES): o clipe `T_<clipe>` do arquivo extra, baixado no primeiro uso.
+   * Sai ao andar, no fim do clipe (uma vez) ou num emote novo. false = não deu (arquivo/clipe ausente).
+   */
+  async emote(clip: string, loop: boolean): Promise<boolean> {
+    const name = emoteClipName(clip) as Clip
+    const token = ++this.emoteToken
+    let g = this.peek(name)
+    if (!g) {
+      const c = await this.lib.extraSet(this.body).catch(() => null)
+      if (this.disposed || token !== this.emoteToken) return false
+      const src = c?.animationGroups.find((x) => x.name === name)
+      if (!src || !this.cloneFrom) return false
+      g = this.peek(name)
+      if (!g) {
+        g = this.cloneFrom(src, name)
+        this.groups[name] = g
+        this.weights[name] = 0
+        g.weight = 0
+        this.clips.push(name)
+      }
+    }
+    const fps = g.targetedAnimations[0]?.animation.framePerSecond || 30
+    g.stop()
+    g.start(loop, 1, g.from, g.to)
+    this.emoteClip = name
+    // a troca de volta começa um pouco antes do fim: o clipe ainda toca enquanto sai
+    this.emoteLeft = loop ? Infinity : Math.max(0.4, (g.to - g.from) / fps - 0.35)
+    this.idleReset()
+    return true
+  }
+
+  stopEmote() {
+    this.emoteClip = null
+    this.emoteToken++
+  }
+
+  private emoteOn(dt: number, move: MoveState) {
+    if (!this.emoteClip) return false
+    this.emoteLeft -= dt
+    if (move !== 0 || this.emoteLeft <= 0 || !this.peek(this.emoteClip)) {
+      this.emoteClip = null
+      return false
+    }
+    return true
+  }
+
+  /** Conta o tempo no ar e, numa queda longa, dispara o pouso pesado (Land) ao chegar ao chão. */
+  private trackAir(dt: number) {
+    if (this.air) this.airFor += dt
+    else if (this.wasAir) {
+      const g = this.peek("Land")
+      if (g && this.airFor >= LAND.minAir && !this.flyReady) {
+        const fps = g.targetedAnimations[0]?.animation.framePerSecond || 30
+        const f0 = g.from + (g.to - g.from) * LAND.from
+        const f1 = g.from + (g.to - g.from) * LAND.to
+        g.stop()
+        g.start(false, Math.max(0.05, (f1 - f0) / fps / LAND.dur), f0, f1)
+        this.landLeft = LAND.dur
+      }
+      this.airFor = 0
+    }
+    this.wasAir = this.air
+    this.landLeft = Math.max(0, this.landLeft - dt)
+  }
+
+  /** Voador pairando: o corpo sobe HOVER_HEIGHT (× escala do esqueleto) e balança; fora do voo, volta ao chão. */
+  private hover(dt: number, on: boolean) {
+    if (!isFlyer(this.body) || (!on && this.hoverY === 0)) return
+    this.hoverClock += dt
+    const want = on ? (HOVER_HEIGHT + Math.sin(this.hoverClock * 2 * Math.PI * HOVER_BOB.hz) * HOVER_BOB.amp) * this.skeletonScale : 0
+    this.hoverY += (want - this.hoverY) * (1 - Math.exp(-4 * dt))
+    if (!on && Math.abs(this.hoverY) < 0.002) this.hoverY = 0
+    this.root.position.y = this.hoverY
+  }
+
   update(dt: number, move: MoveState, speed: number, tired = false, unwell = false) {
     if (this.disposed || this.frozen) return
-    if (this.gincana && this.groups.GRun) return this.gincanaUpdate(dt, this.gincana)
-    if (this.boxe) {
+    const punching = this.punchLeft > 0 && !!this.groups.Punch
+    const flying = this.flyReady && move < 3
+    const air = this.air && !!this.groups[this.airClip] && !flying
+    this.trackAir(dt)
+    const layer = pickLayer({
+      gincana: !!(this.gincana && this.groups.GRun),
+      fight: !!this.boxe,
+      place: !!(this.pose && (this.pose === "Run" || this.groups[this.pose])),
+      paint: punching || air || !!(this.paint && this.groups.PIdle),
+      ride: move >= 6,
+      emote: this.emoteOn(dt, move),
+      fly: flying,
+    })
+    // saindo de um emote andando: a troca de volta é rápida por um instante (o corpo responde ao controle)
+    this.emoteOut = this.layer === "emote" && layer !== "emote" ? 0.4 : Math.max(0, this.emoteOut - dt)
+    this.prevLayer = this.layer
+    this.layer = layer
+    this.hover(dt, layer === "fly")
+    if (layer !== "emote" && layer !== "ground" && this.emoteClip) this.stopEmote()
+    if (layer === "gincana") return this.gincanaUpdate(dt, this.gincana!)
+    if (layer === "fight" && this.boxe) {
       const target = Object.fromEntries(this.clips.map((c) => [c, 0])) as Record<Clip, number>
       const act = this.boxeClip ? this.groups[this.boxeClip] : undefined
       if (act && this.boxeLeft <= 0 && this.boxeHold && act.isPlaying) {
@@ -1871,16 +2053,14 @@ export class AvatarRig {
       }
       return this.applyWeights(dt, target, this.boxe === "Walk" ? speed : 0, 14)
     }
-    if (this.pose && (this.pose === "Run" || this.groups[this.pose])) {
+    if (layer === "place" && this.pose) {
       const target = Object.fromEntries(this.clips.map((c) => [c, 0])) as Record<Clip, number>
       target[this.pose === "Run" ? "SlowRun" : this.pose] = 1
       // Esteira: a corrida no ritmo de quem corre a ~3,4 m/s.
       return this.applyWeights(dt, target, this.pose === "Run" ? 3.4 : 0)
     }
     // Paint (mm3d-35): soco vence o pulo, que vence a locomoção (armada, se houver).
-    const punching = this.punchLeft > 0 && !!this.groups.Punch
-    const air = this.air && !!this.groups[this.airClip]
-    if (punching || air || (this.paint && this.groups.PIdle)) {
+    if (layer === "paint") {
       this.punchLeft = Math.max(0, this.punchLeft - dt)
       const target = Object.fromEntries(this.clips.map((c) => [c, 0])) as Record<Clip, number>
       if (punching) target.Punch = 1
@@ -1903,8 +2083,23 @@ export class AvatarRig {
       }
       return this.applyWeights(dt, target, speed)
     }
-    if (move >= 6) return this.applyWeights(dt, this.rideTargetsFor(dt, move, speed), 1)
+    if (layer === "ride") return this.applyWeights(dt, this.rideTargetsFor(dt, move, speed), 1)
     this.rideMove = 0
+    if (layer === "emote") {
+      const target = Object.fromEntries(this.clips.map((c) => [c, 0])) as Record<Clip, number>
+      target[this.emoteClip!] = 1
+      return this.applyWeights(dt, target, 0, BLEND.emote)
+    }
+    if (layer === "fly") {
+      this.idleReset()
+      const target = Object.fromEntries(this.clips.map((c) => [c, 0])) as Record<Clip, number>
+      Object.assign(target, flyTargets(move === 0 ? 0 : speed, this.natural, this.air, (c: FlyClip) => !!this.peek(c)))
+      for (const c of ["FlyForward", "FlyFast"] as const) {
+        const g = this.peek(c)
+        if (g) g.speedRatio = Math.max(0.7, Math.min(1.6, speed / (c === "FlyFast" ? this.natural.run : this.natural.walk) || 1))
+      }
+      return this.applyWeights(dt, target, speed, BLEND.fly)
+    }
     const have = this.groups
     // Sentado (3), deitado (4) ou dormindo (5) sem a pose carregada: fica em
     // repouso. Dormindo sem "Sleep" usa "Lie".
@@ -1925,6 +2120,8 @@ export class AvatarRig {
       ...(Object.fromEntries(GARRAS_CLIPS.map((c) => [c, 0])) as Record<(typeof GARRAS_CLIPS)[number], number>),
     ...(Object.fromEntries(KIMODO_CLIPS.map((c) => [c, 0])) as Record<(typeof KIMODO_CLIPS)[number], number>),
       ...(Object.fromEntries(IDLE_CLIPS.map((c) => [c, c === idle ? 1 : 0])) as Record<IdleClip, number>),
+      ...(Object.fromEntries(FLY_CLIPS.map((c) => [c, 0])) as Record<FlyClip, number>),
+      Land: 0,
       Idle: still && !tiredIdle && !sickIdle && !idle ? 1 : 0,
       Walk: move === 1 && !tiredWalk && !sickWalk ? 1 : 0,
       SlowRun: move === 2 ? 1 : 0,
@@ -1947,7 +2144,13 @@ export class AvatarRig {
     VSlash2: 0, VSlash4: 0, VSlash5: 0, VAtk1: 0, VCombo: 0, VDie2: 0, RShot: 0, RArea1: 0, RArea2: 0,
     ...(Object.fromEntries(BRUTE_CLIPS.map((c) => [c, 0])) as Record<BruteClip, number>),
     }
-    this.applyWeights(dt, target, speed)
+    // pouso pesado depois de uma queda longa: por cima de tudo, até acabar (move 0–2)
+    if (this.landLeft > 0 && this.peek("Land") && move <= 2) {
+      for (const c of this.clips) target[c] = 0
+      target.Land = 1
+      return this.applyWeights(dt, target, speed, BLEND.land)
+    }
+    this.applyWeights(dt, target, speed, this.prevLayer === "emote" || this.emoteOut > 0 ? BLEND.emoteOut : 0)
   }
 
   private rideTargetsFor(dt: number, move: MoveState, speed: number) {
@@ -1975,7 +2178,8 @@ export class AvatarRig {
       g.weight = w
       if (w <= 0 && g.isPlaying) g.pause()
       // O impulso do skate, os pulos e os golpes do boxe tocam UMA vez (quem dispara é o dono), nunca em laço.
-      else if (w > 0 && !g.isPlaying && !ONE_SHOT.has(clip)) g.play(true)
+      // emotes (T_*) tocam como o emote mandou (uma vez ou em laço)
+      else if (w > 0 && !g.isPlaying && !ONE_SHOT.has(clip) && !clip.startsWith("T_")) g.play(true)
     }
     // Patins: o passo de saída anda no ritmo natural (um ciclo em ~1 s).
     const walkRate = this.rideMove === 8 ? 1 : speed > 0.05 ? speed / this.natural.walk : 1
