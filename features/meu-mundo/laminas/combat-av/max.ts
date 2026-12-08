@@ -84,6 +84,14 @@ const SUMMONS: Record<string, MaxSpec> = {
   line_bruxa: { ...BASE, file: F("line_bruxa", "be05d513") }, // fera da raiz: conjura as raízes
   // 08/12: Varkos, o Leão da Guerra — punhos cruzados no alto que rasgam o ar para baixo e para fora
   varkos: { ...BASE, file: F("varkos", "2c67bccd") },
+  mon_corujinha: { ...BASE, file: F("mon_corujinha", "11f2098c") }, // coruja: bate as asas duas vezes
+  mon_texugo: { ...BASE, file: F("mon_texugo", "2534660c") }, // texugo: cava com as garras
+  mon_cervo: { ...BASE, file: F("mon_cervo", "f2fd0349") }, // cervo: investe com a galhada
+  mon_urso_casca: { ...BASE, file: F("mon_urso_casca", "0abeb36a") }, // urso: patada de cima
+  mon_rei_gorila: { ...BASE, file: F("mon_rei_gorila", "4c9abf3c") }, // gorila: bate no peito
+  mon_suricato: { ...BASE, file: F("mon_suricato", "8a7b1d0d") }, // suricato: sinaliza de pé
+  mon_chacal: { ...BASE, file: F("mon_chacal", "1066728c") }, // chacal: lança a pata à frente
+  mon_abutre: { ...BASE, file: F("mon_abutre", "dea574c9") }, // abutre: fecha as asas como manto
 }
 // 08/12: cada um com o seu selo no chão (special/recipes.ts; o pentagrama é do Golem)
 export const MAX_SUMMONS: Record<string, MaxSpec> = Object.fromEntries(Object.entries(SUMMONS).map(([id, s]) => [id, { ...s, sigil: SPECIAL_SIGILS[id] ?? s.sigil }]))
