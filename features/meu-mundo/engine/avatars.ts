@@ -1320,6 +1320,31 @@ export class AvatarRig {
         })
       }
     }
+    // 08/12 (Alex: "quando ele fica no idle ele levanta os ombros lá pra cima, deixa os ombros na altura que ele
+    // anda"): os idles do Sergio giram a clavícula para cima (junta do braço 7,2–8,8% da altura acima do Spine2,
+    // contra 6,2% andando). No parado a clavícula recebe a rotação dela no Walk (a altura do ombro no tronco só
+    // depende dela), pelo peso dos idles.
+    {
+      const walk = this.groups.Walk
+      const shs = (["Left", "Right"] as const).map((sd) => this.node(`mixamorig:${sd}Shoulder`))
+      const wq = shs.map((n) => {
+        const a = n && walk?.targetedAnimations.find((t) => t.target === n && t.animation.targetProperty === "rotationQuaternion")?.animation
+        const q = a?.evaluate(walk.from) as Quaternion | undefined
+        return q ? q.clone() : null
+      })
+      if (shs.every((n) => n?.rotationQuaternion) && wq.every((q) => q)) {
+        this.shoulderObs = root.getScene().onAfterAnimationsObservable.add(() => {
+          if (this.frozen || this.disposed) return
+          let w = 0
+          for (const c of IDLE_CLIPS) {
+            const g = this.peek(c)
+            if (g?.isPlaying) w += g.weight
+          }
+          if (w < 0.01) return
+          shs.forEach((n, i) => Quaternion.SlerpToRef(n!.rotationQuaternion!, wq[i]!, Math.min(1, w), n!.rotationQuaternion!))
+        })
+      }
+    }
     const legs = (["Left", "Right"] as const).map((s) => [this.node(`mixamorig:${s}UpLeg`), this.node(`mixamorig:${s}Leg`), this.node(`mixamorig:${s}Foot`)])
     if (legs.every((l) => l.every((n) => n?.rotationQuaternion))) {
       this.feetLegs = legs as TransformNode[][]
@@ -1328,6 +1353,7 @@ export class AvatarRig {
   }
 
   private armObs: Observer<Scene> | null = null
+  private shoulderObs: Observer<Scene> | null = null
   private runArmObs: Observer<Scene> | null = null
   private runArmObs2: Observer<Scene> | null = null
   /** Média (rad) do ângulo ombro→mão no SlowRun, na pose final; `runArmOff` = giro do braço para a frente (rad). */
@@ -2076,6 +2102,8 @@ export class AvatarRig {
     this.disposed = true
     this.armObs?.remove()
     this.armObs = null
+    this.shoulderObs?.remove()
+    this.shoulderObs = null
     this.runArmObs?.remove()
     this.runArmObs = null
     this.runArmObs2?.remove()
