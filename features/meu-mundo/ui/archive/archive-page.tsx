@@ -14,6 +14,7 @@ import { QUEST_CHANGED, getArchive, readArchive, type ArchiveEntry, type Archive
 import { PORTRAIT, WOLF_PORTRAIT } from "../portraits"
 import { AE, chamfer } from "../kit/aether-tokens"
 import { LoreVideo } from "./lore-video"
+import { speak, stopVoice } from "../../engine/audio/voice"
 import { CollectionPanel } from "./collection-panel"
 import TEXT from "./archive-text.json"
 import CHAPTERS from "../quest/chapters-text.json"
@@ -84,6 +85,14 @@ export function ArchivePage({ t, compact }: { t: T; compact: boolean }) {
       window.dispatchEvent(new CustomEvent(QUEST_CHANGED))
     }
   }, [])
+
+  // 08/12: o texto aberto sai lido pela narradora (engine/audio/voice.ts; sem arquivo = silêncio); fechar cala
+  const speakId = open && far !== open && state?.entries.find((e) => e.id === open)?.unlocked ? `arq_${open}_body` : null
+  useEffect(() => {
+    if (!speakId) return
+    void speak(speakId)
+    return () => stopVoice([speakId])
+  }, [speakId])
 
   if (!state) return failed ? <p className="py-8 text-center text-[13px]" style={{ color: AE.muted }}>{t("pvFail", "Não deu certo agora. Tente de novo.")}</p> : <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin" style={{ color: AE.goldSoft }} />
 

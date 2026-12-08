@@ -5,6 +5,8 @@
 // No fim, "Vamos lá!" liga a seta até o lugar (camada "tour" do guia), que apaga ao chegar.
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { heroVoiceId } from "../../engine/audio/voice"
+import { currentSoul } from "../../soul"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import type { BodyId } from "../../types"
 import { setGuide } from "../../engine/guide-target"
@@ -126,6 +128,7 @@ export function LessonHost({ body, ready, held }: {
         eyebrow={gtx(t, lesson.game ? "gdNewGame" : "gdNewThing")}
         name={gtx(t, `gdL_${showing}_t`)}
         text={gtx(t, `gdL_${showing}_${page + 1}`)}
+        voice={heroVoiceId(`gdL_${showing}_${page + 1}`, currentSoul()?.temper)}
         dots={n > 1 ? { n, at: page } : null}
         actions={actions}
         onClose={() => close(false)}

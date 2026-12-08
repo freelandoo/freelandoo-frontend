@@ -11,5 +11,7 @@ export { bankState, hasSample, loadSample, playAny, playSample, preloadSamples }
 export type { PlayOpts, Voice } from "./bank"
 export * from "./cues"
 export { uiCue, uiSound } from "./ui-sound"
+export { heroVoiceId, setVoiceSex, speak, speakAll, stopVoice, voiceLang, voiceState } from "./voice"
+export type { VoiceLang } from "./voice"
 export { createFootsteps, interiorFloor } from "./footsteps"
 export type { Footsteps } from "./footsteps"

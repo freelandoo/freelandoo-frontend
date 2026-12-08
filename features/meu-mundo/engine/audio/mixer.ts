@@ -9,8 +9,9 @@
 // gesto da página. Aba escondida = contexto suspenso; voltou = retoma.
 // Preferências (volume por canal, mudo) no localStorage `mm_audio_v1` (só conforto de quem joga).
 
-export type Bus = "music" | "ambience" | "sfx" | "ui"
-export const BUSES: Bus[] = ["music", "ambience", "sfx", "ui"]
+// 08/12/2026: + "voice" (as falas faladas, engine/audio/voice.ts)
+export type Bus = "music" | "ambience" | "sfx" | "ui" | "voice"
+export const BUSES: Bus[] = ["music", "ambience", "sfx", "ui", "voice"]
 
 export interface AudioPrefs {
   master: number
@@ -18,11 +19,12 @@ export interface AudioPrefs {
   ambience: number
   sfx: number
   ui: number
+  voice: number
   muted: boolean
 }
 
 const KEY = "mm_audio_v1"
-const DEFAULTS: AudioPrefs = { master: 0.9, music: 0.55, ambience: 0.6, sfx: 0.9, ui: 0.7, muted: false }
+const DEFAULTS: AudioPrefs = { master: 0.9, music: 0.55, ambience: 0.6, sfx: 0.9, ui: 0.7, voice: 1, muted: false }
 
 let ctx: AudioContext | null = null
 let master: GainNode | null = null

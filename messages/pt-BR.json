@@ -16983,7 +16983,9 @@
     "ageAdult": "Adulto",
     "ageNowAdult": "Agora ele é adulto.",
     "ageNowYoung": "Agora ele é jovem.",
-    "ageAdminTag": "ADM"
+    "ageAdminTag": "ADM",
+    "stVolVoice": "Vozes dos personagens",
+    "stVoiceCredit": "As vozes dos personagens são geradas por IA (VoxCPM2)."
   },
   "Sports": {
     "eyebrow": "Esportes",

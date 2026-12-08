@@ -26,7 +26,7 @@ import { screenAnchor } from "../../engine/screen-anchor"
 import { EmotionFrame } from "./emotion-frame"
 import { uiCue } from "../../engine/audio"
 import { currentSoul } from "../../soul"
-import { needVoice } from "../../banter"
+import { needVoice, needVoiceIds } from "../../banter"
 import { freshNeedsMemory, pickNeed, type NeedLine } from "../needs/needs-logic"
 import {
   cardMs,
@@ -47,13 +47,15 @@ import {
 type Tr = (key: string, fallback: string) => string
 
 /** As duas linhas de uma necessidade: o que ele sente + há quantas horas está acordado. */
-function needLines(line: NonNullable<Card["need"]>, t: Tr): { main: string; extra: string | null } {
+function needLines(line: NonNullable<Card["need"]>, t: Tr): { main: string; extra: string | null; voice: string[] | null } {
   const [first, second] = line.ids
   const awake = line.hours != null ? t("needAwakeHours", "Já estou há {h} horas acordado.").replace("{h}", String(line.hours)) : null
   const temper = currentSoul()?.temper
-  if (first === "sleep") return { main: needVoice("sleep", temper, t) ?? t("needSleepMain", "Preciso dormir."), extra: awake }
-  if (second === "sleep") return { main: needTitle(first, t, undefined, temper), extra: awake }
-  return { main: needTitle(first, t, undefined, temper), extra: null }
+  // 08/12: a reclamação da personalidade sai falada (os avisos de regra "spent"/"old" não têm voz própria)
+  const voiceOf = (id: string) => (id === "spent" || id === "old" ? null : needVoiceIds(id, temper))
+  if (first === "sleep") return { main: needVoice("sleep", temper, t) ?? t("needSleepMain", "Preciso dormir."), extra: awake, voice: voiceOf("sleep") }
+  if (second === "sleep") return { main: needTitle(first, t, undefined, temper), extra: awake, voice: voiceOf(first) }
+  return { main: needTitle(first, t, undefined, temper), extra: null, voice: voiceOf(first) }
 }
 
 /** Prioridade do card de necessidade pelo nível da vida (1 emergência … 5 leve). */
@@ -246,6 +248,7 @@ function NoticeCard({
   const urgent = card.priority <= 1
   let title: string
   let extra: string | null = null
+  let voice: string[] | null = null
   let art: { src: string; cutout: boolean } | null = null
   let badge: React.ReactNode = null
   let action: { label: string; run: () => void } | null = null
@@ -253,6 +256,7 @@ function NoticeCard({
     const l = needLines(card.need, t)
     title = l.main
     extra = l.extra
+    voice = l.voice
     art = emotionArt(body, NEED_EMOTION[card.need.ids[0]])
     action = { label: t("needOpenStatus", "Ver status"), run: onOpenStatus }
   } else if (n) {
@@ -260,6 +264,8 @@ function NoticeCard({
     title = txt.title
     extra = txt.line
     if (speaksAsCharacter(n)) art = emotionArt(body, noticeEmotion(n))
+    // 08/12: a fala solta do personagem sai falada (chatterNotice grava os ids em data.voice)
+    if (n.data?.voice?.length) voice = n.data.voice
     badge = n.kind === "gift" ? <Gift className="h-4 w-4" /> : n.kind === "purchase" ? <ReceiptText className="h-4 w-4" /> : n.kind === "dm" ? <MessageCircle className="h-4 w-4" /> : null
     action =
       n.kind === "life"
@@ -290,6 +296,7 @@ function NoticeCard({
       }}
     >
       <EmotionFrame
+        voice={voice}
         message={title}
         extra={extra}
         art={art}

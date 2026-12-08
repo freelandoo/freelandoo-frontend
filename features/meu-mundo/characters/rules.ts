@@ -135,6 +135,14 @@ export const SPECIES_IDS: readonly string[] = Object.freeze(SPECIES.map((s) => s
 
 export const speciesById = (id: string | null | undefined): SpeciesDef | null => SPECIES.find((s) => s.id === id) ?? null
 
+/** 08/12/2026 (vozes): o sexo de um CORPO (o avatar de agora) — classe pelo nome do corpo, espécie de sexo fixo
+ *  pela ficha; o resto = m. Só apresentação (a voz do personagem). */
+export function bodySex(body: string | null | undefined): "m" | "f" {
+  const b = adultBody(body)
+  if (/^(raposa_f|raposa_adulta|vampira|vampira_adulta)$/.test(b)) return "f"
+  return speciesById(b)?.sex === "f" ? "f" : "m"
+}
+
 /** [classe][sexo][fase] → corpo (espelho de meuMundoClans.js BODY / classes.ts). */
 const CLAN_BODY: Record<string, Record<"m" | "f", { young: string; adult: string }>> = {
   raposa: { m: { young: "raposa", adult: "raposa_adulto" }, f: { young: "raposa_f", adult: "raposa_adulta" } },

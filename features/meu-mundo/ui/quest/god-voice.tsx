@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { getToken } from "@/lib/auth"
 import { getQuest } from "../../data"
+import { speak, stopVoice } from "../../engine/audio/voice"
 import { BASTOR_NAME_KEY, BRUTE_NAME_KEY, ECO_NAME_KEY, GOLEM_ARMED, GOLEM_CLOSE, GOLEM_LINES, GOLEM_NAME_KEY, VOICE_MS, bastorLines, bruteLine, clawAfterWin, clawWritings, ecoLine, voiceKeyFor, voiceNameKey, voiceOpen, type FightQuest, type VoiceGod } from "../../god-voice"
 import { AE, chamfer } from "../kit/aether-tokens"
 import { archivo } from "../status/evo-skin"
@@ -36,7 +37,13 @@ async function heard(): Promise<Heard> {
 }
 
 /** O balão (mesma moldura da voz dos deuses). `top` = distância do topo da tela (px). */
-function VoiceBubble({ name, line, top }: { name: string; line: string; top: number }) {
+function VoiceBubble({ name, line, top, voice }: { name: string; line: string; top: number; voice?: string }) {
+  // 08/12: a fala sai falada (a chave i18n é o id do arquivo de voz); o balão some = cala
+  useEffect(() => {
+    if (!voice) return
+    void speak(voice)
+    return () => stopVoice([voice])
+  }, [voice])
   return (
     <div
       className={`${archivo.className} pointer-events-none fixed inset-x-0 z-[95] flex justify-center px-4`}
@@ -99,7 +106,7 @@ export function BastorVoice({ show }: { show: boolean }) {
   }, [i, lines])
 
   if (!show || i >= lines.length) return null
-  return <VoiceBubble name={tx(t, BASTOR_NAME_KEY)} line={tx(t, lines[i])} top={96} />
+  return <VoiceBubble name={tx(t, BASTOR_NAME_KEY)} line={tx(t, lines[i])} top={96} voice={lines[i]} />
 }
 
 export function GodVoice({ god, show }: { god: VoiceGod; show: boolean }) {
@@ -130,7 +137,7 @@ export function GodVoice({ god, show }: { god: VoiceGod; show: boolean }) {
   }, [line])
 
   if (!line || !show) return null
-  return <VoiceBubble name={tx(t, voiceNameKey(god))} line={tx(t, line)} top={6} />
+  return <VoiceBubble name={tx(t, voiceNameKey(god))} line={tx(t, line)} top={6} voice={line} />
 }
 
 /** O capítulo e a classe de quem luta (uma consulta por luta; falhou = ninguém fala). */
@@ -162,7 +169,7 @@ export function EcoVoice({ show }: { show: boolean }) {
   }, [line])
 
   if (!line || !show) return null
-  return <VoiceBubble name={tx(t, ECO_NAME_KEY)} line={tx(t, line)} top={96} />
+  return <VoiceBubble name={tx(t, ECO_NAME_KEY)} line={tx(t, line)} top={96} voice={line} />
 }
 
 /**
@@ -187,7 +194,7 @@ export function BruteVoice({ show }: { show: boolean }) {
   }, [line])
 
   if (!line || !show) return null
-  return <VoiceBubble name={tx(t, BRUTE_NAME_KEY)} line={tx(t, line)} top={96} />
+  return <VoiceBubble name={tx(t, BRUTE_NAME_KEY)} line={tx(t, line)} top={96} voice={line} />
 }
 
 /** Intervalo entre uma voz e a próxima, e quanto tempo o "FECHA." fica (ms). */

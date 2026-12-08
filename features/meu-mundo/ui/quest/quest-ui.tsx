@@ -27,6 +27,7 @@ import { ItemImage, type ItemCategory } from "../kit/item-image"
 import { AE, chamfer } from "../kit/aether-tokens"
 import { archivo, teko } from "../status/evo-skin"
 import { celebrate } from "../rewards/reward-bus"
+import { heroVoiceId, speakAll, stopVoice } from "../../engine/audio/voice"
 import TEXT from "./chapters-text.json"
 import q from "./quest-hud.module.css"
 import { currentSoul } from "../../soul"
@@ -79,6 +80,9 @@ function readDrawer(): boolean {
  * historia/v2/07-falas-e-arquivo.md: a da classe (`_raposa`/`_vampiro`) vem antes
  * da comum quando as duas existem; passo sem fecho não mostra nada.
  */
+/** 08/12: capítulos cuja abertura já foi lida em voz nesta visita (não repetir a cada vez que abre). */
+const SAID_INTRO = new Set<string>()
+
 export function storyBeat(chapter: string, step: string, clan: "raposa" | "vampiro" | null, chapterDone: boolean, has: (k: string) => boolean = (k) => !!PT[k]) {
   const c = clan === "vampiro" ? "vampiro" : "raposa"
   const pick = (base: string) => [`${base}_${c}`, base].filter(has)
@@ -223,6 +227,17 @@ export function QuestTracker({
   const temper = currentSoul()?.temper
   const heroId = quest && temper ? `qh_${quest.id}_${temperSuffix(temper)}` : ""
   const heroKey = PT[heroId] ? heroId : null
+  // 08/12: ao abrir, a narradora lê o trecho da história (ou, sem trecho, a abertura do capítulo — uma vez por
+  // capítulo nesta visita) e o personagem comenta na voz dele; fechar cala
+  const clanSuffix = state?.clan === "vampiro" ? "vampiro" : "raposa"
+  const sayList = !open || !quest ? "" : beat ? [...beat.lines, beat.hook, beat.season].filter(Boolean).join("|") : SAID_INTRO.has(quest.id) ? "" : [`qc_${quest.id}_intro_${clanSuffix}`, heroKey ?? ""].filter(Boolean).join("|")
+  useEffect(() => {
+    if (!sayList) return
+    const keys = sayList.split("|")
+    if (keys[0].includes("_intro_")) SAID_INTRO.add(keys[0].split("_intro_")[0].slice(3))
+    void speakAll(keys.map((k) => (k.startsWith("qh_") ? heroVoiceId(k, temper) : k)))
+    return () => stopVoice()
+  }, [sayList, temper])
   // passo em foco no carrossel (abre no passo de agora)
   const [sel, setSel] = useState(0)
   const [openedAt, setOpenedAt] = useState(false)
@@ -461,6 +476,7 @@ export function QuestTracker({
             art={emotionArt(body, moodOf(cur.check))}
             eyebrow={`${tx(t, "gdObjective")} ${quest.step + 1}/${quest.total}`}
             text={tx(t, speechOf(cur.check, !!spec, food)).replace("{where}", stepTxt(t, quest.id, cur.key, "where"))}
+            voice={heroVoiceId(speechOf(cur.check, !!spec, food), temper)}
             sub={sub}
             list={[{ key: cur.key, label: stepTxt(t, quest.id, cur.key, "what"), state: "now" }]}
             actions={talkActions()}

@@ -8,6 +8,7 @@
 // cada coisa da tela) e ao "tem um monstro ali". `compact` = o card pequeno do canto.
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { speak, stopVoice } from "../../engine/audio/voice"
 import { X } from "lucide-react"
 import { archivo } from "../status/evo-skin"
 import { gearPath } from "../kit/steam/steam-frame"
@@ -32,6 +33,8 @@ export interface GuideCardProps {
   name?: string
   /** A fala (letra a letra). */
   text: string
+  /** 08/12: a fala falada (ids de engine/audio/voice.ts); o card some = cala */
+  voice?: string | readonly string[] | null
   /** Linha miúda embaixo da fala (onde, distância, "pronto para entregar"). */
   sub?: { text: string; tone?: "ready" | "near" } | null
   list?: GuideListItem[]
@@ -87,8 +90,15 @@ function useTyped(text: string, instant: boolean) {
   return { shown: text.slice(0, n), done: n >= text.length, finish: () => setN(text.length) }
 }
 
-export function GuideCard({ art, eyebrow, name, text, sub, list, actions, dots, onClose, closeLabel, compact, slim, leaving, instant, className, style, children }: GuideCardProps) {
+export function GuideCard({ voice, art, eyebrow, name, text, sub, list, actions, dots, onClose, closeLabel, compact, slim, leaving, instant, className, style, children }: GuideCardProps) {
   const typed = useTyped(text, !!instant || !!compact)
+  const voiceKey = voice ? (typeof voice === "string" ? voice : voice.join("|")) : ""
+  useEffect(() => {
+    if (!voiceKey) return
+    const ids = voiceKey.split("|")
+    void speak(ids)
+    return () => stopVoice(ids)
+  }, [voiceKey])
   const live = useRef<HTMLParagraphElement>(null)
   return (
     <div className={`${s.root} ${compact ? s.compact : ""} ${slim ? s.slim : ""} ${leaving ? s.leaving : ""} ${art ? "" : s.noArt} ${archivo.className} ${className ?? ""}`} style={style}>

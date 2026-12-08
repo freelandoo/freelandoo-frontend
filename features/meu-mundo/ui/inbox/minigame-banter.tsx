@@ -24,6 +24,7 @@ interface Said {
   id: number
   title: string
   emotion: Emotion
+  voice?: string[]
 }
 
 /** `running` = a partida está valendo (fora da contagem e do placar final). */
@@ -48,7 +49,7 @@ export function MinigameBanter({ running, body }: { running: boolean; body?: Bod
         const line = banterLine(soul.temper, e, tRef.current)
         if (!line || !banterGate(memory.current, e, now, MINIGAME_PACE)) continue
         const id = ++seq
-        setSaid({ id, title: line.title, emotion: line.emotion })
+        setSaid({ id, title: line.title, emotion: line.emotion, voice: line.voice })
         if (timer) clearTimeout(timer)
         timer = setTimeout(() => setSaid((cur) => (cur?.id === id ? null : cur)), SHOW_MS)
         return
@@ -122,7 +123,7 @@ export function MinigameBanter({ running, body }: { running: boolean; body?: Bod
   return (
     <div className={`${archivo.className} pointer-events-none absolute left-0 z-30`} style={{ top: "calc(max(12px, env(safe-area-inset-top)) + 84px)", paddingLeft: "max(8px, env(safe-area-inset-left))" }} role="status" aria-live="polite">
       <div style={{ transform: "scale(0.78)", transformOrigin: "top left" }}>
-        <EmotionFrame key={said.id} message={said.title} art={emotionArt((body ?? banterBody()) as BodyId | null, said.emotion)} timerMs={SHOW_MS} closeLabel={t("close", "Fechar")} onClose={() => setSaid(null)} />
+        <EmotionFrame key={said.id} voice={said.voice} message={said.title} art={emotionArt((body ?? banterBody()) as BodyId | null, said.emotion)} timerMs={SHOW_MS} closeLabel={t("close", "Fechar")} onClose={() => setSaid(null)} />
       </div>
     </div>
   )

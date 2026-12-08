@@ -17,6 +17,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import type { StoryShot } from "../../engine/story-camera"
+import { speak, stopVoice } from "../../engine/audio/voice"
 import { TAP, TX, TYPE } from "../kit/type-scale"
 import { anton } from "../hud/fight-plate"
 import { archivo } from "../status/evo-skin"
@@ -80,6 +81,13 @@ export function StoryScene({ beats, onShot, onDone }: { beats: StoryBeat[]; onSh
   }, [])
 
   const b = beats[Math.min(i, beats.length - 1)]
+  // 08/12: a legenda sai falada quando há arquivo de voz da chave (Golem: qn_golem_*); sair da cena cala
+  const sayKey = b.line?.key ?? null
+  useEffect(() => {
+    if (!sayKey) return
+    void speak(sayKey)
+    return () => stopVoice([sayKey])
+  }, [sayKey, i])
   const who = b.line?.who ? t(b.line.who.key, b.line.who.fb) : null
   const text = b.line ? t(b.line.key, b.line.fb) : null
   return (

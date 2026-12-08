@@ -24,6 +24,8 @@ export interface NpcSay {
   name: string
   art: { src: string; cutout: boolean } | null
   lines: string[]
+  /** 08/12: a fala falada de cada linha (ids de engine/audio/voice.ts; null = sem voz). `talkVoices`. */
+  voices?: (string[] | null)[]
 }
 
 /** O corpo que desenha cada tipo de monstro (setor sem criatura da lore). */
@@ -34,6 +36,31 @@ const KIND_BODY: Record<MobKind, BodyId | null> = {
   garras: "garras",
   brute: "brutamontes",
   wolf: null,
+}
+
+// 08/12: as frases dos guardiões e do deus têm voz (MEU MUNDO 3D/pipeline/vozes, grupo "dominio"): a mesma
+// frase gravada na voz de cada monstro do elenco e de cada deus. Arquivo <chave>[.<deus do {god}>].<falante>.
+const MONSTER_VOICE = new Set(["golem", "brutamontes", "eco", "cavaleiro", "ciborgue"])
+const GOD_VOICE = new Set(["morkhan", "maru", "iris", "kragor", "aeryn", "zephyra", "noctis"])
+const GUARD_KEYS = ["talkBossOpen1b", "talkBossOpen2", "talkBossOpen3", "talkBossSealed1", "talkBossSealed3", "talkGuard1", "talkGuard2"]
+const GOD_KEYS = ["talkGod1", "talkGod2", "talkVarkos1", "talkVarkos2"]
+
+/** Os arquivos de voz de cada linha que o setor `n` diz (acha a chave pelo texto já traduzido). */
+export function talkVoices(info: DomainInfo | null, n: number, lines: string[], t: (k: string, f: string) => string, godName: string): (string[] | null)[] {
+  const s = info?.sectors[n - 1]
+  const god = info?.god ?? null
+  const body = s ? (s.foe?.body ?? KIND_BODY[s.kind]) : null
+  const guard = body && MONSTER_VOICE.has(body) ? body : "golem"
+  const byText = new Map<string, string>()
+  for (const k of [...GUARD_KEYS, ...GOD_KEYS]) byText.set(t(k, k).replace("{god}", godName), k)
+  return lines.map((line) => {
+    const k = byText.get(line)
+    if (!k) return null
+    if (k.startsWith("talkVarkos")) return [`${k}.golem`]
+    if (k.startsWith("talkGod")) return god && GOD_VOICE.has(god) ? [`${k}.${god}`] : null
+    const head = k === "talkGuard1" && god ? `${k}.${god}` : k
+    return [`${head}.${guard}`, `${head}.golem`]
+  })
 }
 
 /** O retrato de quem guarda o setor `n` (a criatura da lore; senão o tipo do monstro). */
@@ -63,7 +90,7 @@ export function NpcTalk({ say, closeLabel, onDone }: { say: NpcSay | null; close
     // logo abaixo dos pés (a câmera do Domínio deixa a pessoa no meio da tela), um card por vez
     <div className={`${archivo.className} pointer-events-none absolute inset-x-0 z-30 flex justify-center px-2`} style={{ top: "60%" }} role="status" aria-live="polite">
       <div className="max-[759px]:scale-[0.82]" style={{ transformOrigin: "top center" }}>
-        <EmotionFrame key={`${say.id}:${i}`} message={say.lines[i]} extra={`— ${say.name}`} art={say.art} timerMs={TALK_EACH} closeLabel={closeLabel} onClose={onDone} />
+        <EmotionFrame key={`${say.id}:${i}`} voice={say.voices?.[i] ?? null} message={say.lines[i]} extra={`— ${say.name}`} art={say.art} timerMs={TALK_EACH} closeLabel={closeLabel} onClose={onDone} />
       </div>
     </div>
   )

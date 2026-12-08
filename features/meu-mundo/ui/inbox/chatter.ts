@@ -9,6 +9,7 @@
 import type { MMNotice } from "../../types"
 import { AFFECTION_NAME_AT, callName, type LifeSoul, type Temper } from "../../soul"
 import type { Emotion } from "../portraits"
+import { heroVoiceId } from "../../engine/audio/voice"
 import { VOICE_PT, numbered, pickFresh, withVariants } from "./voice-pick"
 
 type Tr = (key: string, fallback: string) => string
@@ -157,7 +158,7 @@ function expand(list: Line[], temper: Temper, mood: "hurt" | "love" | null): Lin
 }
 
 /** Uma fala para o momento (sorteio por `roll` 0–1, para dar para testar; sem repetir as últimas). */
-export function chatterLine(soul: LifeSoul, moment: ChatterMoment, t: Tr, roll = Math.random()): { title: string; emotion: Emotion } {
+export function chatterLine(soul: LifeSoul, moment: ChatterMoment, t: Tr, roll = Math.random()): { title: string; emotion: Emotion; voice: string[] } {
   const nick = callName(soul, t)
   let list = LINES[soul.temper]?.[moment] ?? LINES.bondoso!.idle
   let mood: "hurt" | "love" | null = null
@@ -176,13 +177,13 @@ export function chatterLine(soul: LifeSoul, moment: ChatterMoment, t: Tr, roll =
   const pick = pickFresh(family, all.map(([k]) => k), (roll * 997) % 1)
   const [key, pt, emotion] = all.find(([k]) => k === pick) ?? all[0]
   const title = t(key, pt).replace("{nick}", nick)
-  return { title, emotion }
+  return { title, emotion, voice: heroVoiceId(key, soul.temper) }
 }
 
 /** O card local da fala (mesmo molde dos avisos; não vai ao sino). */
-export function chatterNotice(line: { title: string; emotion: Emotion }, at = new Date(), topic?: string): MMNotice {
+export function chatterNotice(line: { title: string; emotion: Emotion; voice?: string[] }, at = new Date(), topic?: string): MMNotice {
   const iso = at.toISOString()
-  return { id: `chat:${topic ?? ""}:${iso}`, kind: "life", code: "chatter", priority: 4, data: { title: line.title, emotion: line.emotion, topic }, mailId: null, createdAt: iso, read: false }
+  return { id: `chat:${topic ?? ""}:${iso}`, kind: "life", code: "chatter", priority: 4, data: { title: line.title, emotion: line.emotion, topic, voice: line.voice }, mailId: null, createdAt: iso, read: false }
 }
 
 /** Todas as chaves (o script de i18n confere). */

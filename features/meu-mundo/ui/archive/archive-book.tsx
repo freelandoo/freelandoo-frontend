@@ -17,6 +17,7 @@ import { AetherModal } from "../kit/aether-modal"
 import { AE } from "../kit/aether-tokens"
 import { archivo } from "../status/evo-skin"
 import { arqTx } from "./archive-page"
+import { speak, stopVoice } from "../../engine/audio/voice"
 import NPC_TEXT from "../talk/npc-text.json"
 
 type T = (k: string, f: string) => string
@@ -48,6 +49,14 @@ export function ArchiveBook({ id, onClose }: { id: string; onClose: () => void }
       alive = false
     }
   }, [id])
+
+  // 08/12: o livro aberto sai lido pela narradora (sem arquivo = silêncio); fechar cala
+  useEffect(() => {
+    if (state !== "open") return
+    const v = `arq_${id}_body`
+    void speak(v)
+    return () => stopVoice([v])
+  }, [state, id])
 
   return (
     <AetherModal eyebrow={npcTx(t, "bookOpen")} title={arqTx(t, `arq_${id}_title`)} onClose={onClose} width={520} z={91}>

@@ -33,6 +33,7 @@ const VOLUMES: [keyof Omit<AudioPrefs, "muted">, string, string][] = [
   ["music", "stVolMusic", "Música"],
   ["sfx", "stVolSfx", "Efeitos e golpes"],
   ["ambience", "stVolAmbience", "Ambiente"],
+  ["voice", "stVolVoice", "Vozes dos personagens"],
 ]
 
 type Tab = "graphics" | "sound" | "controls" | "language"
@@ -146,6 +147,8 @@ export function StartSettings({ onClose }: { onClose: () => void }) {
                   />
                 </label>
               ))}
+              {/* 08/12: o VoxCPM2 pede para dizer que a voz é de IA */}
+              <p className="mt-2 text-[11px] leading-snug opacity-70">{t("stVoiceCredit", "As vozes dos personagens são geradas por IA (VoxCPM2).")}</p>
             </section>
           )}
 

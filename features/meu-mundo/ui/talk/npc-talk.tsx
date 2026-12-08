@@ -8,7 +8,7 @@
 // a ÚLTIMA visita da pessoa foi ao lugar do NPC (a sala grava a visita). O que o
 // aparelho mostra não decide nada. Molduras do kit (AetherModal); sem identidade nova.
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Loader2 } from "lucide-react"
 import { getToken } from "@/lib/auth"
 import { useTranslations } from "@/components/i18n/I18nProvider"
@@ -22,6 +22,7 @@ import { AetherModal, AetherButton } from "../kit/aether-modal"
 import { AE, chamfer } from "../kit/aether-tokens"
 import { archivo } from "../status/evo-skin"
 import { ArchiveBook } from "../archive/archive-book"
+import { heroVoiceId, speak, stopVoice } from "../../engine/audio/voice"
 import TEXT from "./npc-text.json"
 
 type T = (k: string, f: string) => string
@@ -82,6 +83,7 @@ export function NpcTalk({ npc, onClose, onSay }: {
 
   useEffect(() => {
     if (!ready?.quick || !onSay) return
+    if (ready.pages[0]) void speak(ready.pages[0].key)
     onSay(ready.pages[0] ? npcTx(t, ready.pages[0].key) : "")
     onClose()
   }, [ready, onSay, onClose, t])
@@ -96,6 +98,20 @@ export function NpcTalk({ npc, onClose, onSay }: {
   const page = pages[at]
   const replying = !!page?.you
   const last = !!ready && i >= pages.length - 1
+
+  // 08/12: a fala de cada página sai falada (NPC pela chave; "Você" na voz do personagem); avançar corta
+  const sayKey = ready && !ready.quick && page ? page.key : null
+  const sayHero = !!page?.you
+  useEffect(() => {
+    if (!sayKey) return
+    void speak(sayHero ? heroVoiceId(sayKey, currentSoul()?.temper) : sayKey)
+  }, [sayKey, sayHero, i])
+  // fechar a conversa cala a fala (a do balão rápido de loja segue tocando depois que a janela some)
+  const quickRef = useRef(false)
+  quickRef.current = !!ready?.quick
+  useEffect(() => () => {
+    if (!quickRef.current) stopVoice()
+  }, [])
 
   if (ready?.quick) return null
   // C3: o livro abre no lugar da conversa (fechar o livro fecha tudo)

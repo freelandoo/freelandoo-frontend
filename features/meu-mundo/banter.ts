@@ -15,6 +15,8 @@ import type { CenterPlaceId } from "./types"
 import TEXT from "./ui/inbox/banter-text.json"
 import type { Emotion } from "./ui/portraits"
 import { myClan, type Clan } from "./classes"
+import { heroVoiceId } from "./engine/audio/voice"
+import { TALL_NAMES } from "./gods"
 import { VOICE_PT, pickFresh, pickSticky, withVariants } from "./ui/inbox/voice-pick"
 
 const PT: Record<string, string[]> = TEXT
@@ -176,25 +178,40 @@ export function banterEmotion(topic: BanterTopic, temper: Temper): Emotion {
 }
 
 /** Uma fala para o que aconteceu (sorteio por `roll` 0–1, para dar para testar). */
-export function banterLine(temper: Temper, e: BanterEvent, t: Tr, roll = Math.random()): { title: string; emotion: Emotion } | null {
+export function banterLine(temper: Temper, e: BanterEvent, t: Tr, roll = Math.random()): { title: string; emotion: Emotion; voice: string[] } | null {
   const keys = banterKeys(e.topic, temper)
   if (!keys.length) return null
   // sem repetir as últimas do mesmo assunto (voice-pick.ts)
   const key = pickFresh(`bt:${e.topic}:${temper}`, keys, roll)
   const title = t(key, PT[key]?.[0] ?? key).replaceAll("{god}", e.god ?? "")
-  return { title, emotion: banterEmotion(e.topic, temper) }
+  // 08/12: a fala falada (engine/audio/voice.ts) — com {god}, o arquivo do deus/monstro visto
+  return { title, emotion: banterEmotion(e.topic, temper), voice: heroVoiceId(key, temper, e.god ? (TALL_ID[e.god] ?? null) : null) }
 }
+
+/** Nome na tela → id do corpo (o arquivo de voz da fala com {god}). */
+const TALL_ID: Record<string, string> = Object.fromEntries(Object.entries(TALL_NAMES).map(([id, n]) => [n, id]))
 
 /** A frase de uma necessidade na voz da personalidade (null = a frase padrão). */
 export function needVoice(need: string, temper: Temper | null | undefined, t: Tr, clan: Clan | null = myClan()): string | null {
+  const key = needKey(need, temper, clan)
+  return key ? t(key, PT[key]?.[0] ?? VOICE_PT[key]?.[0] ?? key) : null
+}
+
+/** A chave sorteada da necessidade (a mesma de `needVoice` enquanto o card fica: pickSticky). */
+function needKey(need: string, temper: Temper | null | undefined, clan: Clan | null): string | null {
   if (!temper) return null
   // fome e despensa vazia falam pela classe (sangue × caça), quando a chave existe
   const own = clan ? `need_${need}_${SHORT[temper]}_${clan}` : null
   const base = own && PT[own] ? own : `need_${need}_${SHORT[temper]}`
   if (!PT[base]) return null
   // 2026-11-17 (Alex): a frase + 5 versões, sem repetir as últimas (a mesma enquanto o card fica)
-  const key = pickSticky(`need:${base}`, withVariants(base))
-  return t(key, PT[key]?.[0] ?? VOICE_PT[key]?.[0] ?? key)
+  return pickSticky(`need:${base}`, withVariants(base))
+}
+
+/** 08/12: os arquivos da fala falada da necessidade (engine/audio/voice.ts); null = sem voz própria. */
+export function needVoiceIds(need: string, temper: Temper | null | undefined, clan: Clan | null = myClan()): string[] | null {
+  const key = needKey(need, temper, clan)
+  return key ? heroVoiceId(key, temper) : null
 }
 
 /** A resposta do personagem a uma conversa de NPC / a um capítulo (sufixo da chave). */

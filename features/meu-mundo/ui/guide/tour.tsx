@@ -14,6 +14,8 @@
 //    "Rever o tour") e pergunta "vamos naquele monstro?" até a primeira luta.
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { heroVoiceId } from "../../engine/audio/voice"
+import { currentSoul } from "../../soul"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import type { BodyId } from "../../types"
 import { emotionArt, type Emotion } from "../portraits"
@@ -32,6 +34,8 @@ export const gtx = (t: T, key: string) => t(key, PT[key]?.[0] ?? key)
 export interface TourStep {
   id: string
   text: string
+  /** 08/12: a chave i18n da fala = o id do arquivo de voz (na voz do personagem) */
+  say?: string
   sub?: string
   /** Seletor do elemento (holofote). Sem ele, o card fala com a tela toda escurecida. */
   target?: string
@@ -159,6 +163,7 @@ export function TourRunner({ steps, body, eyebrow, onEnd }: { steps: TourStep[];
           art={emotionArt(body, step.emotion ?? "happy")}
           eyebrow={`${eyebrow} · ${i + 1}/${steps.length}`}
           text={step.text}
+          voice={step.say ? heroVoiceId(step.say, currentSoul()?.temper) : null}
           sub={step.sub ? { text: step.sub } : null}
           actions={[
             ...(last ? [] : [{ label: gtx(t, "gdSkip"), run: () => end(true) }]),
@@ -186,58 +191,59 @@ const STAT_KEYS = [
 export function worldTour(t: T, name: string): TourStep[] {
   const touch = coarse()
   const steps: TourStep[] = [
-    { id: "hi", text: gtx(t, "gdTw1").replace("{name}", name), emotion: "happy" },
-    touch ? { id: "move", text: gtx(t, "gdTwMoveTouch"), target: '[data-tour="joystick"]', optional: true } : { id: "move", text: gtx(t, "gdTwMoveDesk") },
-    { id: "hud", text: gtx(t, "gdTwHud"), target: '[data-tour="hud"]', optional: true },
-    { id: "energy", text: gtx(t, "gdTwEnergy"), target: '[data-tour="hud"]', optional: true, emotion: "tired" },
-    { id: "stress", text: gtx(t, "gdTwStress"), target: '[data-tour="hud"]', optional: true },
-    { id: "power", text: gtx(t, "gdTwPower"), target: '[data-tour="hud"]', optional: true },
-    { id: "radar", text: gtx(t, "gdTwRadar"), target: '[data-tour="radar"]', optional: true },
-    { id: "mission", text: gtx(t, "gdTwMission"), target: '[data-tour="mission"]', optional: true },
-    { id: "arrow", text: gtx(t, "gdTwArrow"), light: true },
+    { id: "hi", text: gtx(t, "gdTw1").replace("{name}", name), say: "gdTw1", emotion: "happy" },
+    touch ? { id: "move", text: gtx(t, "gdTwMoveTouch"), say: "gdTwMoveTouch", target: '[data-tour="joystick"]', optional: true } : { id: "move", text: gtx(t, "gdTwMoveDesk"), say: "gdTwMoveDesk" },
+    { id: "hud", text: gtx(t, "gdTwHud"), say: "gdTwHud", target: '[data-tour="hud"]', optional: true },
+    { id: "energy", text: gtx(t, "gdTwEnergy"), say: "gdTwEnergy", target: '[data-tour="hud"]', optional: true, emotion: "tired" },
+    { id: "stress", text: gtx(t, "gdTwStress"), say: "gdTwStress", target: '[data-tour="hud"]', optional: true },
+    { id: "power", text: gtx(t, "gdTwPower"), say: "gdTwPower", target: '[data-tour="hud"]', optional: true },
+    { id: "radar", text: gtx(t, "gdTwRadar"), say: "gdTwRadar", target: '[data-tour="radar"]', optional: true },
+    { id: "mission", text: gtx(t, "gdTwMission"), say: "gdTwMission", target: '[data-tour="mission"]', optional: true },
+    { id: "arrow", text: gtx(t, "gdTwArrow"), say: "gdTwArrow", light: true },
     {
       id: "menu",
       text: gtx(t, touch ? "gdTwMenu" : "gdTwMenuKey"),
+      say: touch ? "gdTwMenu" : "gdTwMenuKey",
       target: '[data-tour="menu"]',
       done: exists("#mm-drawer[data-open]"),
       optional: true,
     },
-    { id: "m-status", text: gtx(t, "gdTwMenuStatus"), target: '[data-tour="menu-status"]', optional: true },
-    { id: "m-bag", text: gtx(t, "gdTwMenuBag"), target: '[data-tour="menu-bag"]', optional: true },
-    { id: "m-shop", text: gtx(t, "gdTwMenuShop"), target: '[data-tour="menu-shop"]', optional: true },
-    { id: "m-ranking", text: gtx(t, "gdTwMenuRanking"), target: '[data-tour="menu-ranking"]', optional: true },
-    { id: "m-settings", text: gtx(t, "gdTwMenuSettings"), target: '[data-tour="menu-settings"]', optional: true },
-    { id: "open-status", text: gtx(t, "gdTwOpenStatus"), target: '[data-tour="menu-status"]', done: exists('[data-tour="status"]'), optional: true },
-    { id: "status", text: gtx(t, "gdTwStatusIntro"), target: '[data-tour="status-stats"]', optional: true },
+    { id: "m-status", text: gtx(t, "gdTwMenuStatus"), say: "gdTwMenuStatus", target: '[data-tour="menu-status"]', optional: true },
+    { id: "m-bag", text: gtx(t, "gdTwMenuBag"), say: "gdTwMenuBag", target: '[data-tour="menu-bag"]', optional: true },
+    { id: "m-shop", text: gtx(t, "gdTwMenuShop"), say: "gdTwMenuShop", target: '[data-tour="menu-shop"]', optional: true },
+    { id: "m-ranking", text: gtx(t, "gdTwMenuRanking"), say: "gdTwMenuRanking", target: '[data-tour="menu-ranking"]', optional: true },
+    { id: "m-settings", text: gtx(t, "gdTwMenuSettings"), say: "gdTwMenuSettings", target: '[data-tour="menu-settings"]', optional: true },
+    { id: "open-status", text: gtx(t, "gdTwOpenStatus"), say: "gdTwOpenStatus", target: '[data-tour="menu-status"]', done: exists('[data-tour="status"]'), optional: true },
+    { id: "status", text: gtx(t, "gdTwStatusIntro"), say: "gdTwStatusIntro", target: '[data-tour="status-stats"]', optional: true },
   ]
   for (const [key, k, f] of STAT_KEYS) {
     const g = statGuideText(key, t)
     steps.push({
       id: `stat-${key}`,
-      text: gtx(t, "gdTwStat").replace("{label}", t(k, f)).replace("{where}", g.where),
+      text: gtx(t, "gdTwStat"), say: "gdTwStat".replace("{label}", t(k, f)).replace("{where}", g.where),
       sub: gtx(t, "gdTwStatHow").replace("{how}", g.how),
       target: `[data-tour="stat-${key}"]`,
       optional: true,
     })
   }
-  steps.push({ id: "stat-tap", text: gtx(t, "gdTwStatTap"), target: '[data-tour="status-stats"]', optional: true })
-  steps.push({ id: "end", text: gtx(t, "gdTwStatusEnd"), cta: gtx(t, "gdLetsGo"), emotion: "happy" })
+  steps.push({ id: "stat-tap", text: gtx(t, "gdTwStatTap"), say: "gdTwStatTap", target: '[data-tour="status-stats"]', optional: true })
+  steps.push({ id: "end", text: gtx(t, "gdTwStatusEnd"), say: "gdTwStatusEnd", cta: gtx(t, "gdLetsGo"), emotion: "happy" })
   return steps
 }
 
 export function fightTour(t: T): TourStep[] {
   const touch = coarse()
   return [
-    { id: "hi", text: gtx(t, "gdTf1"), emotion: "happy" },
-    { id: "hp", text: gtx(t, "gdTfHp"), target: '[data-plate="me"]', optional: true },
-    { id: "stam", text: gtx(t, "gdTfStam"), target: '[data-plate="me"]', optional: true, emotion: "tired" },
-    { id: "power", text: gtx(t, "gdTfPower"), target: '[data-tour="fight-ult"]', optional: true },
-    { id: "foe", text: gtx(t, "gdTfFoe"), target: '[data-plate="foe"]', optional: true, emotion: "angry" },
-    { id: "attack", text: gtx(t, touch ? "gdTfAttack" : "gdTfAttackKey"), target: '[data-tour="fight-attack"]', optional: true },
-    { id: "dodge", text: gtx(t, touch ? "gdTfDodge" : "gdTfDodgeKey"), target: '[data-tour="fight-dodge"]', optional: true },
-    { id: "skills", text: gtx(t, "gdTfSkills"), target: '[data-tour="fight-slash"]', optional: true },
-    { id: "energy", text: gtx(t, "gdTfEnergy"), emotion: "tired" },
-    { id: "go", text: gtx(t, "gdTfGo"), cta: gtx(t, "gdTfFight"), emotion: "angry" },
+    { id: "hi", text: gtx(t, "gdTf1"), say: "gdTf1", emotion: "happy" },
+    { id: "hp", text: gtx(t, "gdTfHp"), say: "gdTfHp", target: '[data-plate="me"]', optional: true },
+    { id: "stam", text: gtx(t, "gdTfStam"), say: "gdTfStam", target: '[data-plate="me"]', optional: true, emotion: "tired" },
+    { id: "power", text: gtx(t, "gdTfPower"), say: "gdTfPower", target: '[data-tour="fight-ult"]', optional: true },
+    { id: "foe", text: gtx(t, "gdTfFoe"), say: "gdTfFoe", target: '[data-plate="foe"]', optional: true, emotion: "angry" },
+    { id: "attack", text: gtx(t, touch ? "gdTfAttack" : "gdTfAttackKey"), say: touch ? "gdTfAttack" : "gdTfAttackKey", target: '[data-tour="fight-attack"]', optional: true },
+    { id: "dodge", text: gtx(t, touch ? "gdTfDodge" : "gdTfDodgeKey"), say: touch ? "gdTfDodge" : "gdTfDodgeKey", target: '[data-tour="fight-dodge"]', optional: true },
+    { id: "skills", text: gtx(t, "gdTfSkills"), say: "gdTfSkills", target: '[data-tour="fight-slash"]', optional: true },
+    { id: "energy", text: gtx(t, "gdTfEnergy"), say: "gdTfEnergy", emotion: "tired" },
+    { id: "go", text: gtx(t, "gdTfGo"), say: "gdTfGo", cta: gtx(t, "gdTfFight"), emotion: "angry" },
   ]
 }
 

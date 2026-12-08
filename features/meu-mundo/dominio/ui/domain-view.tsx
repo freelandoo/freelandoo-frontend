@@ -39,7 +39,7 @@ import { CityMapHud } from "../../ui/map/city-map-ui"
 import { GOD_NAMES, type GodBody } from "../../gods"
 import { StoryScene } from "../../ui/story/story-scene"
 import { GOLEM_STORY, markGolemScene, seenGolemScene } from "../../ui/story/golem-scene"
-import { NpcTalk, speakerArt, type NpcSay } from "./npc-talk"
+import { NpcTalk, speakerArt, talkVoices, type NpcSay } from "./npc-talk"
 import { useSceneSwitch } from "../../ui/loading/use-scene-switch"
 
 const LaminasView = dynamic(() => import("../../laminas/ui/laminas-view").then((m) => m.LaminasView), { ssr: false })
@@ -142,7 +142,8 @@ export function DomainView({ body, look, domain: first, start, onExit }: { body:
       const d = labels.current.info
       const sec = d?.sectors[n - 1]
       if (!sec || !lines.length) return
-      setNpc({ id: Date.now(), name: sec.foe ? foeName(t, sec.foe.id) : mobName(sec.kind), art: speakerArt(d, n), lines })
+      const godName = d ? (GOD_NAMES[d.god as GodBody] ?? d.god) : ""
+      setNpc({ id: Date.now(), name: sec.foe ? foeName(t, sec.foe.id) : mobName(sec.kind), art: speakerArt(d, n), lines, voices: talkVoices(d, n, lines, t, godName) })
     }
   }, [t, mobName])
   /** O que o selado diz (portal fechado, chefe ainda sem os setores antes, bando selado). */

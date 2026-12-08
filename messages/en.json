@@ -17569,7 +17569,9 @@
     "ageAdult": "Adult",
     "ageNowAdult": "They are an adult now.",
     "ageNowYoung": "They are young now.",
-    "ageAdminTag": "ADM"
+    "ageAdminTag": "ADM",
+    "stVolVoice": "Character voices",
+    "stVoiceCredit": "Character voices are AI-generated (VoxCPM2)."
   },
   "Sports": {
     "eyebrow": "Sports",
