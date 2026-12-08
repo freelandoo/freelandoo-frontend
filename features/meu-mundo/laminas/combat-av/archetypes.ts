@@ -13,17 +13,20 @@ export type AvArch = "st" | "sw" | "hm" | "cl" | "bw" | "gn" | "bx" | "hd" | "m1
 /** Prefixo dos clipes no jogo (anim-kimodo-<arch>-k1.glb): st → KstIdle, KstSlash… */
 const PREFIX: Record<AvArch, string> = { st: "Kst", sw: "Ksw", hm: "Khm", cl: "Kcl", bw: "Kbw", gn: "Kgn", bx: "Kbx", hd: "Khd", m1: "Km1", cn: "Kcn", zp: "Kz", gl: "Kg" }
 
+// 08/12 (Alex: "liga tudo já pra eu testar"): as 10 famílias passam a tocar os golpes do Tripo por família de arma
+// (texto→movimento, mesmos nomes K<arch><Move>; MEU MUNDO 3D/pipeline/locomocao/tripo-anim/FAMILIAS.md, spec-fam.json).
+// Os anim-kimodo-<arch>-k1.glb ficam no public para voltar trocando só o nome. Zephyra e Golem seguem com a ficha à mão.
 export const KIMODO_ARCH_FILE: Record<AvArch, string> = {
-  st: "anim-kimodo-st-k1.glb",
-  sw: "anim-kimodo-sw-k1.glb",
-  hm: "anim-kimodo-hm-k1.glb",
-  cl: "anim-kimodo-cl-k1.glb",
-  bw: "anim-kimodo-bw-k1.glb",
-  gn: "anim-kimodo-gn-k1.glb",
-  bx: "anim-kimodo-bx-k1.glb",
-  hd: "anim-kimodo-hd-k1.glb",
-  m1: "anim-kimodo-m1-k1.glb",
-  cn: "anim-kimodo-cn-k1.glb",
+  st: "anim-tripo-st-t1.glb",
+  sw: "anim-tripo-sw-t1.glb",
+  hm: "anim-tripo-hm-t1.glb",
+  cl: "anim-tripo-cl-t1.glb",
+  bw: "anim-tripo-bw-t1.glb",
+  gn: "anim-tripo-gn-t1.glb",
+  bx: "anim-tripo-bx-t1.glb",
+  hd: "anim-tripo-hd-t1.glb",
+  m1: "anim-tripo-m1-t1.glb",
+  cn: "anim-tripo-cn-t1.glb",
   zp: "anim-kimodo-zephyra-k2.glb",
   gl: "anim-kimodo-golem-k2.glb",
 }

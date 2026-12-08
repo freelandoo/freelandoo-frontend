@@ -41,18 +41,19 @@ function slashPose(w: number): PoseKey[] {
  * Medidos na folha de conferência (pipeline/combat-av/kimodo/out/folha-elenco.jpg): o golpe cai a
  * ~40% do trecho do Corte (= disparo 0,22 de 0,55 s); o Poder libera a ~53% (0,85 de 1,6 s).
  */
+// 08/12: trechos dos golpes do Tripo — Corte: 37% do clipe (~1,1 s) com o pico de velocidade dos braços a 40% do trecho
+// (medido em jogo-fam/segs.json); Poder: o clipe quase inteiro (carga longa → lançamento)
 export const ARCH_SEGS: Record<AvArch, { slash: [number, number]; dash: [number, number]; shield: [number, number]; ult: [number, number] }> = {
-  st: { slash: [0.15, 0.8], dash: [0.15, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
-  sw: { slash: [0.15, 0.8], dash: [0.1, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
-  hm: { slash: [0.2, 0.85], dash: [0.15, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
-  cl: { slash: [0.12, 0.75], dash: [0.1, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
-  bw: { slash: [0.15, 0.8], dash: [0.15, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
-  gn: { slash: [0.12, 0.75], dash: [0.15, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
-  bx: { slash: [0.15, 0.75], dash: [0.1, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
-  hd: { slash: [0.15, 0.8], dash: [0.1, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
-  m1: { slash: [0.15, 0.8], dash: [0.1, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
-  // canhão: o braço estica a ~8% do clipe e dá o coice a ~20%; começa antes para o coice cair no tiro (0,22 s)
-  cn: { slash: [0.02, 0.7], dash: [0.1, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
+  st: { slash: [0.0, 0.37], dash: [0.05, 0.85], shield: [0, 0.6], ult: [0.03, 0.97] },
+  sw: { slash: [0.21, 0.58], dash: [0.05, 0.85], shield: [0, 0.6], ult: [0.03, 0.97] },
+  hm: { slash: [0.19, 0.56], dash: [0.05, 0.85], shield: [0, 0.6], ult: [0.03, 0.97] },
+  cl: { slash: [0.04, 0.41], dash: [0.05, 0.85], shield: [0, 0.6], ult: [0.03, 0.97] },
+  bw: { slash: [0.44, 0.81], dash: [0.05, 0.85], shield: [0, 0.6], ult: [0.03, 0.97] },
+  gn: { slash: [0.63, 1.0], dash: [0.05, 0.85], shield: [0, 0.6], ult: [0.03, 0.97] },
+  bx: { slash: [0.1, 0.47], dash: [0.05, 0.85], shield: [0, 0.6], ult: [0.03, 0.97] },
+  hd: { slash: [0.26, 0.63], dash: [0.05, 0.85], shield: [0, 0.6], ult: [0.03, 0.97] },
+  m1: { slash: [0.44, 0.81], dash: [0.05, 0.85], shield: [0, 0.6], ult: [0.03, 0.97] },
+  cn: { slash: [0.22, 0.59], dash: [0.05, 0.85], shield: [0, 0.6], ult: [0.03, 0.97] },
   zp: { slash: [0.12, 0.82], dash: [0.15, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
   gl: { slash: [0.6, 1], dash: [0.15, 0.6], shield: [0, 0.55], ult: [0.05, 0.95] },
 }
