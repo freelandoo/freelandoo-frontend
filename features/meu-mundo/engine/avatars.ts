@@ -269,7 +269,10 @@ const LOCO = {
   // 08/12 (Alex: o andar estava "muito sensual"): t2 = mesmo andar com braços, ombros, coluna e quadril puxados para a média
   // do laço (pipeline tripo-anim/neutro_andar.py; pernas intactas); a Ekaterina passa a usar o andar base masculino (o
   // feminino vinha de passarela, braços abertos) — passos/apoio iguais ao do sergio, velocidade × quadril dela.
-  sergio: { file: "anim-tripo-loco-sergio-t2.glb", walk: 2.25, run: 3.235, gait: 0.256, steps: { walk: [0, 0.275, 0.5, 0.775], run: [0, 0.256, 0.487, 0.744] }, stance: { walk: [[0.025, 0.125], [0.275, 0.375]], run: [[0.256, 0.333], [0.487, 0.564]] } },
+  // 08/12 (Alex: "ninguém anda empinando a bunda e rebolando... o masculino com menos molejo, quase igual o andar que era
+  // antes"): t3 = o Walk volta a ser o do Kimodo k3 (lc_walk3), ciclo repetido 2× para casar com o SlowRun do Tripo (que
+  // fica, com pulo e pouso); tripo-anim/andar_kimodo_hibrido.mjs. walk/steps/stance do k3 (fração ÷ 2), gait recalculado.
+  sergio: { file: "anim-tripo-loco-sergio-t3.glb", walk: 1.32, run: 3.235, gait: 0.277, steps: { walk: [0.224, 0.466, 0.724, 0.966], run: [0, 0.256, 0.487, 0.744] }, stance: { walk: [[0.517, 0.655], [0.276, 0.414]], run: [[0.256, 0.333], [0.487, 0.564]] } },
   ekaterina: { file: "anim-tripo-loco-ekaterina-t2.glb", walk: 2.73, run: 3.923, gait: 0.256, steps: { walk: [0, 0.275, 0.5, 0.775], run: [0, 0.231, 0.487, 0.744] }, stance: { walk: [[0.025, 0.125], [0.275, 0.375]], run: [[0.231, 0.308], [0.487, 0.564]] } },
 } as const satisfies Record<keyof typeof ASSETS.anims, LocoSet>
 /**
