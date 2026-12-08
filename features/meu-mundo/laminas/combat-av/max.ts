@@ -101,6 +101,17 @@ const SUMMONS: Record<string, MaxSpec> = {
   mon_morsa: { ...BASE, file: F("mon_morsa", "ec051d20") }, // morsa: crava as presas no chão
   mon_leviata: { ...BASE, file: F("mon_leviata", "35fc4a32") }, // leviatã: a onda sobe e quebra
   mon_pardal: { ...BASE, file: F("mon_pardal", "374ce1c4") }, // pardal de corda: catraca e solta
+  // F4 lote 3 (Tripo nº 36–45)
+  mon_corvo: { ...BASE, file: F("mon_corvo", "4067d03f") }, // corvo de corda: arrepia e abre gritando
+  mon_gaviao: { ...BASE, file: F("mon_gaviao", "5d0cdc29") }, // gavião: mira e mergulha de garras
+  mon_casuar: { ...BASE, file: F("mon_casuar", "d0d2955c") }, // casuar: recua e solta o chute
+  mon_condor: { ...BASE, file: F("mon_condor", "d8d2b1fd") }, // condor: plana e bate as asas
+  mon_salamandra: { ...BASE, file: F("mon_salamandra", "7caef3dd") }, // salamandra: rodopia as mãos e empurra a chama
+  mon_bode: { ...BASE, file: F("mon_bode", "efcb081f") }, // bode: cabeçadas e a marrada funda
+  mon_javali: { ...BASE, file: F("mon_javali", "403d4f39") }, // javali: socos e o gancho das presas
+  mon_crocodilo: { ...BASE, file: F("mon_crocodilo", "a1b42fe2") }, // crocodilo: mãos de mandíbula fecham
+  mon_tatu: { ...BASE, file: F("mon_tatu", "9ad55216") }, // tatu: fecha em bola e abre cavando
+  mon_androide: { ...BASE, file: F("mon_androide", "f0fa891c") }, // androide: sobe em passos de robô e dispara
 }
 // 08/12: cada um com o seu selo no chão (special/recipes.ts; o pentagrama é do Golem)
 export const MAX_SUMMONS: Record<string, MaxSpec> = Object.fromEntries(Object.entries(SUMMONS).map(([id, s]) => [id, { ...s, sigil: SPECIAL_SIGILS[id] ?? s.sigil }]))
