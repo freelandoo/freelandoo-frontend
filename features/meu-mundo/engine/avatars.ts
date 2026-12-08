@@ -40,7 +40,7 @@ import type { Node } from "@babylonjs/core/node"
 import type { Scene } from "@babylonjs/core/scene"
 import type { Plane } from "@babylonjs/core/Maths/math.plane"
 import { ANIM_NATURAL_SPEED, type MoveState } from "./motion"
-import { BLEND, emoteClipName, FLY_CLIPS, flyTargets, HOVER_BOB, HOVER_HEIGHT, isFlyer, LAND, pickLayer, type FlyClip } from "./anim-machine"
+import { BLEND, emoteClipName, FLY_CLIPS, FLY_LEAN, flyLean, flyTargets, HOVER_BOB, HOVER_HEIGHT, isFlyer, LAND, pickLayer, type FlyClip } from "./anim-machine"
 import type { BodyId } from "../types"
 import { byTall, byYoung, isGod, isTall, isYoungBody } from "../gods"
 import { adultBody } from "../characters/rules"
@@ -1911,6 +1911,10 @@ export class AvatarRig {
   private wasAir = false
   private landLeft = 0
   private hoverY = 0
+  /** Inclinação do voador (rad) e a rotação original do nó raiz (o glTF já traz uma). */
+  private leanX = 0
+  private leanBase: Quaternion | null = null
+  private leanQ = new Quaternion()
   private hoverClock = Math.random() * 10
 
   /** Voador com os clipes de voo carregados (sem eles, o marcador: anda no chão). */
@@ -1997,6 +2001,22 @@ export class AvatarRig {
     this.root.position.y = this.hoverY
   }
 
+  /** Voador andando como um carro: inclina para a frente (FLY_LEAN) em volta dos pés; parado, volta reto. */
+  private lean(dt: number, deg: number) {
+    if (!isFlyer(this.body)) return
+    const want = (deg * Math.PI) / 180
+    if (want === 0 && this.leanX === 0) return
+    if (!this.leanBase) {
+      if (!this.root.rotationQuaternion) this.root.rotationQuaternion = Quaternion.FromEulerVector(this.root.rotation)
+      this.leanBase = this.root.rotationQuaternion.clone()
+    }
+    this.leanX += (want - this.leanX) * (1 - Math.exp(-FLY_LEAN.k * dt))
+    if (want === 0 && Math.abs(this.leanX) < 0.0005) this.leanX = 0
+    // eixo X do pai (o holder gira em Y e a frente é +Z): ângulo positivo leva a cabeça para a frente
+    Quaternion.RotationAxisToRef(Vector3.RightReadOnly, this.leanX, this.leanQ)
+    this.leanQ.multiplyToRef(this.leanBase, this.root.rotationQuaternion!)
+  }
+
   update(dt: number, move: MoveState, speed: number, tired = false, unwell = false) {
     if (this.disposed || this.frozen) return
     const punching = this.punchLeft > 0 && !!this.groups.Punch
@@ -2017,6 +2037,7 @@ export class AvatarRig {
     this.prevLayer = this.layer
     this.layer = layer
     this.hover(dt, layer === "fly" || (layer === "fight" && this.fightHover && this.flyReady && !this.boxeHold))
+    this.lean(dt, layer === "fly" && move !== 0 ? flyLean(speed, this.natural) : 0)
     if (layer !== "emote" && layer !== "ground" && this.emoteClip) this.stopEmote()
     if (layer === "gincana") return this.gincanaUpdate(dt, this.gincana!)
     if (layer === "fight" && this.boxe) {
@@ -2102,11 +2123,7 @@ export class AvatarRig {
     if (layer === "fly") {
       this.idleReset()
       const target = Object.fromEntries(this.clips.map((c) => [c, 0])) as Record<Clip, number>
-      Object.assign(target, flyTargets(move === 0 ? 0 : speed, this.natural, this.air, (c: FlyClip) => !!this.peek(c)))
-      for (const c of ["FlyForward", "FlyFast"] as const) {
-        const g = this.peek(c)
-        if (g) g.speedRatio = Math.max(0.7, Math.min(1.6, speed / (c === "FlyFast" ? this.natural.run : this.natural.walk) || 1))
-      }
+      Object.assign(target, flyTargets(this.air, (c: FlyClip) => !!this.peek(c)))
       return this.applyWeights(dt, target, speed, BLEND.fly)
     }
     const have = this.groups

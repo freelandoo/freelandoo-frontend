@@ -68,17 +68,24 @@ export const HOVER_HEIGHT = 0.35
 /** Balanço do pairar (m e Hz): sobe e desce devagar, como quem flutua. */
 export const HOVER_BOB = { amp: 0.06, hz: 0.45 }
 
-/** Pesos do voo: pairar → voar devagar → voar rápido pela velocidade (m/s); no pulo, subindo. */
-export function flyTargets(speed: number, natural: { walk: number; run: number }, up: boolean, have: (c: FlyClip) => boolean): Partial<Record<FlyClip, number>> {
+/**
+ * Pesos do voo (09/12, Alex: "não precisa de animações para andar e correr… como um carro"): andando ou correndo, o
+ * voador fica no FlyHover e só INCLINA (FLY_LEAN); no pulo, subindo. FlyForward/FlyFast ficam no arquivo sem uso.
+ */
+export function flyTargets(up: boolean, have: (c: FlyClip) => boolean): Partial<Record<FlyClip, number>> {
   if (up && have("FlyUp")) return { FlyUp: 1 }
-  const fwd = have("FlyForward") ? "FlyForward" : null
-  const fast = have("FlyFast") ? "FlyFast" : fwd
-  if (speed < 0.25 || !fwd) return { FlyHover: 1 }
-  // devagar até a velocidade de andar; rápido a partir do meio entre andar e correr
+  return { FlyHover: 1 }
+}
+
+/** Inclinação para a frente do voador (graus): andando 5°, correndo 10°, parado volta a 0. `k` = rapidez da troca. */
+export const FLY_LEAN = { walk: 5, run: 10, k: 6 }
+
+/** Inclinação alvo (graus) pela velocidade: 0 parado, 5 até andar, sobe a 10 até o meio entre andar e correr. */
+export function flyLean(speed: number, natural: { walk: number; run: number }): number {
+  if (speed < 0.25) return 0
   const mid = (natural.walk + natural.run) / 2
   const t = Math.max(0, Math.min(1, (speed - natural.walk) / Math.max(0.1, mid - natural.walk)))
-  if (!fast || fast === fwd) return { [fwd]: 1 }
-  return { [fwd]: 1 - t, [fast]: t }
+  return FLY_LEAN.walk + (FLY_LEAN.run - FLY_LEAN.walk) * t
 }
 
 // ── chão: pouso ──────────────────────────────────────────────────────────────────────────────────────────────────
