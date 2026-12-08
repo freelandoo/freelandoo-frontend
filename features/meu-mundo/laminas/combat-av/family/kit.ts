@@ -12,7 +12,7 @@ import type { MotionProfile, PoseKey } from "../motion"
 import { ARCH_WEIGHT, archClip, type AvArch } from "../archetypes"
 import { FAMILY_LOOK, famSfx, type FamilyLook } from "./looks"
 import { familyDash, familyShield, familySlash, familyUlt } from "./fx"
-import { MAX_CAMERA, MAX_SUMMONS, maxUlt } from "../max"
+import { MAX_CAMERA, MAX_CAMERA_OPEN, MAX_SUMMONS, maxUlt } from "../max"
 import { SPECIAL_SHIELDS } from "../special/recipes"
 import { specialShield } from "../special/shields"
 import { withEcho } from "../special/echo"
@@ -115,7 +115,7 @@ export function familyKit(body: string, arch: AvArch): AvKit {
   if (body === "garras") delete skills.shield.kimodo
   // 07/12 (Alex): Máximo = Escudo 3× + selo no chão + aparição de meio-corpo com gesto no dano (max.ts)
   const max = MAX_SUMMONS[sig.id]
-  if (max) skills.ult = { ...skills.ult, fx: maxUlt(look, sig, max), own: { camera: MAX_CAMERA } }
+  if (max) skills.ult = { ...skills.ult, fx: maxUlt(look, sig, max), own: { camera: max.opener ? MAX_CAMERA_OPEN : MAX_CAMERA } }
   const guard = body === "ciborgue" ? undefined : { guard: archClip(arch, "Idle") }
   return {
     id: `${sig.id}:${arch}`,

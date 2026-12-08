@@ -32,6 +32,7 @@ import type { FamilyLook } from "./family/looks"
 import { drawSigil, type SigilId } from "./special/sigils"
 import { SPECIAL_SHIELDS, SPECIAL_SIGILS } from "./special/recipes"
 import { specialShield } from "./special/shields"
+import { makeOpener, OPENERS, type OpenerSpec } from "./special/opener"
 
 export type SigilKind = SigilId
 
@@ -49,6 +50,8 @@ export interface MaxSpec {
   ramp?: Ramp
   /** Escudo da ficha maior (Alex: 3×). */
   shieldK: number
+  /** 08/12 (Alex): o golpe ANTES da aparição (special/opener.ts); com ele a aparição sobe depois do acerto. */
+  opener?: OpenerSpec
 }
 
 /** Base do Máximo de todos: o mesmo tamanho e lugar da aparição (3 corpos de altura, um pouco atrás). */
@@ -124,9 +127,12 @@ const SUMMONS: Record<string, MaxSpec> = {
   mon_elefante: { ...BASE, file: F("mon_elefante", "1b2e5813") }, // elefante: barrido de braços erguidos e pisada
 }
 // 08/12: cada um com o seu selo no chão (special/recipes.ts; o pentagrama é do Golem)
-export const MAX_SUMMONS: Record<string, MaxSpec> = Object.fromEntries(Object.entries(SUMMONS).map(([id, s]) => [id, { ...s, sigil: SPECIAL_SIGILS[id] ?? s.sigil }]))
+// 08/12: os deuses, os Vampiros e as Raposas com o golpe de abertura (special/opener.ts)
+export const MAX_SUMMONS: Record<string, MaxSpec> = Object.fromEntries(Object.entries(SUMMONS).map(([id, s]) => [id, { ...s, sigil: SPECIAL_SIGILS[id] ?? s.sigil, opener: OPENERS[id] }]))
 
-const T = { sigil: 0.04, sigilEnd: 0.42, rise: 0.18, riseEnd: 0.55, fire: 0.85, shieldOff: 1.3, fade: 1.2, fadeEnd: 1.65, end: 1.9 }
+const T0 = { sigil: 0.04, sigilEnd: 0.42, rise: 0.18, riseEnd: 0.55, fire: 0.85, shieldOff: 1.3, fade: 1.2, fadeEnd: 1.65, end: 1.9 }
+/** Com golpe de abertura: o golpe chega no alvo em 0,42 s e a aparição sobe logo atrás (o contato segue em 0,85). */
+const T_OPEN = { ...T0, rise: 0.44, riseEnd: 0.72 }
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 const ease = (u: number) => u * u * (3 - 2 * u)
 
@@ -163,6 +169,8 @@ export function maxUlt(look: FamilyLook, sig: Signature, spec: MaxSpec) {
   return (ctx: AvContext): SkillFx => {
     const { scene, tier } = ctx
     const k = new Kit(ctx, `av-${sig.id}-max`)
+    const T = spec.opener ? T_OPEN : T0
+    const opener = spec.opener ? makeOpener(k, spec.opener) : null
     const ramp = spec.ramp ?? rampOf(sig)
     // 08/12: o escudo PRÓPRIO 3× é o poder que nasce antes da aparição (o Golem segue com as placas da família)
     const own = SPECIAL_SHIELDS[sig.id]
@@ -230,6 +238,7 @@ export function maxUlt(look: FamilyLook, sig: Signature, spec: MaxSpec) {
     const hideAll = () => {
       sigil.mesh.setEnabled(false)
       holder.setEnabled(false)
+      opener?.hide()
     }
     const fire = () => {
       if (fired) return
@@ -251,6 +260,8 @@ export function maxUlt(look: FamilyLook, sig: Signature, spec: MaxSpec) {
           const f = aim && aim.lengthSquared() > 0.25 ? Math.atan2(aim.x, aim.z) : a.facing
           fwd.set(Math.sin(f), 0, Math.cos(f))
           shield.mark("cast", { ...a, at: at.clone() })
+          // o golpe de abertura vai no alvo (sem alvo: à frente, na distância de sempre)
+          if (opener) opener.start(at, a.aim && aim && aim.lengthSquared() > 0.25 ? new Vector3(a.aim.x, 0, a.aim.z) : at.add(fwd.scale(Math.max(4, H * 2.6))), H)
           const r = R()
           sigil.mesh.position.set(at.x, 0.06, at.z)
           sigil.mesh.scaling.setAll((2 * r) / 0.86)
@@ -285,6 +296,7 @@ export function maxUlt(look: FamilyLook, sig: Signature, spec: MaxSpec) {
         if (t < 0) return alive
         if (!ruled) t += dt
         ruled = false
+        if (opener) alive = opener.update(t, dt) || alive
         if (!fired && t >= T.fire) fire()
         if (t >= T.shieldOff) shield.mark("end", { at, facing: 0 })
         ctx.dim?.(t < 0.3 ? 1 - 0.25 * ease(t / 0.3) : t < T.fadeEnd ? 0.75 : 0.75 + 0.25 * ease(clamp01((t - T.fadeEnd) / 0.25)))
@@ -339,6 +351,21 @@ export function maxUlt(look: FamilyLook, sig: Signature, spec: MaxSpec) {
  * fica ACIMA das placas olhando para dentro — vê o pentagrama se desenhar, a aparição subir atrás e as mãos
  * baterem no chão — e só no fim desce de volta para as costas.
  */
+/**
+ * 08/12: câmera do Máximo com golpe de abertura — começa de lado (3/4) para ver o golpe correr até o alvo,
+ * e só depois do acerto gira para a grua de sempre, a tempo da aparição.
+ */
+export const MAX_CAMERA_OPEN: CamKey[] = [
+  { t: 0, yaw: 35, dist: 3.6, high: 1.6, look: 0.4, lead: 2.5, fov: 1.05 },
+  { t: 0.3, yaw: 60, dist: 4.6, high: 1.8, look: 0.4, lead: 3.5, fov: 1.1 },
+  { t: 0.46, yaw: 70, dist: 4.8, high: 2, look: 0.5, lead: 3.5, fov: 1.1 },
+  { t: 0.66, yaw: 160, dist: 4.4, high: 3, look: 1, lead: 0, fov: 1.1 },
+  { t: 0.8, yaw: 165, dist: 4.6, high: 2.4, look: 1.4, lead: -0.5, fov: 1.12 },
+  { t: 0.88, yaw: 150, dist: 4.4, high: 2.8, look: 0.3, lead: 2.5, fov: 1.12 },
+  { t: 1.4, yaw: 140, dist: 4.4, high: 2.6, look: 0.4, lead: 2, fov: 1.08 },
+  { t: 1.85, yaw: 0, dist: 3.6, high: 0.9, look: 0.5, lead: 2, fov: 0.92 },
+]
+
 export const MAX_CAMERA: CamKey[] = [
   { t: 0, yaw: 20, dist: 3.2, high: 2.2, look: 0.3, lead: 1.5, fov: 1.05 },
   { t: 0.45, yaw: 160, dist: 4.2, high: 3, look: 0.9, lead: 0, fov: 1.1 },

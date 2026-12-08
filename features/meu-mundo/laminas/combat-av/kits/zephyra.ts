@@ -16,7 +16,7 @@ import { arcMesh, boltPoints, BoltRibbon, quadMesh, stripMesh } from "../geo"
 import { signatureOf } from "../../abilities/signatures"
 import { familySkills } from "../family/kit"
 import { FAMILY_LOOK } from "../family/looks"
-import { MAX_CAMERA, MAX_SUMMONS, maxUlt } from "../max"
+import { MAX_CAMERA_OPEN, MAX_SUMMONS, maxUlt } from "../max"
 import { avTex, Burst } from "../parts"
 
 // rampa: escuro, corpo, núcleo (signatures.ts zephyra.pal: #03102b #1656d9 #4dc3ff #d8f6ff #ffffff)
@@ -242,7 +242,7 @@ const rest = ({ dash, shield, ult }: ReturnType<typeof familySkills>) => {
   // 07/12 (Alex): o molde do Golem para todos — Escudo 3× + pentagrama + a Auriga (da cintura para cima)
   // surge atrás, ergue os braços ao céu e aponta o raio para a frente no dano (max.ts). A carruagem saiu.
   ult.fx = maxUlt(FAMILY_LOOK.storm, signatureOf("zephyra"), MAX_SUMMONS.zephyra)
-  ult.own = { camera: MAX_CAMERA }
+  ult.own = { camera: MAX_CAMERA_OPEN }
   // Kimodo "zp_ult3b" (07/12): passo longo com a perna direita e a mão direita esticada à frente.
   // Trecho 0,1–0,72 do clipe (1,4 s) em 0,95 s: fundo do passo ~0,72 s, congela até o dano e o duplo corre
   ult.kimodo = { clip: "KzUlt", from: 0.1, to: 0.72, dur: 0.95 }
