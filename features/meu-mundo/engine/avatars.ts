@@ -365,7 +365,7 @@ function openArms(hips: TransformNode, segs: TransformNode[], hands: readonly (T
  */
 // com o cotovelo em L (runElbowL) a mão já fica ~45° à frente com o braço de cima na vertical
 export const RUN_HAND_DEG = 60
-type RunArmNodes = { arms: TransformNode[]; fores: TransformNode[]; hands: TransformNode[]; feet: TransformNode[]; toes: TransformNode[] }
+type RunArmNodes = { arms: TransformNode[]; fores: TransformNode[]; hands: TransformNode[]; mids: TransformNode[]; feet: TransformNode[]; toes: TransformNode[] }
 function bodyAxes(n: RunArmNodes) {
   const up = new Vector3(0, 1, 0)
   const fw = n.toes[0].getAbsolutePosition().subtract(n.feet[0].getAbsolutePosition()).addInPlace(n.toes[1].getAbsolutePosition().subtract(n.feet[1].getAbsolutePosition()))
@@ -408,6 +408,14 @@ function runElbowL(n: RunArmNodes, w: number) {
     if (dir.lengthSquared() < 1e-10) return
     const to = Vector3.Lerp(f.normalizeToNew(), dir.normalize(), w)
     aimBone(n.fores[i], f, to)
+    // 08/12 (Alex: "do cotovelo até a mão reto ... o antebraço está curvando um pouco, não pode"): os pesos do
+    // antebraço são do próprio osso, mas os últimos 20% até o pulso já seguem a mão, e o clipe dobra o pulso; a mão
+    // fica na reta do antebraço (pulso neutro) e a ponta do antebraço não entorta
+    freshWorld(n.mids[i])
+    const hp = n.hands[i].getAbsolutePosition()
+    const fd = hp.subtract(n.fores[i].getAbsolutePosition())
+    const hd = n.mids[i].getAbsolutePosition().subtract(hp)
+    if (fd.lengthSquared() > 1e-10 && hd.lengthSquared() > 1e-10) aimBone(n.hands[i], hd, Vector3.Lerp(hd.normalizeToNew(), fd.normalizeToNew(), w))
   })
 }
 /** Gira os dois braços de cima `off` rad para a frente (depois das animações). */
@@ -1287,12 +1295,12 @@ export class AvatarRig {
     }
     if (!fix) {
       const nm = (n: string) => (["Left", "Right"] as const).map((sd) => this.node(`mixamorig:${sd}${n}`))
-      const [arms, fores, hands, feet, toes] = [nm("Arm"), nm("ForeArm"), nm("Hand"), nm("Foot"), nm("ToeBase")]
+      const [arms, fores, hands, mids, feet, toes] = [nm("Arm"), nm("ForeArm"), nm("Hand"), nm("HandMiddle1").map((m, i) => m ?? nm("HandIndex1")[i]), nm("Foot"), nm("ToeBase")]
       const hips = this.node("mixamorig:Hips")
-      const all = [...arms, ...fores, ...hands, ...feet, ...toes]
-      if (hips?.parent && all.every((b) => b) && [...arms, ...fores].every((b) => b!.rotationQuaternion)) {
+      const all = [...arms, ...fores, ...hands, ...mids, ...feet, ...toes]
+      if (hips?.parent && all.every((b) => b) && [...arms, ...fores, ...hands].every((b) => b!.rotationQuaternion)) {
         const scene = root.getScene()
-        const n = { arms, fores, hands, feet, toes } as RunArmNodes
+        const n = { arms, fores, hands, mids, feet, toes } as RunArmNodes
         const runW = () => (this.groups.SlowRun?.isPlaying ? this.groups.SlowRun.weight : 0)
         this.runArmObs = scene.onAfterAnimationsObservable.add(() => {
           if (this.frozen || this.disposed) return
