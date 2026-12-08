@@ -20,6 +20,7 @@
 import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader"
 import { registerBuiltInLoaders } from "@babylonjs/loaders/dynamic"
 import { configureCodecs } from "./codecs"
+import { bodyHeight } from "../heights"
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial"
 import { Texture } from "@babylonjs/core/Materials/Textures/texture"
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture"
@@ -316,11 +317,13 @@ const BULKY_LOCO: Partial<Record<BodyId, { walk: [number, number]; run: [number,
 }
 /**
  * 08/12 (Alex: "quando ele corre está bem estranho, braços estáticos e tremendo, precisa colocar a movimentação dos
- * braços do golem de pedra nele"): correndo, TODOS os corpos usam o braço do Golem (abre 0,5 rad e desdobra o
+ * braços do golem de pedra nele"; depois: "deixe só os colossais como ele com os braços pra trás"): correndo, os
+ * COLOSSAIS (≥ COLOSSAL_H m: Golem, Brutamontes, monstros M5) usam o braço do Golem (abre 0,5 rad e desdobra o
  * cotovelo 1,0 rad por cima do SlowRun, o balanço do clipe fica); andando, o clipe puro. Substitui o cotovelo em L /
  * mão a 60° em malha fechada do mesmo dia (travava cotovelo e pulso e tremia).
  */
 const RUN_ARMS_GOLEM: { walk: [number, number]; run: [number, number]; open?: number } = { walk: [0, 0], run: [0.5, 1.0] }
+const COLOSSAL_H = 3.9
 const Vector3Z = new Vector3(0, 0, 1)
 const _X = new Vector3(1, 0, 0)
 /**
@@ -1200,7 +1203,7 @@ export class AvatarRig {
     }
     const k = Math.abs((this.node("mixamorig:Hips")?.parent as TransformNode | null)?.scaling.y ?? 1)
     this.skeletonScale = k > 0.5 && k < 5 ? k : 1
-    const fix = BULKY_LOCO[body] ?? RUN_ARMS_GOLEM
+    const fix = BULKY_LOCO[body] ?? (bodyHeight(body) >= COLOSSAL_H ? RUN_ARMS_GOLEM : undefined)
     if (fix) {
       const bones = ["LeftArm", "RightArm", "LeftForeArm", "RightForeArm"].map((n) => this.node(`mixamorig:${n}`))
       if (bones.every((b) => b?.rotationQuaternion)) {
