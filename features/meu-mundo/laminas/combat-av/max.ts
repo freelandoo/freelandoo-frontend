@@ -112,6 +112,16 @@ const SUMMONS: Record<string, MaxSpec> = {
   mon_crocodilo: { ...BASE, file: F("mon_crocodilo", "a1b42fe2") }, // crocodilo: mãos de mandíbula fecham
   mon_tatu: { ...BASE, file: F("mon_tatu", "9ad55216") }, // tatu: fecha em bola e abre cavando
   mon_androide: { ...BASE, file: F("mon_androide", "f0fa891c") }, // androide: sobe em passos de robô e dispara
+  // 07/12 (F4 lote 4, Tripo nº 46–54) — com ele os 35 monstros têm aparição
+  mon_sentinela: { ...BASE, file: F("mon_sentinela", "209aeeb9") }, // sentinela: palmas em barreira, gira e empurra
+  mon_camaleao: { ...BASE, file: F("mon_camaleao", "992e6898") }, // camaleão: some atrás das mãos e reaparece abrindo
+  mon_mech_leao: { ...BASE, file: F("mon_mech_leao", "aa0b0bea") }, // leão mecânico: recua em trancos e dispara os dois punhos
+  mon_colosso: { ...BASE, file: F("mon_colosso", "01761cb6") }, // colosso: punhos sobem dos lados e esmagam no meio
+  mon_corvo_escudeiro: { ...BASE, file: F("mon_corvo_escudeiro", "0081bfb6") }, // corvo escudeiro: ergue o escudo e bate
+  mon_hiena: { ...BASE, file: F("mon_hiena", "ffce88c8") }, // hiena: gargalha sacudindo e dá o bote
+  mon_lobo_guerra: { ...BASE, file: F("mon_lobo_guerra", "895d3556") }, // lobo de guerra: uiva e cruza as garras
+  mon_rinoceronte: { ...BASE, file: F("mon_rinoceronte", "ab027821") }, // rinoceronte: abaixa o chifre e investe
+  mon_elefante: { ...BASE, file: F("mon_elefante", "1b2e5813") }, // elefante: barrido de braços erguidos e pisada
 }
 // 08/12: cada um com o seu selo no chão (special/recipes.ts; o pentagrama é do Golem)
 export const MAX_SUMMONS: Record<string, MaxSpec> = Object.fromEntries(Object.entries(SUMMONS).map(([id, s]) => [id, { ...s, sigil: SPECIAL_SIGILS[id] ?? s.sigil }]))
