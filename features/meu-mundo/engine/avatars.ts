@@ -249,8 +249,8 @@ type LocoSet = {
 }
 const LOCO = {
   // Sergio, deuses e classes (mesmo esqueleto)
-  sergio: { file: "anim-loco-kimodo-sergio-k2.glb", walk: 1.32, run: 1.418, gait: -0.042, steps: { walk: [0.448, 0.931], run: [0.444, 0.889] }, stance: { walk: [[1.034, 1.31], [0.552, 0.828]], run: [[1, 1.222], [0.5, 0.722]] } },
-  ekaterina: { file: "anim-loco-kimodo-ekaterina-k2.glb", walk: 0.819, run: 1.855, gait: 0.017, steps: { walk: [0.39, 0.878], run: [0.474, 0.895] }, stance: { walk: [[1, 1.317], [0.488, 0.829]], run: [[1, 1.211], [0.526, 0.737]] } },
+  sergio: { file: "anim-loco-kimodo-sergio-k3.glb", walk: 1.32, run: 1.668, gait: -0.014, steps: { walk: [0.448, 0.931], run: [0.458, 0.917] }, stance: { walk: [[1.034, 1.31], [0.552, 0.828]], run: [[1, 1.167], [0.5, 0.708]] } },
+  ekaterina: { file: "anim-loco-kimodo-ekaterina-k3.glb", walk: 0.819, run: 2.182, gait: 0.035, steps: { walk: [0.39, 0.878], run: [0.435, 0.913] }, stance: { walk: [[1, 1.317], [0.488, 0.829]], run: [[1, 1.174], [0.522, 0.696]] } },
 } as const satisfies Record<keyof typeof ASSETS.anims, LocoSet>
 /**
  * Lore v2 B5: onde o pé pisa em cada clipe, em fração do ciclo (Blender, pé mais baixo de
