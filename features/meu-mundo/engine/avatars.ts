@@ -314,6 +314,13 @@ const BULKY_LOCO: Partial<Record<BodyId, { walk: [number, number]; run: [number,
   ciborgue: { walk: [0.4, 0.55], run: [0.5, 1.0], open: 20 },
   golem: { walk: [0.4, 0.55], run: [0.5, 1.0] },
 }
+/**
+ * 08/12 (Alex: "quando ele corre está bem estranho, braços estáticos e tremendo, precisa colocar a movimentação dos
+ * braços do golem de pedra nele"): correndo, TODOS os corpos usam o braço do Golem (abre 0,5 rad e desdobra o
+ * cotovelo 1,0 rad por cima do SlowRun, o balanço do clipe fica); andando, o clipe puro. Substitui o cotovelo em L /
+ * mão a 60° em malha fechada do mesmo dia (travava cotovelo e pulso e tremia).
+ */
+const RUN_ARMS_GOLEM: { walk: [number, number]; run: [number, number]; open?: number } = { walk: [0, 0], run: [0.5, 1.0] }
 const Vector3Z = new Vector3(0, 0, 1)
 const _X = new Vector3(1, 0, 0)
 /**
@@ -356,85 +363,8 @@ function openArms(hips: TransformNode, segs: TransformNode[], hands: readonly (T
     a.rotationQuaternion = Quaternion.RotationAxis(ax.scaleInPlace(1 / len), Math.atan2(len, Vector3.Dot(dp, dtp)) * w).multiply(a.rotationQuaternion)
   }
 }
-/**
- * 08/12 (Alex: "quando eles correm, as mãos em relação ao ombro ... ficam em média 25 graus de abertura, quero
- * aproximadamente 60"): no SlowRun a linha ombro→mão fica perto da vertical (medido no harness da locomoção:
- * Aurion jovem 26°, Kragor 28°, vampiro_brasa 4°). Controle em malha fechada: depois do render mede-se a pose FINAL
- * (ombro→mão a partir da vertical, + = para a frente; frente = calcanhar→ponta dos pés) e o giro `off` do braço de
- * cima para a frente (em torno do eixo do lado do corpo, depois das animações) vai sendo ajustado até a MÉDIA do
- * ciclo chegar a RUN_HAND_DEG. O balanço do clipe fica.
- */
-// com o cotovelo em L (runElbowL) a mão já fica ~45° à frente com o braço de cima na vertical
-export const RUN_HAND_DEG = 60
 /** 08/12 (Alex: "o braço ficou cruzado, abre os braços pra eles ficarem retos pra baixo"): parado, braço e antebraço ficam pelo menos esse ângulo (graus) para fora do lado do corpo. */
 export const IDLE_ARM_OPEN = 6
-type RunArmNodes = { arms: TransformNode[]; fores: TransformNode[]; hands: TransformNode[]; mids: TransformNode[]; feet: TransformNode[]; toes: TransformNode[] }
-function bodyAxes(n: RunArmNodes) {
-  const up = new Vector3(0, 1, 0)
-  const fw = n.toes[0].getAbsolutePosition().subtract(n.feet[0].getAbsolutePosition()).addInPlace(n.toes[1].getAbsolutePosition().subtract(n.feet[1].getAbsolutePosition()))
-  fw.y = 0
-  if (fw.lengthSquared() < 1e-8) return null
-  fw.normalize()
-  return { up, fw, X: Vector3.Cross(up, fw).normalize() }
-}
-/** Ângulo médio (rad) ombro→mão a partir da vertical, + = para a frente, na pose atual. */
-function runHandAngle(n: RunArmNodes): number | null {
-  for (const h of n.hands) freshWorld(h)
-  for (const t of n.toes) freshWorld(t)
-  const ax = bodyAxes(n)
-  if (!ax) return null
-  const v = n.arms.reduce((acc, a, i) => {
-    const d = n.hands[i].getAbsolutePosition().subtract(a.getAbsolutePosition())
-    return acc + Math.atan2(Vector3.Dot(d, ax.fw), -d.y)
-  }, 0) / n.arms.length
-  return Number.isFinite(v) ? v : null
-}
-/**
- * 08/12 (Alex: "a curva tem que ser em L, não em C, ângulo reto"): o SlowRun fecha o cotovelo até ~55° por dentro.
- * O antebraço fica a 90° do braço de cima, apontado para a frente do corpo; `w` mistura com a pose do clipe.
- */
-function runElbowL(n: RunArmNodes, w: number) {
-  for (const t of n.toes) freshWorld(t)
-  const ax = bodyAxes(n)
-  if (!ax) return
-  n.arms.forEach((a, i) => {
-    freshWorld(n.hands[i])
-    const sh = a.getAbsolutePosition(), el = n.fores[i].getAbsolutePosition()
-    const u = el.subtract(sh).normalize()
-    const f = n.hands[i].getAbsolutePosition().subtract(el)
-    // antebraço para a FRENTE do corpo (no clipe ele dobra para dentro e, nos corpos largos, cruzava a barriga):
-    // 80% frente + 20% o plano do clipe, sempre a 90° do braço de cima
-    const ort = (v: Vector3) => v.subtract(u.scale(Vector3.Dot(v, u)))
-    const pf = ort(ax.fw), pc = ort(f)
-    if (pf.lengthSquared() < 1e-10 || pc.lengthSquared() < 1e-10) return
-    const dir = ort(pf.normalize().scale(0.8).addInPlace(pc.normalize().scale(0.2)))
-    if (dir.lengthSquared() < 1e-10) return
-    const to = Vector3.Lerp(f.normalizeToNew(), dir.normalize(), w)
-    aimBone(n.fores[i], f, to)
-    // 08/12 (Alex: "do cotovelo até a mão reto ... o antebraço está curvando um pouco, não pode"): os pesos do
-    // antebraço são do próprio osso, mas os últimos 20% até o pulso já seguem a mão, e o clipe dobra o pulso; a mão
-    // fica na reta do antebraço (pulso neutro) e a ponta do antebraço não entorta
-    freshWorld(n.mids[i])
-    const hp = n.hands[i].getAbsolutePosition()
-    const fd = hp.subtract(n.fores[i].getAbsolutePosition())
-    const hd = n.mids[i].getAbsolutePosition().subtract(hp)
-    if (fd.lengthSquared() > 1e-10 && hd.lengthSquared() > 1e-10) aimBone(n.hands[i], hd, Vector3.Lerp(hd.normalizeToNew(), fd.normalizeToNew(), w))
-  })
-}
-/** Gira os dois braços de cima `off` rad para a frente (depois das animações). */
-function runArmsApply(n: RunArmNodes, off: number) {
-  if (off < 1e-3) return
-  for (const h of n.hands) freshWorld(h)
-  for (const t of n.toes) freshWorld(t)
-  const ax = bodyAxes(n)
-  if (!ax) return
-  const probe = ax.up.scale(-1).rotateByQuaternionToRef(Quaternion.RotationAxis(ax.X, 0.3), new Vector3())
-  const q = Quaternion.RotationAxis(ax.X, Vector3.Dot(probe, ax.fw) >= 0 ? off : -off)
-  n.arms.forEach((a, i) => {
-    const d = n.hands[i].getAbsolutePosition().subtract(a.getAbsolutePosition())
-    aimBone(a, d, d.rotateByQuaternionToRef(q, new Vector3()))
-  })
-}
 /** Matriz de mundo de `n` e de todos acima dele, recalculadas (o quadro acabou de mudar os ossos). */
 function freshWorld(n: TransformNode) {
   const chain: TransformNode[] = []
@@ -1270,7 +1200,7 @@ export class AvatarRig {
     }
     const k = Math.abs((this.node("mixamorig:Hips")?.parent as TransformNode | null)?.scaling.y ?? 1)
     this.skeletonScale = k > 0.5 && k < 5 ? k : 1
-    const fix = BULKY_LOCO[body]
+    const fix = BULKY_LOCO[body] ?? RUN_ARMS_GOLEM
     if (fix) {
       const bones = ["LeftArm", "RightArm", "LeftForeArm", "RightForeArm"].map((n) => this.node(`mixamorig:${n}`))
       if (bones.every((b) => b?.rotationQuaternion)) {
@@ -1293,33 +1223,6 @@ export class AvatarRig {
           lf.rotationQuaternion!.multiplyInPlace(rz(-unb))
           rf.rotationQuaternion!.multiplyInPlace(rz(unb))
           if (fix.open && ww > 0.01 && hips?.parent) openArms(hips, [la, lf, ra, rf], hands, (fix.open * Math.PI) / 180, ww)
-        })
-      }
-    }
-    if (!fix) {
-      const nm = (n: string) => (["Left", "Right"] as const).map((sd) => this.node(`mixamorig:${sd}${n}`))
-      const [arms, fores, hands, mids, feet, toes] = [nm("Arm"), nm("ForeArm"), nm("Hand"), nm("HandMiddle1").map((m, i) => m ?? nm("HandIndex1")[i]), nm("Foot"), nm("ToeBase")]
-      const hips = this.node("mixamorig:Hips")
-      const all = [...arms, ...fores, ...hands, ...mids, ...feet, ...toes]
-      if (hips?.parent && all.every((b) => b) && [...arms, ...fores, ...hands].every((b) => b!.rotationQuaternion)) {
-        const scene = root.getScene()
-        const n = { arms, fores, hands, mids, feet, toes } as RunArmNodes
-        const runW = () => (this.groups.SlowRun?.isPlaying ? this.groups.SlowRun.weight : 0)
-        this.runArmObs = scene.onAfterAnimationsObservable.add(() => {
-          if (this.frozen || this.disposed) return
-          const wr = runW()
-          if (wr < 0.01) return
-          runElbowL(n, wr)
-          runArmsApply(n, this.runArmOff * wr)
-        })
-        this.runArmObs2 = scene.onAfterRenderObservable.add(() => {
-          if (this.frozen || this.disposed || runW() < 0.9) return
-          const a = runHandAngle(n)
-          if (a === null) return
-          const dt = Math.min(0.1, scene.getEngine().getDeltaTime() / 1000 || 0.016)
-          this.runArmAvg = this.runArmAvg === null ? a : this.runArmAvg + (a - this.runArmAvg) * (1 - Math.exp(-dt / 0.6))
-          const err = (RUN_HAND_DEG * Math.PI) / 180 - this.runArmAvg
-          this.runArmOff = Math.min(Math.max(this.runArmOff + err * 1.2 * dt, 0), (70 * Math.PI) / 180)
         })
       }
     }
@@ -1377,11 +1280,6 @@ export class AvatarRig {
 
   private armObs: Observer<Scene> | null = null
   private shoulderObs: Observer<Scene> | null = null
-  private runArmObs: Observer<Scene> | null = null
-  private runArmObs2: Observer<Scene> | null = null
-  /** Média (rad) do ângulo ombro→mão no SlowRun, na pose final; `runArmOff` = giro do braço para a frente (rad). */
-  private runArmAvg: number | null = null
-  private runArmOff = 0
 
   /**
    * Pés no chão no PARADO (02/12, Alex: "os pés se mexem e não podem, tem que ficar no chão,
@@ -2127,10 +2025,6 @@ export class AvatarRig {
     this.armObs = null
     this.shoulderObs?.remove()
     this.shoulderObs = null
-    this.runArmObs?.remove()
-    this.runArmObs = null
-    this.runArmObs2?.remove()
-    this.runArmObs2 = null
     this.gripObs?.remove()
     this.gripObs = null
     this.feetObs?.remove()
