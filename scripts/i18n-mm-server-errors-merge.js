@@ -322,6 +322,26 @@ const ROWS = [
   // 03/12/2026: sem energia (só dormindo) e o morto que a Nívea guardou
   ["Sem energia: ele precisa dormir para lutar de novo", "Out of energy: they need to sleep to fight again", "Sin energía: necesita dormir para pelear de nuevo"],
   ["Ele já morreu: a Nívea o guardou só para a mistura", "They already died: Nívea kept them only for mixing", "Ya murió: Nívea lo guardó solo para la mezcla"],
+  // 09/12/2026: runas v2 (runas-entidade, MeuMundoRuneService)
+  ["Runa não encontrada", "Rune not found", "Runa no encontrada"],
+  ["Esse engaste não existe", "That socket doesn't exist", "Ese engaste no existe"],
+  ["Esse engaste ainda está fechado nesta peça", "That socket is still closed on this item", "Ese engaste todavía está cerrado en esta pieza"],
+  ["Essa runa não combina com esse engaste", "That rune doesn't fit that socket", "Esa runa no combina con ese engaste"],
+  ["Essa runa não está engastada", "That rune isn't socketed", "Esa runa no está engastada"],
+  ["Tire a runa do equipamento antes", "Remove the rune from the item first", "Quita la runa del equipo primero"],
+  ["Runa travada: destrave antes", "Rune locked: unlock it first", "Runa bloqueada: desbloquéala primero"],
+  ["Falta Pó Rúnico", "Not enough Rune Dust", "Falta Polvo Rúnico"],
+  ["Escolha outra runa da mesma chave, de grau igual ou maior, solta e destravada", "Pick another rune of the same stat, equal or higher grade, unsocketed and unlocked", "Elige otra runa del mismo atributo, de grado igual o mayor, suelta y desbloqueada"],
+  ["O despertar pede runa de grau III ou maior", "Awakening needs a grade III rune or higher", "El despertar pide runa de grado III o mayor"],
+  ["A runa ainda não tem o nível para despertar", "The rune isn't high enough level to awaken yet", "La runa todavía no tiene el nivel para despertar"],
+  ["A fusão pede exatamente 3 runas", "Fusion needs exactly 3 runes", "La fusión pide exactamente 3 runas"],
+  ["A fusão pede 3 runas da mesma chave e do mesmo grau", "Fusion needs 3 runes of the same stat and grade", "La fusión pide 3 runas del mismo atributo y grado"],
+  ["A runa mudou; confira e tente de novo", "The rune changed; check it and try again", "La runa cambió; revísala e inténtalo de nuevo"],
+  ["Nível de destino inválido", "Invalid target level", "Nivel de destino inválido"],
+  ["As regras das runas mudaram: atualize a página", "The rune rules changed: refresh the page", "Las reglas de las runas cambiaron: actualiza la página"],
+  ["Operação desconhecida", "Unknown operation", "Operación desconocida"],
+  ["Nenhuma runa cabe nos engastes livres", "No rune fits the free sockets", "Ninguna runa cabe en los engastes libres"],
+  ["Runa inválida", "Invalid rune", "Runa inválida"],
 ]
 const MENU = { menuLanguage: ["Idioma", "Language", "Idioma"] }
 const LOCALES = ["pt-BR", "en", "es"]
