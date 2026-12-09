@@ -1409,15 +1409,18 @@ export async function postHouseLevel(token: string, level: number): Promise<Hous
 
 // ═══ gacha-v1 (24/11/2026): CONVOCAÇÕES — três banners que entregam só fragmentos ═══════════
 // O servidor sorteia (crypto), debita a Faísca de Éter, entrega e grava o recibo; a tela só desenha.
-export type GachaBanner = "weapons" | "protections" | "characters"
+export type GachaBanner = "weapons" | "protections" | "characters" | "runes"
 export type GachaTier = "common" | "rare" | "epic" | "top"
-export interface GachaRate { rank?: GearRank; tier: GachaTier; base: number; qty: number; item?: string; pieces?: number; from?: string }
+export interface GachaRate { rank?: GearRank; tier: GachaTier; base: number; qty?: number; item?: string; pieces?: number; from?: string; grade?: number }
 export interface GachaBannerRules {
   id: GachaBanner
   target: "none" | "optional" | "required"
   rates: GachaRate[]
   topConsolidated: number
-  targets?: { id: string; rank?: GearRank; kind?: "special" | "god"; frag: string; capsule?: string }[]
+  /** Runas v2: `frag` vem vazio no banner de Runas (o alvo é um conjunto, com `keys`). */
+  targets?: { id: string; rank?: GearRank; kind?: "special" | "god"; frag: string; capsule?: string; keys?: string[] }[]
+  /** Runas v2: a runa não se negocia. */
+  tradable?: boolean
 }
 /** 03/12/2026: o Doutor vende o Ticket de Faísca (o giro comprado com Gold). */
 export interface GachaShopPack { id: string; tickets: number; gold: number }
@@ -1437,7 +1440,7 @@ export interface GachaRules {
   banners: GachaBannerRules[]
 }
 export interface GachaState { banner: GachaBanner; sinceRare: number; sinceTop: number; guaranteed: boolean; target: string | null; pulls: number; toRare: number; toTop: number }
-export interface GachaResult { item: string; qty: number; tier: GachaTier; rank?: GearRank; character?: string; featured?: boolean; pity: "rare" | "top" | null }
+export interface GachaResult { item: string; qty: number; tier: GachaTier; rank?: GearRank; character?: string; featured?: boolean; pity: "rare" | "top" | null; grade?: number; set?: string; key?: string; rune?: string }
 export interface GachaPullResult {
   banner: GachaBanner
   times: number

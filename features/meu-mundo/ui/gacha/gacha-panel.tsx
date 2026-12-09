@@ -11,7 +11,7 @@
 //   • a abertura (gacha-reveal) só começa com o recibo na mão. Sem simular vitória.
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { History, Loader2, Shield, Sparkles, Sword, Ticket, Users } from "lucide-react"
+import { Gem, History, Loader2, Shield, Sparkles, Sword, Ticket, Users } from "lucide-react"
 import { getToken } from "@/lib/auth"
 import {
   getGacha,
@@ -32,6 +32,7 @@ import { speciesName } from "../../characters/names"
 import type { BodyId } from "../../types"
 import { PORTRAIT } from "../portraits"
 import { gearThumb, nameOf } from "../gear/gear-card"
+import { parseRuneRevealId, runeName, runeRevealId, runeSetName, runeKeyName } from "../gear/rune-names"
 import { AetherModal } from "../kit/aether-modal"
 import { AE, RANK, type Rank } from "../kit/aether-tokens"
 import { RankSeal } from "../kit/rank-seal"
@@ -63,17 +64,23 @@ const writePending = (p: Pending | null) => {
   }
 }
 
-const BANNER_ICON = { weapons: Sword, protections: Shield, characters: Users } as const
+const BANNER_ICON = { weapons: Sword, protections: Shield, characters: Users, runes: Gem } as const
 const BANNER_TITLE: Record<GachaBanner, [string, string]> = {
   weapons: ["gaWeaponsTitle", "Convocação das Armas"],
   protections: ["gaProtectionsTitle", "Convocação das Proteções"],
   characters: ["gaCharactersTitle", "Convocação dos Personagens"],
+  runes: ["gaRunesTitle", "Convocação das Runas"],
 }
 const BANNER_TEXT: Record<GachaBanner, [string, string]> = {
   weapons: ["gaWeaponsText", "Fragmentos de classe (E a Divina). Junte os da classe e monte na Forja a arma que quiser daquela classe."],
   protections: ["gaProtectionsText", "Fragmentos das peças de proteção. Marque uma peça-alvo: quando sair a classe dela, o fragmento é dela."],
   characters: ["gaCharactersText2", "Fragmentos dos personagens jogáveis. No Topo: 50% do seu alvo; se errar, o próximo Topo é garantido nele."],
+  runes: ["gaRunesText", "Uma runa inteira por giro, do grau I ao V, de um dos sete conjuntos dos Domínios. Marque um conjunto: o grau V sai nele. Runa não se negocia."],
 }
+
+/** Runas v2: cada runa sorteada ganha um id próprio para a abertura (o `item` do servidor é só "rune"). */
+const withRuneIds = (p: GachaPullResult): GachaPullResult =>
+  p.banner === "runes" ? { ...p, results: p.results.map((r) => (r.item === "rune" ? { ...r, item: runeRevealId(r) } : r)) } : p
 
 export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose: () => void; onOpenForge?: () => void }) {
   const [tab, setTab] = useState<Tab>("weapons")
@@ -84,7 +91,7 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
   const [tickets, setTickets] = useState(0)
   const [items, setItems] = useState<Map<string, GearItem>>(new Map())
   const [bag, setBag] = useState<GearBag | null>(null)
-  const [targets, setTargets] = useState<Record<GachaBanner, string | null>>({ weapons: null, protections: null, characters: null })
+  const [targets, setTargets] = useState<Record<GachaBanner, string | null>>({ weapons: null, protections: null, characters: null, runes: null })
   const [confirm, setConfirm] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
@@ -114,6 +121,7 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
       weapons: null,
       protections: cur.protections ?? map.protections?.target ?? null,
       characters: cur.characters ?? map.characters?.target ?? r.data.rules.banners.find((b) => b.id === "characters")?.targets?.[0]?.id ?? null,
+      runes: cur.runes ?? map.runes?.target ?? null,
     }))
     await refreshGear(token)
   }, [refreshGear])
@@ -130,7 +138,7 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
       if (!alive) return
       if (r.ok) {
         writePending(null)
-        setReveal(r.data.receipt.result)
+        setReveal(withRuneIds(r.data.receipt.result))
         await load()
       } else if (r.status === 404) {
         // o servidor não recebeu: nada foi cobrado; deixa reenviar com a MESMA chave
@@ -160,7 +168,7 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
         if (typeof r.data.spark === "number") setSpark(r.data.spark)
         if (typeof r.data.tickets === "number") setTickets(r.data.tickets)
         if (r.data.bag) setBag(r.data.bag)
-        setReveal(r.data.receipt.result)
+        setReveal(withRuneIds(r.data.receipt.result))
         return
       }
       if (r.status === 0 || r.status >= 500) {
@@ -184,6 +192,9 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
 
   const info = useCallback(
     (id: string): RevealItemInfo => {
+      // Runas v2: a runa sorteada (id sintético rune:<conjunto>:<chave>:<grau>)
+      const rune = parseRuneRevealId(id)
+      if (rune) return { name: runeName(rune, t), thumb: null, have: 0, need: null }
       const it = items.get(id)
       // fragmento de personagem: o retrato e o nome curto (o ícone genérico do fragmento não diz quem é)
       const who = charByFrag.get(id)
@@ -220,7 +231,7 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
     <>
       <AetherModal title={t("gaTitle", "Convocações")} eyebrow={t("gaEyebrow", "Fragmentos de éter")} onClose={onClose} width={720} z={88} backdrop={art}>
         <div className="flex flex-wrap gap-1.5" role="tablist">
-          {(["weapons", "protections", "characters", "history"] as Tab[]).map((id) => {
+          {(["weapons", "protections", "characters", "runes", "history"] as Tab[]).map((id) => {
             const Icon = id === "history" ? History : BANNER_ICON[id]
             const on = tab === id
             return (
@@ -238,7 +249,7 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
                 style={{ background: on ? AE.brassPlate : AE.steel, color: on ? AE.gold : AE.goldSoft, boxShadow: `inset 0 0 0 1px ${on ? AE.gold : AE.brassLine}` }}
               >
                 <Icon className="h-4 w-4" />
-                {id === "history" ? t("gaHistory", "Histórico") : id === "weapons" ? t("gaWeaponsTab", "Armas") : id === "protections" ? t("gaProtectionsTab", "Proteções") : t("gaCharactersTab", "Personagens")}
+                {id === "history" ? t("gaHistory", "Histórico") : id === "weapons" ? t("gaWeaponsTab", "Armas") : id === "protections" ? t("gaProtectionsTab", "Proteções") : id === "runes" ? t("gaRunesTab", "Runas") : t("gaCharactersTab", "Personagens")}
               </button>
             )
           })}
@@ -368,6 +379,12 @@ function BannerView({
             style={{ animation: "mm-ga-in 480ms cubic-bezier(0.22,1,0.36,1)" }}
           />
         )}
+        {/* Runas v2: sem key art ainda — a gema do grau V sobre o brilho dos sete conjuntos (troca quando a arte chegar) */}
+        {!art && banner.id === "runes" && (
+          <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(circle at 72% 50%, ${RANK.legendary.color}55 0%, ${RANK.SS.color}22 28%, transparent 58%)` }}>
+            <Gem className="absolute right-[14%] top-1/2 h-[46%] w-auto -translate-y-1/2" strokeWidth={1.1} style={{ color: RANK.legendary.color, filter: `drop-shadow(0 0 18px ${RANK.legendary.color})` }} />
+          </div>
+        )}
         <div aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(6,8,12,0.88) 0%, rgba(6,8,12,0.55) 38%, rgba(6,8,12,0) 62%)" }} />
         <div className="absolute inset-y-0 left-0 flex w-[56%] flex-col justify-end p-3 max-[520px]:w-[70%] max-[520px]:p-2">
           {art?.rank && (
@@ -429,6 +446,20 @@ function BannerView({
         </label>
       )}
 
+      {banner.id === "runes" && (
+        <label className="mt-3 block">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: "#9AA3AE" }}>{t("gaTargetSet", "Conjunto-alvo (opcional)")}</span>
+          <select value={target ?? ""} onChange={(e) => setTarget(e.target.value || null)} className="mt-1 w-full px-2 py-2 text-[13px]" style={{ background: AE.well, color: AE.goldSoft, boxShadow: `inset 0 0 0 1px ${AE.brassLine}` }}>
+            <option value="">{t("gaNoTargetSet", "Sem alvo (conjunto ao acaso)")}</option>
+            {(banner.targets ?? []).map((s) => (
+              <option key={s.id} value={s.id}>
+                {runeSetName(s.id, t)} · {(s.keys ?? []).map((k) => runeKeyName(k, t)).join(" + ")}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
       {/* chances publicadas */}
       <button type="button" onClick={() => setShowRates((v) => !v)} className="mt-3 text-[12px] underline" style={{ color: AE.goldSoft }} aria-expanded={showRates}>
         {showRates ? t("gaRatesHide", "Esconder as chances") : t("gaRatesShow", "Ver as chances e as regras")}
@@ -438,9 +469,9 @@ function BannerView({
           <table className="w-full">
             <thead>
               <tr style={{ color: "#9AA3AE" }}>
-                <th className="text-left font-normal">{banner.id === "characters" ? t("gaColTier", "Faixa") : t("gaColClass", "Classe")}</th>
+                <th className="text-left font-normal">{banner.id === "characters" ? t("gaColTier", "Faixa") : banner.id === "runes" ? t("gaColGrade", "Grau") : t("gaColClass", "Classe")}</th>
                 <th className="text-right font-normal">{t("gaColBase", "Chance base")}</th>
-                <th className="text-right font-normal">{t("gaColQty", "Fragmentos")}</th>
+                <th className="text-right font-normal">{banner.id === "runes" ? t("gaColRunes", "Runas") : t("gaColQty", "Fragmentos")}</th>
               </tr>
             </thead>
             <tbody>
@@ -448,7 +479,7 @@ function BannerView({
                 <tr key={i}>
                   <td>{r.rank ? <RankSeal rank={r.rank as Rank} t={t} size="sm" /> : <span style={{ color: RANK[TIER_RANK[r.tier]].color }}>{tierName(r.tier)}</span>}</td>
                   <td className="text-right">{r.base.toLocaleString(undefined, { maximumFractionDigits: 2 })}%</td>
-                  <td className="text-right">×{r.qty}</td>
+                  <td className="text-right">×{r.qty ?? 1}{r.grade ? ` · ${t("gaGradeN", "grau {g}").replace("{g}", ["I", "II", "III", "IV", "V"][r.grade - 1])}` : ""}</td>
                 </tr>
               ))}
             </tbody>
@@ -457,7 +488,7 @@ function BannerView({
             <li>{t("gaRuleRare", "A cada {n} giros sem Raro ou melhor, o {n}º é Raro ou melhor.").replaceAll("{n}", String(rules.pity.rare))}</li>
             <li>{t("gaRuleTop", "O {n}º giro sem Topo é Topo. Com essa garantia, o Topo sai em {p}% dos giros em média.").replace("{n}", String(rules.pity.top)).replace("{p}", banner.topConsolidated.toLocaleString(undefined, { maximumFractionDigits: 2 }))}</li>
             <li>{t("gaRuleSeparate", "Cada Convocação tem o seu contador, que não zera quando o catálogo muda.")}</li>
-            <li>{t("gaRuleOnlyFrag", "Todo prêmio é fragmento. Cada prêmio vale 1/10 da peça daquela classe.")}</li>
+            <li>{banner.id === "runes" ? t("gaRuleRune", "Cada giro entrega uma runa inteira. Ela vai para a sua coleção de runas e não se negocia.") : t("gaRuleOnlyFrag", "Todo prêmio é fragmento. Cada prêmio vale 1/10 da peça daquela classe.")}</li>
             <li>{t("gaRuleSpark2", "Faísca de Éter só se ganha jogando (Domínios e Loja de troca). O Ticket de Faísca o Doutor vende por Gold no Laboratório; cada um vale 1 giro. A Faísca é gasta primeiro.")}</li>
           </ul>
         </div>
@@ -550,7 +581,7 @@ function HistoryView({ t, info }: { t: Tr; info: (id: string) => RevealItemInfo 
             <div className="mt-1 flex flex-wrap gap-1">
               {h.results.map((r, i) => (
                 <span key={i} className="px-1" style={{ color: RANK[(r.rank as Rank) || TIER_RANK[r.tier]].color, boxShadow: "inset 0 0 0 1px currentColor" }}>
-                  {info(r.item).name} ×{r.qty}
+                  {r.item === "rune" ? runeName(r, t) : `${info(r.item).name} ×${r.qty}`}
                 </span>
               ))}
             </div>

@@ -29,6 +29,7 @@ export const GACHA_MEDIA: Record<GachaBanner, Partial<Record<GachaTier, GachaCli
   weapons: { common: null, rare: null, epic: null, top: null },
   protections: { common: null, rare: null, epic: null, top: null },
   characters: { common: null, rare: null, epic: null, top: null },
+  runes: { common: null, rare: null, epic: null, top: null },
 }
 
 /** Quanto esperar o vídeo começar antes de cair na animação. */
