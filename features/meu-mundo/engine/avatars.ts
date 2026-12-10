@@ -25,7 +25,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial"
 import { Texture } from "@babylonjs/core/Materials/Textures/texture"
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture"
 import { Color3 } from "@babylonjs/core/Maths/math.color"
-import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector"
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector"
 import { BoundingInfo } from "@babylonjs/core/Culling/boundingInfo"
 import type { Observer } from "@babylonjs/core/Misc/observable"
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode"
@@ -415,6 +415,23 @@ function aimBone(a: TransformNode, from: Vector3, to: Vector3) {
   if (len < 1e-6) return
   a.rotationQuaternion = Quaternion.RotationAxis(ax.scaleInPlace(1 / len), Math.atan2(len, Vector3.Dot(dp, dt))).multiply(a.rotationQuaternion)
 }
+
+/** Devolve ao osso a orientação que ele tinha no mundo (`world`, guardada antes de mexer nos pais). */
+function keepWorldRotation(n: TransformNode, world: Matrix) {
+  if (!n.parent || !n.rotationQuaternion) return
+  freshWorld(n.parent as TransformNode)
+  const q = new Quaternion()
+  if (world.multiply((n.parent as TransformNode).getWorldMatrix().clone().invert()).decompose(undefined, q)) n.rotationQuaternion = q
+}
+
+/**
+ * 10/12 (Alex: "eles vão para o lado de um jeito que um ser humano não consegue fazer… 30% disso"): nos parados o
+ * quadril ia até 10% da altura dele para cada lado (o pé fica a 15%) e o corpo saía de cima das pernas. Fica esta
+ * fração de todo o balanço lateral: quadril, inclinação da bacia e do tronco. Os pés não saem do lugar.
+ */
+export const IDLE_SWAY = 0.3
+/** Segundos até a correção entrar inteira, depois que os pés prendem. */
+const IDLE_SWAY_IN = 0.5
 
 /**
  * IK de dois ossos (braço → antebraço → mão): o cotovelo dobra no plano em
@@ -1406,6 +1423,8 @@ export class AvatarRig {
   private feetObs: Observer<Scene> | null = null
   private feetLock: (Vector3 | null)[] | null = null
   private feetLegs: TransformNode[][] | null = null
+  /** 0–1: quanto da correção do balanço já entrou (desde que os pés prenderam). */
+  private swayIn = 0
   private plantFeet() {
     if (this.frozen || this.disposed) return
     let w = 0
@@ -1415,6 +1434,7 @@ export class AvatarRig {
     }
     if (w < 0.5) {
       this.feetLock = null
+      this.swayIn = 0
       return
     }
     const legs = this.feetLegs!
@@ -1430,6 +1450,14 @@ export class AvatarRig {
     }
     const k = Math.min(1, w)
     const T = this.feetLock.map((t) => (t ? Vector3.TransformCoordinates(t, rw) : null))
+    // O pé gira junto quando a coxa e a canela giram: guarda a orientação do clipe (sola no chão) e devolve no fim.
+    const soles = legs.map(([, , c]) => {
+      freshWorld(c)
+      return c.getWorldMatrix().clone()
+    })
+    this.swayIn = Math.min(1, this.swayIn + this.root.getScene().getEngine().getDeltaTime() / 1000 / IDLE_SWAY_IN)
+    const ease = this.swayIn * this.swayIn * (3 - 2 * this.swayIn)
+    if (T[0] && T[1]) this.calmSway(T[0], T[1], (1 - IDLE_SWAY) * ease * Math.min(1, (k - 0.5) * 2))
     // Perna que não alcança (o clipe ergue o quadril: "olha em volta" sobe ~5 cm) = pé no ar.
     // O quadril desce o que falta, antes do IK.
     let short = 0
@@ -1454,7 +1482,42 @@ export class AvatarRig {
       if (!t) continue
       const [a, b, c] = legs[i]
       reachBone(a, b, c, t, k)
+      keepWorldRotation(c, soles[i])
     }
+  }
+
+  /**
+   * Tira `cut` (0–1) do balanço lateral do parado: o quadril volta para cima do meio dos pés, a bacia e o tronco
+   * desentortam na mesma medida e a cabeça continua olhando para onde olhava. As pernas se acertam no IK, depois.
+   * Giros por direção (`aimBone`), nunca por ângulo: o esqueleto do glTF é espelhado.
+   */
+  private calmSway(left: Vector3, right: Vector3, cut: number) {
+    const hips = this.node("mixamorig:Hips")
+    const spine = this.node("mixamorig:Spine")
+    const neck = this.node("mixamorig:Neck")
+    const head = this.node("mixamorig:Head")
+    const [ul, ur] = this.feetLegs!.map((l) => l[0])
+    if (cut <= 0 || !hips?.parent || !spine || !neck || !head) return
+    for (const n of [ul, ur, head]) freshWorld(n)
+    const rw = this.root.getWorldMatrix()
+    const X = Vector3.TransformNormal(_X, rw).normalize()
+    const Y = Vector3.TransformNormal(Vector3.UpReadOnly, rw).normalize()
+    const lean = () => {
+      const d = neck.getAbsolutePosition().subtract(hips.getAbsolutePosition())
+      return Math.atan2(Vector3.Dot(d, X), Vector3.Dot(d, Y))
+    }
+    const look = head.getWorldMatrix().clone()
+    const lean0 = lean()
+    const u = ul.getAbsolutePosition().subtract(ur.getAbsolutePosition())
+    const ux = Vector3.Dot(u, X)
+    const roll = Math.atan2(Vector3.Dot(u, Y) * Math.sign(ux), Math.abs(ux))
+    const off = Vector3.Dot(hips.getAbsolutePosition().subtract(left.add(right).scaleInPlace(0.5)), X)
+    hips.position.addInPlace(Vector3.TransformNormal(X.scale(-off * cut), (hips.parent as TransformNode).getWorldMatrix().clone().invert()))
+    aimBone(hips, X, X.scale(Math.cos(roll * cut)).subtractInPlace(Y.scale(Math.sin(roll * cut))))
+    freshWorld(neck)
+    const turn = lean0 * (1 - cut) - lean()
+    aimBone(spine, Y, Y.scale(Math.cos(turn)).addInPlace(X.scale(Math.sin(turn))))
+    keepWorldRotation(head, look)
   }
 
   /**
