@@ -51,6 +51,11 @@ export const TAIL_BODY: Readonly<Record<string, TailTune>> = {
   raposa_bruxa_f: TAIL_PELUDO,
   raposa_bruxa_jovem: TAIL_PELUDO,
   raposa_bruxa_f_jovem: TAIL_PELUDO,
+  zephyra: TAIL_PELUDO,
+  zephyra_jovem: TAIL_PELUDO,
+  maru: TAIL_PELUDO,
+  maru_jovem: TAIL_PELUDO,
+  garras_jovem: TAIL_PELUDO,
 }
 
 /** Ajuste do movimento (graus, segundos, Hz). */
