@@ -182,9 +182,10 @@ const ASSETS = {
   // clipes de parado do Mixamo. ~340 KB por conjunto (20 fps + meshopt). Se falhar, fica o Idle de sempre.
   // 08/12 (Alex aprovou as do Tripo: "usa só as do Tripo"): os 10 parados vêm do Tripo (MEU MUNDO 3D/pipeline/
   // locomocao/tripo-anim/build_tripo_jogo.py, grupo idles), mesmos nomes. O m82 do Mixamo fica no disco.
+  // 10/12 (t2): Shift, Nervous, Warrior, Sad e Old refeitos por texto→movimento, em pé e com o quadril no lugar.
   idles: {
-    sergio: "anim-tripo-idles-sergio-t1.glb",
-    ekaterina: "anim-tripo-idles-ekaterina-t1.glb",
+    sergio: "anim-tripo-idles-sergio-t2.glb",
+    ekaterina: "anim-tripo-idles-ekaterina-t2.glb",
   },
   // Bicicleta, skate e patins — no referencial do veículo; só a rua baixa
   // estes arquivos. mm3d-22 (pipeline/build_ride_mocap.py): SkateRide (o
@@ -472,9 +473,10 @@ export interface IdleStyle {
 /**
  * 09/12 (Alex: "o idle deixa eles assim, parece que vão cair pro lado"): parados do Tripo que entortam o corpo — Shift
  * joga o quadril para o lado e tomba, Sad e Nervous dobram o corpo inteiro para a frente, Warrior agacha cruzando as
- * pernas (folha em MEU MUNDO 3D/pipeline/olhar/harness/out/idles). Ficam fora das variações até serem refeitos.
+ * pernas (folha em MEU MUNDO 3D/pipeline/olhar/harness/out/idles). Ficaram fora das variações até serem refeitos.
+ * 10/12: refeitos em pé no t2 (folha em .../harness/out/idles2) — voltam às variações; a lista fica para o próximo torto.
  */
-const IDLE_OFF = new Set<IdleClip>(["IdleShift", "IdleSad", "IdleNervous", "IdleWarrior"])
+const IDLE_OFF = new Set<IdleClip>([])
 /** Variação: uma a cada 9–20 s parado; no máximo 12 s cada. */
 const IDLE_GAP: [number, number] = [9, 20]
 /** 02/12 (Alex: "o de respiração tem que ser padrão em todo mundo, os outros aparecem se deixar no idle por mais de 1 minuto"). */
