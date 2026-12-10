@@ -36,6 +36,7 @@ const ORIGIN: Record<string, [string, string]> = {
   gift: ["cdOriginGift", "Presente"],
   admin_test: ["cdOriginTest", "Teste"],
   lab: ["cdOriginLab", "Embrião do laboratório"],
+  summon: ["cdOriginSummon", "Convocação"],
 }
 
 export function CertificateDoc({ code, t, compact = false }: { code: string | null; t: Tr; compact?: boolean }) {
@@ -175,7 +176,12 @@ export function CertificateDoc({ code, t, compact = false }: { code: string | nu
         {field(t("ctSpecies", "Espécie"), speciesName(cert.species, t))}
         {field(t("ctSex", "Sexo"), cert.sex === "f" ? t("chFemale", "fêmea") : t("chMale", "macho"))}
         {field(t("ctBorn", "Nascimento"), date(cert.bornAt))}
-        {field(t("ctOrigin", "Origem"), t(origin[0], origin[1]))}
+        {field(
+          t("ctOrigin", "Origem"),
+          cert.summonSeries != null
+            ? t("cdOriginSummonSeries", "{o} · nº {n} da espécie").replace("{o}", t(origin[0], origin[1])).replace("{n}", String(cert.summonSeries))
+            : t(origin[0], origin[1]),
+        )}
         {field(t("ctLineage", "Geração da linhagem"), cert.lineage)}
         {field(t("ctBirthHeight", "Altura ao nascer"), `${cert.genetics.birthHeight.toFixed(2).replace(".", ",")} m`)}
       </div>

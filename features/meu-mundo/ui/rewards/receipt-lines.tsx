@@ -13,6 +13,7 @@ import type { Receipt } from "../../data"
 import { RANK, rankOf } from "../kit/aether-tokens"
 import { FLOAT_COLOR, SP } from "../kit/steam/steam-tokens"
 import { cinzel, teko } from "../status/evo-skin"
+import { gradeRank, runeName } from "../gear/rune-names"
 import { ATTR_META, VITAL_META, fmtDelta, toneOf } from "./reward-grammar"
 import v from "./victory.module.css"
 
@@ -76,6 +77,16 @@ export function ReceiptLines({ receipt, delay = 550 }: { receipt: Receipt; delay
     const progress = it.progress && it.progress.need > 0 ? ` · ${Math.min(it.progress.have, it.progress.need)}/${it.progress.need}` : ""
     lines.push({ key: `i-${it.id}`, icon: it.progress ? "◈" : "◆", label: t(`gear_${it.id}`, it.id), value: `×${it.qty}${progress}`, color: r.color })
   }
+  // Runas v2 (F4): a runa que caiu na luta (o servidor grava em `result.rune`)
+  const rune = receipt.result?.rune as { id?: string; key?: string; grade?: number; set?: string | null } | undefined
+  if (rune && rune.key) lines.push({ key: `rune-${rune.id || rune.key}`, icon: "❖", label: runeName(rune, t), value: t("rewardRuneNew", "Runa nova"), color: RANK[gradeRank(rune.grade || 1)].color })
+  // F7: Marcos do Mercado da vitória (o servidor grava em `result.marks`)
+  const marks = Number(receipt.result?.marks) || 0
+  if (marks > 0) lines.push({ key: "marks", icon: "◆", label: t("gear_marco_mercado", "Marco do Mercado"), value: `×${marks}`, color: "#F2B705" })
+  // F5: desgaste das peças (o servidor grava em `result.wear`). Só avisa quando alguma passou do piso e rende menos.
+  const wear = receipt.result?.wear as { factor?: number }[] | undefined
+  const tired = Array.isArray(wear) ? wear.filter((w) => typeof w.factor === "number" && w.factor < 1).length : 0
+  if (tired) lines.push({ key: "wear", icon: "⚒", label: t("rewardWearLabel", "Peças gastas · cuide no Ferreiro ou no Arsenal"), value: t("rewardWearCount", "{n} rende menos").replace("{n}", String(tired)), color: "#FF5A5A" })
   const leveled = !!xp && xp.to > xp.from
   return (
     <ul className={v.rows} aria-label={t("rewardReceipt", "O que você ganhou")}>

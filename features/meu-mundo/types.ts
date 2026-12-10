@@ -1135,6 +1135,8 @@ export interface CharacterSummary {
   lifeLeftDays: number
   lineage: number
   origin: string
+  /** Runas v2 F6: convocado no Laboratório — número de série da espécie ("Íris nº 3"). */
+  summonSeries?: number | null
   petName: string | null
   temper: string | null
   attrs: Record<string, number>
@@ -1231,6 +1233,8 @@ export interface CharacterCertificate {
   diedAt: string | null
   deathCause: string | null
   origin: string
+  /** Runas v2 F6: convocado no Laboratório — número de série da espécie. */
+  summonSeries?: number | null
   lineage: number
   stage: "young" | "adult"
   activeDays: number

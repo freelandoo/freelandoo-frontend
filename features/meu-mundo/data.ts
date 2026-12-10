@@ -565,6 +565,8 @@ export interface GearBag {
   instances?: GearInstance[]
   /** Cópia em cada slot do personagem vivo. */
   equippedInstances?: Partial<Record<GearSlot, string>>
+  /** F5: regra do desgaste (o piso do rendimento etc.). */
+  durabilityRules?: { rulesVersion: string; max: number; design: { floor: number; maxPenalty: number } }
   /** O que empilha (materiais, missão, projetos): quantidade. */
   stacks?: Record<string, number>
   /** E19: eventos ligados agora (a loja de troca só mostra as ofertas deles). */
@@ -584,8 +586,26 @@ export interface GearBag {
   unlockedEmotes?: string[]
   activeCosmetic?: string | null
 }
+/** F5 (runas v2): afiação (só arma) e estrutura de uma cópia, o fator do rendimento e a manutenção. */
+export type GearCare = "sharpen" | "tension" | "calibrate" | "recharge" | "repair" | "purify"
+export interface GearDurability {
+  kind: "weapon" | "armor" | "trinket"
+  care: GearCare
+  /** 0–100; null fora da arma. */
+  edge: number | null
+  wear: number
+  /** 0,75…1: abaixo de 40 a peça rende menos. */
+  factor: number
+  /** Moedas para voltar a 100 (0 = inteira). */
+  cost: number
+}
+/** F5: uma linha do desgaste no recibo da luta. */
+export interface FightWearLine { slot: string; instance: string; item: string; edge: number | null; wear: number; factor: number; lost: { edge: number; wear: number } }
+
 export interface GearInstance {
   id: string
+  /** F5: afiação/estrutura (null em item sem desgaste). */
+  durability?: GearDurability | null
   item: string
   plus: number
   grade: number
@@ -802,6 +822,9 @@ export const refineWeapon = (token: string, instance: string, key: string, versi
 export const decideWeapon = (token: string, instance: string, decision: "accept" | "reject", key: string) =>
   call<GearOut>(token, "POST", "/gear/weapon/refine/decide", { instance, decision, key })
 /** weapon-v1: SUBIR ESTRELA consumindo a cópia idêntica `donor` (nova: nível 1, 1 estrela, solta e sem trava). */
+/** F5: manutenção no Ferreiro da Forja / Arsenal (uma cópia ou todas as vestidas). */
+export const gearCare = (token: string, key: string, target: { instance: string } | { all: true }, at: "forja" | "arsenal") =>
+  call<GearOut>(token, "POST", "/gear/care", { key, at, ...target })
 export const starWeapon = (token: string, instance: string, donor: string, key: string, version?: number) =>
   call<GearOut>(token, "POST", "/gear/weapon/stars", { instance, donor, key, ...(version != null ? { version } : {}) })
 /** weapon-v1: MONTAR a arma escolhida com os fragmentos da classe dela (nasce nível 1, 1 estrela, não vestida). */
@@ -811,6 +834,65 @@ export interface EventConfig { events: { id: string; name: string; active: boole
 export const getEventConfig = (token: string) => call<EventConfig>(token, "GET", "/evento/config")
 export const saveEventConfig = (token: string, event: string, active: boolean, hours: number | null) =>
   call<EventConfig>(token, "POST", "/evento/config", { event, active, ...(hours != null ? { hours } : {}) })
+/** Runas v2 F8: config central de design (admin) — registro, versão e histórico com antes/depois. */
+export type DesignValue = number | string[]
+export interface DesignEntry {
+  key: string
+  group: "sockets" | "affinity" | "costs" | "wear" | "care" | "drop" | "market"
+  label: string
+  type: "int" | "num" | "families"
+  min: number | null
+  max: number | null
+  effect: "future" | "current"
+  mono: "up" | "superset" | null
+  default: DesignValue
+  value: DesignValue
+  changed: boolean
+}
+export interface DesignConfig {
+  configVersion: string
+  version: number
+  families: string[]
+  entries: DesignEntry[]
+  history: { version: number; note: string | null; acked: boolean; by: string | null; at: string; changes: { key: string; before: DesignValue; after: DesignValue; effect: "future" | "current" }[] }[]
+}
+export type DesignSaveResult =
+  | { ok: true; data: DesignConfig }
+  | { ok: false; status: number; error: string; code?: string; errors?: { key: string; code: string }[]; keys?: string[]; version?: number }
+export const getDesignConfig = (token: string) => call<DesignConfig>(token, "GET", "/design-config")
+/** Salva uma versão nova; mantém `errors` (número por número) e `keys` (o que pede confirmação). */
+export async function saveDesignConfig(token: string, body: { baseVersion: number; changes: Record<string, DesignValue | null>; note?: string; ack?: boolean }): Promise<DesignSaveResult> {
+  let res: Response
+  try {
+    res = await fetch("/api/meu-mundo/admin/design-config", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store",
+    })
+  } catch {
+    return { ok: false, status: 0, error: "network" }
+  }
+  const data = (await res.json().catch(() => null)) as (DesignConfig & { error?: string; code?: string; errors?: { key: string; code: string }[]; keys?: string[]; version?: number }) | null
+  if (!res.ok || !data) return { ok: false, status: res.status, error: data?.error || `http ${res.status}`, code: data?.code, errors: data?.errors, keys: data?.keys, version: data?.version }
+  return { ok: true, data }
+}
+type EcoRow = { alive: number; capsule: number; listed: number; dead: number; fused: number; total: number }
+/** Runas v2 F8: economia real do jogo (só números do banco). */
+export interface EconomyOverview {
+  at: string
+  population: { totals: EcoRow; test: EcoRow; bySpecies: Record<string, EcoRow>; byRarity: Record<string, EcoRow>; byOrigin: Record<string, EcoRow> }
+  owners: { holders: number; activeHolders: number; moves: Record<string, number> }
+  summoned: { total: number; bySpecies: Record<string, number> }
+  market: { open: number; sold: number; canceled: number; volume: number; feesBurned: number; sold7d: number; sold30d: number }
+  fragments: { species: string; qty: number; holders: number }[]
+  currencies: Record<string, { qty: number; holders: number }>
+  runes: { active: number; socketed: number; spent: number; byGrade: number[] }
+  wear: { pieces: number; belowFloor: number; avgCondition: number; floor: number }
+  events30d: Record<string, number>
+  recentEvents: { kind: string; at: string; species: string | null; serial: number | null }[]
+}
+export const getEconomy = (token: string) => call<EconomyOverview>(token, "GET", "/economia")
 /** E18: coleção — todo item (o oculto não descoberto vem sem id) e os baús. */
 export interface Collection {
   total: number
@@ -1412,15 +1494,18 @@ export async function postHouseLevel(token: string, level: number): Promise<Hous
 
 // ═══ gacha-v1 (24/11/2026): CONVOCAÇÕES — três banners que entregam só fragmentos ═══════════
 // O servidor sorteia (crypto), debita a Faísca de Éter, entrega e grava o recibo; a tela só desenha.
-export type GachaBanner = "weapons" | "protections" | "characters"
+export type GachaBanner = "weapons" | "protections" | "characters" | "runes"
 export type GachaTier = "common" | "rare" | "epic" | "top"
-export interface GachaRate { rank?: GearRank; tier: GachaTier; base: number; qty: number; item?: string; pieces?: number; from?: string }
+export interface GachaRate { rank?: GearRank; tier: GachaTier; base: number; qty?: number; item?: string; pieces?: number; from?: string; grade?: number }
 export interface GachaBannerRules {
   id: GachaBanner
   target: "none" | "optional" | "required"
   rates: GachaRate[]
   topConsolidated: number
-  targets?: { id: string; rank?: GearRank; kind?: "special" | "god"; frag: string; capsule?: string }[]
+  /** Runas v2: `frag` vem vazio no banner de Runas (o alvo é um conjunto, com `keys`). */
+  targets?: { id: string; rank?: GearRank; kind?: "special" | "god"; frag: string; capsule?: string; keys?: string[] }[]
+  /** Runas v2: a runa não se negocia. */
+  tradable?: boolean
 }
 /** 03/12/2026: o Doutor vende o Ticket de Faísca (o giro comprado com Gold). */
 export interface GachaShopPack { id: string; tickets: number; gold: number }
@@ -1440,7 +1525,7 @@ export interface GachaRules {
   banners: GachaBannerRules[]
 }
 export interface GachaState { banner: GachaBanner; sinceRare: number; sinceTop: number; guaranteed: boolean; target: string | null; pulls: number; toRare: number; toTop: number }
-export interface GachaResult { item: string; qty: number; tier: GachaTier; rank?: GearRank; character?: string; featured?: boolean; pity: "rare" | "top" | null }
+export interface GachaResult { item: string; qty: number; tier: GachaTier; rank?: GearRank; character?: string; featured?: boolean; pity: "rare" | "top" | null; grade?: number; set?: string; key?: string; rune?: string }
 export interface GachaPullResult {
   banner: GachaBanner
   times: number
@@ -1472,6 +1557,91 @@ export const getGachaPull = (token: string, key: string) => call<GachaPullOut>(t
 export const getGachaHistory = (token: string, before?: string | null) =>
   call<{ items: (GachaPullResult & { key: string; at: string })[]; next: string | null }>(token, "GET", `/gacha/history${before ? `?before=${encodeURIComponent(before)}` : ""}`)
 
+// ═══ Runas v2 F6 (09/12/2026): COLEÇÃO — progresso por personagem e rota de obtenção (gerada no servidor) ═══
+export type CollectionRoute =
+  | { kind: "loot"; table: string; mode: "sure" | "chance" | "first"; qty: [number, number]; domain?: string; sector?: number; p?: number }
+  | { kind: "gacha"; banner: "characters"; tiers: { tier: string; qty: number }[]; top: { qty: number; pity: number }; chancePerPull: number }
+  | { kind: "shop"; price: number; daily: number; batch: number[] }
+export type CollectionEntry = {
+  species: string
+  name: string
+  kind: "special" | "god"
+  item: string
+  need: number
+  have: number
+  left: number
+  ready: boolean
+  owned: number
+  routes: CollectionRoute[]
+}
+export const getGachaCollection = (token: string) => call<{ version: string; items: CollectionEntry[] }>(token, "GET", "/gacha/collection")
+
+// ═══ Runas v2 F7 (09/12/2026): MERCADO de personagens congelados (virtual; Marcos do Mercado) ═══════════
+// Moeda: Marcos do Mercado (só jogando; não se compra com Gold nem vira Gold). Preço, taxa e travas: servidor.
+export interface MarketRules {
+  version: string
+  mark: string
+  priceMin: { common: number; special: number; god: number }
+  priceMax: number
+  feePct: number
+  earn: { WIN: number; DOMAIN_HIGH: number; BOSS: number; DAILY_CAP: number }
+  openMax: number
+}
+export interface MarketListing {
+  id: string
+  character: string
+  species: string
+  sex: "m" | "f" | null
+  price: number
+  status: "open" | "sold" | "canceled"
+  version: number
+  createdAt: string
+  closedAt: string | null
+  seller: string | null
+  serialText: string | null
+  certCode: string | null
+  lineage: number | null
+  summonSeries: number | null
+  origin: string | null
+  mine?: boolean
+  fee?: number
+  role?: "seller" | "buyer"
+}
+/** Por que não dá para anunciar (null = pode). */
+export type MarketBlock = "notCapsule" | "final" | "listed" | "last" | "openMax" | null
+export interface MarketMineCharacter {
+  id: string
+  status: "alive" | "capsule" | "dead"
+  species: string
+  sex: "m" | "f"
+  serialText: string
+  certCode: string
+  stage: "young" | "adult"
+  activeDays: number
+  peaks: Record<string, number>
+  petName: string | null
+  lineage: number
+  block: MarketBlock
+  listing: string | null
+  minPrice: number
+}
+export interface MarketDetail {
+  rules: MarketRules
+  marks: number
+  listing: MarketListing
+  certificate: CharacterCertificate | null
+  owners: { nickname: string | null; since: string; until: string | null; reason: string }[]
+  sales: { price: number; at: string }[]
+}
+type MarketReceipt = { receipt: { result: { op: string; listing: string; character: string; species?: string; price?: number; certCode?: string } }; replay: boolean }
+export const getMarket = (token: string, q: { species?: string; sort?: "price" | "new" } = {}) =>
+  call<{ rules: MarketRules; marks: number; listings: MarketListing[] }>(token, "GET", `/market?${new URLSearchParams(Object.entries(q).filter(([, v]) => !!v) as [string, string][]).toString()}`)
+export const getMarketMine = (token: string) => call<{ rules: MarketRules; marks: number; characters: MarketMineCharacter[]; listings: MarketListing[] }>(token, "GET", "/market/mine")
+export const getMarketListing = (token: string, id: string) => call<MarketDetail>(token, "GET", `/market/${encodeURIComponent(id)}`)
+export const postMarketList = (token: string, character: string, price: number, key: string) => call<MarketReceipt>(token, "POST", "/market/list", { character, price, key })
+export const postMarketCancel = (token: string, id: string, key: string) => call<MarketReceipt>(token, "POST", `/market/${encodeURIComponent(id)}/cancel`, { key })
+export const postMarketBuy = (token: string, id: string, version: number, key: string) => call<MarketReceipt>(token, "POST", `/market/${encodeURIComponent(id)}/buy`, { version, key })
+
 // ═══ gacha-v1: CONVITES do jogo (registro próprio no servidor, fora das comissões) ═══════════
 export interface InviteState {
   rules: { activationMs: number; activationDays: number; firstEntryHours: number; cap: number; capDays: number; qty: number; characters: { id: string; kind: "special" | "god"; frag: string }[] }
@@ -1482,3 +1652,57 @@ export const getInvite = (token: string) => call<InviteState>(token, "GET", "/in
 export const postInviteClaim = (token: string, code: string) => call<{ linked: boolean; already: boolean }>(token, "POST", "/invite/claim", { code })
 export const postInviteReward = (token: string, character: string) =>
   call<{ reward: { character: string; item: string; qty: number }; counts: InviteState["counts"]; round: InviteState["round"] }>(token, "POST", "/invite/reward", { character })
+
+// ═══ Runas v2 (F4, 09/12/2026): inspetor das runas — a regra é do servidor (`rules/runesV2.js`) ═══
+export type RuneKey = "dmg" | "def" | "hp" | "acc" | "spd" | "int" | "dex"
+export type RuneAffinity = "off" | "def" | "util" | "any"
+export interface RuneV2 {
+  id: string
+  key: RuneKey
+  secondary: RuneKey | null
+  grade: number
+  level: number
+  refine: number
+  awaken: number
+  set: string | null
+  instance: string | null
+  socket: number | null
+  locked: boolean
+  origin: string
+  version: number
+  /** { chave: fração } desta runa (principal + secundária). */
+  stats: Partial<Record<RuneKey, number>>
+  /** Pó que volta ao dissolver. */
+  dissolve: number
+}
+export interface RuneSocket { index: number; affinity: RuneAffinity; open: boolean }
+export interface RuneRules {
+  rulesVersion: string
+  design: {
+    maxSockets: number; socketsByRank: Record<string, number>; starSockets: number[]; grades: number; levelMax: number
+    refineMax: number; awakenMax: number; awakenLevel: number[]; awakenGrade: number; fuseIn: number; setSteps: Record<string, number>
+  }
+  families: Record<"off" | "def" | "mys" | "util", RuneKey[]>
+  affinity: Record<RuneAffinity, string[]>
+  sets: { id: string; domain: string; keys: RuneKey[]; name: string }[]
+  keys: RuneKey[]
+}
+export interface RuneState {
+  rules: RuneRules
+  runes: RuneV2[]
+  pieces: Record<string, { item: string; layout: RuneSocket[]; runes: string[]; bonus: Partial<GearBonus>; version?: number }>
+  powder: number
+}
+export interface RunePreview {
+  op: string
+  cost: { powder: number; to: number; donors?: number } | null
+  rune: { before: RuneV2; after: RuneV2 }
+  pieces: { instance: string; before: Partial<GearBonus>; after: Partial<GearBonus> }[]
+}
+export type RuneOut = GearOut & { runes: RuneState }
+export type RunePreviewBody = { op: "socket"; rune: string; instance: string; socket: number } | { op: "unsocket" | "refine" | "awaken"; rune: string } | { op: "level"; rune: string; to?: number }
+export const getRunes = (token: string) => call<RuneState>(token, "GET", "/gear/runes")
+export const previewRune = (token: string, body: RunePreviewBody) => call<RunePreview>(token, "POST", "/gear/runes/preview", body)
+/** Toda operação leva a chave do pedido (recibo idempotente) e devolve recibo + mochila + o estado novo das runas. */
+export const runeOp = (token: string, op: "socket" | "unsocket" | "autofill" | "level" | "refine" | "awaken" | "dissolve" | "fuse" | "lock", key: string, body: Record<string, unknown>) =>
+  call<RuneOut>(token, "POST", `/gear/runes/${op}`, { ...body, key })

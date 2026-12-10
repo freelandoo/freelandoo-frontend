@@ -270,6 +270,7 @@ const ROWS = [
   ["Essa peça já ascendeu", "That item has already ascended", "Esa pieza ya ascendió"],
   ["A Ascensão pede a peça no +10", "Ascension needs the item at +10", "La Ascensión pide la pieza en +10"],
   ["Essa peça já despertou", "That item has already awakened", "Esa pieza ya despertó"],
+  ["Essa peça já está inteira", "That item is already in perfect condition", "Esa pieza ya está intacta"],
   ["O Despertar pede a peça ascendida", "Awakening needs the item ascended", "El Despertar pide la pieza ascendida"],
   // trilha E19: eventos (admin)
   ["Evento desconhecido", "Unknown event", "Evento desconocido"],
@@ -322,6 +323,38 @@ const ROWS = [
   // 03/12/2026: sem energia (só dormindo) e o morto que a Nívea guardou
   ["Sem energia: ele precisa dormir para lutar de novo", "Out of energy: they need to sleep to fight again", "Sin energía: necesita dormir para pelear de nuevo"],
   ["Ele já morreu: a Nívea o guardou só para a mistura", "They already died: Nívea kept them only for mixing", "Ya murió: Nívea lo guardó solo para la mezcla"],
+  // 09/12/2026: runas v2 (runas-entidade, MeuMundoRuneService)
+  ["Runa não encontrada", "Rune not found", "Runa no encontrada"],
+  ["Esse engaste não existe", "That socket doesn't exist", "Ese engaste no existe"],
+  ["Esse engaste ainda está fechado nesta peça", "That socket is still closed on this item", "Ese engaste todavía está cerrado en esta pieza"],
+  ["Essa runa não combina com esse engaste", "That rune doesn't fit that socket", "Esa runa no combina con ese engaste"],
+  ["Essa runa não está engastada", "That rune isn't socketed", "Esa runa no está engastada"],
+  ["Tire a runa do equipamento antes", "Remove the rune from the item first", "Quita la runa del equipo primero"],
+  ["Runa travada: destrave antes", "Rune locked: unlock it first", "Runa bloqueada: desbloquéala primero"],
+  ["Falta Pó Rúnico", "Not enough Rune Dust", "Falta Polvo Rúnico"],
+  ["Escolha outra runa da mesma chave, de grau igual ou maior, solta e destravada", "Pick another rune of the same stat, equal or higher grade, unsocketed and unlocked", "Elige otra runa del mismo atributo, de grado igual o mayor, suelta y desbloqueada"],
+  ["O despertar pede runa de grau III ou maior", "Awakening needs a grade III rune or higher", "El despertar pide runa de grado III o mayor"],
+  ["A runa ainda não tem o nível para despertar", "The rune isn't high enough level to awaken yet", "La runa todavía no tiene el nivel para despertar"],
+  ["A fusão pede exatamente 3 runas", "Fusion needs exactly 3 runes", "La fusión pide exactamente 3 runas"],
+  ["A fusão pede 3 runas da mesma chave e do mesmo grau", "Fusion needs 3 runes of the same stat and grade", "La fusión pide 3 runas del mismo atributo y grado"],
+  ["A runa mudou; confira e tente de novo", "The rune changed; check it and try again", "La runa cambió; revísala e inténtalo de nuevo"],
+  ["Nível de destino inválido", "Invalid target level", "Nivel de destino inválido"],
+  ["As regras das runas mudaram: atualize a página", "The rune rules changed: refresh the page", "Las reglas de las runas cambiaron: actualiza la página"],
+  ["Operação desconhecida", "Unknown operation", "Operación desconocida"],
+  ["Nenhuma runa cabe nos engastes livres", "No rune fits the free sockets", "Ninguna runa cabe en los engastes libres"],
+  ["Runa inválida", "Invalid rune", "Runa inválida"],
+  // Runas v2 F7 (09/12/2026): Mercado de personagens congelados
+  ["Esse personagem está anunciado no Mercado: cancele o anúncio antes", "That character is listed at the Market: cancel the listing first", "Ese personaje está anunciado en el Mercado: cancela el anuncio antes"],
+  ["Esse personagem já está anunciado no Mercado", "That character is already listed at the Market", "Ese personaje ya está anunciado en el Mercado"],
+  ["Você não pode vender o seu último personagem", "You can't sell your last character", "No puedes vender tu último personaje"],
+  ["Você já tem o máximo de anúncios abertos", "You already have the maximum number of open listings", "Ya tienes el máximo de anuncios abiertos"],
+  ["Preço fora da faixa do Mercado", "Price outside the Market range", "Precio fuera del rango del Mercado"],
+  ["Anúncio não encontrado", "Listing not found", "Anuncio no encontrado"],
+  ["Esse anúncio já foi vendido ou cancelado", "That listing was already sold or canceled", "Ese anuncio ya se vendió o se canceló"],
+  ["Esse anúncio é seu", "That listing is yours", "Ese anuncio es tuyo"],
+  ["O anúncio mudou; confira e tente de novo", "The listing changed; check it and try again", "El anuncio cambió; revísalo e inténtalo de nuevo"],
+  ["Marcos do Mercado insuficientes", "Not enough Market Marks", "Marcos del Mercado insuficientes"],
+  ["Esse personagem não pode mais ser vendido", "That character can no longer be sold", "Ese personaje ya no se puede vender"],
 ]
 const MENU = { menuLanguage: ["Idioma", "Language", "Idioma"] }
 const LOCALES = ["pt-BR", "en", "es"]

@@ -32,6 +32,7 @@ import { EvoButton, EvoDialog, EvoToast } from "../hud/hud-kit"
 import { PlaceView } from "../place-view"
 import { SellerDialog } from "./seller-dialog"
 import GearPanel, { type GearTab } from "../gear/gear-panel"
+import { CareModal } from "../gear/care-bench"
 import ShopPanel from "../shop/shop-panel"
 import LabPanel, { type CryoMode, type LabMode } from "../lab/lab-panel"
 import CryoStage from "../lab/cryo-stage"
@@ -95,6 +96,8 @@ export function PlaceScreen({ placeId, placeName, interior, body, look = "", onE
   // 24/11/2026 (Alex): no Arsenal cada vendedor vende UMA coisa, sem abas — Davi (balcão "weapons") só cajados,
   // Dora, a vampira (balcão "armory"), só espadas. As proteções ficam com o Forjador.
   const [shelf, setShelf] = useState<"staffs" | "weapons" | null>(null)
+  // F5 (runas v2): manutenção das peças vestidas no Arsenal
+  const [care, setCare] = useState(false)
   // B12: Laboratório de Criogenia (conversa e loja; freezer, mistura e "Usar fragmentos" no palco)
   const [lab, setLab] = useState<LabMode | CryoMode | null>(null)
   // 03/12/2026: a vitrine do Doutor (Tickets de Faísca por Gold)
@@ -257,20 +260,23 @@ export function PlaceScreen({ placeId, placeName, interior, body, look = "", onE
         onState={onState}
         pose={pose}
         poseAt={poseAt}
-        blocked={!!ask || menuOpen || sellerOpen || !!gearTab || !!shelf || !!lab || ticketShop}
+        blocked={!!ask || menuOpen || sellerOpen || !!gearTab || !!shelf || !!lab || ticketShop || care}
         hideUse={!!doing}
         extra={
           doing ? (
             <EvoToast icon={doing.kind === "training" ? <Dumbbell className="h-4 w-4" /> : doing.kind === "praying" ? <Sparkles className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}>
               {doingText(doing.kind, doing.hours, t)}
             </EvoToast>
+          ) : placeId === "arsenal" ? (
+            <AetherButton tone="secondary" onClick={() => { stop(); setCare(true) }}>{t("careTitle", "Manutenção")}</AetherButton>
           ) : null
         }
       />
       {gearTab && <GearPanel initialTab={gearTab} onClose={() => setGearTab(null)} />}
       {shelf && <ShopPanel only={shelf} onClose={() => setShelf(null)} />}
+      {care && <CareModal onClose={() => setCare(false)} />}
       {(lab === "cryo" || lab === "mix" || lab === "summon") && <CryoStage t={t} initial={lab} onClose={() => setLab(null)} />}
-      {(lab === "talk" || lab === "fragments") && <LabPanel t={t} mode={lab} onMode={setLab} onClose={() => setLab(null)} />}
+      {(lab === "talk" || lab === "fragments" || lab === "market") && <LabPanel t={t} mode={lab} onMode={setLab} onClose={() => setLab(null)} />}
       {ticketShop && <TicketShop t={t} onClose={() => setTicketShop(false)} />}
       {toast && (
         <div className="pointer-events-none fixed left-1/2 top-6 z-[75] -translate-x-1/2">

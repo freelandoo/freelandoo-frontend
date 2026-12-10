@@ -9,7 +9,7 @@
 // caiu a rede, "Tentar de novo" reenvia a MESMA chave (nunca cobra duas vezes).
 
 import { useCallback, useEffect, useState, type ReactNode } from "react"
-import { Loader2, Plus, Shield, Sparkles, Sword, Ticket, Users } from "lucide-react"
+import { Gem, Loader2, Plus, Shield, Sparkles, Sword, Ticket, Users } from "lucide-react"
 import { getToken } from "@/lib/auth"
 import { getGacha, getGear, getWallets, postGachaTickets, type GachaBanner, type GachaRules, type GachaShopPack, type GearBag } from "../../data"
 import { PORTRAIT } from "../portraits"
@@ -43,16 +43,18 @@ const writePending = (p: Pending | null) => {
   }
 }
 
-const BANNER_ICON = { weapons: Sword, protections: Shield, characters: Users } as const
+const BANNER_ICON = { weapons: Sword, protections: Shield, characters: Users, runes: Gem } as const
 const BANNER_NAME: Record<GachaBanner, [string, string]> = {
   characters: ["gaCharactersTab", "Personagens"],
   weapons: ["gaWeaponsTab", "Armas"],
+  runes: ["gaRunesTab", "Runas"],
   protections: ["gaProtectionsTab", "Proteções"],
 }
 /** A arte de capa de cada banner (o que o Topo entrega). */
 const BANNER_ART: Record<Exclude<GachaBanner, "characters">, string | null> = {
   weapons: itemArt("frag_classe_divine"),
   protections: itemArt("frag_classe_legendary"),
+  runes: null,
 }
 
 export default function TicketShop({ t, onClose }: { t: Tr; onClose: () => void }) {

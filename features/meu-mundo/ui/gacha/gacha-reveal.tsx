@@ -271,14 +271,14 @@ function Summary({ t, pull, info, onClose, onUse }: { t: Tr; pull: GachaPullResu
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="relative max-h-[92dvh] w-full max-w-[560px] overflow-y-auto p-4" style={{ background: AE.iron, boxShadow: `inset 0 0 0 1px ${AE.brassLine}, 5px 5px 0 #000` }}>
       <div className="flex items-center justify-between">
         <h2 className={`${teko.className} text-[28px] uppercase tracking-[0.08em]`} style={{ color: AE.gold }}>
-          {t("gaSummaryTitle", "Fragmentos recebidos")}
+          {pull.banner === "runes" ? t("gaSummaryTitleRunes", "Runas recebidas") : t("gaSummaryTitle", "Fragmentos recebidos")}
         </h2>
         <button type="button" onClick={onClose} aria-label={t("chClose", "Fechar")} className="p-2" style={{ color: AE.goldSoft }}>
           <X className="h-5 w-5" />
         </button>
       </div>
       <p className="text-[12px]" style={{ color: "#9AA3AE" }}>
-        {t("gaSummarySub", "{n} giro(s) · {c} Faísca(s) de Éter · todo prêmio é fragmento").replace("{n}", String(pull.times)).replace("{c}", String(pull.cost))}
+        {(pull.banner === "runes" ? t("gaSummarySubRunes", "{n} giro(s) · {c} Faísca(s) de Éter · cada runa já está na sua coleção") : t("gaSummarySub", "{n} giro(s) · {c} Faísca(s) de Éter · todo prêmio é fragmento")).replace("{n}", String(pull.times)).replace("{c}", String(pull.cost))}
       </p>
       <ul className="mt-3 space-y-1.5">
         {rows.map(({ r, qty, n }) => {

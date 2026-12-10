@@ -7,12 +7,13 @@
 //                   FRAGMENTOS (os três no palco da criogenia, ui/lab/cryo-stage.tsx) e à loja;
 //   • "fragments" — a LOJA DE FRAGMENTOS dos jogáveis (especial 200, deus 250 despertam; teto de 10
 //                   por personagem por dia). Juntou tudo → "Usar fragmentos".
+//   • "market"    — Runas v2 F7 (09/12/2026): o MERCADO de personagens congelados (ui/lab/market-view.tsx).
 // 02/12/2026 (Alex): embrião, genética, acelerador e a Cápsula saíram do jogo.
 // Só apresentação: preço, quantidades e teto vêm do servidor (MeuMundoCharacterService.buyFragments,
 // regra em characters/rules.ts FRAGMENT_SHOP/FRAGMENT_NEED).
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { FlaskConical, Gem, Loader2, MessagesSquare, Snowflake, Sparkles, X } from "lucide-react"
+import { FlaskConical, Gem, Loader2, MessagesSquare, Snowflake, Sparkles, Store, X } from "lucide-react"
 import { useLocale } from "@/components/i18n/I18nProvider"
 import { getToken } from "@/lib/auth"
 import { getCharacters, postCharacterFragments } from "../../data"
@@ -23,9 +24,10 @@ import { PORTRAIT } from "../portraits"
 import { EvoButton, EvoToast } from "../hud/hud-kit"
 import { Chamfer, EVO, archivo, teko } from "../status/evo-skin"
 import { MM } from "../hud/tokens"
+import MarketView from "./market-view"
 
 type Tr = (key: string, fallback: string) => string
-export type LabMode = "talk" | "fragments"
+export type LabMode = "talk" | "fragments" | "market"
 /** As telas do palco da criogenia (ui/lab/cryo-stage.tsx). */
 export type CryoMode = "cryo" | "mix" | "summon"
 
@@ -76,7 +78,7 @@ export default function LabPanel({ t, mode, onMode, onClose }: LabPanelProps) {
   }, [])
 
   useEffect(() => {
-    if (mode === "talk") return
+    if (mode !== "fragments") return
     const token = getToken()
     if (!token) return
     let alive = true
@@ -109,7 +111,7 @@ export default function LabPanel({ t, mode, onMode, onClose }: LabPanelProps) {
     say(t("labFragBought", "+{n} fragmentos de {s}.").replace("{n}", String(qty)).replace("{s}", speciesName(o.species, t)))
   }
 
-  const title = mode === "fragments" ? t("labFragTitle", "Loja de fragmentos") : t("labTitle", "Laboratório de Criogenia")
+  const title = mode === "fragments" ? t("labFragTitle", "Loja de fragmentos") : mode === "market" ? t("mktTitle", "Mercado de personagens") : t("labTitle", "Laboratório de Criogenia")
 
   return (
     <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/60 p-3" onClick={onClose}>
@@ -148,6 +150,9 @@ export default function LabPanel({ t, mode, onMode, onClose }: LabPanelProps) {
               </EvoButton>
               <EvoButton size="sm" variant="ghost" icon={<Gem className="h-4 w-4" />} onClick={() => onMode("fragments")}>
                 {t("pvFragments", "Loja de fragmentos")}
+              </EvoButton>
+              <EvoButton size="sm" variant="ghost" icon={<Store className="h-4 w-4" />} onClick={() => onMode("market")}>
+                {t("mktTitle", "Mercado de personagens")}
               </EvoButton>
             </div>
           </div>
@@ -218,6 +223,8 @@ export default function LabPanel({ t, mode, onMode, onClose }: LabPanelProps) {
             </div>
           </>
         )}
+
+        {mode === "market" && <MarketView t={t} />}
 
         {mode !== "talk" && (
           <div className="mt-4">

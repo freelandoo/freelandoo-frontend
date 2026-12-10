@@ -30,6 +30,7 @@ import { TYPE } from "../kit/type-scale"
 import { EVO, Tag, archivo, teko } from "./evo-skin"
 import type { LoadoutData } from "./loadout-page"
 import { NectarCollector } from "./nectar-collector"
+import { RuneInspector } from "../gear/rune-inspector"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -122,6 +123,7 @@ export function EquipPage({
   compact,
   busy,
   onEquip,
+  onGearOp,
   t,
 }: {
   body?: BodyId
@@ -135,7 +137,7 @@ export function EquipPage({
   busy: boolean
   /** Equipa (item) ou tira (item null) no servidor; devolve a mochila nova, ou null se recusou. */
   onEquip?: (slot: GearSlot, item: string | null, instance?: string | null) => Promise<GearBag | null>
-  /** weapon-v1: as runas saíram (prop mantida por compatibilidade; não é usada). */
+  /** Runas v2 (F4): ação da oficina (engastar/tirar/subir runa); devolve a mochila nova. */
   onGearOp?: (run: (token: string, key: string) => Promise<ApiResult<GearOut>>, done?: string) => Promise<GearBag | null>
   t: Tr
 }) {
@@ -145,6 +147,7 @@ export function EquipPage({
   const [visible, setVisible] = useState(false)
   const [flat, setFlat] = useState(false)
   const [slot, setSlot] = useState<GearSlot | null>(null)
+  const [view, setView] = useState<"pieces" | "runes">("pieces")
   const [working, setWorking] = useState(false)
   const [changes, setChanges] = useState<{ id: number; rows: Change[] } | null>(null)
   const [glow, setGlow] = useState<{ id: number; color: string } | null>(null)
@@ -309,7 +312,7 @@ export function EquipPage({
       {/* brilho por cima (vale também para o retrato do nível low): só opacity/transform */}
       {glow && (
         <div
-          key={glow.id}
+          key={"g" + glow.id}
           aria-hidden
           className="mm-equip-glow pointer-events-none absolute bottom-0 left-1/2 h-[88%] w-[46%]"
           style={{ background: `radial-gradient(ellipse 50% 50% at 50% 60%, ${glow.color}66 0%, ${glow.color}00 70%)`, mixBlendMode: "screen" }}
@@ -362,6 +365,9 @@ export function EquipPage({
   )
 
   const total = gear ? KEYS.filter((k) => gear.bag.bonus?.[k]) : []
+  // Runas v2 (F4): a cópia vestida na casa aberta (o inspetor de runas trabalha nela)
+  const wornInst = gear && slot ? gear.bag.instances?.find((i) => i.equippedHere && i.equippedSlot === slot) ?? null : null
+  const wornItem = wornInst ? byId.get(wornInst.item) ?? null : null
   const panel = (
     <div className={`${archivo.className} flex min-h-0 flex-col gap-2`}>
       {!gear && <p className="text-[13px]" style={{ color: EVO.mudo }}>{t("lkGearLoading", "Carregando o equipamento…")}</p>}
@@ -409,6 +415,26 @@ export function EquipPage({
               </button>
             </div>
           </div>
+          {wornInst && wornItem && (
+            <div role="tablist" aria-label={t("eqViews", "Peças ou runas")} className="grid grid-cols-2 gap-1">
+              {(["pieces", "runes"] as const).map((v) => (
+                <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`${teko.className} min-h-11 text-[17px] uppercase tracking-[0.06em] outline-none focus-visible:ring-2 focus-visible:ring-[#FF8A1F]`} style={{ background: view === v ? "#FFE2A6" : "rgba(12,15,20,0.5)", color: view === v ? "#14171C" : "#FFE2A6", boxShadow: "inset 0 0 0 1px rgba(255,226,166,0.45)" }}>
+                  {v === "pieces" ? t("eqViewPieces", "Peças") : t("eqViewRunes", "Runas")}
+                </button>
+              ))}
+            </div>
+          )}
+          {wornInst && wornItem && view === "runes" ? (
+            <RuneInspector
+              key={wornInst.id}
+              instance={wornInst.id}
+              item={wornItem}
+              stars={wornInst.grade || 1}
+              t={t}
+              onGearOp={onGearOp}
+              onChange={(bag) => celebrate(bonusChanges(gear.bag.bonus, bag.bonus), true)}
+            />
+          ) : (<>
           {list.length === 0 && <p className="text-[13px]" style={{ color: EVO.mudo }}>{t("eqNone", "Você ainda não tem peça para esta casa.")}</p>}
           <ul className={`grid gap-1.5 ${compact ? "" : "min-h-0 overflow-y-auto pr-1"}`}>
             {list.map((row) => {
@@ -463,6 +489,7 @@ export function EquipPage({
               )
             })}
           </ul>
+          </>)}
         </>
       )}
     </div>
