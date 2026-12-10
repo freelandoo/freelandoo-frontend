@@ -30,9 +30,9 @@ export function setVoiceSex(sex: "m" | "f") {
 // medo"; "mais grave, mais agudo alguns personagens"): as falas do personagem saem em 2 vozes (m/f), e o TOM
 // muda aqui, por corpo (characters/rules.ts bodyVoicePitch = fator total do tom). Ele se divide em `rate` =
 // playbackRate sem preservar o tom (tom e timbre andam juntos; os arquivos já saem 1,15× mais rápidos, então
-// até ~0,87 o ritmo fica natural) e `pitch` = o worklet public/meu-mundo/audio/voz-tom.worklet.js, que muda só
-// o tom (para baixo nos graves, para cima nos agudos sem acelerar demais). Medido em MEU MUNDO 3D/pipeline/
-// vozes/saida/tom-corpo: herói m ~296 Hz; 0,84 → ~246; 0,70 → ~205; 0,48 → ~143 (Morkhan aprovado: 139 Hz).
+// até ~0,87 o ritmo fica natural) e `pitch` = o worklet public/meu-mundo/audio/voz-tom.v2.worklet.js, que muda só
+// o tom e deixa o timbre no lugar (as vogais): o timbre só anda pelo `rate`, no máximo 16% (10/12/2026: a versão
+// anterior descia o timbre junto e o Morkhan ficava abafado, sem dar para entender).
 // Falas de NPC, deus e narradora tocam como foram geradas.
 type Tone = { rate: number; pitch: number }
 export function toneOf(p: number): Tone {
@@ -91,7 +91,7 @@ function wire(a: HTMLAudioElement) {
     // o worklet do tom entra no meio quando carregar; sem ele, só o playbackRate muda o tom
     if (ctx.audioWorklet && typeof AudioWorkletNode !== "undefined") {
       ctx.audioWorklet
-        .addModule("/meu-mundo/audio/voz-tom.worklet.js")
+        .addModule("/meu-mundo/audio/voz-tom.v2.worklet.js")
         .then(() => {
           const node = new AudioWorkletNode(ctx, "voz-tom")
           src.disconnect()
