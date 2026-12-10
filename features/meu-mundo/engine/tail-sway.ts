@@ -56,6 +56,12 @@ export const TAIL_BODY: Readonly<Record<string, TailTune>> = {
   maru: TAIL_PELUDO,
   maru_jovem: TAIL_PELUDO,
   garras_jovem: TAIL_PELUDO,
+  // monstros (R4): crocodilo = rabo comprido e grosso, pesado, estala pouco; salamandra = viva, meio pesada;
+  // suricato = fino, como o padrão; chacal = peludo
+  mon_crocodilo: { amp: 0.6, hz: 0.6, spring: 0.55, damp: [0.75, 0.65], flick: 0.5, back: 0.7, maxDeg: 16 },
+  mon_salamandra: { amp: 0.85, hz: 1.0, spring: 0.9, flick: 0.6, maxDeg: 20 },
+  mon_suricato: { flick: 0.7 },
+  mon_chacal: TAIL_PELUDO,
 }
 
 /** Ajuste do movimento (graus, segundos, Hz). */

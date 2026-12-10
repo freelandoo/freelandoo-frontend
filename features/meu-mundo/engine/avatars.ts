@@ -155,6 +155,8 @@ const ASSETS = {
     // 10/12 (-w1): ossos de asa (Wing*, engine/wing-flap.ts) — a asa estava no braço
     mon_abutre: "avatar-mon_abutre-w1.glb", mon_condor: "avatar-mon_condor-w1.glb", mon_corvo: "avatar-mon_corvo-w1.glb",
     mon_gaviao: "avatar-mon_gaviao-w1.glb", mon_pardal: "avatar-mon_pardal-w1.glb",
+    // 10/12 (-t1): ossos de rabo (Tail*, engine/tail-sway.ts)
+    ...Object.fromEntries(["mon_crocodilo", "mon_salamandra", "mon_suricato", "mon_chacal"].map((b) => [b, `avatar-${b}-p4-t1.glb`])),
     // 05/12: linhas de corpo — provisório = o GLB da classe (mesmo sexo e fase), mais largo/fino pelo esqueleto (LINE_SHAPE)
     ...byLineBody((b) => { const s = lineBorrowOf(b); return s ? clanBodyFile(s) : lineOwnFile(b, "glb") }),
   } satisfies Record<BodyId, string>,
