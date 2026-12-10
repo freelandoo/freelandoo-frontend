@@ -41,7 +41,15 @@ export type TailTune = {
 /** Rabo peludo (raposas): mais lento e pesado, chicotada pequena (o pelo não estala). */
 export const TAIL_PELUDO: TailTune = { amp: 0.7, hz: 0.75, spring: 0.7, damp: [0.7, 0.6], flick: 0.35, back: 0.8, maxDeg: 24 }
 
+/** NPCs raposa com ossos de rabo (R5, `avatar-<corpo>-p4-t1.glb`; engine/avatars.ts usa a mesma lista). */
+export const NPC_TAIL = [
+  "npc_academia_raposa", "npc_acougueiro", "npc_aluna", "npc_anselmo", "npc_cida", "npc_cliente_raposa", "npc_criogenista",
+  "npc_davi", "npc_edu", "npc_kaio", "npc_neide", "npc_nivea", "npc_pipa", "npc_quirino", "npc_sacerdotisa", "npc_salvia",
+  "npc_tiburcio", "npc_tito", "npc_universitaria",
+] as const
+
 export const TAIL_BODY: Readonly<Record<string, TailTune>> = {
+  ...Object.fromEntries(NPC_TAIL.map((b) => [b, TAIL_PELUDO])),
   vampiro_brasa: { frame: "modelo" },
   raposa_manopla: TAIL_PELUDO,
   raposa_manopla_f: TAIL_PELUDO,
