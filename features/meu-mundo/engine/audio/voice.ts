@@ -10,6 +10,7 @@
 // Fala sem arquivo = silêncio (a lista do que existe vem de voz/<lingua>/index.json, um pedido por língua).
 
 import { audioBus, audioContext } from "./mixer"
+import type { VoiceTier } from "../../characters/rules"
 
 const BASE = "/meu-mundo/audio/voz/"
 const VER = "v1"
@@ -24,6 +25,28 @@ let mySex: "m" | "f" = "m"
 /** O sexo do personagem de agora (a casca do jogo chama quando o avatar troca; characters/rules.ts bodySex). */
 export function setVoiceSex(sex: "m" | "f") {
   mySex = sex
+}
+
+// 09/12/2026 (Alex: "jovem e adulto têm a mesma voz"; "de Morkhan a voz é normal, a amostra aprovada dava
+// medo"): as falas do personagem saem em 2 vozes (m/f), e o TOM muda aqui, pelo degrau do corpo
+// (characters/rules.ts bodyVoiceTier). `rate` = playbackRate sem preservar o tom (tom e timbre descem juntos;
+// os arquivos já saem 1,15× mais rápidos, então até ~0,87 o ritmo fica natural). `pitch` = o worklet
+// public/meu-mundo/audio/voz-tom.worklet.js, que desce só o tom. Medido em MEU MUNDO 3D/pipeline/vozes/saida/
+// tom-corpo: herói m ~300 Hz → adulto ~255 → grande ~210 → monstro ~145 (Morkhan aprovado: 139 Hz).
+// Falas de NPC, deus e narradora tocam como foram geradas.
+type Tone = { rate: number; pitch: number }
+const TONE: Record<"m" | "f", Record<VoiceTier, Tone>> = {
+  m: { jovem: { rate: 1, pitch: 1 }, adulto: { rate: 0.93, pitch: 0.903 }, grande: { rate: 0.88, pitch: 0.795 }, monstro: { rate: 0.84, pitch: 0.57 } },
+  f: { jovem: { rate: 1, pitch: 1 }, adulto: { rate: 0.96, pitch: 0.958 }, grande: { rate: 0.92, pitch: 0.89 }, monstro: { rate: 0.92, pitch: 0.89 } },
+}
+let myTier: VoiceTier = "jovem"
+/** Os ids que vieram de heroVoiceId (as falas do personagem do jogador). */
+const heroIds = new Set<string>()
+
+/** O corpo de agora: sexo (qual das 2 vozes) e degrau (o tom). A casca chama quando o avatar troca. */
+export function setVoiceBody(sex: "m" | "f", tier: VoiceTier) {
+  mySex = sex
+  myTier = tier
 }
 
 /** A língua da fala = a do site (html lang; o i18n grava pt-BR / en / es). */
@@ -61,11 +84,42 @@ function wire(a: HTMLAudioElement) {
   const bus = audioBus("voice")
   if (!ctx || !bus) return
   try {
-    ctx.createMediaElementSource(a).connect(bus)
+    const src = ctx.createMediaElementSource(a)
+    src.connect(bus)
     wired = true
+    // o worklet do tom entra no meio quando carregar; sem ele, só o playbackRate muda o tom
+    if (ctx.audioWorklet && typeof AudioWorkletNode !== "undefined") {
+      ctx.audioWorklet
+        .addModule("/meu-mundo/audio/voz-tom.worklet.js")
+        .then(() => {
+          const node = new AudioWorkletNode(ctx, "voz-tom")
+          src.disconnect()
+          src.connect(node).connect(bus)
+          shifter = node
+          node.port.postMessage(shift)
+        })
+        .catch(() => {})
+    }
   } catch {
     /* já ligado ou navegador sem suporte: toca pelo volume do próprio elemento */
   }
+}
+
+let shifter: AudioWorkletNode | null = null
+let shift = 1
+
+/** O tom desta fala: o degrau do corpo se for do personagem; o normal nas outras. */
+function applyTone(a: HTMLAudioElement, id: string) {
+  const t = heroIds.has(id) ? TONE[mySex][myTier] : { rate: 1, pitch: 1 }
+  const m = a as HTMLAudioElement & { webkitPreservesPitch?: boolean; mozPreservesPitch?: boolean }
+  const keep = t.rate === 1
+  m.preservesPitch = keep
+  m.webkitPreservesPitch = keep
+  m.mozPreservesPitch = keep
+  a.defaultPlaybackRate = t.rate
+  a.playbackRate = t.rate
+  shift = t.pitch
+  shifter?.port.postMessage(shift)
 }
 
 let queue: (string | readonly string[])[] = []
@@ -120,6 +174,7 @@ async function play(ids: string | readonly string[], lang: VoiceLang): Promise<b
   wire(a)
   current = id
   a.src = `${BASE}${lang}/${encodeURIComponent(id)}.${VER}.mp3`
+  applyTone(a, id) // depois do src: trocar a fonte (load) volta o playbackRate ao default
   try {
     await a.play()
     return true
@@ -154,10 +209,12 @@ export function heroVoiceId(key: string, temper: string | null | undefined, valu
   const head = value ? `${key}.${value}` : key
   const p = temper ? (P[temper] ?? temper) : null
   // personalidade sem falas próprias (vaidoso, rabugento…): o guia sai no jeito do bondoso
-  return p ? [`${head}.${sx}`, `${head}.${p}.${sx}`, `${head}.kind.${sx}`] : [`${head}.${sx}`, `${head}.kind.${sx}`]
+  const ids = p ? [`${head}.${sx}`, `${head}.${p}.${sx}`, `${head}.kind.${sx}`] : [`${head}.${sx}`, `${head}.kind.${sx}`]
+  for (const i of ids) heroIds.add(i) // o tom do corpo vale para estas (applyTone)
+  return ids
 }
 
 /** Para medir/depurar. */
 export function voiceState() {
-  return { current, wired, lang: voiceLang() }
+  return { current, wired, lang: voiceLang(), sex: mySex, tier: myTier, rate: el?.playbackRate ?? 1, pitch: shift, worklet: !!shifter }
 }

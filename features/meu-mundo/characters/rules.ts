@@ -143,6 +143,25 @@ export function bodySex(body: string | null | undefined): "m" | "f" {
   return speciesById(b)?.sex === "f" ? "f" : "m"
 }
 
+/** 09/12/2026 (Alex: "jovem e adulto têm a mesma voz"; "de Morkhan a voz é normal"): o degrau da voz do
+ *  personagem pelo corpo de agora — jovem (como gerada), adulto (mais grave), grande (gigantes e parrudos) e
+ *  monstro (demônios e os de 4 m, o grave do Morkhan aprovado). Só apresentação (engine/audio/voice.ts TONE). */
+export type VoiceTier = "jovem" | "adulto" | "grande" | "monstro"
+const VOICE_MONSTRO = ["morkhan", "kragor", "golem", "vampiro_brasa"]
+const VOICE_GRANDE = ["maru", "varkos", "brutamontes", "vampira_brasa", "vampiro_rochedo", "vampira_rochedo", "raposa_bruxa", "raposa_bruxa_f"]
+export function bodyVoiceTier(body: string | null | undefined): VoiceTier {
+  const b = body || ""
+  if (!b || /^(raposa|raposa_f|vampiro|vampira)$/.test(b)) return "jovem"
+  const a = adultBody(b)
+  // <espécie>_jovem: um degrau abaixo do adulto (o Morkhan jovem já sai grave; o adulto chega no monstro)
+  if (a !== b) return VOICE_MONSTRO.includes(a) ? "grande" : VOICE_GRANDE.includes(a) ? "adulto" : "jovem"
+  if (VOICE_MONSTRO.includes(a)) return "monstro"
+  if (VOICE_GRANDE.includes(a)) return "grande"
+  const d = speciesById(a)
+  if (d?.kind === "monster") return d.adult <= 1.5 ? "jovem" : d.adult <= 2.2 ? "adulto" : d.adult <= 3.0 ? "grande" : "monstro"
+  return "adulto"
+}
+
 /** [classe][sexo][fase] → corpo (espelho de meuMundoClans.js BODY / classes.ts). */
 const CLAN_BODY: Record<string, Record<"m" | "f", { young: string; adult: string }>> = {
   raposa: { m: { young: "raposa", adult: "raposa_adulto" }, f: { young: "raposa_f", adult: "raposa_adulta" } },
