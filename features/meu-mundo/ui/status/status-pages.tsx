@@ -285,6 +285,14 @@ export function itemName(it: LifeItem, t: Tr) {
 function eventText(kind: string, data: Record<string, unknown>, t: Tr, items: Map<string, LifeItem>, clan: Clan | null = null) {
   const item = typeof data.item === "string" ? items.get(data.item) : null
   switch (kind) {
+    case "fruit_eaten":
+      return t("evFruitEaten", "Comeu o {fruit}: a expectativa de vida subiu {p}% para sempre.")
+        .replace("{fruit}", t(`gear_fruto_${String(data.fruit)}`, String(data.fruit)))
+        .replace("{p}", String(data.pct ?? "").replace(".", ","))
+    case "longevity_loss":
+      return t("evLongevityLoss", "Os maus-tratos tiraram {d} dia(s) da expectativa de vida (agora {e} dias).")
+        .replace("{d}", String(data.days ?? 1))
+        .replace("{e}", String(Math.round(Number(data.expected) || 0)))
     case "born":
       return t("evBorn", "Chegou um novo hóspede (geração {n}).").replace("{n}", String(data.generation ?? ""))
     case "meal":
@@ -390,6 +398,9 @@ function eventIcon(kind: string) {
   if (kind === "death") return <Skull className="h-5 w-5" />
   if (kind === "collapse") return <Zap className="h-5 w-5" />
   if (kind === "boxe") return <Swords className="h-5 w-5" />
+  if (kind === "fruit_eaten") return <Sparkles className="h-5 w-5" />
+  if (kind === "longevity_loss") return <Heart className="h-5 w-5" />
+  if (kind === "born") return <Heart className="h-5 w-5" />
   return <Clock className="h-5 w-5" />
 }
 /** "Dormiu 7h · 3 refeições" — só as partes que existem; nada = "". */
@@ -635,7 +646,7 @@ function MiniTag({ children, tone = "ouro" }: { children: ReactNode; tone?: "our
   const bg = tone === "perigo" ? EVO.perigo : tone === "bom" ? EVO.bom : tone === "mudo" ? EVO.fumaca : EVO.douradoClaro
   return (
     <span
-      className={`${archivo.className} inline-block min-w-0 max-w-full truncate whitespace-nowrap px-1 text-[9.5px] font-bold uppercase leading-[14px] tracking-wide`}
+      className={`${archivo.className} inline-block min-w-0 max-w-full truncate whitespace-nowrap px-1.5 text-[11px] font-bold uppercase leading-[16px] tracking-wide`}
       style={{ background: bg, color: tone === "mudo" ? EVO.branco : EVO.preto }}
     >
       {children}
@@ -643,14 +654,14 @@ function MiniTag({ children, tone = "ouro" }: { children: ReactNode; tone?: "our
   )
 }
 
-/** Linha "nome … valor" de 22 px (rótulo 10 px, valor 12 px). */
+/** Linha "nome … valor" de 26 px (rótulo 12 px, valor 13 px; S7: a letra miúda saiu). */
 function MiniRow({ label, value, tone }: { label: string; value: ReactNode; tone?: string }) {
   return (
-    <div className="flex h-[22px] items-center justify-between gap-2 border-b" style={{ borderColor: EVO.linha }}>
-      <span className={`${archivo.className} truncate text-[10px]`} style={{ color: EVO.branco }}>
+    <div className="flex h-[26px] items-center justify-between gap-2 border-b" style={{ borderColor: EVO.linha }}>
+      <span className={`${archivo.className} truncate text-[12px]`} style={{ color: EVO.branco }}>
         {label}
       </span>
-      <span className={`${archivo.className} shrink-0 whitespace-nowrap text-[12px] font-semibold tabular-nums`} style={{ color: tone ?? EVO.douradoClaro }}>
+      <span className={`${archivo.className} shrink-0 whitespace-nowrap text-[13px] font-semibold tabular-nums`} style={{ color: tone ?? EVO.douradoClaro }}>
         {value}
       </span>
     </div>
@@ -822,94 +833,121 @@ function DeadPageC({ life, portrait, t, act }: PageProps) {
   )
 }
 
-function RoutineC({ life, t, act }: PageProps) {
+/**
+ * Status premium S7 — o AGORA da Rotina em destaque: a atividade grande, quanto falta (barra), a
+ * pausa da rotina, Parar, e embaixo a duração + Trabalhar. Celular e computador (letra ≥ 12/13 px).
+ */
+function RoutineNow({ life, t, act, compact }: PageProps) {
   const c = life.character
   const a = c.activity
   const busy = act.busy || c.status !== "alive"
-  // No celular escolhe-se a duração uma vez e depois a atividade (no
-  // computador são 3 × 8 botões). Abaixo de 380 px os ícones saem para o nome caber.
   const [hours, setHours] = useState(4)
   // Treino e estudo só no prédio do centro (mm3d-37b): aqui só se marca trabalho.
-  const kinds = [["working", <Briefcase key="w" className="hidden h-3.5 w-3.5 shrink-0 min-[380px]:block" />, t("actDoWork", "Trabalhar")]] as const
-  const done = (["sleeping", "studying", "training", "working", "lying", "hospital"] as const).filter((k) => (c.today.hours[k] ?? 0) > 0.01)
+  const kinds = [["working", <Briefcase key="w" className="hidden h-4 w-4 shrink-0 min-[380px]:block" />, t("actDoWork", "Trabalhar")]] as const
+  const total = a.until ? (new Date(a.until).getTime() - new Date(a.startedAt).getTime()) / 3600000 : null
+  const progress = total && a.remainingH != null ? Math.max(0, Math.min(1, 1 - a.remainingH / total)) : null
+  const fs = compact ? "text-[12px]" : "text-[13px]"
   return (
-    <div className="flex flex-col gap-2">
-      <MiniPlate title={t("stMeals", "Refeições de hoje")}>
-        <MealChips meals={c.meals} t={t} />
-        <p className={`${archivo.className} mt-1.5 text-[11.5px] leading-snug`} style={{ color: EVO.mudo }}>
-          {t("stMealsRuleFridge", "Coma de 2 h antes até 2 h depois de cada horário, pela geladeira da sua casa. Depois disso, ele vai perdendo saciedade, energia e saúde por 2 h.")}
-        </p>
-      </MiniPlate>
-      <MiniPlate title={t("stHoursToday", "Horas de hoje")}>
-        <div className="flex items-center gap-3">
-          <MiniGauge value={c.today.score} label={conditionLabel(c.today.label, t)} color={c.today.score >= 60 ? EVO.bom : c.today.score >= 40 ? EVO.ambar : EVO.perigo} />
-          {done.length ? (
-            <div className="grid min-w-0 flex-1 grid-cols-2 gap-x-3">
-              {done.map((k) => (
-                <MiniRow key={k} label={activityLabel(k, t)} value={hoursText(c.today.hours[k])} />
-              ))}
+    <section className={compact ? "p-2.5" : "p-4"} style={{ background: "linear-gradient(135deg, rgba(42,36,24,0.85), rgba(14,17,24,0.9))", boxShadow: `inset 0 0 0 1px ${MM.goldBorder}` }}>
+      <div className={`${archivo.className} text-[12px] font-bold uppercase tracking-[0.16em]`} style={{ color: EVO.douradoClaro }}>
+        {t("stDoNow", "O que ele faz agora")}
+      </div>
+      <div className={`mt-1.5 flex items-center ${compact ? "gap-2.5" : "gap-4"}`}>
+        <Ring color={EVO.ambar} size={compact ? 40 : 56}>
+          {ACT_ICON[a.kind]}
+        </Ring>
+        <div className="min-w-0 flex-1">
+          <div className={`${teko.className} truncate font-bold uppercase leading-none`} style={{ fontSize: compact ? 28 : 44, color: EVO.branco }}>
+            {activityLabel(a.kind, t)}
+          </div>
+          <div className={`${archivo.className} ${fs} mt-0.5 leading-snug`} style={{ color: EVO.mudo }}>
+            {a.resume && a.remainingH != null
+              ? t("stRoutinePause", "Pausa da rotina: em {h} volta a {act}.").replace("{h}", hoursText(a.remainingH)).replace("{act}", activityLabel(a.resume.kind, t).toLowerCase())
+              : a.remainingH != null
+                ? t("stUntil", "Faltam {h}. Ele continua mesmo com o jogo fechado.").replace("{h}", hoursText(a.remainingH))
+                : a.kind === "hospital"
+                  ? hospitalStayWords(clanOfBody(life.avatar), t)
+                  : t("stIdleText", "Sem nada marcado.")}
+          </div>
+          {progress != null && (
+            <div className="mt-1.5" style={{ maxWidth: 520 }}>
+              <Bar value={progress * 100} height={compact ? 5 : 7} color={`linear-gradient(90deg, ${EVO.ambarFundo}, ${EVO.ambar})`} />
             </div>
-          ) : (
-            <p className={`${archivo.className} text-[11px]`} style={{ color: EVO.mudo }}>
-              {t("stNoHoursYet", "Nada contado hoje ainda.")}
-            </p>
           )}
         </div>
-      </MiniPlate>
-      <MiniPlate title={t("stDoNow", "O que ele faz agora")}>
-        <Chamfer cut={9} border={MM.rubyBorder}>
-          <div className="flex items-center gap-2 px-2 py-1.5">
-            <Ring color={EVO.magenta} size={28}>
-              <span className={SM_ICON}>{ACT_ICON[a.kind]}</span>
-            </Ring>
-            <div className="min-w-0 flex-1">
-              <div className={`${teko.className} truncate text-[18px] font-bold uppercase leading-none`} style={{ color: EVO.branco }}>
-                {activityLabel(a.kind, t)}
-              </div>
-              <div className={`${archivo.className} line-clamp-2 text-[10.5px] leading-snug`} style={{ color: EVO.mudo }}>
-                {a.resume && a.remainingH != null
-                  ? t("stRoutinePause", "Pausa da rotina: em {h} volta a {act}.")
-                      .replace("{h}", hoursText(a.remainingH))
-                      .replace("{act}", activityLabel(a.resume.kind, t).toLowerCase())
-                  : a.remainingH != null
-                    ? t("stUntil", "Faltam {h}. Ele continua mesmo com o jogo fechado.").replace("{h}", hoursText(a.remainingH))
-                    : a.kind === "hospital"
-                      ? hospitalStayWords(clanOfBody(life.avatar), t)
-                      : t("stIdleText", "Sem nada marcado.")}
-              </div>
-            </div>
-            {(a.kind === "studying" || a.kind === "training" || a.kind === "working" || a.resume) && (
-              <MiniButton onClick={() => act.activity("idle")} disabled={busy} h={30}>
-                {t("stStop", "Parar")}
-              </MiniButton>
-            )}
+        {(a.kind === "studying" || a.kind === "training" || a.kind === "working" || a.resume) && (
+          <MiniButton onClick={() => act.activity("idle")} disabled={busy} h={compact ? 36 : 44}>
+            <Square className="h-3.5 w-3.5" /> {t("stStop", "Parar")}
+          </MiniButton>
+        )}
+      </div>
+      <div className={`mt-3 flex flex-wrap items-center gap-1 ${compact ? "" : "border-t pt-3"}`} style={{ borderColor: "rgba(232,182,91,0.2)" }}>
+        <span className={`${archivo.className} mr-1 shrink-0 text-[12px] font-semibold uppercase`} style={{ color: EVO.mudo }}>
+          {t("stForHours", "Por")}
+        </span>
+        {HOUR_CHOICES.map((h) => (
+          <MiniButton key={h} onClick={() => setHours(h)} active={hours === h} h={compact ? 32 : 36} tight className={compact ? "min-w-0 flex-1" : "w-12"}>
+            {h}h
+          </MiniButton>
+        ))}
+        {kinds.map(([kind, icon, label]) => (
+          <MiniButton key={kind} onClick={() => act.activity(kind, hours)} disabled={busy} active={a.kind === kind} h={compact ? 36 : 36} className={compact ? "mt-1 w-full" : "ml-auto min-w-[150px]"}>
+            {icon}
+            <span className="truncate">{label}</span>
+          </MiniButton>
+        ))}
+      </div>
+      <p className={`${archivo.className} mt-2 ${fs} leading-snug`} style={{ color: EVO.mudo }}>
+        {t("stWhereShort", "Treinar: na academia do centro. Estudar: na biblioteca, na escola ou na universidade.")}{" "}
+        {t("stRoutineShort", "É uma rotina: rende nas primeiras horas do dia (estudo 5 h, treino 4 h), descansa, dorme às 23 h e volta às 7 h. Constância rende mais que maratona.")}
+      </p>
+    </section>
+  )
+}
+
+/** Horas de hoje: a nota do dia (anel) e as horas por atividade. */
+function HoursPlate({ life, t, compact }: PageProps) {
+  const c = life.character
+  const done = (["sleeping", "studying", "training", "working", "lying", "hospital"] as const).filter((k) => (c.today.hours[k] ?? 0) > 0.01)
+  return (
+    <MiniPlate title={t("stHoursToday", "Horas de hoje")}>
+      <div className="flex items-center gap-3">
+        <MiniGauge value={c.today.score} label={conditionLabel(c.today.label, t)} size={compact ? 64 : 80} color={c.today.score >= 60 ? EVO.bom : c.today.score >= 40 ? EVO.ambar : EVO.perigo} />
+        {done.length ? (
+          <div className="grid min-w-0 flex-1 grid-cols-2 gap-x-3 gap-y-0.5">
+            {done.map((k) => (
+              <MiniRow key={k} label={activityLabel(k, t)} value={hoursText(c.today.hours[k])} />
+            ))}
           </div>
-        </Chamfer>
-        <div className="mt-2 flex items-center gap-1">
-          <span className={`${archivo.className} shrink-0 text-[10px] font-semibold uppercase`} style={{ color: EVO.mudo }}>
-            {t("stForHours", "Por")}
-          </span>
-          {HOUR_CHOICES.map((h) => (
-            <MiniButton key={h} onClick={() => setHours(h)} active={hours === h} h={28} tight className="min-w-0 flex-1">
-              {h}h
-            </MiniButton>
-          ))}
-        </div>
-        <div className="mt-1.5 grid grid-cols-1 gap-1.5">
-          {kinds.map(([kind, icon, label]) => (
-            <MiniButton key={kind} onClick={() => act.activity(kind, hours)} disabled={busy} active={a.kind === kind} tight className="min-w-0">
-              {icon}
-              <span className="truncate">{label}</span>
-            </MiniButton>
-          ))}
-        </div>
-        <p className={`${archivo.className} mt-1.5 text-[10px] leading-snug`} style={{ color: EVO.mudo }}>
-          {t("stWhereShort", "Treinar: na academia do centro. Estudar: na biblioteca, na escola ou na universidade.")}
-        </p>
-        <p className={`${archivo.className} mt-1 text-[10px] leading-snug`} style={{ color: EVO.mudo }}>
-          {t("stRoutineShort", "É uma rotina: rende nas primeiras horas do dia (estudo 5 h, treino 4 h), descansa, dorme às 23 h e volta às 7 h. Constância rende mais que maratona.")}
-        </p>
-      </MiniPlate>
+        ) : (
+          <p className={`${archivo.className} ${compact ? "text-[12px]" : "text-[13px]"}`} style={{ color: EVO.mudo }}>
+            {t("stNoHoursYet", "Nada contado hoje ainda.")}
+          </p>
+        )}
+      </div>
+    </MiniPlate>
+  )
+}
+
+/** Refeições de hoje: os horários e a regra da geladeira. */
+function MealsPlate({ life, t, compact }: PageProps) {
+  return (
+    <MiniPlate title={t("stMeals", "Refeições de hoje")}>
+      <MealChips meals={life.character.meals} t={t} />
+      <p className={`${archivo.className} mt-1.5 ${compact ? "text-[12px]" : "text-[13px]"} leading-snug`} style={{ color: EVO.mudo }}>
+        {t("stMealsRuleFridge", "Coma de 2 h antes até 2 h depois de cada horário, pela geladeira da sua casa. Depois disso, ele vai perdendo saciedade, energia e saúde por 2 h.")}
+      </p>
+    </MiniPlate>
+  )
+}
+
+/** Celular: a Rotina inteira numa coluna (o Agora primeiro). */
+function RoutineC(props: PageProps) {
+  return (
+    <div className="flex flex-col gap-2">
+      <RoutineNow {...props} />
+      <HoursPlate {...props} />
+      <MealsPlate {...props} />
     </div>
   )
 }
@@ -1216,65 +1254,105 @@ function EquipStatusPage(props: PageProps) {
   )
 }
 
-/** Diário (3 dias) + linha do tempo (8 últimos; "ver tudo" abre o resto). */
-function DiaryBlock({ life, t }: PageProps) {
-  const [all, setAll] = useState(false)
-  const items = new Map(life.catalog.items.map((i) => [i.id, i]))
-  const off = life.catalog.clock.offsetMin
-  const events = life.events.map((e) => ({ e, text: eventText(e.kind, e.data, t, items, clanOfBody(life.avatar)) })).filter((x) => x.text)
+/** Diário: um dia por linha (data, horas e refeições, a nota do dia). */
+function DiaryBlock({ life, t, compact }: PageProps) {
+  const max = compact ? DIARY_MAX_C : 7
   return (
-    <>
-      <MiniPlate title={t("stDiary", "Diário")}>
-        {life.days.length === 0 && (
-          <p className={`${archivo.className} text-[11px]`} style={{ color: EVO.mudo }}>
-            {t("stNoEvents", "Nada aconteceu ainda.")}
-          </p>
-        )}
-        {life.days.slice(0, DIARY_MAX_C).map((d) => (
-          <div key={d.day} className="flex min-h-7 items-center gap-2 border-b" style={{ borderColor: EVO.linha }}>
-            <span className={`${teko.className} w-11 shrink-0 text-[16px] font-semibold leading-none`} style={{ color: EVO.branco }}>
-              {d.day.slice(8, 10)}/{d.day.slice(5, 7)}
-            </span>
-            <div className={`${archivo.className} min-w-0 flex-1 truncate text-[11px]`} style={{ color: EVO.mudo }}>
-              {diaryLine(d, t)}
-            </div>
-            <MiniTag tone={d.condition.score >= 60 ? "bom" : d.condition.score >= 40 ? "ouro" : "perigo"}>{conditionLabel(d.condition.label, t)}</MiniTag>
+    <MiniPlate title={t("stDiary", "Diário")}>
+      {life.days.length === 0 && (
+        <p className={`${archivo.className} text-[13px]`} style={{ color: EVO.mudo }}>
+          {t("stNoEvents", "Nada aconteceu ainda.")}
+        </p>
+      )}
+      {life.days.slice(0, max).map((d) => (
+        <div key={d.day} className={`flex items-center gap-2.5 border-b ${compact ? "min-h-8" : "min-h-10"}`} style={{ borderColor: EVO.linha }}>
+          <span className={`${teko.className} w-12 shrink-0 font-semibold leading-none`} style={{ fontSize: compact ? 17 : 20, color: EVO.branco }}>
+            {d.day.slice(8, 10)}/{d.day.slice(5, 7)}
+          </span>
+          <div className={`${archivo.className} min-w-0 flex-1 truncate ${compact ? "text-[12px]" : "text-[13px]"}`} style={{ color: EVO.mudo }}>
+            {diaryLine(d, t)}
           </div>
-        ))}
-      </MiniPlate>
-      <MiniPlate
-        title={t("stTimeline", "Linha do tempo")}
-        aside={
-          events.length > EVENTS_MAX_C ? (
-            <button type="button" onClick={() => setAll((v) => !v)} className={`${archivo.className} min-h-7 px-1 text-[11px] font-bold uppercase`} style={{ color: EVO.douradoClaro }}>
-              {all ? t("stSeeLess", "ver menos") : t("stSeeAll", "ver tudo")}
-            </button>
-          ) : undefined
-        }
-      >
-        {events.length === 0 && (
-          <p className={`${archivo.className} text-[11px]`} style={{ color: EVO.mudo }}>
-            {t("stNoEvents", "Nada aconteceu ainda.")}
-          </p>
-        )}
-        {(all ? events : events.slice(0, EVENTS_MAX_C)).map(({ e, text }, i) => (
-          <div key={`${e.at}-${i}`} className="flex items-center gap-2 border-b py-1" style={{ borderColor: EVO.linha }}>
-            <span className="inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center [&>svg]:h-3 [&>svg]:w-3" style={{ border: `1.5px solid ${EVO.perigo}`, color: EVO.perigo }}>
-              {eventIcon(e.kind)}
-            </span>
-            <div className={`${archivo.className} line-clamp-2 min-w-0 flex-1 text-[11px] leading-[14px]`} style={{ color: EVO.branco }}>
-              <span className="mr-1.5 font-semibold tabular-nums" style={{ color: EVO.douradoClaro }}>
-                {timeOf(e.at, off)}
-              </span>
-              {text}
-            </div>
-          </div>
-        ))}
-      </MiniPlate>
-    </>
+          <MiniTag tone={d.condition.score >= 60 ? "bom" : d.condition.score >= 40 ? "ouro" : "perigo"}>{conditionLabel(d.condition.label, t)}</MiniTag>
+        </div>
+      ))}
+    </MiniPlate>
   )
 }
 
+/** Tom do marco na linha do tempo (vida, perigo, conquista, rotina). */
+function eventTone(kind: string) {
+  if (kind === "death" || kind === "heart_attack" || kind === "collapse" || kind === "hospital_in" || kind === "meal_missed" || kind === "meal_lost" || kind === "longevity_loss") return EVO.perigo
+  if (kind === "born" || kind === "adult" || kind === "fruit_eaten" || kind === "wish_ok" || kind === "house_bought" || kind === "fused" || kind === "gift") return EVO.bom
+  if (kind === "fight" || kind === "boxe" || kind === "quest" || kind === "minigame") return EVO.douradoClaro
+  return EVO.mudo
+}
+
+/**
+ * Status premium S7 — LINHA DO TEMPO do Registro: um trilho vertical com os marcos agrupados por
+ * dia (nascimento, refeições, hospital, frutos, perdas de expectativa, conquistas). Os 12 últimos;
+ * "ver tudo" abre o resto. Nada de dado privado: só o que a vida do personagem registrou.
+ */
+function TimelineBlock({ life, t, compact }: PageProps) {
+  const [all, setAll] = useState(false)
+  const items = new Map(life.catalog.items.map((i) => [i.id, i]))
+  const off = life.catalog.clock.offsetMin
+  const clan = clanOfBody(life.avatar)
+  const events = life.events.map((e) => ({ e, text: eventText(e.kind, e.data, t, items, clan) })).filter((x) => x.text)
+  const max = compact ? EVENTS_MAX_C : 12
+  const shown = (all ? events : events.slice(0, max)).map((x, i, arr) => {
+    const stamp = timeOf(x.e.at, off)
+    return { ...x, stamp, head: i === 0 || stamp.slice(0, 5) !== timeOf(arr[i - 1].e.at, off).slice(0, 5) }
+  })
+  return (
+    <MiniPlate
+      title={t("stTimeline", "Linha do tempo")}
+      aside={
+        events.length > max ? (
+          <button type="button" onClick={() => setAll((v) => !v)} className={`${archivo.className} min-h-9 px-1 text-[12px] font-bold uppercase`} style={{ color: EVO.douradoClaro }}>
+            {all ? t("stSeeLess", "ver menos") : t("stSeeAll", "ver tudo")}
+          </button>
+        ) : undefined
+      }
+    >
+      {events.length === 0 && (
+        <p className={`${archivo.className} text-[13px]`} style={{ color: EVO.mudo }}>
+          {t("stNoEvents", "Nada aconteceu ainda.")}
+        </p>
+      )}
+      <ol className="relative ml-1.5 border-l" style={{ borderColor: "rgba(232,182,91,0.3)" }}>
+        {shown.map(({ e, text, stamp, head }, i) => {
+          const day = stamp.slice(0, 5)
+          const tone = eventTone(e.kind)
+          return (
+            <li key={`${e.at}-${i}`} className="relative pl-4">
+              {head && (
+                <div className={`${teko.className} -ml-4 mb-0.5 mt-1.5 pl-4 text-[15px] font-semibold uppercase leading-none tracking-[0.06em]`} style={{ color: EVO.douradoClaro }}>
+                  {day}
+                </div>
+              )}
+              <div className={`relative flex items-start gap-2 py-1 ${compact ? "text-[12px]" : "text-[13px]"} leading-snug`}>
+                <span aria-hidden className="absolute -left-[23px] top-[7px] flex h-3.5 w-3.5 items-center justify-center" style={{ background: "#0E121A", boxShadow: `inset 0 0 0 1.5px ${tone}` }}>
+                  <span className="h-1.5 w-1.5" style={{ background: tone }} />
+                </span>
+                <span className={`${archivo.className} w-11 shrink-0 font-semibold tabular-nums`} style={{ color: EVO.mudo }}>
+                  {stamp.slice(6)}
+                </span>
+                <span className="mt-[1px] inline-flex shrink-0 [&>svg]:h-3.5 [&>svg]:w-3.5" style={{ color: tone }}>
+                  {eventIcon(e.kind)}
+                </span>
+                <span className={`${archivo.className} min-w-0 flex-1`} style={{ color: EVO.branco }}>
+                  {text}
+                </span>
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </MiniPlate>
+  )
+}
+
+/** Rotina (S7): o Agora em destaque em cima; embaixo horas e refeições ao lado do diário. */
 function RoutinePage(props: PageProps) {
   if (props.compact)
     return (
@@ -1284,30 +1362,34 @@ function RoutinePage(props: PageProps) {
       </div>
     )
   return (
-    <div className="grid h-full grid-cols-2 gap-4 overflow-y-auto pr-1">
-      <div className="flex flex-col gap-2">
-        <RoutineC {...props} />
-      </div>
-      <div className="flex flex-col gap-2">
+    <div className="flex h-full flex-col gap-3 overflow-y-auto pr-1">
+      <RoutineNow {...props} />
+      <div className="grid min-h-0 grid-cols-2 gap-4">
+        <div className="flex flex-col gap-2.5">
+          <HoursPlate {...props} />
+          <MealsPlate {...props} />
+        </div>
         <DiaryBlock {...props} />
       </div>
     </div>
   )
 }
 
-/** Registro: a certidão e o Arquivo (lore). */
+/** Registro (S7): a certidão (o documento, preservado) e a linha do tempo; o Arquivo embaixo dela. */
 function RecordPage(props: PageProps) {
   if (props.compact)
     return (
       <div className="flex flex-col gap-3 pb-3">
         <CertificatePage {...props} />
+        <TimelineBlock {...props} />
         <ArchiveStatusPage {...props} />
       </div>
     )
   return (
-    <div className="grid h-full grid-cols-2 gap-4 overflow-hidden">
+    <div className="grid h-full grid-cols-2 gap-5 overflow-hidden">
       <CertificatePage {...props} />
-      <div className="min-h-0 overflow-y-auto pr-1">
+      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto pr-1">
+        <TimelineBlock {...props} />
         <ArchiveStatusPage {...props} />
       </div>
     </div>

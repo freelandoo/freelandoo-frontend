@@ -17791,7 +17791,9 @@
     "vigLegendary": "Legendario",
     "vigHint": "Vigor de nacimiento: cambia cuánto tiende a vivir",
     "eqNoWeapon": "Sin arma equipada: toca aquí para elegir una.",
-    "eqCareWhere": "Mantenimiento en el Herrero de la Forja o en el Arsenal: {c} monedas."
+    "eqCareWhere": "Mantenimiento en el Herrero de la Forja o en el Arsenal: {c} monedas.",
+    "evFruitEaten": "Comió el {fruit}: la esperanza de vida subió {p}% para siempre.",
+    "evLongevityLoss": "El maltrato quitó {d} día(s) de la esperanza de vida (ahora {e} días)."
   },
   "Sports": {
     "eyebrow": "Deportes",

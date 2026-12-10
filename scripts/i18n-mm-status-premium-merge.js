@@ -7,6 +7,8 @@ const DIR = process.argv[2] || path.join(__dirname, "..", "messages")
 
 const KEYS = {
   "pt-BR": {
+    evFruitEaten: "Comeu o {fruit}: a expectativa de vida subiu {p}% para sempre.",
+    evLongevityLoss: "Os maus-tratos tiraram {d} dia(s) da expectativa de vida (agora {e} dias).",
     eqNoWeapon: "Sem arma vestida: toque aqui para escolher uma.",
     eqCareWhere: "Manutenção no Ferreiro da Forja ou no Arsenal: {c} moedas.",
     vigTitle: "Vigor",
@@ -22,6 +24,8 @@ const KEYS = {
     stTabs: "Telas do status",
   },
   en: {
+    evFruitEaten: "Ate the {fruit}: life expectancy rose {p}% for good.",
+    evLongevityLoss: "Mistreatment took {d} day(s) off the life expectancy (now {e} days).",
     eqNoWeapon: "No weapon equipped: tap here to choose one.",
     eqCareWhere: "Maintenance at the Forge Smith or the Arsenal: {c} coins.",
     vigTitle: "Vigor",
@@ -37,6 +41,8 @@ const KEYS = {
     stTabs: "Status screens",
   },
   es: {
+    evFruitEaten: "Comió el {fruit}: la esperanza de vida subió {p}% para siempre.",
+    evLongevityLoss: "El maltrato quitó {d} día(s) de la esperanza de vida (ahora {e} días).",
     eqNoWeapon: "Sin arma equipada: toca aquí para elegir una.",
     eqCareWhere: "Mantenimiento en el Herrero de la Forja o en el Arsenal: {c} monedas.",
     vigTitle: "Vigor",

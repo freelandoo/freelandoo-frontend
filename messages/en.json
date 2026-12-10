@@ -17811,7 +17811,9 @@
     "vigLegendary": "Legendary",
     "vigHint": "Birth vigor: changes how long it tends to live",
     "eqNoWeapon": "No weapon equipped: tap here to choose one.",
-    "eqCareWhere": "Maintenance at the Forge Smith or the Arsenal: {c} coins."
+    "eqCareWhere": "Maintenance at the Forge Smith or the Arsenal: {c} coins.",
+    "evFruitEaten": "Ate the {fruit}: life expectancy rose {p}% for good.",
+    "evLongevityLoss": "Mistreatment took {d} day(s) off the life expectancy (now {e} days)."
   },
   "Sports": {
     "eyebrow": "Sports",
