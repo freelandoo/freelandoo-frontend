@@ -58,7 +58,11 @@ const LINE_FILE_TAG: Partial<Record<LineBody, string>> = { vampiro_brasa: "a1", 
  * 10/12 `t2`: + 3 ossos em cada asa (WingL1…3 / WingR1…3, pipeline/rigging/add_wing_chain.py) para as asas batendo
  * (engine/wing-flap.ts); a asa sai do ombro/braço e fica no Spine2; fora das asas igual ao `-t1`.
  */
-const LINE_GLB_TAG: Partial<Record<LineBody, string>> = { vampiro_brasa: "t2" }
+const LINE_GLB_TAG: Partial<Record<LineBody, string>> = {
+  vampiro_brasa: "t2",
+  // 10/12 `w1`: os mesmos ossos de asa nos outros Brasa (pipeline/rigging/add_wing_chain.py; fora das asas igual)
+  vampira_brasa: "w1", vampiro_brasa_jovem: "w1", vampira_brasa_jovem: "w1",
+}
 /** `avatar-<corpo>-p4.glb` / `avatar-<corpo>-basecolor-1024.jpg`, ou com a versão nova (`-a1`). */
 export const lineOwnFile = (b: LineBody, kind: "glb" | "basecolor"): string => {
   const tag = LINE_FILE_TAG[b]

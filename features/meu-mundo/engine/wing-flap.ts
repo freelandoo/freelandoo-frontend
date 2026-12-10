@@ -21,7 +21,11 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode"
 import { HipMotion, mulberry32 } from "./tail-sway"
 
 /** Corpos com asas batendo (precisam dos ossos Wing* no GLB). */
-export const WING_FLAP_BODIES: ReadonlySet<string> = new Set(["vampiro_brasa"])
+export const WING_FLAP_BODIES: ReadonlySet<string> = new Set([
+  "vampiro_brasa",
+  // 10/12 (Alex: "faça todos que tem asas mexer assim"): GLB com nome novo em clan-lines.ts LINE_GLB_TAG
+  "vampira_brasa", "vampiro_brasa_jovem", "vampira_brasa_jovem",
+])
 
 /** Ajuste do movimento (Hz, s, graus). */
 export const WING = {
