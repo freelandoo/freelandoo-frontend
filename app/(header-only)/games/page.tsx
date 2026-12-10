@@ -30,7 +30,7 @@ import Link from "next/link"
 import { AlertCircle, Gamepad2, Loader2 } from "lucide-react"
 import { useMeProfile } from "@/hooks/use-me-profile"
 import { useTranslations } from "@/components/i18n/I18nProvider"
-import { getToken } from "@/lib/auth"
+import { getStoredUser, getToken } from "@/lib/auth"
 import type { FeedFilters, FeedPost } from "@/lib/types/portfolio-feed"
 import { PublishMenuButton, type PublishItem } from "@/components/composer/publish-menu-button"
 import { GamesShell } from "./_components/games-shell"
@@ -64,6 +64,11 @@ const FEED_FILTERS: FeedFilters = {
   level_min: null,
 }
 
+// Venda de personagens por R$ (10/12/2026): o mesmo painel da casca da comunidade, aqui também, porque é
+// esta a página da plataforma games que se abre. Só para Administrator enquanto o Meu Mundo for fechado;
+// o servidor confere de novo (rotas de admin) e responde 503 com a flag MM_CHAR_SALE_ENABLED desligada.
+const CharSaleTab = dynamic(() => import("@/features/meu-mundo/ui/sale/char-sale-tab").then((m) => m.CharSaleTab), { ssr: false })
+
 type Platform = { id_profile: string; display_name: string | null; bio: string | null }
 
 export default function GamesPage() {
@@ -87,6 +92,12 @@ export default function GamesPage() {
   // devolve `needs_current_game`, e a tela diz o que fazer.
   const [scope, setScope] = useState<"all" | "same_game">("all")
   const [needsGame, setNeedsGame] = useState(false)
+  const [view, setView] = useState<"feed" | "charSale">("feed")
+  const [isAdmin, setIsAdmin] = useState(false)
+  useEffect(() => {
+    const u = getStoredUser()
+    setIsAdmin(!!u && (!!u.is_admin || !!u.roles?.some((r) => r.desc_role === "Administrator")))
+  }, [])
 
   const [composerOpen, setComposerOpen] = useState(false)
   const [composerKind, setComposerKind] = useState<"post" | "bee" | "story">("post")
@@ -193,13 +204,16 @@ export default function GamesPage() {
       <section className="mx-auto mt-8 w-full max-w-5xl px-0 md:px-10">
         <div role="group" aria-label={tr("feedScopeAria", "Filtrar o feed de games")} className="mb-3 flex flex-wrap gap-2">
           {(["all", "same_game"] as const).map((sc) => {
-            const on = scope === sc
+            const on = view === "feed" && scope === sc
             return (
               <button
                 key={sc}
                 type="button"
                 aria-pressed={on}
-                onClick={() => setScope(sc)}
+                onClick={() => {
+                  setView("feed")
+                  setScope(sc)
+                }}
                 className="border-2 border-[#0B0B0D] px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.12em]"
                 style={on ? { background: PURPLE, color: "#F5F1E8" } : { background: "#15120E", color: "#F5F1E8" }}
               >
@@ -207,8 +221,21 @@ export default function GamesPage() {
               </button>
             )
           })}
+          {isAdmin && (
+            <button
+              type="button"
+              aria-pressed={view === "charSale"}
+              onClick={() => setView("charSale")}
+              className="border-2 border-[#0B0B0D] px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.12em]"
+              style={view === "charSale" ? { background: PURPLE, color: "#F5F1E8" } : { background: "#15120E", color: "#F5F1E8" }}
+            >
+              {tr("feedScopeCharSale", "Meus personagens à venda")}
+            </button>
+          )}
         </div>
-        {loadingPlatform || loadingPosts ? (
+        {view === "charSale" && isAdmin ? (
+          <CharSaleTab accent={PURPLE} />
+        ) : loadingPlatform || loadingPosts ? (
           <div className="flex flex-col gap-3">
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="h-40 animate-pulse border-2 border-[#F5F1E8]/10 bg-[#1D1810]" />

@@ -7379,7 +7379,8 @@
     "sameGameNeedsDesc": "Pick your current game to see who plays the same.",
     "sameGameNeedsCta": "Pick my game",
     "sameGameEmptyTitle": "Nobody playing the same as you has posted yet.",
-    "sameGameEmptyDesc": "When someone with the same current game posts, it shows up here."
+    "sameGameEmptyDesc": "When someone with the same current game posts, it shows up here.",
+    "feedScopeCharSale": "My characters for sale"
   },
   "Gamer": {
     "connectFail": "Could not start the connection.",

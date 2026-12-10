@@ -6793,7 +6793,8 @@
     "sameGameNeedsDesc": "Escolha o seu jogo atual para ver quem joga o mesmo.",
     "sameGameNeedsCta": "Escolher meu jogo",
     "sameGameEmptyTitle": "Ninguém publicou jogando o mesmo que você.",
-    "sameGameEmptyDesc": "Quando alguém com o mesmo jogo atual publicar, aparece aqui."
+    "sameGameEmptyDesc": "Quando alguém com o mesmo jogo atual publicar, aparece aqui.",
+    "feedScopeCharSale": "Meus personagens à venda"
   },
   "Gamer": {
     "connectFail": "Não deu para começar a conexão.",

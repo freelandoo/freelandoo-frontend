@@ -48,6 +48,10 @@ const MM = {
 const COMMUNITY = {
   tabCharSale: ["Meus personagens à venda", "My characters for sale", "Mis personajes en venta"],
 }
+// 10/12: o botão também na página /games (a plataforma que o Alex usa), ao lado de "Todos / Jogando o mesmo que eu".
+const GAMES = {
+  feedScopeCharSale: ["Meus personagens à venda", "My characters for sale", "Mis personajes en venta"],
+}
 const SERVER = [
   ["A venda de personagens está desligada por enquanto", "Character sales are turned off for now", "La venta de personajes está desactivada por ahora"],
   ["Personagem de teste do admin não pode ser vendido", "An admin test character can't be sold", "Un personaje de prueba del admin no se puede vender"],
@@ -71,6 +75,7 @@ LOCALES.forEach((loc, i) => {
   }
   fill("MeuMundo", MM)
   fill("Community", COMMUNITY)
+  fill("Games", GAMES)
   const srv = (dict.MeuMundoServer = dict.MeuMundoServer || {})
   for (const row of SERVER) if (!(row[0] in srv)) { srv[row[0]] = row[i]; added++ }
   fs.writeFileSync(file, JSON.stringify(dict, null, 2) + "\n")
