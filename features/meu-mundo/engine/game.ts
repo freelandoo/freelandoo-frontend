@@ -405,7 +405,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
   }
   let bloom = makeBloom(quality)
   // áudio S1: passos de quem joga (rua e praça)
-  const steps = createFootsteps(undefined, true) // na rua: pisada seca, sem eco de sala
+  const steps = createFootsteps(undefined, true) // fora das casas: pisada de mato/terra (passo-terra-<n>), sem eco de sala
   // áudio S2: a música do lugar (centro de dia/noite; bairro pela classe) e o fundo da praça.
   // S3: de noite sem fundo (o da praça noturna incomodava atrás da música; virou o som do ganho de status)
   const sceneSnd = sceneSound()
@@ -979,7 +979,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     if (driving && veh) {
       input.jumpQueued = false
       driveFrame(Math.min(engine.getDeltaTime() / 1000, 0.25), boxes, now)
-      steps.update(0, 0, "rua", 0)
+      steps.update(0, 0, "terra", 0)
     } else {
       local.char.tired = myPace < 1 || winded
       // 02/12: o pulo é desenho (a sala segue decidindo x/z); os outros veem pela mensagem "jump"
@@ -988,7 +988,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
         if (!input.blocked && local.jump()) net.send("jump", {})
       }
       local.update(dt, winded && intent.run ? { ...intent, run: false } : intent, boxes, limit, paceSpeeds(myPace, speeds, bodyStride(myBody, myHeight())))
-      steps.update(local.move, Math.hypot(local.body.vx, local.body.vz), "rua", local.char.takeFootfalls())
+      steps.update(local.move, Math.hypot(local.body.vx, local.body.vz), "terra", local.char.takeFootfalls())
     }
     // Dirigindo, a intenção a pé é zero (o controle a pé não age).
     local.char.tickBubble()

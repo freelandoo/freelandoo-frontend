@@ -3097,6 +3097,38 @@
       "versao": 1,
       "modelo": "Stable Audio 3 Small-SFX",
       "origem": "passo-rua-3.v1.mp3 sem a cauda de sala (0–0.075 s + fade 0.035 s, passa-baixa 2,2 kHz)"
+    },
+    "passo-terra-1": {
+      "arquivo": "sfx/deslocamento_ar/passo-terra-1.v1.mp3",
+      "duracao_s": 0.26,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "prompt": "loud close footsteps walking slowly on a dirt path with dry grass and crunchy leaves, soft soil, outdoors in the open field, dry, no reverb, distinct separate steps",
+      "origem": "recorte de passos-terra__s22.flac (2.40–2.66 s)"
+    },
+    "passo-terra-2": {
+      "arquivo": "sfx/deslocamento_ar/passo-terra-2.v1.mp3",
+      "duracao_s": 0.26,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "prompt": "loud close footsteps walking slowly on a dirt path with dry grass and crunchy leaves, soft soil, outdoors in the open field, dry, no reverb, distinct separate steps",
+      "origem": "recorte de passos-terra__s33.flac (2.40–2.66 s)"
+    },
+    "passo-terra-3": {
+      "arquivo": "sfx/deslocamento_ar/passo-terra-3.v1.mp3",
+      "duracao_s": 0.26,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "prompt": "loud close footsteps walking slowly on a dirt path with dry grass and crunchy leaves, soft soil, outdoors in the open field, dry, no reverb, distinct separate steps",
+      "origem": "recorte de passos-terra__s33.flac (0.07–0.33 s)"
+    },
+    "passo-terra-4": {
+      "arquivo": "sfx/deslocamento_ar/passo-terra-4.v1.mp3",
+      "duracao_s": 0.26,
+      "versao": 1,
+      "modelo": "Stable Audio 3 Small-SFX",
+      "prompt": "loud close footsteps walking slowly on a dirt path with dry grass and crunchy leaves, soft soil, outdoors in the open field, dry, no reverb, distinct separate steps",
+      "origem": "recorte de passos-terra__s44.flac (0.06–0.32 s)"
     }
   },
   "importado_em": "2026-12-05T12:49:51-03:00"

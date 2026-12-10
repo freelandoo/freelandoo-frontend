@@ -19,9 +19,10 @@ export interface Footsteps {
 }
 
 // 0.5 → 0.22 (2026-11-12): o Alex achou os passos altos demais (o laço tinha 2–5 pisadas sobrepostas; a pisada
-// avulsa sai com o mesmo volume de pico). 0.22 → 0.17 (08/12, "diminui um pouco o volume").
+// avulsa sai com o mesmo volume de pico). 0.22 → 0.17 (08/12, "diminui um pouco o volume"). 0.17 → 0.12 (09/12,
+// "pode diminuir um pouco mais o volume de todos os passos").
 // `outdoor` (08/12): fora das salas a pisada é a SECA (sem a cauda de sala) — cues.ts stepShots.
-export function createFootsteps(gain = 0.17, outdoor = false): Footsteps {
+export function createFootsteps(gain = 0.12, outdoor = false): Footsteps {
   let floorNow: Floor | "" = ""
   let shots: string[] = []
   let last = -1

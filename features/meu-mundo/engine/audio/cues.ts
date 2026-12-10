@@ -38,13 +38,15 @@ export const steps = (floor: Floor, run: boolean) => `passos-${floor}${run ? "-c
  * 07/12: UMA pisada por arquivo, tocada no quadro em que o pé encosta (AvatarRig.takeFootfalls). Recortes dos laços
  * acima (pipeline/combat-av/comfy/passos_avulsos.py); piso sem recorte = sem passo, como antes.
  */
-const STEP_SHOTS: Partial<Record<Floor, number>> = { wood: 2, tile: 3, carpet: 3, stone: 3, rubber: 3, rua: 3 }
+const STEP_SHOTS: Partial<Record<Floor, number>> = { wood: 2, tile: 3, carpet: 3, stone: 3, rubber: 3, rua: 3, terra: 4, grama: 4 }
+/** 09/12 (Alex: "fora das casas tem que ser passo no mato, na terra"): grama usa os recortes de terra com mato seco. */
+const SHOT_NAME: Partial<Record<Floor, string>> = { grama: "terra" }
 /**
  * 08/12 (Alex: "fora tem que ser um negócio mais opaco, sem eco"): os recortes vieram de laços com ambiente de sala;
  * fora (`dry`) a rua usa `passo-rua-seco-<n>` (só a batida, sem a cauda; pipeline/combat-av/comfy/passos_secos.py).
  */
 export const stepShots = (floor: Floor, dry = false): string[] =>
-  Array.from({ length: STEP_SHOTS[floor] ?? 0 }, (_, i) => (dry && floor === "rua" ? `passo-rua-seco-${i + 1}` : `passo-${floor}-${i + 1}`))
+  Array.from({ length: STEP_SHOTS[floor] ?? 0 }, (_, i) => (dry && floor === "rua" ? `passo-rua-seco-${i + 1}` : `passo-${SHOT_NAME[floor] ?? floor}-${i + 1}`))
 export const FLOORS: Floor[] = ["wood", "tile", "carpet", "stone", "rubber", "rua", "grama", "terra", "areia", "neve", "metal"]
 
 /** Luta das Lâminas: o que toca em cada FightEvent (laminas/sim/fight.ts). */
