@@ -62,6 +62,7 @@ const LINE_GLB_TAG: Partial<Record<LineBody, string>> = {
   vampiro_brasa: "t2",
   // 10/12 `w1`: os mesmos ossos de asa nos outros Brasa (pipeline/rigging/add_wing_chain.py; fora das asas igual)
   vampira_brasa: "w1", vampiro_brasa_jovem: "w1", vampira_brasa_jovem: "w1",
+  vampiro_rochedo_jovem: "w1", vampira_rochedo_jovem: "w1", vampiro_rochedo: "w1", vampira_rochedo: "w1",
 }
 /** `avatar-<corpo>-p4.glb` / `avatar-<corpo>-basecolor-1024.jpg`, ou com a versão nova (`-a1`). */
 export const lineOwnFile = (b: LineBody, kind: "glb" | "basecolor"): string => {

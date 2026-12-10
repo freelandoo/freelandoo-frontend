@@ -25,6 +25,7 @@ export const WING_FLAP_BODIES: ReadonlySet<string> = new Set([
   "vampiro_brasa",
   // 10/12 (Alex: "faça todos que tem asas mexer assim"): GLB com nome novo em clan-lines.ts LINE_GLB_TAG
   "vampira_brasa", "vampiro_brasa_jovem", "vampira_brasa_jovem",
+  "vampiro_rochedo_jovem", "vampira_rochedo_jovem", "vampiro_rochedo", "vampira_rochedo",
 ])
 
 /** Ajuste do movimento (Hz, s, graus). */
