@@ -55,11 +55,12 @@ import { EarTwitch, findEarBones } from "./ear-twitch"
 
 export const AVATAR_ASSET_VERSION = "v3"
 /** Arquivo do corpo de cada classe (a versão de cada um; `-lod` = a malha leve). */
-/** 10/12: classes com ossos de rabo (Tail1…6, add_tail_chain.py) para o rabo vivo; só a malha cheia (a leve usa o
- * esqueleto dela por índice e os Tail* ficam no fim: de longe o rabo só não balança). */
+/** 10/12: classes com ossos de rabo (Tail1…6, add_tail_chain.py) para o rabo vivo e (`-t1e1`) de orelha (EarL1/2,
+ * EarR1/2, add_ear_bone.py) para as orelhas mexendo; só a malha cheia (a leve usa o esqueleto dela por índice e os
+ * ossos novos ficam no fim: de longe o rabo e as orelhas só não mexem). */
 const CLAN_TAIL: ReadonlySet<string> = new Set(["raposa", "raposa_f", "raposa_adulta", "raposa_adulto"])
 const clanBodyFile = (b: ClanBody, suffix = "") =>
-  `avatar-${b}-${b === "raposa_adulto" || b === "raposa_f" ? "m58l" : b === "raposa_adulta" ? "m58k" : b === "vampiro" || b === "vampira_adulta" ? "m58j" : b === "vampira" || b === "raposa" ? "m58i" : "m58h"}${suffix || (CLAN_TAIL.has(b) ? "-t1" : "")}.glb`
+  `avatar-${b}-${b === "raposa_adulto" || b === "raposa_f" ? "m58l" : b === "raposa_adulta" ? "m58k" : b === "vampiro" || b === "vampira_adulta" ? "m58j" : b === "vampira" || b === "raposa" ? "m58i" : "m58h"}${suffix || (CLAN_TAIL.has(b) ? "-t1e1" : "")}.glb`
 const BASE = `/meu-mundo/avatares/${AVATAR_ASSET_VERSION}/`
 const ASSETS = {
   textures: {
