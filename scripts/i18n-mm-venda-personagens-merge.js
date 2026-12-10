@@ -26,6 +26,23 @@ const MM = {
   csaleBlockMinor: ["Só maiores de 18 anos podem vender", "Only people over 18 can sell", "Solo los mayores de 18 años pueden vender"],
   csaleBlockCpf: ["Cadastre o seu CPF no perfil", "Add your CPF to your profile", "Registra tu CPF en el perfil"],
   csaleBlockVerified: ["Só quem tem o selo verificado pode vender", "Only verified-badge holders can sell", "Solo quien tiene el sello verificado puede vender"],
+  csaleListedFor: ["À venda por {p}", "For sale at {p}", "En venta por {p}"],
+  csaleListedMarks: ["Anunciado no Mercado do jogo (Marcos)", "Listed at the in-game Market (Marks)", "Anunciado en el Mercado del juego (Marcos)"],
+  csaleCanSellLater: ["Pode ser vendido quando o seu cadastro estiver completo", "Can be sold once your profile is complete", "Se puede vender cuando tu registro esté completo"],
+  csalePricePh: ["Preço em R$", "Price in R$", "Precio en R$"],
+  csaleList: ["Anunciar", "List", "Anunciar"],
+  csaleListDone: ["Anunciado", "Listed", "Anunciado"],
+  csaleChangePrice: ["Mudar preço", "Change price", "Cambiar precio"],
+  csalePriceDone: ["Preço atualizado", "Price updated", "Precio actualizado"],
+  csaleCancel: ["Cancelar anúncio", "Cancel listing", "Cancelar anuncio"],
+  csaleCancelDone: ["Anúncio cancelado", "Listing canceled", "Anuncio cancelado"],
+  cdTrades: ["Registro de compra e venda", "Purchase and sale record", "Registro de compra y venta"],
+  cdTradeSale: ["Venda", "Sale", "Venta"],
+  cdTradeRefund: ["Venda desfeita", "Sale reversed", "Venta deshecha"],
+  cdTradeAdmin: ["Troca pela administração", "Transfer by the administration", "Cambio por la administración"],
+  cdTradeFromTo: ["de {a} para {b}", "from {a} to {b}", "de {a} a {b}"],
+  cdTradeBack: ["voltou de {a} para {b}", "went back from {a} to {b}", "volvió de {a} a {b}"],
+  cdTradeMarks: ["{n} Marcos", "{n} Marks", "{n} Marcos"],
   csaleBlockOpenMax: ["Você já tem o máximo de anúncios abertos", "You already have the maximum number of open listings", "Ya tienes el máximo de anuncios abiertos"],
 }
 const COMMUNITY = {
@@ -33,6 +50,12 @@ const COMMUNITY = {
 }
 const SERVER = [
   ["A venda de personagens está desligada por enquanto", "Character sales are turned off for now", "La venta de personajes está desactivada por ahora"],
+  ["Personagem de teste do admin não pode ser vendido", "An admin test character can't be sold", "Un personaje de prueba del admin no se puede vender"],
+  ["Cadastre a sua data de nascimento para vender", "Add your date of birth to sell", "Registra tu fecha de nacimiento para vender"],
+  ["Só maiores de 18 anos podem vender", "Only people over 18 can sell", "Solo los mayores de 18 años pueden vender"],
+  ["Cadastre o seu CPF para vender", "Add your CPF to sell", "Registra tu CPF para vender"],
+  ["Só quem tem o selo verificado pode vender", "Only verified-badge holders can sell", "Solo quien tiene el sello verificado puede vender"],
+  ["Preço fora da faixa (R$ 5,00 a R$ 2.000,00)", "Price out of range (R$ 5.00 to R$ 2,000.00)", "Precio fuera del rango (R$ 5,00 a R$ 2.000,00)"],
 ]
 const OVER = {}
 

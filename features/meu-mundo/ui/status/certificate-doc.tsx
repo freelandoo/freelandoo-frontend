@@ -13,7 +13,7 @@ import { ExternalLink, Loader2 } from "lucide-react"
 import { useLocale } from "@/components/i18n/I18nProvider"
 import { getToken } from "@/lib/auth"
 import { fetchCertificate, markQuest } from "../../data"
-import type { CertificateMix, CertificateMixSide, CharacterCertificate } from "../../types"
+import type { CertificateMix, CertificateMixSide, CertificateTrade, CharacterCertificate } from "../../types"
 import { speciesName } from "../../characters/names"
 import { serialText } from "../../characters/rules"
 import { toCharRank } from "../../characters/life-rank"
@@ -40,6 +40,22 @@ const ORIGIN: Record<string, [string, string]> = {
   admin_test: ["cdOriginTest", "Teste"],
   lab: ["cdOriginLab", "Embrião do laboratório"],
   summon: ["cdOriginSummon", "Convocação"],
+}
+
+/** Uma linha do registro de compra e venda em texto (certidão do jogo e a pública). */
+export function tradeLine(tr: CertificateTrade, t: Tr, locale: string) {
+  const value = tr.currency === "brl"
+    ? (tr.price / 100).toLocaleString(locale, { style: "currency", currency: "BRL" })
+    : t("cdTradeMarks", "{n} Marcos").replace("{n}", tr.price.toLocaleString(locale))
+  const kind = tr.kind === "refund"
+    ? t("cdTradeRefund", "Venda desfeita")
+    : tr.kind === "admin"
+      ? t("cdTradeAdmin", "Troca pela administração")
+      : t("cdTradeSale", "Venda")
+  const who = (tr.kind === "refund" ? t("cdTradeBack", "voltou de {a} para {b}") : t("cdTradeFromTo", "de {a} para {b}"))
+    .replace("{a}", tr.from || "—")
+    .replace("{b}", tr.to || "—")
+  return { kind, who, value, date: new Date(tr.at).toLocaleDateString(locale) }
 }
 
 export function CertificateDoc({ code, t, compact = false }: { code: string | null; t: Tr; compact?: boolean }) {
@@ -252,6 +268,33 @@ export function CertificateDoc({ code, t, compact = false }: { code: string | nu
           <p className="mt-2 text-[14px]">
             {t("cdKeptFirst", "Herdou {a} de {s}, o primeiro da mistura.").replace("{a}", temper(mix.temper)).replace("{s}", who("a"))}
           </p>
+        </>
+      )}
+
+      {/* REGISTRO DE COMPRA E VENDA (10/12/2026, mig 490): só apelido do jogo, data, tipo e valor — nunca dado
+          da pessoa. Só aparece quando o personagem já trocou de dono por venda. */}
+      {cert.trades && cert.trades.length > 0 && (
+        <>
+          {heading(t("cdTrades", "Registro de compra e venda"))}
+          <ul className="mt-2 grid gap-1 text-[13px]">
+            {cert.trades.map((tr, i) => {
+              const { kind, who, value, date } = tradeLine(tr, t, locale)
+              return (
+                <li key={`${tr.at}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b pb-1" style={{ borderColor: PAPER.line }}>
+                  <span>
+                    <b>{kind}</b>{" "}
+                    <span style={{ color: PAPER.soft }}>
+                      {who}
+                    </span>
+                  </span>
+                  <span className="text-right">
+                    <b>{value}</b>{" "}
+                    <span className="text-[12px]" style={{ color: PAPER.soft }}>{date}</span>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
         </>
       )}
 

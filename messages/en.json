@@ -17860,7 +17860,24 @@
     "gaNoSparkD0": "No Aether Sparks: earn them by playing in the Domains, the minigames and the Exchange Shop.",
     "npc_doutor_primeira_2_d0": "Sparks are not for sale: you earn them sweating in the Domains and minigames. Here I only show what the neighborhood Fountain can give.",
     "npc_doutor_idle_1_d0": "Spark in hand, Fountain in the neighborhood. I only show the banners; the water does the summoning.",
-    "npc_doutor_idle_3_d0": "Nívea says I keep hope. I say I keep the list of what the Fountain hands out."
+    "npc_doutor_idle_3_d0": "Nívea says I keep hope. I say I keep the list of what the Fountain hands out.",
+    "csaleListedFor": "For sale at {p}",
+    "csaleListedMarks": "Listed at the in-game Market (Marks)",
+    "csaleCanSellLater": "Can be sold once your profile is complete",
+    "csalePricePh": "Price in R$",
+    "csaleList": "List",
+    "csaleListDone": "Listed",
+    "csaleChangePrice": "Change price",
+    "csalePriceDone": "Price updated",
+    "csaleCancel": "Cancel listing",
+    "csaleCancelDone": "Listing canceled",
+    "cdTrades": "Purchase and sale record",
+    "cdTradeSale": "Sale",
+    "cdTradeRefund": "Sale reversed",
+    "cdTradeAdmin": "Transfer by the administration",
+    "cdTradeFromTo": "from {a} to {b}",
+    "cdTradeBack": "went back from {a} to {b}",
+    "cdTradeMarks": "{n} Marks"
   },
   "Sports": {
     "eyebrow": "Sports",
@@ -18200,7 +18217,13 @@
     "Você não tem esse fruto": "You don't have that fruit",
     "Este personagem já comeu esse fruto": "This character already ate that fruit",
     "A venda de personagens está desligada por enquanto": "Character sales are turned off for now",
-    "O Ticket de Faísca saiu do jogo: a Faísca de Éter vem só jogando": "The Spark Ticket has left the game: Aether Sparks only come from playing"
+    "O Ticket de Faísca saiu do jogo: a Faísca de Éter vem só jogando": "The Spark Ticket has left the game: Aether Sparks only come from playing",
+    "Personagem de teste do admin não pode ser vendido": "An admin test character can't be sold",
+    "Cadastre a sua data de nascimento para vender": "Add your date of birth to sell",
+    "Só maiores de 18 anos podem vender": "Only people over 18 can sell",
+    "Cadastre o seu CPF para vender": "Add your CPF to sell",
+    "Só quem tem o selo verificado pode vender": "Only verified-badge holders can sell",
+    "Preço fora da faixa (R$ 5,00 a R$ 2.000,00)": "Price out of range (R$ 5.00 to R$ 2,000.00)"
   },
   "Moedas": {
     "walletTitle": "Wallet",

@@ -18,6 +18,7 @@ import { speciesName } from "@/features/meu-mundo/characters/names"
 import { toCharRank } from "@/features/meu-mundo/characters/life-rank"
 import { WaxSeal, charRankLabel } from "@/features/meu-mundo/ui/kit/rank-seal"
 import type { Rank } from "@/features/meu-mundo/ui/kit/aether-tokens"
+import { tradeLine } from "@/features/meu-mundo/ui/status/certificate-doc"
 
 const ATTR_KEYS = ["strength", "speed", "dexterity", "intelligence", "accuracy"] as const
 
@@ -113,6 +114,24 @@ export default function CertificadoPage() {
                 </li>
               ))}
             </ul>
+          )}
+
+          {/* Registro de compra e venda (mig 490): só apelido do jogo, data, tipo e valor */}
+          {cert.trades && cert.trades.length > 0 && (
+            <>
+              <h2 className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#9A938A]">{t("cdTrades", "Registro de compra e venda")}</h2>
+              <ul className="mt-1 space-y-1 text-sm">
+                {cert.trades.map((tr, i) => {
+                  const l = tradeLine(tr, t, locale)
+                  return (
+                    <li key={`${tr.at}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-white/10 pb-1">
+                      <span><b>{l.kind}</b> <span className="text-[#9A938A]">{l.who}</span></span>
+                      <span><b>{l.value}</b> <span className="text-xs text-[#9A938A]">{l.date}</span></span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
           )}
         </section>
       )}

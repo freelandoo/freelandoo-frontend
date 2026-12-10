@@ -1279,6 +1279,18 @@ export interface CharacterCertificate {
   parents: CertificateParent[]
   /** CLASSE do personagem (10/12/2026). */
   rank?: string | null
+  /** Registro de compra e venda (mig 490, só cresce): só apelido do jogo, data, tipo e valor. */
+  trades?: CertificateTrade[]
+}
+
+/** Uma linha do registro de compra e venda. `price` = Marcos (marks) ou centavos (brl). */
+export interface CertificateTrade {
+  kind: "sale" | "refund" | "admin"
+  at: string
+  currency: "marks" | "brl"
+  price: number
+  from: string | null
+  to: string | null
 }
 
 /** CLASSE gravada na genética (10/12/2026): `origin` summon | grant | mix | legacy; na mistura, a base (maior dos pais) e se subiu. */

@@ -17274,7 +17274,24 @@
     "gaNoSparkD0": "Sem Faísca de Éter: ganhe jogando nos Domínios, nos minijogos e na Loja de troca.",
     "npc_doutor_primeira_2_d0": "A Faísca não se compra: se ganha suando nos Domínios e nos minijogos. Aqui eu só mostro o que a Fonte do bairro pode dar.",
     "npc_doutor_idle_1_d0": "Faísca na mão, Fonte no bairro. Eu só mostro os banners; quem convoca é a água.",
-    "npc_doutor_idle_3_d0": "A Nívea diz que eu guardo esperança. Eu digo que guardo a lista do que a Fonte entrega."
+    "npc_doutor_idle_3_d0": "A Nívea diz que eu guardo esperança. Eu digo que guardo a lista do que a Fonte entrega.",
+    "csaleListedFor": "À venda por {p}",
+    "csaleListedMarks": "Anunciado no Mercado do jogo (Marcos)",
+    "csaleCanSellLater": "Pode ser vendido quando o seu cadastro estiver completo",
+    "csalePricePh": "Preço em R$",
+    "csaleList": "Anunciar",
+    "csaleListDone": "Anunciado",
+    "csaleChangePrice": "Mudar preço",
+    "csalePriceDone": "Preço atualizado",
+    "csaleCancel": "Cancelar anúncio",
+    "csaleCancelDone": "Anúncio cancelado",
+    "cdTrades": "Registro de compra e venda",
+    "cdTradeSale": "Venda",
+    "cdTradeRefund": "Venda desfeita",
+    "cdTradeAdmin": "Troca pela administração",
+    "cdTradeFromTo": "de {a} para {b}",
+    "cdTradeBack": "voltou de {a} para {b}",
+    "cdTradeMarks": "{n} Marcos"
   },
   "Sports": {
     "eyebrow": "Esportes",
@@ -17614,7 +17631,13 @@
     "Você não tem esse fruto": "Você não tem esse fruto",
     "Este personagem já comeu esse fruto": "Este personagem já comeu esse fruto",
     "A venda de personagens está desligada por enquanto": "A venda de personagens está desligada por enquanto",
-    "O Ticket de Faísca saiu do jogo: a Faísca de Éter vem só jogando": "O Ticket de Faísca saiu do jogo: a Faísca de Éter vem só jogando"
+    "O Ticket de Faísca saiu do jogo: a Faísca de Éter vem só jogando": "O Ticket de Faísca saiu do jogo: a Faísca de Éter vem só jogando",
+    "Personagem de teste do admin não pode ser vendido": "Personagem de teste do admin não pode ser vendido",
+    "Cadastre a sua data de nascimento para vender": "Cadastre a sua data de nascimento para vender",
+    "Só maiores de 18 anos podem vender": "Só maiores de 18 anos podem vender",
+    "Cadastre o seu CPF para vender": "Cadastre o seu CPF para vender",
+    "Só quem tem o selo verificado pode vender": "Só quem tem o selo verificado pode vender",
+    "Preço fora da faixa (R$ 5,00 a R$ 2.000,00)": "Preço fora da faixa (R$ 5,00 a R$ 2.000,00)"
   },
   "Moedas": {
     "walletTitle": "Carteira",

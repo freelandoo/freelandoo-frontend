@@ -1727,3 +1727,8 @@ export interface CharSaleMine {
   characters: CharSaleCharacter[]
 }
 export const getCharSaleMine = (token: string) => call<CharSaleMine>(token, "GET", "/char-sale/mine")
+// V2: anunciar em R$ (centavos), mudar o preço e cancelar — recibo idempotente pela chave (nada de checkout aqui)
+export interface CharSaleReceipt { receipt: { result: { op: string; listing: string; character: string; priceCents?: number } }; replay: boolean }
+export const postCharSaleList = (token: string, character: string, priceCents: number, key: string) => call<CharSaleReceipt>(token, "POST", "/char-sale/list", { character, priceCents, key })
+export const postCharSalePrice = (token: string, id: string, priceCents: number, key: string) => call<CharSaleReceipt>(token, "POST", `/char-sale/${encodeURIComponent(id)}/price`, { priceCents, key })
+export const postCharSaleCancel = (token: string, id: string, key: string) => call<CharSaleReceipt>(token, "POST", `/char-sale/${encodeURIComponent(id)}/cancel`, { key })

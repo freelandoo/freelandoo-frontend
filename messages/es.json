@@ -17840,7 +17840,24 @@
     "gaNoSparkD0": "Sin Chispa de Éter: gánala jugando en los Dominios, los minijuegos y la Tienda de canje.",
     "npc_doutor_primeira_2_d0": "La Chispa no se compra: se gana sudando en los Dominios y en los minijuegos. Aquí solo muestro lo que la Fuente del barrio puede dar.",
     "npc_doutor_idle_1_d0": "Chispa en mano, Fuente en el barrio. Yo solo muestro los banners; quien convoca es el agua.",
-    "npc_doutor_idle_3_d0": "Nívea dice que guardo esperanza. Yo digo que guardo la lista de lo que entrega la Fuente."
+    "npc_doutor_idle_3_d0": "Nívea dice que guardo esperanza. Yo digo que guardo la lista de lo que entrega la Fuente.",
+    "csaleListedFor": "En venta por {p}",
+    "csaleListedMarks": "Anunciado en el Mercado del juego (Marcos)",
+    "csaleCanSellLater": "Se puede vender cuando tu registro esté completo",
+    "csalePricePh": "Precio en R$",
+    "csaleList": "Anunciar",
+    "csaleListDone": "Anunciado",
+    "csaleChangePrice": "Cambiar precio",
+    "csalePriceDone": "Precio actualizado",
+    "csaleCancel": "Cancelar anuncio",
+    "csaleCancelDone": "Anuncio cancelado",
+    "cdTrades": "Registro de compra y venta",
+    "cdTradeSale": "Venta",
+    "cdTradeRefund": "Venta deshecha",
+    "cdTradeAdmin": "Cambio por la administración",
+    "cdTradeFromTo": "de {a} a {b}",
+    "cdTradeBack": "volvió de {a} a {b}",
+    "cdTradeMarks": "{n} Marcos"
   },
   "Sports": {
     "eyebrow": "Deportes",
@@ -18180,7 +18197,13 @@
     "Você não tem esse fruto": "No tienes ese fruto",
     "Este personagem já comeu esse fruto": "Este personaje ya comió ese fruto",
     "A venda de personagens está desligada por enquanto": "La venta de personajes está desactivada por ahora",
-    "O Ticket de Faísca saiu do jogo: a Faísca de Éter vem só jogando": "El Ticket de Chispa salió del juego: la Chispa de Éter solo viene jugando"
+    "O Ticket de Faísca saiu do jogo: a Faísca de Éter vem só jogando": "El Ticket de Chispa salió del juego: la Chispa de Éter solo viene jugando",
+    "Personagem de teste do admin não pode ser vendido": "Un personaje de prueba del admin no se puede vender",
+    "Cadastre a sua data de nascimento para vender": "Registra tu fecha de nacimiento para vender",
+    "Só maiores de 18 anos podem vender": "Solo los mayores de 18 años pueden vender",
+    "Cadastre o seu CPF para vender": "Registra tu CPF para vender",
+    "Só quem tem o selo verificado pode vender": "Solo quien tiene el sello verificado puede vender",
+    "Preço fora da faixa (R$ 5,00 a R$ 2.000,00)": "Precio fuera del rango (R$ 5,00 a R$ 2.000,00)"
   },
   "Moedas": {
     "walletTitle": "Cartera",
