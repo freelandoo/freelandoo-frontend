@@ -49,6 +49,7 @@ import { byMonsterBody, isMonsterBody } from "../monster-bodies"
 import { KIMODO_ARCH_FILE, type AvArch } from "../laminas/combat-av/archetypes"
 import { ARCHER_BODIES, byClanBody, clanOfBody, GUN_BODIES, isClanBody, CLAN_ANIMS, HAMMER_BODIES, type Clan, type ClanBody } from "../classes"
 import { byLineBody, isLineBody, LINE_BODIES, lineBorrowOf, lineOwnFile, lineShapeOf } from "../clan-lines"
+import { findTailBones, TAIL_SWAY_BODIES, TailSway } from "./tail-sway"
 
 export const AVATAR_ASSET_VERSION = "v3"
 /** Arquivo do corpo de cada classe (a versão de cada um; `-lod` = a malha leve). */
@@ -1412,7 +1413,16 @@ export class AvatarRig {
       this.feetLegs = legs as TransformNode[][]
       this.feetObs = root.getScene().onAfterAnimationsObservable.add(() => this.plantFeet())
     }
+    // 10/12: rabo vivo (engine/tail-sway.ts) nos corpos da lista que têm ossos Tail* no GLB
+    if (TAIL_SWAY_BODIES.has(body)) {
+      const tail = findTailBones(root)
+      const hips = this.node("mixamorig:Hips")
+      if (tail.length && hips) this.tail = new TailSway(tail, hips, () => !this.frozen && !this.disposed)
+    }
   }
+
+  /** Rabo vivo (só corpos com ossos Tail*). */
+  tail: TailSway | null = null
 
   private armObs: Observer<Scene> | null = null
   private shoulderObs: Observer<Scene> | null = null
@@ -2374,6 +2384,8 @@ export class AvatarRig {
     this.gripObs?.remove()
     this.gripObs = null
     this.feetObs?.remove()
+    this.tail?.dispose()
+    this.tail = null
     this.feetObs = null
     for (const clip of this.clips) this.groups[clip]!.dispose()
     this.entries.dispose()

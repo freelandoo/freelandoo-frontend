@@ -51,10 +51,16 @@ export const lineBorrowOf = (b: LineBody): ClanBody | null => (LINE_OWN_GLB.has(
  * 09/12 `a1`: Brasa adultos regerados em A-pose (braços a ~35° do corpo, asas longe do ombro) — o bíceps esticava.
  */
 const LINE_FILE_TAG: Partial<Record<LineBody, string>> = { vampiro_brasa: "a1", vampira_brasa: "a1" }
+/**
+ * Versão só do GLB, quando o corpo muda sem mudar a pele (a textura continua a do LINE_FILE_TAG).
+ * 10/12 `t1`: Brasa adulto com ossos de rabo (Tail1…Tail6, pipeline/rigging/add_tail_chain.py) para o rabo vivo
+ * (engine/tail-sway.ts); malha e pesos fora do rabo iguais ao `-a1`.
+ */
+const LINE_GLB_TAG: Partial<Record<LineBody, string>> = { vampiro_brasa: "t1" }
 /** `avatar-<corpo>-p4.glb` / `avatar-<corpo>-basecolor-1024.jpg`, ou com a versão nova (`-a1`). */
 export const lineOwnFile = (b: LineBody, kind: "glb" | "basecolor"): string => {
   const tag = LINE_FILE_TAG[b]
-  if (kind === "glb") return `avatar-${b}-${tag ?? "p4"}.glb`
+  if (kind === "glb") return `avatar-${b}-${LINE_GLB_TAG[b] ?? tag ?? "p4"}.glb`
   return `avatar-${b}${tag ? `-${tag}` : ""}-basecolor-1024.jpg`
 }
 
