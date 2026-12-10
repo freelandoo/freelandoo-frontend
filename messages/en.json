@@ -17744,7 +17744,11 @@
     "mktWhyNotCapsule": "Only characters in the freezer can be sold.",
     "mktWhyOpenMax": "You already have the maximum number of open listings.",
     "mktYouGet": "You get {r} (fee {f})",
-    "mktYours": "Your listing"
+    "mktYours": "Your listing",
+    "stPageLife": "Life",
+    "stTabShortOverview": "Overview",
+    "stTabShortEquip": "Gear",
+    "stTabs": "Status screens"
   },
   "Sports": {
     "eyebrow": "Sports",

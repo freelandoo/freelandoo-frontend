@@ -17158,7 +17158,11 @@
     "mktWhyNotCapsule": "Só se vende quem está no freezer.",
     "mktWhyOpenMax": "Você já tem o máximo de anúncios abertos.",
     "mktYouGet": "Você recebe {r} (taxa {f})",
-    "mktYours": "Seu anúncio"
+    "mktYours": "Seu anúncio",
+    "stPageLife": "Vida",
+    "stTabShortOverview": "Geral",
+    "stTabShortEquip": "Equip.",
+    "stTabs": "Telas do status"
   },
   "Sports": {
     "eyebrow": "Esportes",

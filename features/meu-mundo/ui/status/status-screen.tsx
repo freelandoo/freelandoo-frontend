@@ -11,19 +11,26 @@
 // Por quadro só mudam `transform` e `opacity` (escritos direto no DOM, sem
 // re-render) — nada de animar filtro ou camada do tamanho da janela.
 //
-// Navegar: setas, A/D, Q/E, 1–7, roda, arrasto ou clique no modal de lado.
+// Navegar: setas, A/D, Q/E, 1–5, roda, arrasto ou clique no modal de lado.
 // ESC/VOLTAR fecha, e tocar fora dos modais também. Celular (tela estreita):
 // um card por vez em tela cheia, deslizar para trocar.
+//
+// Status premium S1 (10/12/2026): ABAS com ícone e nome (em cima no computador,
+// embaixo no celular); aba e tecla 1–5 vão DIRETO à página (troca curta de
+// 200 ms, só opacidade/deslocamento, interrompível) — o carrossel fica para
+// setas, roda e arrasto. Painel opaco e vizinhos sem conteúdo à vista (o
+// "fantasma" atrás do texto sumiu). O modal se ajusta à janela (largura/altura
+// lógicas + escala ≥ 0,85) em vez de encolher a letra até ficar ilegível.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { ChevronLeft, ChevronRight, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, Clock, Hourglass, ScrollText, Shield, Sword, X, type LucideIcon } from "lucide-react"
 import { getToken } from "@/lib/auth"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { advXpOf, equipGear, getAdventure, type ApiResult, type GearOut, getCharacters, getGear, getLife, getWallets, postLifeActivity, postLifeBuy, postLifeNewcomer, type GearSlot } from "../../data"
 import type { BodyId, LifeFull } from "../../types"
 import { EVO, archivo } from "./evo-skin"
 import { MM } from "../hud/tokens"
-import { PAGES, StatusPage, type AdvXp, type PageActions, type PageId } from "./status-pages"
+import { PAGES, StatusPage, pageShortTitle, pageTitle, type AdvXp, type PageActions, type PageId } from "./status-pages"
 import type { LoadoutData } from "./loadout-page"
 import CharacterCapsule from "./character-capsule"
 import { PORTRAIT } from "../portraits"
@@ -31,17 +38,24 @@ import { SteamFrame } from "../kit/steam/steam-frame"
 import { SP } from "../kit/steam/steam-tokens"
 
 const N = PAGES.length
-const W = 1460
-const H = 870
+/** Tamanho lógico máximo do modal (encolhe com a janela; a escala nunca passa de 1 nem fica abaixo de 0,85). */
+const W_MAX = 1460
+const H_MAX = 870
+const ESCALA_MIN = 0.85
+/** Faixas fixas fora da escala: abas (52) + respiro (8) em cima, dica (34) embaixo, margem (40). */
+const TOPO = 60
+const BASE = 34
 const FOCO = 1500
 const PX_POR_MODAL = 520
-const DURA_TROCA = 550
+const DURA_TROCA = 420
+/** Troca por aba/tecla: curta, só opacidade e deslocamento. */
+const DURA_ABA = 200
 const DURA_ENTRADA = 600
 const DURA_SAIDA = 320
 // geometria_status.gd — por distância do centro (0, 1, 2).
 const CHAVES = [
   { x: 0, z: 0, giro: 0, alfa: 1, escuro: 0 },
-  { x: 1120, z: 820, giro: 48, alfa: 0.95, escuro: 0.5 },
+  { x: 1120, z: 820, giro: 48, alfa: 0.95, escuro: 0.78 },
   { x: 0, z: 1900, giro: 90, alfa: 0, escuro: 0.85 },
 ]
 
@@ -69,6 +83,12 @@ function estado(r: number) {
     aceso: Math.max(0, Math.min(1, 1 - a * 1.8)),
   }
 }
+
+/** Fundo do painel: grafite azulado OPACO (o cenário e os vizinhos não atravessam o texto). */
+const PANEL_BG =
+  "radial-gradient(ellipse at 85% 0%, rgba(232,182,91,0.07), transparent 55%), linear-gradient(165deg, rgba(18,23,34,0.97) 0%, rgba(11,14,20,0.97) 100%)"
+
+const TAB_ICON: Record<PageId, LucideIcon> = { sheet: Shield, life: Hourglass, equip: Sword, routine: Clock, record: ScrollText }
 
 /** Botão redondo de latão (setas, fechar). */
 const BRASS_ROUND: React.CSSProperties = {
@@ -112,7 +132,8 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
   const [start] = useState(() => Math.max(0, initialPage ? PAGES.indexOf(initialPage) : 0))
   const [sel, setSel] = useState(start)
   const [compact, setCompact] = useState(false)
-  const [scale, setScale] = useState(0.6)
+  const [scale, setScale] = useState(1)
+  const [dim, setDim] = useState({ w: W_MAX, h: H_MAX })
   // Vestuário (mm3d-16) por cima do STATUS; o retrato segue o que está vestido.
   const [capsuleOn, setCapsuleOn] = useState(false)
   const capsuleOpen = useRef(false)
@@ -212,8 +233,12 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
       const w = window.innerWidth
       const h = window.innerHeight
       setCompact(w < 980 || h < 560)
-      // Como no EVO: o da frente ocupa ~88% da largura e os vizinhos aparecem dos lados.
-      setScale(Math.min(w / (W + 760), (h - 190) / (H + 60)))
+      // S1: a frente ocupa quase toda a janela (os vizinhos são só um sinal dos lados);
+      // janela menor = modal lógico menor, letra quase do mesmo tamanho.
+      const usableH = h - TOPO - BASE - 40
+      const s = Math.max(ESCALA_MIN, Math.min(1, (w - 180) / W_MAX, usableH / H_MAX))
+      setScale(s)
+      setDim({ w: Math.min(W_MAX, Math.floor((w - 180) / s)), h: Math.min(H_MAX, Math.floor(usableH / s)) })
     }
     fit()
     window.addEventListener("resize", fit)
@@ -224,6 +249,11 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
   const modalRefs = useRef<(HTMLDivElement | null)[]>([])
   const glowRefs = useRef<(HTMLDivElement | null)[]>([])
   const dimRefs = useRef<(HTMLDivElement | null)[]>([])
+  // S1: o conteúdo de cada modal (some fora da frente) e a camada da troca por aba.
+  const contentRefs = useRef<(HTMLDivElement | null)[]>([])
+  const fadeRefs = useRef<(HTMLDivElement | null)[]>([])
+  const fadeAnim = useRef<Animation | null>(null)
+  const pendingFade = useRef(false)
   const cursor = useRef(start)
   const alvo = useRef(start)
   const tween = useRef<{ from: number; to: number; t0: number; dur: number } | null>(null)
@@ -252,6 +282,9 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
       if (g) g.style.opacity = String(e.aceso * (aceita.current ? 1 : en))
       const d = dimRefs.current[i]
       if (d) d.style.opacity = String(Math.max(e.escuro, 1 - alfa))
+      // S1: fora da frente o conteúdo apaga (nada de "STATUS EQUIPAMENTOS" atrás do texto)
+      const ct = contentRefs.current[i]
+      if (ct) ct.style.opacity = String(e.aceso)
     }
   }, [])
 
@@ -318,6 +351,33 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
     [animateTo],
   )
 
+  // S1: aba ou tecla 1–5 = DIRETO à página (sem passar pelas do meio), troca curta.
+  const jumpTo = useCallback((i: number) => {
+    const a = Math.round(alvo.current)
+    let d = (((i - a) % N) + N) % N
+    if (d > N / 2) d -= N
+    if (!d) return
+    tween.current = null
+    cursor.current = a + d
+    alvo.current = a + d
+    pendingFade.current = true
+    setSel(i)
+  }, [])
+  useEffect(() => {
+    if (!pendingFade.current) return
+    pendingFade.current = false
+    fadeAnim.current?.cancel()
+    const el = fadeRefs.current[compact ? 0 : sel]
+    if (!el || typeof el.animate !== "function" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
+    fadeAnim.current = el.animate(
+      [
+        { opacity: 0, transform: "translateY(8px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: DURA_ABA, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+    )
+  }, [sel, compact])
+
   // ── teclado e roda ───────────────────────────────────────────────────────
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -328,7 +388,7 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
       if (k === "Escape") close()
       else if (k === "ArrowLeft" || k === "a" || k === "A" || k === "q" || k === "Q") go(-1)
       else if (k === "ArrowRight" || k === "d" || k === "D" || k === "e" || k === "E" || k === "Tab") go(1)
-      else if (k.length === 1 && k >= "1" && k <= String(N)) goTo(Number(k) - 1)
+      else if (k.length === 1 && k >= "1" && k <= String(N)) jumpTo(Number(k) - 1)
       else handled = false
       if (handled) {
         e.preventDefault()
@@ -337,7 +397,7 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
     }
     window.addEventListener("keydown", onKey, true)
     return () => window.removeEventListener("keydown", onKey, true)
-  }, [close, go, goTo])
+  }, [close, go, jumpTo])
   const lastWheel = useRef(0)
   const onWheel = (e: React.WheelEvent) => {
     if (compact) return
@@ -417,38 +477,31 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
   }
 
   // ── celular: um card por vez ─────────────────────────────────────────────
-  // A página cabe na tela (sem rolagem, como no computador); a moldura é
-  // levemente translúcida (alfa no fundo, nunca backdrop-filter).
+  // A página cabe na tela; as ABAS ficam embaixo (toque ≥ 44 px), com o X ao lado.
   if (compact) {
     const page = PAGES[sel]
     return (
       <>
       <div
-        className={`${archivo.className} fixed inset-0 z-[80] flex flex-col bg-black/45`}
+        className={`${archivo.className} fixed inset-0 z-[80] flex flex-col bg-black/60`}
         style={{ paddingTop: "max(8px, env(safe-area-inset-top))", paddingBottom: "max(6px, env(safe-area-inset-bottom))" }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
       >
-        <SteamFrame className="relative mx-2 min-h-0 flex-1" cornerSize={34}>
-          <div key={page} className="h-full overflow-hidden p-2.5">
+        <SteamFrame className="relative mx-2 min-h-0 flex-1" cornerSize={34} innerStyle={{ background: PANEL_BG }}>
+          <div
+            key={page}
+            ref={(el) => {
+              fadeRefs.current[0] = el
+            }}
+            className="h-full overflow-hidden p-2.5"
+          >
             <StatusPage page={page} life={life} name={name} portrait={portrait} body={avatar} compact t={t} act={act} adv={adv} loadout={loadout} />
           </div>
         </SteamFrame>
-        {/* rodapé numa linha de 40 px: ‹ pontos › e fechar (o nome da página está no cabeçalho) */}
-        <div className="mx-2 mt-1.5 flex h-10 shrink-0 items-center gap-1">
-          <button type="button" onClick={() => go(-1)} aria-label={t("stPrev", "Tela anterior")} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={BRASS_ROUND}>
-            <ChevronLeft className="h-6 w-6" />
-          </button>
-          <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
-            <Dots sel={sel} onPick={goTo} small />
-            <span className={`${archivo.className} shrink-0 text-[12px] font-semibold leading-none`} style={{ color: EVO.mudo }}>
-              {sel + 1}/{N}
-            </span>
-          </div>
-          <button type="button" onClick={() => go(1)} aria-label={t("stNext", "Próxima tela")} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={BRASS_ROUND}>
-            <ChevronRight className="h-6 w-6" />
-          </button>
+        <div className="mx-2 mt-1.5 flex shrink-0 items-stretch gap-1">
+          <Tabs sel={sel} onPick={jumpTo} t={t} small />
           <BackButton onClick={close} t={t} icon />
         </div>
         {notice && <Notice text={notice} small />}
@@ -458,15 +511,17 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
     )
   }
 
-  // ── computador: a prateleira circular ────────────────────────────────────
-  // Só o da frente e os dois de lado desenham o conteúdo (o de trás é invisível).
+  // ── computador: abas em cima, a prateleira circular no meio ──────────────
+  // Só o da frente e os dois de lado montam o conteúdo; o de lado fica apagado.
   const rel = (i: number) => Math.abs(relativo(i, sel))
+  const W = dim.w
+  const H = dim.h
   return (
     <>
     <div
-      className={`${archivo.className} fixed inset-0 z-[80] select-none overflow-hidden`}
+      className={`${archivo.className} fixed inset-0 z-[80] flex select-none flex-col items-center justify-center overflow-hidden`}
       data-tour="status"
-      style={{ background: "radial-gradient(ellipse at 50% 55%, rgba(6,8,12,0.22), rgba(6,8,12,0.5))" }}
+      style={{ background: "radial-gradient(ellipse at 50% 55%, rgba(6,8,12,0.45), rgba(6,8,12,0.72))" }}
       onClick={(e) => {
         if (e.target === e.currentTarget && performance.now() - draggedAt.current > 250) close()
       }}
@@ -475,81 +530,91 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
     >
-      <div className="pointer-events-none absolute left-1/2 top-1/2" style={{ width: 0, height: 0, transform: `translateY(-30px) scale(${scale})` }}>
-        <div className="absolute" style={{ perspective: `${FOCO}px`, perspectiveOrigin: "0px -120px", left: 0, top: 0 }}>
-          {PAGES.map((page, i) => (
-            <div
-              key={page}
-              ref={(el) => {
-                modalRefs.current[i] = el
-              }}
-              className="pointer-events-auto absolute"
-              style={{ width: W, height: H, left: -W / 2, top: -H / 2, willChange: "transform, opacity", visibility: "hidden" }}
-              onClick={(e) => {
-                e.stopPropagation()
-                if (i !== sel && performance.now() - draggedAt.current > 250) goTo(i)
-              }}
-            >
-              {/* contorno rubi da frente: camada estática, só a opacidade anima */}
+      {/* abas no plano da tela (fora da escala: a letra não encolhe) */}
+      <div className="flex shrink-0 items-end gap-3" style={{ width: W * scale, height: TOPO - 8, marginBottom: 8 }} onClick={(e) => e.stopPropagation()}>
+        <Tabs sel={sel} onPick={jumpTo} t={t} />
+        <BackButton onClick={close} t={t} />
+      </div>
+      <div className="relative shrink-0" style={{ width: W * scale, height: H * scale }}>
+        <div className="pointer-events-none absolute left-1/2 top-1/2" style={{ width: 0, height: 0, transform: `scale(${scale})` }}>
+          <div className="absolute" style={{ perspective: `${FOCO}px`, perspectiveOrigin: "0px -120px", left: 0, top: 0 }}>
+            {PAGES.map((page, i) => (
               <div
+                key={page}
                 ref={(el) => {
-                  glowRefs.current[i] = el
+                  modalRefs.current[i] = el
                 }}
-                className="pointer-events-none absolute -inset-4"
-                style={{ opacity: 0 }}
+                className="pointer-events-auto absolute"
+                style={{ width: W, height: H, left: -W / 2, top: -H / 2, willChange: "transform, opacity", visibility: "hidden" }}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (i !== sel && performance.now() - draggedAt.current > 250) goTo(i)
+                }}
               >
-                <div className="absolute inset-[12px]" style={{ border: `2px solid ${SP.goldHi}`, boxShadow: `0 0 26px rgba(232,182,91,0.55), 0 0 60px rgba(32,217,233,0.22)` }} />
-              </div>
-              <div className="absolute inset-0">
-              <SteamFrame className="h-full" cornerSize={88} glow={false} ignite={i === sel}>
-                <div className="relative h-full w-full overflow-hidden">
-                  <div className="relative h-full px-9 pb-7 pt-6">
-                    {rel(i) <= 1 && <StatusPage page={page} life={life} name={name} portrait={portrait} body={avatar} compact={false} t={t} act={act} adv={adv} loadout={loadout} />}
-                  </div>
-                  <div
-                    ref={(el) => {
-                      dimRefs.current[i] = el
-                    }}
-                    className="pointer-events-none absolute inset-0 bg-black"
-                    style={{ opacity: 0 }}
-                  />
+                {/* contorno da frente: camada estática, só a opacidade anima */}
+                <div
+                  ref={(el) => {
+                    glowRefs.current[i] = el
+                  }}
+                  className="pointer-events-none absolute -inset-4"
+                  style={{ opacity: 0 }}
+                >
+                  <div className="absolute inset-[12px]" style={{ border: `2px solid ${SP.goldHi}`, boxShadow: `0 0 26px rgba(232,182,91,0.45)` }} />
                 </div>
-              </SteamFrame>
+                <div className="absolute inset-0">
+                  <SteamFrame className="h-full" cornerSize={88} glow={false} ignite={i === sel} innerStyle={{ background: PANEL_BG }}>
+                    <div className="relative h-full w-full overflow-hidden">
+                      <div
+                        ref={(el) => {
+                          contentRefs.current[i] = el
+                        }}
+                        className="relative h-full px-8 pb-6 pt-4"
+                      >
+                        <div
+                          ref={(el) => {
+                            fadeRefs.current[i] = el
+                          }}
+                          className="h-full"
+                        >
+                          {rel(i) <= 1 && <StatusPage page={page} life={life} name={name} portrait={portrait} body={avatar} compact={false} t={t} act={act} adv={adv} loadout={loadout} />}
+                        </div>
+                      </div>
+                      <div
+                        ref={(el) => {
+                          dimRefs.current[i] = el
+                        }}
+                        className="pointer-events-none absolute inset-0 bg-black"
+                        style={{ opacity: 0 }}
+                      />
+                    </div>
+                  </SteamFrame>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-        {/* setas, rodapé, pontos e VOLTAR — no plano da tela, fora da perspectiva */}
+        {/* setas nas bordas do painel, no plano da tela */}
         <button
           type="button"
           onClick={() => go(-1)}
           aria-label={t("stPrev", "Tela anterior")}
-          className="pointer-events-auto absolute flex items-center justify-center"
-          style={{ left: -W / 2 - 96, top: -32, width: 64, height: 64, ...BRASS_ROUND }}
+          className="absolute flex items-center justify-center"
+          style={{ left: -76, top: "50%", marginTop: -28, width: 56, height: 56, ...BRASS_ROUND }}
         >
-          <ChevronLeft className="h-8 w-8" strokeWidth={2} />
+          <ChevronLeft className="h-7 w-7" strokeWidth={2} />
         </button>
         <button
           type="button"
           onClick={() => go(1)}
           aria-label={t("stNext", "Próxima tela")}
-          className="pointer-events-auto absolute flex items-center justify-center"
-          style={{ left: W / 2 + 32, top: -32, width: 64, height: 64, ...BRASS_ROUND }}
+          className="absolute flex items-center justify-center"
+          style={{ right: -76, top: "50%", marginTop: -28, width: 56, height: 56, ...BRASS_ROUND }}
         >
-          <ChevronRight className="h-8 w-8" strokeWidth={2} />
+          <ChevronRight className="h-7 w-7" strokeWidth={2} />
         </button>
-        <div
-          className={`${archivo.className} absolute whitespace-nowrap text-[13px] font-medium`}
-          style={{ left: -W / 2, top: H / 2 + 22, color: EVO.mudo }}
-        >
-          ◀ ▶ {t("stHintSwap", "Trocar tela")} &nbsp;&nbsp; 1 – {N} {t("stHintDirect", "Ir direto")} &nbsp;&nbsp; ESC {t("stHintBack", "Voltar")}
-        </div>
-        <div className="pointer-events-auto absolute" style={{ left: -60, top: H / 2 + 24, width: 120 }}>
-          <Dots sel={sel} onPick={goTo} />
-        </div>
-        <div className="pointer-events-auto absolute" style={{ left: W / 2 + 20, top: H / 2 - 56 }}>
-          <BackButton onClick={close} t={t} big />
-        </div>
+      </div>
+      <div className={`${archivo.className} flex shrink-0 items-center whitespace-nowrap text-[13px] font-medium`} style={{ width: W * scale, height: BASE, color: EVO.mudo }}>
+        1 – {N} {t("stHintDirect", "Ir direto")} &nbsp;&nbsp; ◀ ▶ {t("stHintSwap", "Trocar tela")} &nbsp;&nbsp; ESC {t("stHintBack", "Voltar")}
       </div>
       {notice && <Notice text={notice} />}
     </div>
@@ -558,42 +623,44 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
   )
 }
 
-function Dots({ sel, onPick, small = false }: { sel: number; onPick: (i: number) => void; small?: boolean }) {
-  // Celular: pontos menores, com área de toque de 22 px em volta de cada um.
-  if (small) {
-    return (
-      <div className="flex items-center justify-center">
-        {PAGES.map((p, i) => (
-          <button key={p} type="button" aria-label={String(i + 1)} onClick={() => onPick(i)} className="flex h-[22px] items-center justify-center px-[4px]">
-            <span
-              className="block"
-              style={
-                i === sel
-                  ? { width: 18, height: 6, borderRadius: 999, background: SP.goldPlate, boxShadow: "0 0 8px rgba(32,217,233,0.6)" }
-                  : { width: 6, height: 6, borderRadius: 999, background: `${EVO.branco}55` }
-              }
-            />
-          </button>
-        ))}
-      </div>
-    )
-  }
+/**
+ * S1: as abas do STATUS — ícone + nome (e a tecla no computador). Ativa em dourado com a
+ * barra embaixo; o resto em grafite. Celular: nome curto, 48 px de altura, dividem a largura.
+ */
+function Tabs({ sel, onPick, t, small = false }: { sel: number; onPick: (i: number) => void; t: (k: string, f: string) => string; small?: boolean }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-1">
-      {PAGES.map((p, i) => (
-        <button
-          key={p}
-          type="button"
-          aria-label={String(i + 1)}
-          onClick={() => onPick(i)}
-          className="block"
-          style={
-            i === sel
-              ? { width: 26, height: 8, borderRadius: 999, background: SP.goldPlate, boxShadow: "0 0 10px rgba(32,217,233,0.65)" }
-              : { width: 8, height: 8, borderRadius: 999, background: `${EVO.branco}55` }
-          }
-        />
-      ))}
+    <div role="tablist" aria-label={t("stTabs", "Telas do status")} className={`flex min-w-0 flex-1 ${small ? "gap-1" : "gap-1.5"}`}>
+      {PAGES.map((p, i) => {
+        const on = i === sel
+        const Icon = TAB_ICON[p]
+        return (
+          <button
+            key={p}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => onPick(i)}
+            className={`${archivo.className} group relative flex min-w-0 items-center justify-center font-semibold transition-colors duration-150 ${
+              small ? "h-12 flex-1 flex-col gap-0.5 px-1 text-[12px]" : "h-[46px] gap-2.5 px-5 text-[15px]"
+            }`}
+            style={{
+              color: on ? "#FFE3A8" : EVO.mudo,
+              background: on ? "linear-gradient(180deg, #2A2418 0%, #15120C 100%)" : "rgba(13,17,25,0.92)",
+              border: `1px solid ${on ? SP.gold : "rgba(232,182,91,0.22)"}`,
+              boxShadow: on ? "inset 0 1px 0 rgba(255,214,138,0.25), 0 0 14px rgba(232,182,91,0.22)" : "none",
+            }}
+          >
+            <Icon className={small ? "h-[18px] w-[18px]" : "h-[18px] w-[18px]"} style={{ color: on ? EVO.dourado : undefined }} strokeWidth={2} />
+            <span className="truncate leading-none">{small ? pageShortTitle(p, t) : pageTitle(p, t)}</span>
+            {!small && (
+              <span className="ml-0.5 text-[11px] font-bold tabular-nums leading-none" style={{ color: on ? EVO.dourado : "rgba(166,174,186,0.6)" }}>
+                {i + 1}
+              </span>
+            )}
+            {on && <span aria-hidden className={`absolute inset-x-2 ${small ? "top-0" : "bottom-0"} h-[2px]`} style={{ background: SP.goldHi }} />}
+          </button>
+        )
+      })}
     </div>
   )
 }

@@ -35,10 +35,12 @@ import { SheetStage } from "./sheet-stage"
 import { Bar, Chamfer, CountUp, EVO, Plate, Ring, archivo, cinzel, teko, toneFor } from "./evo-skin"
 import { MM } from "../hud/tokens"
 import { faceForPortrait } from "../portraits"
-import { clanBodyNames, clanOfBody, type Clan } from "../../classes"
+import { clanBodyName, clanOfBody, isClanBody, type Clan } from "../../classes"
+import { speciesName } from "../../characters/names"
+import { LifePage } from "./life-page"
 import { ailmentWords, collapseWords, exhaustCauseWords, exhaustedQuoteWords, hospitalStayWords } from "./life-voice"
 import { heroLevelScale, heroSheet } from "../../laminas/sim/fight"
-import { LevelBadge, PowerPlate, StatBars, StatCard, useStatRows, type StatRow } from "./stat-bars"
+import { PowerPlate, StatBars, StatCard, useStatRows, type StatRow } from "./stat-bars"
 import { SoulLine } from "./soul-panel"
 import { temperLabel } from "../../soul"
 import { Active, Equipped, shownEffects, type LoadoutData } from "./loadout-page"
@@ -57,7 +59,8 @@ type Tr = (key: string, fallback: string) => string
  */
 /** 2026-11-12: + "equip" = Equipamentos (o personagem no palco com as 8 casas; equipar com brilho, número e som). */
 /** 2026-11-25 (pedido do Alex): a página Alma sumiu — a fertilidade virou barra da Ficha e o gosta/odeia foi para o cabeçalho. */
-export const PAGES = ["sheet", "equip", "routine", "record"] as const
+/** Status premium S1 (10/12/2026): 5 abas — Visão geral · Vida (nova) · Equipamentos · Rotina · Registro. */
+export const PAGES = ["sheet", "life", "equip", "routine", "record"] as const
 export type PageId = (typeof PAGES)[number]
 
 export interface PageActions {
@@ -107,8 +110,6 @@ export interface PageProps {
 
 // ─── leitura das faixas (palavra e cor para cada número) ─────────────────────
 const r0 = (v: number) => Math.round(v)
-/** mm3d-60: título em ouro envelhecido (gradiente no texto). */
-const GOLD_TEXT = "bg-[linear-gradient(180deg,#FFF3CF_0%,#FFD68A_38%,#E8B65B_62%,#B67A31_100%)] bg-clip-text text-transparent [filter:drop-shadow(0_2px_0_#000)]"
 export function hoursText(h: number | null) {
   if (h == null) return ""
   const total = Math.max(0, Math.round(h * 60))
@@ -406,12 +407,32 @@ function timeOf(iso: string, offsetMin: number) {
 
 // ─── peças comuns ─────────────────────────────────────────────────────────────
 const SUBTITLE: Record<PageId, [string, string]> = {
-  sheet: ["stPageSheet", "Ficha"],
+  sheet: ["stPageOverview", "Visão geral"],
+  life: ["stPageLife", "Vida"],
   equip: ["stPageEquip", "Equipamentos"],
   routine: ["stPageRoutine2", "Rotina"],
   record: ["stPageRecord", "Registro"],
 }
 export const pageTitle = (p: PageId, t: Tr) => t(SUBTITLE[p][0], SUBTITLE[p][1])
+/** Nome curto da aba no celular (5 abas em ~380 px, letra de 12 px). */
+const SHORT: Record<PageId, [string, string]> = {
+  sheet: ["stTabShortOverview", "Geral"],
+  life: ["stPageLife", "Vida"],
+  equip: ["stTabShortEquip", "Equip."],
+  routine: ["stPageRoutine2", "Rotina"],
+  record: ["stPageRecord", "Registro"],
+}
+export const pageShortTitle = (p: PageId, t: Tr) => t(SHORT[p][0], SHORT[p][1])
+
+/** Espécie visível do corpo ativo (classe, linha, deus, monstro). */
+function speciesOf(body: string | null | undefined, t: Tr) {
+  if (!body) return null
+  if (isClanBody(body)) return clanBodyName(body, t)
+  const base = body.replace(/_jovem$/, "")
+  const n = speciesName(base, t)
+  // corpo sem nome próprio (o "normal" de antigamente): melhor nada que o código cru
+  return n === base ? null : n
+}
 
 function Portrait({ src, size, round = false }: { src: string; size: number; round?: boolean }) {
   return (
@@ -427,24 +448,6 @@ function Portrait({ src, size, round = false }: { src: string; size: number; rou
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- retrato pequeno, local, só no jogo (admin) */}
       <img src={round ? faceForPortrait(src) : src} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-top" draggable={false} />
-    </div>
-  )
-}
-
-/** Nível + barra de XP dourada (a cor do XP nos ganhos). */
-function XpLine({ adv, t, small = false }: { adv: AdvXp; t: Tr; small?: boolean }) {
-  const p = adv.need > 0 ? Math.min(1, adv.into / adv.need) : 1
-  return (
-    <div className={`flex items-center ${small ? "gap-1.5" : "gap-2.5"}`}>
-      <span className={`${teko.className} shrink-0 font-semibold uppercase leading-none`} style={{ fontSize: small ? 13 : 22, color: "#FFD23F" }}>
-        {t("hudLevel", "Nv. {n}").replace("{n}", String(adv.level))}
-      </span>
-      <div className="min-w-0 flex-1" style={{ maxWidth: small ? 120 : 260 }}>
-        <Bar value={p * 100} color="#FFD23F" height={small ? 4 : 8} />
-      </div>
-      <span className={`${archivo.className} shrink-0 tabular-nums`} style={{ fontSize: small ? 9.5 : 13, color: EVO.mudo }}>
-        {adv.need > 0 ? `${adv.into} / ${adv.need} XP` : "MAX"}
-      </span>
     </div>
   )
 }
@@ -468,96 +471,66 @@ function TrainerLine({ tr, t, small = false }: { tr: NonNullable<AdvXp["trainer"
   )
 }
 
-function Header({ life, name, portrait, page, compact, t, adv }: Omit<PageProps, "act">) {
+/** Nível no cabeçalho: "NV 30" em Teko + a barrinha de XP (cabe nos 64 px). */
+function LevelChip({ adv, t, small = false }: { adv: AdvXp; t: Tr; small?: boolean }) {
+  const p = adv.need > 0 ? Math.min(1, adv.into / adv.need) : 1
+  return (
+    <div className="flex shrink-0 flex-col items-end gap-0.5" title={adv.need > 0 ? `${adv.into} / ${adv.need} XP` : "MAX"}>
+      <span className={`${teko.className} font-semibold uppercase leading-none`} style={{ fontSize: small ? 18 : 26, color: "#FFD23F" }}>
+        {t("hudLevel", "Nv. {n}").replace("{n}", String(adv.level))}
+      </span>
+      <div style={{ width: small ? 54 : 110 }}>
+        <Bar value={p * 100} color="#FFD23F" height={small ? 3 : 4} />
+      </div>
+      {!small && (
+        <span className={`${archivo.className} tabular-nums leading-none`} style={{ fontSize: 12, color: EVO.mudo }}>
+          {adv.need > 0 ? `${adv.into} / ${adv.need} XP` : "MAX"}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Status premium S1: UM cabeçalho de ~64 px (no celular ~44) — retrato redondo, nome, espécie ·
+ * geração · temperamento, nível e Poder. O título STATUS saiu: a aba diz onde se está. O treinador
+ * e o gosta/odeia moram na Visão geral.
+ */
+function Header({ life, name, portrait, compact, t, adv }: Omit<PageProps, "act">) {
   const c = life.character
   const days = Math.max(1, Math.floor((new Date(life.now).getTime() - new Date(c.bornAt).getTime()) / 86400000) + 1)
-  // Celular: uma faixa só (~44 px) — retrato, STATUS e a página; nome à direita.
+  const sub = [speciesOf(life.avatar, t), t("stGeneration", "Geração {n}").replace("{n}", String(c.generation)), characterTemper(c, t)].filter(Boolean).join(" · ")
   if (compact) {
     return (
-      <div className="flex shrink-0 items-center gap-2 border-b pb-1.5" style={{ borderColor: MM.border }}>
-        <Portrait src={portrait} size={28} round />
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b pb-1" style={{ borderColor: "rgba(232,182,91,0.28)" }}>
+        <Portrait src={portrait} size={32} round />
         <div className="min-w-0 flex-1">
-          <div className={`${cinzel.className} ${GOLD_TEXT} font-bold uppercase leading-[1.1] pt-[0.1em]`} style={{ fontSize: 20, letterSpacing: "0.06em" }}>
-            {t("stTitle", "Status")}
-          </div>
-          <div className={`${archivo.className} truncate text-[10.5px] font-medium uppercase leading-tight tracking-[0.08em]`} style={{ color: EVO.douradoClaro }}>
-            {pageTitle(page, t)}
-          </div>
-        </div>
-        <div className="min-w-0 max-w-[42%] text-right">
-          <div className={`${teko.className} truncate text-[16px] font-semibold uppercase leading-none`} style={{ color: EVO.branco }}>
+          <div className={`${cinzel.className} truncate text-[16px] font-bold uppercase leading-tight`} style={{ color: EVO.branco }}>
             {name}
           </div>
-          <div className={`${archivo.className} truncate text-[10px] leading-tight`} style={{ color: EVO.mudo }}>
-            {t("stGeneration", "Geração {n}").replace("{n}", String(c.generation))} · {walletText(life, t)}
+          <div className={`${archivo.className} truncate text-[12px] leading-tight`} style={{ color: EVO.mudo }}>
+            {sub}
           </div>
-          {adv && <XpLine adv={adv} t={t} small />}
-          {adv?.trainer && <TrainerLine tr={adv.trainer} t={t} small />}
-          {c.soul && <SoulLine soul={c.soul} t={t} small clan={clanOfBody(life.avatar)} />}
         </div>
+        {adv && <LevelChip adv={adv} t={t} small />}
+        {c.power != null && <PowerPlate power={c.power} t={t} small />}
       </div>
     )
   }
   return (
-    <div className="flex items-center gap-4 border-b pb-3" style={{ borderColor: MM.border }}>
+    <div className="flex h-16 shrink-0 items-center gap-4 border-b pb-2" style={{ borderColor: "rgba(232,182,91,0.28)" }}>
+      <Portrait src={portrait} size={44} round />
       <div className="min-w-0 flex-1">
-        <div className={`${cinzel.className} ${GOLD_TEXT} font-bold uppercase leading-[1.05] pt-[0.1em]`} style={{ fontSize: compact ? 44 : 76, letterSpacing: "0.06em" }}>
-          {t("stTitle", "Status")}
+        <div className={`${cinzel.className} truncate text-[24px] font-bold uppercase leading-[1.1]`} style={{ color: EVO.branco, textShadow: "0 2px 0 #000" }}>
+          {name}
         </div>
-        <div
-          className={`${teko.className} truncate font-medium uppercase`}
-          style={{ fontSize: compact ? 18 : 28, letterSpacing: compact ? "0.18em" : "0.32em", color: EVO.douradoClaro }}
-        >
-          {pageTitle(page, t)}
+        <div className={`${archivo.className} truncate text-[13px] leading-snug`} style={{ color: EVO.mudo }}>
+          <span style={{ color: EVO.douradoClaro }}>{sub}</span> · {t("stDaysLived", "{n} dias de vida").replace("{n}", String(days))} ·{" "}
+          {t("stToday", "Hoje: {c}").replace("{c}", conditionLabel(c.today.label, t))} · {walletText(life, t)}
         </div>
-        {compact && (
-          <div className="mt-1 flex items-center gap-2">
-            <Portrait src={portrait} size={34} round />
-            <span className={`${teko.className} truncate text-[22px] font-semibold uppercase leading-none`} style={{ color: EVO.branco }}>
-              {name}
-            </span>
-            <span className={`${archivo.className} truncate text-[13px]`} style={{ color: EVO.mudo }}>
-              {t("stGeneration", "Geração {n}").replace("{n}", String(c.generation))} · {walletText(life, t)}
-            </span>
-            {c.power != null && <PowerPlate power={c.power} t={t} small />}
-          </div>
-        )}
       </div>
-      {!compact && (
-        <div className="flex min-w-0 items-center gap-4">
-          <Portrait src={portrait} size={110} round />
-          <div className="min-w-0">
-            <div className={`${cinzel.className} truncate text-[44px] font-bold uppercase leading-[1]`} style={{ color: EVO.branco, textShadow: "0 2px 0 #000" }}>
-              {name}
-            </div>
-            <div className={`${teko.className} text-[26px] font-medium uppercase tracking-[0.2em]`} style={{ color: EVO.ambar }}>
-              {t("stGeneration", "Geração {n}").replace("{n}", String(c.generation))} • {characterTemper(c, t)}
-            </div>
-            <div className={`${archivo.className} text-[13px]`} style={{ color: EVO.mudo }}>
-              {t("stDaysLived", "{n} dias de vida").replace("{n}", String(days))} • {walletText(life, t)} •{" "}
-              {t("stToday", "Hoje: {c}").replace("{c}", conditionLabel(c.today.label, t))}
-            </div>
-            {/* pedido do Alex (11/11): no cabeçalho só o nível e o nível do treinador —
-                o HP foi para as barras (com defesa e ataque) e o Poder para o palco da Ficha */}
-            {adv && (
-              <div className="mt-2 flex items-center gap-4">
-                <LevelBadge level={adv.level} into={adv.into} need={adv.need} t={t} />
-                {adv.trainer && (
-                  <div className="shrink-0" style={{ width: 300 }}>
-                    <TrainerLine tr={adv.trainer} t={t} />
-                  </div>
-                )}
-              </div>
-            )}
-            {/* pedido do Alex (25/11): o gosta/odeia saiu da página Alma e mora aqui, embaixo do nível */}
-            {c.soul && (
-              <div className="mt-1.5" style={{ width: 410 }}>
-                <SoulLine soul={c.soul} t={t} clan={clanOfBody(life.avatar)} />
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {adv && <LevelChip adv={adv} t={t} />}
+      {c.power != null && <PowerPlate power={c.power} t={t} small />}
     </div>
   )
 }
@@ -1143,59 +1116,6 @@ function statOrigin(key: StatRow["key"], life: LifeFull, adv: AdvXp | null | und
   ]
 }
 
-/**
- * IDADE PELA EXPERIÊNCIA (03/12/2026, regra do Alex): jovem → adulto → velho pelo que ele vive e luta
- * (dias + vitórias ÷ 20). Velho = perto da morte (pede a criogenia); chegou lá com ≥ 20 vitórias por
- * dia = SELO DE QUALIDADE, que vale mais na mistura. Servidor antigo não manda `age`: nada aparece.
- */
-function AgePlate({ life, t }: { life: LifeFull; t: Tr }) {
-  const a = life.character.age
-  if (!a) return null
-  const stage = a.stage === "old" ? t("agOld", "Velho") : a.stage === "adult" ? t("agAdult", "Adulto") : t("agYoung", "Jovem")
-  const next = a.stage === "young" ? a.adultAt : a.oldAt
-  const pct = Math.max(0, Math.min(100, Math.round((100 * a.days) / Math.max(1, next))))
-  return (
-    <MiniPlate title={t("agTitle", "Idade pela experiência")}>
-      <div className={`${archivo.className} text-[13px] leading-snug`} style={{ color: EVO.branco }}>
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold uppercase">{stage}</span>
-          {a.quality && (
-            <span className="px-2 py-0.5 text-[11px] font-bold uppercase" style={{ background: EVO.douradoClaro, color: "#000" }}>
-              {t("agSeal", "Selo de qualidade")}
-            </span>
-          )}
-        </div>
-        {a.stage !== "old" && (
-          <>
-            <div className="mt-1 h-1.5 w-full bg-white/10">
-              <div className="h-full" style={{ width: `${pct}%`, background: EVO.douradoClaro }} />
-            </div>
-            <p className="mt-1" style={{ color: EVO.mudo }}>
-              {(a.stage === "young" ? t("agToAdult", "{d} de {n} dias para virar adulto") : t("agToOld", "{d} de {n} dias para ficar velho"))
-                .replace("{d}", String(Math.floor(a.days)))
-                .replace("{n}", String(next))}
-            </p>
-            <p className="mt-1" style={{ color: EVO.mudo }}>
-              {t("agRule", "Cada dia conta 1 e cada {w} vitórias contam mais 1. Chegar a velho com {w} vitórias por dia dá o selo de qualidade.").replace(/{w}/g, String(a.dayWins))}
-            </p>
-          </>
-        )}
-        {a.stage === "old" && (
-          <p className="mt-1 font-semibold" style={{ color: EVO.perigo }}>
-            {t("agNearDeath", "Pode morrer a qualquer momento: leve para a criogenia.")}
-          </p>
-        )}
-        <p className="mt-1" style={{ color: EVO.mudo }}>
-          {t("agMix", "Na mistura ele vale {p}% dos status.").replace(
-            "{p}",
-            a.stage === "old" ? (a.quality ? "15" : "5") : "2,5",
-          )}
-        </p>
-      </div>
-    </MiniPlate>
-  )
-}
-
 function SheetPage(props: PageProps) {
   const { life, t, adv, loadout, compact } = props
   const rows = useStatRows(life, adv?.level, t, loadout?.gear?.bag)
@@ -1213,9 +1133,19 @@ function SheetPage(props: PageProps) {
           </MiniButton>
         </SheetStage>
       )}
+      {/* S1: o treinador e o gosta/odeia saíram do cabeçalho (que agora tem 64 px) */}
+      {(adv?.trainer || c.soul) && (
+        <MiniPlate>
+          {adv?.trainer && <TrainerLine tr={adv.trainer} t={t} small={compact} />}
+          {c.soul && (
+            <div className={adv?.trainer ? "mt-1.5" : ""}>
+              <SoulLine soul={c.soul} t={t} clan={clanOfBody(life.avatar)} />
+            </div>
+          )}
+        </MiniPlate>
+      )}
       <NowBlock {...props} />
       <VitalsBlock {...props} />
-      <AgePlate life={life} t={t} />
     </>
   )
   const right = (
@@ -1342,7 +1272,6 @@ function RecordPage(props: PageProps) {
   if (props.compact)
     return (
       <div className="flex flex-col gap-3 pb-3">
-        <AgePlate life={props.life} t={props.t} />
         <CertificatePage {...props} />
         <ArchiveStatusPage {...props} />
       </div>
@@ -1351,7 +1280,6 @@ function RecordPage(props: PageProps) {
     <div className="grid h-full grid-cols-2 gap-4 overflow-hidden">
       <CertificatePage {...props} />
       <div className="min-h-0 overflow-y-auto pr-1">
-        <AgePlate life={props.life} t={props.t} />
         <ArchiveStatusPage {...props} />
       </div>
     </div>
@@ -1359,7 +1287,7 @@ function RecordPage(props: PageProps) {
 }
 
 export function StatusPage(props: PageProps) {
-  const P = { sheet: SheetPage, equip: EquipStatusPage, routine: RoutinePage, record: RecordPage }[props.page]
+  const P = { sheet: SheetPage, life: LifePage, equip: EquipStatusPage, routine: RoutinePage, record: RecordPage }[props.page]
   // Celular: a página rola dentro do card; computador: cada página cuida da altura.
   return (
     <div className={`${archivo.className} flex h-full flex-col gap-2`}>

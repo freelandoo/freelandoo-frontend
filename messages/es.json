@@ -17724,7 +17724,11 @@
     "mktWhyNotCapsule": "Solo se vende quien está en el congelador.",
     "mktWhyOpenMax": "Ya tienes el máximo de anuncios abiertos.",
     "mktYouGet": "Recibes {r} (comisión {f})",
-    "mktYours": "Tu anuncio"
+    "mktYours": "Tu anuncio",
+    "stPageLife": "Vida",
+    "stTabShortOverview": "General",
+    "stTabShortEquip": "Equipo",
+    "stTabs": "Pantallas de estado"
   },
   "Sports": {
     "eyebrow": "Deportes",
