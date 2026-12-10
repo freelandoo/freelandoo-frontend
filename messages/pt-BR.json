@@ -16985,7 +16985,17 @@
     "ageNowYoung": "Agora ele é jovem.",
     "ageAdminTag": "ADM",
     "stVolVoice": "Vozes dos personagens",
-    "stVoiceCredit": "As vozes dos personagens são geradas por IA (VoxCPM2)."
+    "stVoiceCredit": "As vozes dos personagens são geradas por IA (VoxCPM2).",
+    "stAdmin": "Admin",
+    "stResetTitle": "Zerar meu progresso",
+    "stResetLead": "Apaga TODO o progresso do Meu Mundo desta conta para testar o jogo do zero: personagens, mochila, missões, nível do treinador, néctar, Arquivo, Domínios, classe, casa e placares. Não dá para desfazer.",
+    "stResetKeeps": "Fica como está: Esmeralda, Pólens, convites trocados com outras pessoas e as configurações deste aparelho.",
+    "stResetType": "Para confirmar, digite {word}:",
+    "stResetWord": "ZERAR",
+    "stResetBtn": "Zerar meu progresso",
+    "stResetting": "Zerando…",
+    "stResetDone": "Progresso zerado. Recomeçando…",
+    "stResetFail": "Não deu para zerar: {err}"
   },
   "Sports": {
     "eyebrow": "Esportes",

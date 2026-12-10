@@ -1081,6 +1081,9 @@ export const postCharacterFuse = (token: string, a: string, b: string, species: 
 /** TESTE (só admin joga hoje): ganha um personagem da espécie na cápsula. */
 export const postCharacterTestGrant = (token: string, species: string, sex?: "m" | "f", play?: boolean) =>
   call<CharactersResult>(token, "POST", "/characters/test-grant", { species, ...(sex ? { sex } : {}), ...(play ? { play: true } : {}) })
+/** 09/12 (só admin): zera o PRÓPRIO progresso do Meu Mundo (o servidor pede a palavra "ZERAR"). */
+export const postResetMyProgress = (token: string) =>
+  call<{ ok: true; rows: number; tables: Record<string, number>; housesFreed: number }>(token, "POST", "/progress/reset", { confirm: "ZERAR" })
 /** 07/12 (só admin): o personagem ativo fica jovem ou adulto na hora, para testar os corpos. */
 export const postCharacterAdminStage = (token: string, stage: "young" | "adult") =>
   changedActive(call<CharactersResult>(token, "POST", "/characters/admin-stage", { stage }))

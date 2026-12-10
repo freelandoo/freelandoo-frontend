@@ -17571,7 +17571,17 @@
     "ageNowYoung": "They are young now.",
     "ageAdminTag": "ADM",
     "stVolVoice": "Character voices",
-    "stVoiceCredit": "Character voices are AI-generated (VoxCPM2)."
+    "stVoiceCredit": "Character voices are AI-generated (VoxCPM2).",
+    "stAdmin": "Admin",
+    "stResetTitle": "Reset my progress",
+    "stResetLead": "Deletes ALL of this account's Meu Mundo progress so you can test the game from scratch: characters, backpack, quests, trainer level, nectar, Archive, Domains, class, house and scores. This cannot be undone.",
+    "stResetKeeps": "Kept as is: Emeralds, Pollens, invites exchanged with other people and this device's settings.",
+    "stResetType": "To confirm, type {word}:",
+    "stResetWord": "RESET",
+    "stResetBtn": "Reset my progress",
+    "stResetting": "Resetting…",
+    "stResetDone": "Progress reset. Starting over…",
+    "stResetFail": "Could not reset: {err}"
   },
   "Sports": {
     "eyebrow": "Sports",

@@ -143,7 +143,7 @@ export function StartScreen({ done, total, hero, species, canLab, admin, onEnter
       </div>
 
       {panel === "lab" && <StartLab admin={admin} onClose={() => setPanel(null)} onChanged={onHeroChange} />}
-      {panel === "settings" && <StartSettings onClose={() => setPanel(null)} />}
+      {panel === "settings" && <StartSettings admin={admin} onClose={() => setPanel(null)} />}
       <div className={s.black} data-on={leaving ? "" : undefined} />
     </div>
   )

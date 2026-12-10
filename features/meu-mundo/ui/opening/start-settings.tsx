@@ -11,7 +11,9 @@
 // Dentro do jogo ficou só "Controles" (a dica na tela) e o item "Tela de início".
 
 import { useEffect, useState } from "react"
-import { Gamepad2, Gauge, Languages, Volume2, VolumeX, X } from "lucide-react"
+import { Gamepad2, Gauge, Languages, ShieldAlert, Volume2, VolumeX, X } from "lucide-react"
+import { getToken } from "@/lib/auth"
+import { postResetMyProgress } from "../../data"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { useLocaleSwitch } from "@/components/i18n/use-locale-switch"
 import { LOCALE_FLAGS, LOCALE_LABELS, SUPPORTED_LOCALES } from "@/lib/i18n/config"
@@ -36,15 +38,52 @@ const VOLUMES: [keyof Omit<AudioPrefs, "muted">, string, string][] = [
   ["voice", "stVolVoice", "Vozes dos personagens"],
 ]
 
-type Tab = "graphics" | "sound" | "controls" | "language"
+type Tab = "graphics" | "sound" | "controls" | "language" | "admin"
 
-export function StartSettings({ onClose }: { onClose: () => void }) {
+/** Chaves do navegador que são PREFERÊNCIA do aparelho (ficam ao zerar); o resto do jogo sai. */
+const KEEP_LOCAL = new Set(["mm_audio_v1", "mm-quality", "mm-quality-auto", "mm:jetpack:sound", "mm_fight_probe"])
+const MM_LOCAL = /^(mm[-_:.]|freelandoo:mm-|qn_)/
+
+function clearLocalProgress() {
+  try {
+    const keys: string[] = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k && MM_LOCAL.test(k) && !KEEP_LOCAL.has(k)) keys.push(k)
+    }
+    keys.forEach((k) => localStorage.removeItem(k))
+  } catch {
+    /* navegador sem localStorage: só o servidor zera */
+  }
+}
+
+export function StartSettings({ onClose, admin = false }: { onClose: () => void; admin?: boolean }) {
   const t = useTranslations("MeuMundo")
   const { locale, change } = useLocaleSwitch()
   const [tab, setTab] = useState<Tab>("graphics")
   const [quality, setQuality] = useState<QualityChoice>("auto")
   const [tier, setTier] = useState<string | null>(null)
   const [audio, setAudio] = useState<AudioPrefs | null>(null)
+  // 09/12 (só admin): zerar o progresso da própria conta
+  const [word, setWord] = useState("")
+  const [resetting, setResetting] = useState(false)
+  const [resetMsg, setResetMsg] = useState<string | null>(null)
+  const confirmWord = t("stResetWord", "ZERAR")
+  const doReset = async () => {
+    const token = getToken()
+    if (!token || word.trim().toUpperCase() !== confirmWord.toUpperCase() || resetting) return
+    setResetting(true)
+    setResetMsg(null)
+    const r = await postResetMyProgress(token)
+    if (!r.ok) {
+      setResetting(false)
+      setResetMsg(t("stResetFail", "Não deu para zerar: {err}").replace("{err}", r.error))
+      return
+    }
+    clearLocalProgress()
+    setResetMsg(t("stResetDone", "Progresso zerado. Recomeçando…"))
+    window.setTimeout(() => window.location.reload(), 900)
+  }
   // localStorage e GPU só existem no navegador: lê depois de montar.
   useEffect(() => {
     setQuality(loadQualityChoice())
@@ -72,6 +111,7 @@ export function StartSettings({ onClose }: { onClose: () => void }) {
     ["sound", audio?.muted ? <VolumeX key="s" /> : <Volume2 key="s" />, t("menuSound", "Som")],
     ["controls", <Gamepad2 key="c" />, t("menuControls", "Controles")],
     ["language", <Languages key="l" />, t("menuLanguage", "Idioma")],
+    ...(admin ? ([["admin", <ShieldAlert key="a" />, t("stAdmin", "Admin")]] as [Tab, React.ReactNode, string][]) : []),
   ]
 
   return (
@@ -160,6 +200,38 @@ export function StartSettings({ onClose }: { onClose: () => void }) {
               <h3>{t("stCtlPc", "No computador")}</h3>
               <p>{t("helpDesktop4", "WASD ou setas: andar · Shift: corrida lenta · Espaço: pular · Arraste: girar a câmera · Roda: zoom · E: interagir · M: menu")}</p>
               <p>{t("helpDriveDesktop", "W/↑ acelerar · S/↓ frear (parado, ré) · A/D ou ←/→ direção · Espaço: freio de mão · E: sair")}</p>
+            </section>
+          )}
+
+          {tab === "admin" && admin && (
+            <section>
+              <h3 className="mb-2 text-[15px] font-extrabold">{t("stResetTitle", "Zerar meu progresso")}</h3>
+              <p className={s.lead}>
+                {t(
+                  "stResetLead",
+                  "Apaga TODO o progresso do Meu Mundo desta conta para testar o jogo do zero: personagens, mochila, missões, nível do treinador, néctar, Arquivo, Domínios, classe, casa e placares. Não dá para desfazer."
+                )}
+              </p>
+              <p className={s.note}>{t("stResetKeeps", "Fica como está: Esmeralda, Pólens, convites trocados com outras pessoas e as configurações deste aparelho.")}</p>
+              <p className={s.note}>{t("stResetType", "Para confirmar, digite {word}:").replace("{word}", confirmWord)}</p>
+              <input
+                className={s.dangerInput}
+                value={word}
+                onChange={(e) => setWord(e.target.value)}
+                placeholder={confirmWord}
+                autoComplete="off"
+                spellCheck={false}
+                aria-label={t("stResetType", "Para confirmar, digite {word}:").replace("{word}", confirmWord)}
+              />
+              <button
+                type="button"
+                className={s.danger}
+                disabled={resetting || word.trim().toUpperCase() !== confirmWord.toUpperCase()}
+                onClick={() => void doReset()}
+              >
+                {resetting ? t("stResetting", "Zerando…") : t("stResetBtn", "Zerar meu progresso")}
+              </button>
+              {resetMsg && <p className={s.note} role="status">{resetMsg}</p>}
             </section>
           )}
 

@@ -465,7 +465,7 @@
 }
 .tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: 6px;
   margin-top: 14px;
 }
@@ -894,4 +894,34 @@
   .motes {
     display: none;
   }
+}
+/* 09/12: aba Admin — zerar o progresso da própria conta */
+.danger {
+  width: 100%;
+  height: 46px;
+  margin-top: 10px;
+  border: 1px solid #ff6b6b;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #e5484d 0%, #a51d24 100%);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.danger:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.dangerInput {
+  width: 100%;
+  height: 44px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 107, 107, 0.6);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
 }

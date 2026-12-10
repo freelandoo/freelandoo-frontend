@@ -17551,7 +17551,17 @@
     "ageNowYoung": "Ahora es joven.",
     "ageAdminTag": "ADM",
     "stVolVoice": "Voces de los personajes",
-    "stVoiceCredit": "Las voces de los personajes son generadas por IA (VoxCPM2)."
+    "stVoiceCredit": "Las voces de los personajes son generadas por IA (VoxCPM2).",
+    "stAdmin": "Admin",
+    "stResetTitle": "Reiniciar mi progreso",
+    "stResetLead": "Borra TODO el progreso de Meu Mundo de esta cuenta para probar el juego desde cero: personajes, mochila, misiones, nivel del entrenador, néctar, Archivo, Dominios, clase, casa y marcadores. No se puede deshacer.",
+    "stResetKeeps": "Se mantiene igual: Esmeraldas, Pólenes, invitaciones intercambiadas con otras personas y la configuración de este dispositivo.",
+    "stResetType": "Para confirmar, escribe {word}:",
+    "stResetWord": "REINICIAR",
+    "stResetBtn": "Reiniciar mi progreso",
+    "stResetting": "Reiniciando…",
+    "stResetDone": "Progreso reiniciado. Empezando de nuevo…",
+    "stResetFail": "No se pudo reiniciar: {err}"
   },
   "Sports": {
     "eyebrow": "Deportes",
