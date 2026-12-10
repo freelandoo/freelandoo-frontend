@@ -22,11 +22,11 @@ export const TAIL_SWAY_BODIES: ReadonlySet<string> = new Set(["vampiro_brasa"])
 
 /** Ajuste do movimento (graus, segundos, Hz). */
 export const TAIL = {
-  rest: [2, 6] as const,
-  sway: [2, 4] as const,
+  rest: [1.5, 4.5] as const,
+  sway: [3, 5] as const,
   hz: [0.45, 0.7] as const,
   /** amplitude lado a lado por osso: da base até a ponta (graus), × sorteio 0,75–1,15 */
-  side: [2.5, 7] as const,
+  side: [3.5, 9.5] as const,
   /** sobe-desce (fração do lado a lado) */
   lift: 0.35,
   /** atraso de fase entre ossos vizinhos (rad) */
