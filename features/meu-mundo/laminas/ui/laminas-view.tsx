@@ -50,6 +50,8 @@ import { guideMemory, rememberGuide } from "../../guide"
 import type { DomainStageSpec } from "../engine/domain-stage"
 import type { DuelChannel } from "../engine/duel-link"
 import { useSceneSwitch } from "../../ui/loading/use-scene-switch"
+import { rankedStats } from "../../characters/rules"
+import { lifeRank } from "../../characters/life-rank"
 
 /** Luta vinda de um monstro da cidade (id na sala do centro). */
 export interface LaminasEncounter {
@@ -508,7 +510,8 @@ function LaminasScreen({
       if (token && !fromServer)
         void getLife(token).then((r) => {
           if (!alive || !r.ok || !r.data) return
-          const at = r.data.character.attributes
+          // CLASSE (10/12/2026): a classe multiplica os atributos que lutam (o mesmo rankedStats do servidor)
+          const at = rankedStats(r.data.character.attributes, lifeRank(r.data.character))
           gameRef.current?.setStats({ intelligence: at.intelligence, strength: at.strength, speed: at.speed })
         })
     } catch (err) {

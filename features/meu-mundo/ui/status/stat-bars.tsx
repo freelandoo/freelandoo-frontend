@@ -22,6 +22,8 @@ import type { LifeFull } from "../../types"
 import type { GearBag } from "../../data"
 import { useLocale } from "@/components/i18n/I18nProvider"
 import { heroSheet } from "../../laminas/sim/fight"
+import { rankedStats } from "../../characters/rules"
+import { lifeRank } from "../../characters/life-rank"
 import { anton } from "../hud/fight-plate"
 import { archivo, EVO, teko } from "./evo-skin"
 import { currentUiFx } from "../kit/steam/fx-tier"
@@ -116,12 +118,17 @@ const COLORS = { hp: "#FF168A", fert: "#FF6FB0", def: "#2F8BFF", atk: "#FF2E55",
  * × (1 + equipamento) × (1 + % da classe). Sem a mochila carregada = sem peça.
  */
 export function finalSheet(life: LifeFull, level: number | undefined, bag?: GearBag | null) {
-  return heroSheet(life.avatar, level ?? 1, life.character.attributes, bag?.bonus, undefined, bag?.classGear ?? { flat: {}, pct: {} })
+  return heroSheet(life.avatar, level ?? 1, rankedAttrs(life), bag?.bonus, undefined, bag?.classGear ?? { flat: {}, pct: {} })
+}
+
+/** Os atributos com o bônus da CLASSE do personagem (10/12/2026: o mesmo rankedStats do servidor na luta e no Poder). */
+export function rankedAttrs(life: LifeFull): LifeFull["character"]["attributes"] {
+  return rankedStats(life.character.attributes, lifeRank(life.character))
 }
 
 /** As 6 linhas, na ordem pedida. `level` = nível de aventura (sem = nível 1). `bag` = a mochila (peças vestidas). */
 export function useStatRows(life: LifeFull, level: number | undefined, t: Tr, bag?: GearBag | null): StatRow[] {
-  const at = life.character.attributes
+  const at = rankedAttrs(life)
   const h = finalSheet(life, level, bag)
   return [
     // pedido do Alex (11/11): o HP mora aqui, com defesa e ataque (saiu do cabeçalho)

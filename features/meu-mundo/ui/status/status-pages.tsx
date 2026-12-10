@@ -37,6 +37,8 @@ import { MM } from "../hud/tokens"
 import { faceForPortrait } from "../portraits"
 import { clanBodyName, clanOfBody, isClanBody, type Clan } from "../../classes"
 import { speciesName } from "../../characters/names"
+import { CHAR_RANK_PCT, rankedStats } from "../../characters/rules"
+import { lifeRank } from "../../characters/life-rank"
 import { LifePage } from "./life-page"
 import { ailmentWords, collapseWords, exhaustCauseWords, exhaustedQuoteWords, hospitalStayWords } from "./life-voice"
 import { heroLevelScale, heroSheet } from "../../laminas/sim/fight"
@@ -1118,7 +1120,12 @@ function AilmentsPlate({ ailments, clan, t }: { ailments?: LifeAilment[]; clan: 
 function statOrigin(key: StatRow["key"], life: LifeFull, adv: AdvXp | null | undefined, loadout: LoadoutData | undefined, t: Tr): [string, string][] {
   const at = life.character.attributes as unknown as Record<string, number> & { floors?: Record<string, number> }
   const level = adv?.level ?? 1
-  const stats = { strength: at.strength, speed: at.speed, intelligence: at.intelligence, dexterity: at.dexterity ?? 0 }
+  const raw = { strength: at.strength, speed: at.speed, intelligence: at.intelligence, dexterity: at.dexterity ?? 0 }
+  // CLASSE (10/12/2026): a classe multiplica os atributos na ficha (rankedStats, o mesmo da luta)
+  const rank = lifeRank(life.character)
+  const rankPct = rank ? CHAR_RANK_PCT[rank] : 0
+  const stats = rankedStats(raw, rank)
+  const rankRow: [string, string][] = rankPct > 0 ? [[t("lkRank", "Classe"), `+${rankPct}%`]] : []
   // a ficha da luta nova (status da classe): sem peça = classGear vazio
   const bag = loadout?.gear?.bag
   const none = { flat: {}, pct: {} }
@@ -1152,6 +1159,7 @@ function statOrigin(key: StatRow["key"], life: LifeFull, adv: AdvXp | null | und
     return [
       [t("lkBase", "Personagem"), String(Math.round(key === "str" ? zero.acc : zero.spd))],
       [t("lkTrained", "Treino"), `${sign(trainedV)}%`],
+      ...rankRow,
       [t("lkLevelFight2", "Nível"), lvAttr ? `${sign(lvAttr)}%` : "—"],
       [t("lkGear", "Equipamento"), sign(key === "str" ? full.acc - lv.acc : full.spd - lv.spd)],
       [t("lkFloor", "Piso"), floorV],
@@ -1159,6 +1167,7 @@ function statOrigin(key: StatRow["key"], life: LifeFull, adv: AdvXp | null | und
   }
   return [
     [t("lkTrained", "Treino"), String(trainedV)],
+    ...(rankPct > 0 ? [[t("lkRank", "Classe"), sign((Number(stats[k]) || 0) - (Number(raw[k]) || 0))] as [string, string]] : []),
     [t("lkLevelFight2", "Nível"), sign(lvAttr)],
     [t("lkFloor", "Piso"), floorV],
   ]

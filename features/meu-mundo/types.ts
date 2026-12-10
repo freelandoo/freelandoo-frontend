@@ -303,6 +303,8 @@ export type PracticeAttr = "strength" | "intelligence" | "dexterity" | "speed" |
 export type LifeActivity = "idle" | "lying" | "sleeping" | "studying" | "training" | "working" | "hospital" | "praying" | "jail"
 
 export interface LifeCharacter {
+  /** CLASSE (10/12/2026): quem é este personagem; `rank` = classe do indivíduo (E … divine = "Mítica"). */
+  identity?: { rank?: string | null } & Record<string, unknown>
   generation: number
   bornAt: string
   deathSeen: boolean
