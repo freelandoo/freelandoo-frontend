@@ -399,6 +399,8 @@ export interface LifeCharacter {
    * oldAt (perto da morte); selo de qualidade = chegou a velho com ≥ dayWins vitórias por dia.
    */
   age?: { stage: "young" | "adult" | "old"; days: number; wins: number; adultAt: number; oldAt: number; dayWins: number; quality: boolean; oldSince: string | null; final: boolean }
+  /** LONGEVIDADE (status premium, 10/12/2026): o servidor decide; a página Vida só desenha. Servidor antigo não manda. */
+  longevity?: LifeLongevity
   /** Necessidades de agora, da mais urgente para a mais leve. */
   needs?: LifeNeed[]
   /** VS1 (2026-11-14): males com nome do mundo, o grave primeiro (o servidor decide). Servidor antigo não manda. */
@@ -406,6 +408,32 @@ export interface LifeCharacter {
   today: { day: string; score: number; label: "otima" | "boa" | "regular" | "ruim" | "critica"; hours: Record<LifeActivity, number> }
   /** Ritmo de caminhada: 1 normal, 0,7 cansado, 0,42 exausto. */
   pace: number
+}
+
+/** Os 7 Domínios, na ordem do `need` (a mesma dos frutos ancestrais). */
+export type FruitDomain = "floresta" | "canion" | "gelo" | "fabrica" | "vulcao" | "orbital" | "vermelha"
+
+/**
+ * LONGEVIDADE (status premium, 10/12/2026; regra em meuMundoLife.js LONGEVITY): dias em "idade pela
+ * experiência". `original` = base da espécie × vigor de nascença; `expected` = original × (1 + frutos) − perda;
+ * `remaining` = faixa estimada (nunca o dia); `history` = [dia, expectativa, idade natural, perda] por dia fechado.
+ */
+export interface LifeLongevity {
+  base: number
+  vigor: number
+  vigorTier: "common" | "rare" | "epic" | "legendary"
+  fruitsPct: number
+  lossDays: number
+  original: number
+  expected: number
+  modifier: number
+  age: number
+  oldAt: number
+  remaining: [number, number]
+  dev: number
+  fruits: Record<FruitDomain, number | null>
+  fruitPct: Record<FruitDomain, number>
+  history: [string, number, number, number][]
 }
 
 export type LifeMealState = "eaten" | "missed" | "open" | "partial" | "late" | "upcoming"

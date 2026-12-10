@@ -43,7 +43,7 @@ import { heroLevelScale, heroSheet } from "../../laminas/sim/fight"
 import { PowerPlate, StatBars, StatCard, useStatRows, type StatRow } from "./stat-bars"
 import { SoulLine } from "./soul-panel"
 import { temperLabel } from "../../soul"
-import { Active, Equipped, shownEffects, type LoadoutData } from "./loadout-page"
+import { Active, shownEffects, type LoadoutData } from "./loadout-page"
 import { CertificateDoc } from "./certificate-doc"
 import { ArchivePage } from "../archive/archive-page"
 
@@ -496,7 +496,7 @@ function LevelChip({ adv, t, small = false }: { adv: AdvXp; t: Tr; small?: boole
  * geração · temperamento, nível e Poder. O título STATUS saiu: a aba diz onde se está. O treinador
  * e o gosta/odeia moram na Visão geral.
  */
-function Header({ life, name, portrait, compact, t, adv }: Omit<PageProps, "act">) {
+function Header({ life, name, portrait, page, compact, t, adv }: Omit<PageProps, "act">) {
   const c = life.character
   const days = Math.max(1, Math.floor((new Date(life.now).getTime() - new Date(c.bornAt).getTime()) / 86400000) + 1)
   const sub = [speciesOf(life.avatar, t), t("stGeneration", "Geração {n}").replace("{n}", String(c.generation)), characterTemper(c, t)].filter(Boolean).join(" · ")
@@ -513,7 +513,8 @@ function Header({ life, name, portrait, compact, t, adv }: Omit<PageProps, "act"
           </div>
         </div>
         {adv && <LevelChip adv={adv} t={t} small />}
-        {c.power != null && <PowerPlate power={c.power} t={t} small />}
+        {/* celular: na Visão geral e em Equipamentos o Poder já está grande no palco (o nome não cabe com os dois) */}
+        {c.power != null && page !== "sheet" && page !== "equip" && <PowerPlate power={c.power} t={t} small />}
       </div>
     )
   }
@@ -989,8 +990,21 @@ function NowBlock({ life, portrait, t, act, body }: PageProps) {
   )
 }
 
+/** Os 4 vitais do dia (Saúde, Energia, Estresse, Saciedade) em 2 × 2. */
+function VitalMeters({ life, t }: { life: LifeFull; t: Tr }) {
+  const v = life.character.vitals
+  return (
+    <div className="grid grid-cols-2 gap-1.5">
+      <MiniMeter icon={<Heart />} color={EVO.perigo} label={t("stHealth", "Saúde")} value={v.health} max={Math.max(1, v.vitality)} barColor={toneFor(v.health)} tag={healthTag(v.health, t)} />
+      <MiniMeter icon={<Zap />} color={EVO.ambar} label={t("stEnergy", "Energia")} value={v.energy} barColor={`linear-gradient(90deg, ${EVO.ambarFundo}, ${EVO.ambar})`} tag={energyTag(v.energy, t)} />
+      <MiniMeter icon={<Activity />} color={EVO.roxo} label={t("stStress", "Estresse")} value={v.stress} barColor={toneFor(v.stress, "low")} tag={stressTag(v.stress, t)} />
+      <MiniMeter icon={<Utensils />} color={EVO.bom} label={t("stSatiety", "Saciedade")} value={v.satiety} barColor={toneFor(v.satiety)} tag={satietyTag(v.satiety, t)} />
+    </div>
+  )
+}
+
 /** Os 5 vitais (4 + Vitalidade), o Porte e, só quando passam de 30%, Desgaste e Corrosão (D8, D10); a Cinza (VS2) a partir de 25. */
-function VitalsBlock({ life, t }: PageProps) {
+function VitalsBlock({ life, t, meters = true }: PageProps & { meters?: boolean }) {
   const c = life.character
   const v = c.vitals
   const h = c.health
@@ -1004,12 +1018,7 @@ function VitalsBlock({ life, t }: PageProps) {
   ].filter((g): g is readonly [string, number] => !!g)
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="grid grid-cols-2 gap-1.5">
-        <MiniMeter icon={<Heart />} color={EVO.perigo} label={t("stHealth", "Saúde")} value={v.health} max={Math.max(1, v.vitality)} barColor={toneFor(v.health)} tag={healthTag(v.health, t)} />
-        <MiniMeter icon={<Zap />} color={EVO.ambar} label={t("stEnergy", "Energia")} value={v.energy} barColor={`linear-gradient(90deg, ${EVO.ambarFundo}, ${EVO.ambar})`} tag={energyTag(v.energy, t)} />
-        <MiniMeter icon={<Activity />} color={EVO.roxo} label={t("stStress", "Estresse")} value={v.stress} barColor={toneFor(v.stress, "low")} tag={stressTag(v.stress, t)} />
-        <MiniMeter icon={<Utensils />} color={EVO.bom} label={t("stSatiety", "Saciedade")} value={v.satiety} barColor={toneFor(v.satiety)} tag={satietyTag(v.satiety, t)} />
-      </div>
+      {meters && <VitalMeters life={life} t={t} />}
       <MiniPlate
         title={t("stVitality", "Vitalidade")}
       >
@@ -1116,6 +1125,17 @@ function statOrigin(key: StatRow["key"], life: LifeFull, adv: AdvXp | null | und
   ]
 }
 
+/** Vigor de nascença que o servidor manda na longevidade (status premium S3); servidor antigo = null. */
+function vigorOf(life: LifeFull): string | null {
+  const lon = (life.character as LifeCharacter & { longevity?: { vigorTier?: string } | null }).longevity
+  return lon?.vigorTier ?? null
+}
+
+/**
+ * Status premium S2 — VISÃO GERAL: o palco 3D ocupa a coluna da esquerda inteira (temperamento,
+ * vigor, Poder); à direita, "Agora" + os 4 vitais, as 8 barras, treinador/gosta-odeia e a
+ * vitalidade com os males. O Equipado mora na aba Equipamentos.
+ */
 function SheetPage(props: PageProps) {
   const { life, t, adv, loadout, compact } = props
   const rows = useStatRows(life, adv?.level, t, loadout?.gear?.bag)
@@ -1123,55 +1143,63 @@ function SheetPage(props: PageProps) {
   const c = life.character
   if (c.status === "dead") return compact ? <DeadPageC {...props} /> : <DeadPage {...props} />
   const row = pick ? rows.find((r) => r.key === pick) : undefined
-  const data = loadout ?? NO_LOADOUT
-  const left = (
-    <>
-      {props.body && (
-        <SheetStage body={props.body} portrait={props.portrait} name={props.name} temper={characterTemper(c, t)} power={c.power ?? null} level={adv?.level ?? null} height={compact ? 300 : 340} t={t}>
-          <MiniButton onClick={props.act.openCharacters} active h={28}>
-            <Users className="h-3.5 w-3.5" /> {t("stCharacters", "Personagens")}
-          </MiniButton>
-        </SheetStage>
-      )}
-      {/* S1: o treinador e o gosta/odeia saíram do cabeçalho (que agora tem 64 px) */}
-      {(adv?.trainer || c.soul) && (
-        <MiniPlate>
-          {adv?.trainer && <TrainerLine tr={adv.trainer} t={t} small={compact} />}
-          {c.soul && (
-            <div className={adv?.trainer ? "mt-1.5" : ""}>
-              <SoulLine soul={c.soul} t={t} clan={clanOfBody(life.avatar)} />
-            </div>
-          )}
-        </MiniPlate>
-      )}
-      <NowBlock {...props} />
-      <VitalsBlock {...props} />
-    </>
+  const stage = props.body && (
+    <SheetStage
+      body={props.body}
+      portrait={props.portrait}
+      name={props.name}
+      temper={characterTemper(c, t)}
+      power={c.power ?? null}
+      level={adv?.level ?? null}
+      vigor={vigorOf(life)}
+      height={compact ? 300 : "fill"}
+      t={t}
+    >
+      <MiniButton onClick={props.act.openCharacters} active h={compact ? 28 : 34}>
+        <Users className="h-3.5 w-3.5" /> {t("stCharacters", "Personagens")}
+      </MiniButton>
+    </SheetStage>
   )
-  const right = (
-    <>
-      <StatBars life={life} level={adv?.level} t={t} small onPick={setPick} bag={loadout?.gear?.bag} />
-      <MiniPlate title={t("lkEquipped", "Equipado")}>
-        <Equipped data={data} t={t} onPickSlot={props.act.openBag} />
-      </MiniPlate>
-      {shownEffects(life).length > 0 && (
-        <MiniPlate title={t("lkActive", "Efeitos ativos")}>
-          <Active life={life} t={t} />
-        </MiniPlate>
+  const extra = (adv?.trainer || c.soul) && (
+    <MiniPlate>
+      {adv?.trainer && <TrainerLine tr={adv.trainer} t={t} small={compact} />}
+      {c.soul && (
+        <div className={adv?.trainer ? "mt-1.5" : ""}>
+          <SoulLine soul={c.soul} t={t} clan={clanOfBody(life.avatar)} />
+        </div>
       )}
-    </>
+    </MiniPlate>
+  )
+  const effects = shownEffects(life).length > 0 && (
+    <MiniPlate title={t("lkActive", "Efeitos ativos")}>
+      <Active life={life} t={t} />
+    </MiniPlate>
   )
   return (
     <>
       {compact ? (
         <div className="flex flex-col gap-2 pb-3">
-          {left}
-          {right}
+          {stage}
+          <NowBlock {...props} />
+          <VitalMeters life={life} t={t} />
+          <StatBars life={life} level={adv?.level} t={t} small onPick={setPick} bag={loadout?.gear?.bag} />
+          {extra}
+          <VitalsBlock {...props} meters={false} />
+          {effects}
         </div>
       ) : (
-        <div className="grid h-full grid-cols-2 gap-4 overflow-y-auto pr-1">
-          <div className="flex flex-col gap-2">{left}</div>
-          <div className="flex flex-col gap-2">{right}</div>
+        <div className="grid h-full grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] gap-5">
+          <div className="flex min-h-0 flex-col">{stage}</div>
+          <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto pr-1">
+            <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-2.5">
+              <NowBlock {...props} />
+              <VitalMeters life={life} t={t} />
+            </div>
+            <StatBars life={life} level={adv?.level} t={t} small onPick={setPick} bag={loadout?.gear?.bag} />
+            {extra}
+            <VitalsBlock {...props} meters={false} />
+            {effects}
+          </div>
         </div>
       )}
       {row && <StatCard row={row} origin={statOrigin(row.key, life, adv, loadout, t)} t={t} onClose={() => setPick(null)} />}

@@ -825,6 +825,8 @@ export const decideWeapon = (token: string, instance: string, decision: "accept"
 /** F5: manutenção no Ferreiro da Forja / Arsenal (uma cópia ou todas as vestidas). */
 export const gearCare = (token: string, key: string, target: { instance: string } | { all: true }, at: "forja" | "arsenal") =>
   call<GearOut>(token, "POST", "/gear/care", { key, at, ...target })
+/** Status premium S4: COMER o fruto ancestral (`item` = fruto_<domínio>) — o personagem ativo, uma vez por fruto. */
+export const eatFruit = (token: string, key: string, item: string) => call<GearOut>(token, "POST", "/gear/eat-fruit", { item, key })
 export const starWeapon = (token: string, instance: string, donor: string, key: string, version?: number) =>
   call<GearOut>(token, "POST", "/gear/weapon/stars", { instance, donor, key, ...(version != null ? { version } : {}) })
 /** weapon-v1: MONTAR a arma escolhida com os fragmentos da classe dela (nasce nível 1, 1 estrela, não vestida). */

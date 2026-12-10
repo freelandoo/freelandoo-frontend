@@ -7,6 +7,11 @@
 // palco TROCAM o que está nele: Corpo = o personagem; Alma = o mesmo corpo em
 // holograma na cor da alma.
 //
+// Status premium S2 (10/12/2026): o palco ocupa a coluna inteira da Visão geral
+// (`height="fill"`); o nome mora no cabeçalho, aqui ficam temperamento, vigor de
+// nascença (quando o servidor manda a longevidade) e o Poder — sem Poder, o bloco
+// some (nunca "PODER —").
+//
 // Custo: um motor próprio só enquanto o palco está À VISTA (IntersectionObserver;
 // a página vizinha do carrossel não liga o dela) e descartado ao sair. No nível `low`
 // do jogo e sem WebGL, fica o retrato de antes.
@@ -15,6 +20,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { anton } from "../hud/fight-plate"
 import { TYPE } from "../kit/type-scale"
 import { archivo } from "./evo-skin"
+import { useLocale } from "@/components/i18n/I18nProvider"
 import type { BodyId } from "../../types"
 import type { CharacterStage } from "../../engine/character-stage"
 import { BACKDROP, StageBackdrop } from "../kit/stage-backdrop"
@@ -24,6 +30,14 @@ type Tab = "body" | "soul"
 
 /** Pés a 90% da altura, um pouco à direita (o texto mora à esquerda); corpo com 80% da altura. */
 const FRAME = { feetX: 0.66, feetY: 0.9, figure: 0.8, still: true, face: Math.PI - 0.35 }
+/** Palco alto (coluna inteira): figura no centro e um pouco menor (corpos largos cabem na largura). */
+const FRAME_TALL = { feetX: 0.56, feetY: 0.9, figure: 0.74, still: true, face: Math.PI - 0.35 }
+
+/** Vigor de nascença (status premium): cor da faixa, a mesma da raridade. */
+export const VIGOR_COLOR: Record<string, string> = { common: "#9AA4B2", rare: "#4FA3FF", epic: "#B26BFF", legendary: "#F2B705" }
+export function vigorLabel(tier: string, t: Tr) {
+  return tier === "legendary" ? t("vigLegendary", "Lendário") : tier === "epic" ? t("vigEpic", "Épico") : tier === "rare" ? t("vigRare", "Raro") : t("vigCommon", "Comum")
+}
 const LOOK: Record<Tab, { holo: boolean; color: string; accent: string }> = {
   body: { holo: false, color: "#FFD68A", accent: "#FFFFFF" },
   soul: { holo: true, color: "#B98AFF", accent: "#F2E6FF" },
@@ -41,6 +55,7 @@ export function SheetStage({
   power,
   level,
   height,
+  vigor = null,
   t,
   children,
 }: {
@@ -50,7 +65,10 @@ export function SheetStage({
   temper: string
   power: number | null
   level: number | null
-  height: number
+  /** px, ou "fill" = ocupa o resto da coluna (flex). */
+  height: number | "fill"
+  /** Vigor de nascença (longevity.vigorTier do servidor); null = não mostra. */
+  vigor?: string | null
   t: Tr
   /** Botão do canto de baixo à direita (Personagens). */
   children?: ReactNode
@@ -62,6 +80,8 @@ export function SheetStage({
   const tabRef = useRef<Tab>("body")
   const [visible, setVisible] = useState(false)
   const [flat, setFlat] = useState(false)
+  const tall = height === "fill"
+  const locale = useLocale()
 
   // só liga o motor com o palco à vista
   useEffect(() => {
@@ -83,7 +103,7 @@ export function SheetStage({
       .then(({ CharacterStage }) => {
         if (!alive) return
         const reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-        stage = new CharacterStage(canvas, reduced, FRAME)
+        stage = new CharacterStage(canvas, reduced, tall ? FRAME_TALL : FRAME)
         stageRef.current = stage
         void stage.show({ body, ...LOOK[tabRef.current], look: "" }).catch(() => {})
       })
@@ -93,7 +113,7 @@ export function SheetStage({
       stageRef.current = null
       stage?.dispose()
     }
-  }, [visible, flat, body])
+  }, [visible, flat, body, tall])
 
   const pick = (k: Tab) => {
     setTab(k)
@@ -104,9 +124,9 @@ export function SheetStage({
   return (
     <div
       ref={boxRef}
-      className="relative w-full shrink-0 overflow-hidden"
+      className={`relative w-full overflow-hidden ${height === "fill" ? "min-h-0 flex-1" : "shrink-0"}`}
       style={{
-        height,
+        height: height === "fill" ? undefined : height,
         // o salão de treino (arte em palcos/v2) com o facho vindo de cima, sobre o corpo
         background: "#0b0e13",
         boxShadow: "inset 0 0 0 1px #8A6430",
@@ -122,22 +142,38 @@ export function SheetStage({
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" style={{ cursor: "grab" }} aria-label={name} />
       )}
 
-      {/* à esquerda do corpo: temperamento · nome · Poder */}
+      {/* à esquerda do corpo: temperamento · (nome no palco baixo) · vigor · Poder */}
       <div className={`${archivo.className} pointer-events-none absolute left-3 top-3 flex w-[52%] flex-col`} style={{ bottom: 12 }}>
-        <span className="text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: "#E8B65B", textShadow: "0 1px 0 #000" }}>
+        <span className="text-[12px] font-bold uppercase tracking-[0.18em]" style={{ color: "#E8B65B", textShadow: "0 1px 0 #000" }}>
           {tab === "soul" ? t("stPageSoul", "Alma") : temper}
         </span>
-        <span className={`${anton.className} mt-1 uppercase leading-[1.1] [overflow-wrap:anywhere]`} style={{ fontFamily: anton.style.fontFamily, fontSize: TYPE.title, color: "#FFF4DC", textShadow: "0 2px 0 #000" }}>
-          {name}
-        </span>
-        <span className="mt-auto text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: "#C9B48A", textShadow: "0 1px 0 #000" }}>
-          {t("stPower", "PODER")}
-        </span>
-        <span className={`${anton.className} tabular-nums leading-none`} style={{ fontFamily: anton.style.fontFamily, fontSize: TYPE.banner, color: "#FFE2A6", textShadow: "0 3px 0 #000" }}>
-          {power != null ? Math.round(power) : "—"}
-        </span>
+        {height !== "fill" && (
+          <span className={`${anton.className} mt-1 uppercase leading-[1.1] [overflow-wrap:anywhere]`} style={{ fontFamily: anton.style.fontFamily, fontSize: TYPE.title, color: "#FFF4DC", textShadow: "0 2px 0 #000" }}>
+            {name}
+          </span>
+        )}
+        {vigor && (
+          <span
+            className="mt-2 inline-flex w-fit items-center gap-1.5 px-2 py-1 text-[12px] font-bold uppercase tracking-[0.1em]"
+            style={{ color: VIGOR_COLOR[vigor] ?? "#9AA4B2", background: "rgba(8,10,14,0.72)", boxShadow: `inset 0 0 0 1px ${VIGOR_COLOR[vigor] ?? "#9AA4B2"}` }}
+            title={t("vigHint", "Vigor de nascença: muda quanto ele tende a viver")}
+          >
+            <span aria-hidden className="h-2 w-2 rotate-45" style={{ background: VIGOR_COLOR[vigor] ?? "#9AA4B2" }} />
+            {t("vigTitle", "Vigor")} {vigorLabel(vigor, t)}
+          </span>
+        )}
+        {power != null && (
+          <>
+            <span className="mt-auto text-[12px] font-bold uppercase tracking-[0.18em]" style={{ color: "#C9B48A", textShadow: "0 1px 0 #000" }}>
+              {t("stPower", "PODER")}
+            </span>
+            <span className={`${anton.className} tabular-nums leading-none`} style={{ fontFamily: anton.style.fontFamily, fontSize: TYPE.banner, color: "#FFE2A6", textShadow: "0 3px 0 #000" }}>
+              {Math.round(power).toLocaleString(locale)}
+            </span>
+          </>
+        )}
         {level != null && (
-          <span className="mt-1 text-[13px] font-semibold" style={{ color: "#F3EAD8", textShadow: "0 1px 0 #000" }}>
+          <span className={`${power != null ? "mt-1" : "mt-auto"} text-[13px] font-semibold`} style={{ color: "#F3EAD8", textShadow: "0 1px 0 #000" }}>
             {t("hudLevel", "Nv. {n}").replace("{n}", String(level))}
           </span>
         )}
