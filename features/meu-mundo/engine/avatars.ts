@@ -546,7 +546,8 @@ const TRIPO_EXTRA: Record<"sergio" | "ekaterina", string> = { sergio: "anim-trip
 // t2 (08/12, Alex): FlyHover novo (cabeça erguida, ombros baixos) + golpes de rajada de energia FlyAtk1..4/FlyCombo
 // t3 (09/12, Alex: Brasa adulto pairando "segurando a cabeça"): o FlyHover do Tripo levava as mãos ao rosto; no pairar
 // os braços descem (braço ~60° abaixo da horizontal, antebraço à frente). Golpes e o resto do voo iguais ao t2.
-const TRIPO_FLY: Partial<Record<"sergio" | "ekaterina", string>> = { sergio: "anim-tripo-voo-sergio-t3.glb", ekaterina: "anim-tripo-voo-ekaterina-t3.glb" }
+// t4 (10/12, Alex: "exclui esses clipes ai completamente"): o t3 sem FlyForward e FlyFast (tirar_clipes.py); o resto igual.
+const TRIPO_FLY: Partial<Record<"sergio" | "ekaterina", string>> = { sergio: "anim-tripo-voo-sergio-t4.glb", ekaterina: "anim-tripo-voo-ekaterina-t4.glb" }
 /** A textura do Golem com os cristais verdes acesos (pipeline/armas/build_golem_luz.py). */
 const GOLEM_LIGHT = "avatar-golem-luz-1024.jpg"
 const GARRAS_CLIPS = ["GaIdle", "GaSlashR", "GaSlashL", "GaCross", "GaUpper", "GaSpin", "GaStab", "GaLeap", "GaHit", "GaDodge", "GaRoar"] as const
