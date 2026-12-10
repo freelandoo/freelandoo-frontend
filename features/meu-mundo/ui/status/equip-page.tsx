@@ -272,7 +272,7 @@ export function EquipPage({
             </span>
           )}
           {wLevel ? (
-            <span className={`${teko.className} absolute bottom-0 right-0 px-1 text-[13px] leading-[1.15] tabular-nums`} style={{ background: "rgba(0,0,0,0.78)", color: "#FFE2A6" }}>
+            <span className={`${teko.className} absolute bottom-0 right-0 whitespace-nowrap px-1 text-[13px] leading-[1.15] tabular-nums`} style={{ background: "rgba(0,0,0,0.78)", color: "#FFE2A6" }}>
               {t("wfLevelShort", "Nv {n}").replace("{n}", String(wLevel))}
             </span>
           ) : plus > 0 && (
@@ -282,7 +282,7 @@ export function EquipPage({
           )}
         </span>
         <span className={`${archivo.className} w-full truncate text-center text-[11px] font-semibold uppercase tracking-[0.06em]`} style={{ color: on ? "#FFE2A6" : EVO.mudo, textShadow: "0 1px 0 #000" }}>
-          {slotName(s, t)}
+          {s === "offhand" ? t("eqSlotOffhandShort", "2ª mão") : slotName(s, t)}
         </span>
       </button>
     )
@@ -323,13 +323,10 @@ export function EquipPage({
       <div className="absolute inset-y-0 left-2 flex flex-col justify-center gap-2">{LEFT.map(slotButton)}</div>
       <div className="absolute inset-y-0 right-2 flex flex-col justify-center gap-2">{RIGHT.map(slotButton)}</div>
 
-      {/* em cima: temperamento e nome (como a Ficha) */}
+      {/* em cima: o temperamento (o nome já está no cabeçalho) */}
       <div className={`${archivo.className} pointer-events-none absolute inset-x-[88px] top-2 flex flex-col items-center text-center`}>
         <span className="text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: "#E8B65B", textShadow: "0 1px 0 #000" }}>
           {temper}
-        </span>
-        <span className={`${anton.className} max-w-full truncate uppercase leading-[1.1]`} style={{ fontFamily: anton.style.fontFamily, fontSize: TYPE.title, color: "#FFF4DC", textShadow: "0 2px 0 #000" }}>
-          {name}
         </span>
       </div>
 
@@ -605,7 +602,7 @@ function CountUp({ value, className, style, color }: { value: number | null; cla
     const from = shown.current
     shown.current = value
     if (from == null || from === value || reducedMotion()) {
-      el.textContent = String(Math.round(value))
+      el.textContent = Math.round(value).toLocaleString("pt-BR")
       return
     }
     let raf = 0
@@ -613,7 +610,7 @@ function CountUp({ value, className, style, color }: { value: number | null; cla
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / COUNT_MS)
       const e = 1 - Math.pow(1 - k, 3)
-      el.textContent = String(Math.round(from + (value - from) * e))
+      el.textContent = Math.round(from + (value - from) * e).toLocaleString("pt-BR")
       if (k < 1) raf = requestAnimationFrame(step)
     }
     raf = requestAnimationFrame(step)

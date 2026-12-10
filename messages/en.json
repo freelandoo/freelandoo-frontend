@@ -17813,7 +17813,8 @@
     "eqNoWeapon": "No weapon equipped: tap here to choose one.",
     "eqCareWhere": "Maintenance at the Forge Smith or the Arsenal: {c} coins.",
     "evFruitEaten": "Ate the {fruit}: life expectancy rose {p}% for good.",
-    "evLongevityLoss": "Mistreatment took {d} day(s) off the life expectancy (now {e} days)."
+    "evLongevityLoss": "Mistreatment took {d} day(s) off the life expectancy (now {e} days).",
+    "eqSlotOffhandShort": "Off-hand"
   },
   "Sports": {
     "eyebrow": "Sports",

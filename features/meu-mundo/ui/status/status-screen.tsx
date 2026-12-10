@@ -532,7 +532,8 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
     >
       {/* abas no plano da tela (fora da escala: a letra não encolhe) */}
       <div className="flex shrink-0 items-end gap-3" style={{ width: W * scale, height: TOPO - 8, marginBottom: 8 }} onClick={(e) => e.stopPropagation()}>
-        <Tabs sel={sel} onPick={jumpTo} t={t} />
+        {/* janela estreita (tablet deitado): nomes curtos nas abas, para não cortar "Visão g…" */}
+        <Tabs sel={sel} onPick={jumpTo} t={t} narrow={W * scale < 1100} />
         <BackButton onClick={close} t={t} />
       </div>
       <div className="relative shrink-0" style={{ width: W * scale, height: H * scale }}>
@@ -627,7 +628,7 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
  * S1: as abas do STATUS — ícone + nome (e a tecla no computador). Ativa em dourado com a
  * barra embaixo; o resto em grafite. Celular: nome curto, 48 px de altura, dividem a largura.
  */
-function Tabs({ sel, onPick, t, small = false }: { sel: number; onPick: (i: number) => void; t: (k: string, f: string) => string; small?: boolean }) {
+function Tabs({ sel, onPick, t, small = false, narrow = false }: { sel: number; onPick: (i: number) => void; t: (k: string, f: string) => string; small?: boolean; narrow?: boolean }) {
   return (
     <div role="tablist" aria-label={t("stTabs", "Telas do status")} className={`flex min-w-0 flex-1 ${small ? "gap-1" : "gap-1.5"}`}>
       {PAGES.map((p, i) => {
@@ -641,7 +642,7 @@ function Tabs({ sel, onPick, t, small = false }: { sel: number; onPick: (i: numb
             aria-selected={on}
             onClick={() => onPick(i)}
             className={`${archivo.className} group relative flex min-w-0 items-center justify-center font-semibold transition-colors duration-150 ${
-              small ? "h-12 flex-1 flex-col gap-0.5 px-1 text-[12px]" : "h-[46px] gap-2.5 px-5 text-[15px]"
+              small ? "h-12 flex-1 flex-col gap-0.5 px-1 text-[12px]" : narrow ? "h-[46px] flex-1 gap-2 px-2 text-[15px]" : "h-[46px] gap-2.5 px-5 text-[15px]"
             }`}
             style={{
               color: on ? "#FFE3A8" : EVO.mudo,
@@ -651,7 +652,7 @@ function Tabs({ sel, onPick, t, small = false }: { sel: number; onPick: (i: numb
             }}
           >
             <Icon className={small ? "h-[18px] w-[18px]" : "h-[18px] w-[18px]"} style={{ color: on ? EVO.dourado : undefined }} strokeWidth={2} />
-            <span className="truncate leading-none">{small ? pageShortTitle(p, t) : pageTitle(p, t)}</span>
+            <span className="truncate leading-none">{small || narrow ? pageShortTitle(p, t) : pageTitle(p, t)}</span>
             {!small && (
               <span className="ml-0.5 text-[11px] font-bold tabular-nums leading-none" style={{ color: on ? EVO.dourado : "rgba(166,174,186,0.6)" }}>
                 {i + 1}

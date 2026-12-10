@@ -142,16 +142,11 @@ export function SheetStage({
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" style={{ cursor: "grab" }} aria-label={name} />
       )}
 
-      {/* à esquerda do corpo: temperamento · (nome no palco baixo) · vigor · Poder */}
+      {/* à esquerda do corpo: temperamento · vigor · Poder (o nome fica no cabeçalho) */}
       <div className={`${archivo.className} pointer-events-none absolute left-3 top-3 flex w-[52%] flex-col`} style={{ bottom: 12 }}>
         <span className="text-[12px] font-bold uppercase tracking-[0.18em]" style={{ color: "#E8B65B", textShadow: "0 1px 0 #000" }}>
           {tab === "soul" ? t("stPageSoul", "Alma") : temper}
         </span>
-        {height !== "fill" && (
-          <span className={`${anton.className} mt-1 uppercase leading-[1.1] [overflow-wrap:anywhere]`} style={{ fontFamily: anton.style.fontFamily, fontSize: TYPE.title, color: "#FFF4DC", textShadow: "0 2px 0 #000" }}>
-            {name}
-          </span>
-        )}
         {vigor && (
           <span
             className="mt-2 inline-flex w-fit items-center gap-1.5 px-2 py-1 text-[12px] font-bold uppercase tracking-[0.1em]"

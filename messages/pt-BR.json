@@ -17227,7 +17227,8 @@
     "eqNoWeapon": "Sem arma vestida: toque aqui para escolher uma.",
     "eqCareWhere": "Manutenção no Ferreiro da Forja ou no Arsenal: {c} moedas.",
     "evFruitEaten": "Comeu o {fruit}: a expectativa de vida subiu {p}% para sempre.",
-    "evLongevityLoss": "Os maus-tratos tiraram {d} dia(s) da expectativa de vida (agora {e} dias)."
+    "evLongevityLoss": "Os maus-tratos tiraram {d} dia(s) da expectativa de vida (agora {e} dias).",
+    "eqSlotOffhandShort": "2ª mão"
   },
   "Sports": {
     "eyebrow": "Esportes",

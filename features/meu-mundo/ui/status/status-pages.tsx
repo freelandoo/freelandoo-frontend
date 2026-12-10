@@ -748,7 +748,8 @@ function MiniMeter({ icon, color, label, value, max = 100, barColor, tag }: { ic
           <div className={`${archivo.className} truncate text-[10px] font-semibold uppercase tracking-wide`} style={{ color: EVO.branco }}>
             {label}
           </div>
-          <div className="flex items-center justify-between gap-1">
+          {/* sem espaço (tablet deitado), a palavra desce para baixo do número em vez de virar "ÓTI…" */}
+          <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5">
             <span className={`${teko.className} shrink-0 whitespace-nowrap font-bold leading-none`} style={{ fontSize: 18, color: EVO.branco }}>
               <CountUp value={r0(value)} />
               {/* "/ 100" só quando o teto não é 100 (a saúde vai até a vitalidade) */}
