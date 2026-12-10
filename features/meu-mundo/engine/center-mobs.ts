@@ -21,6 +21,7 @@ import { MOB_KINDS, type MobKind } from "../laminas/sim/fight"
 import type { Interactable } from "../types"
 import { GodFigure } from "./god-view"
 import { MobTrack } from "./mob-track"
+import type { LookPoint } from "./head-look"
 import { godIdOf, type GodId } from "../laminas/sim/fight"
 
 /** Lore v2 N4: o deus solto na rua (a sala manda "gods": [deus, x, z, rumo, modo]). */
@@ -248,6 +249,15 @@ export class CenterMobs {
   posOf(id: number): { x: number; z: number } | null {
     const v = this.views.get(id)
     return v ? { x: v.track.x, z: v.track.z } : null
+  }
+
+  /** 09/12 (head-look.ts): para onde os personagens olham — a cabeça de cada monstro e deus solto. */
+  lookPoints(): LookPoint[] {
+    if (!this.enabled) return []
+    const out: LookPoint[] = []
+    for (const v of this.views.values()) out.push({ key: v, x: v.track.x, z: v.track.z, y: LEVEL_Y[v.kind] - 0.7, monster: true })
+    for (const g of this.gods.values()) out.push({ key: g, x: g.x, z: g.z, y: 3, monster: true })
+    return out
   }
 
   /** Quem pode lançar sombra real (char-shadows.ts escolhe os perto do jogador). */

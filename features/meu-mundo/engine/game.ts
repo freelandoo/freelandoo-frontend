@@ -32,6 +32,7 @@ import { CharShadows, isSceneryMesh } from "./char-shadows"
 import { SceneBloom, wantsSceneBloom } from "./bloom-cena"
 import { setMonsterSkinMax } from "../laminas/engine/monster-view"
 import { NpcIdle } from "./npc-idle"
+import { HeadLook } from "./head-look"
 import { npcIdleStyle } from "./my-idle"
 import { Character, LocalPlayer, RemotePlayer } from "./player"
 import { emitBanter, placeTopic, sightEvents } from "../banter"
@@ -369,6 +370,8 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
   // Monstros das invasões (mm3d-48b): só no centro.
   // Monstros da rua (mm3d-48b; nos bairros desde a mm3d-57b, só de noite — quem decide é a sala).
   const mobs = new CenterMobs(scene)
+  // 09/12: a cabeça de cada um olha sozinha para monstros e gente que passa (engine/head-look.ts)
+  const heads = new HeadLook(scene)
 
 
   const home = centerP
@@ -376,6 +379,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     : (payload as NeighborhoodPayload).me.home
   let myBody: BodyId = opts.parked?.body ?? (isBody(payload.me.body) ? payload.me.body : "sergio")
   const local = new LocalPlayer(new Character(scene, lib, mats, myBody, null, true, opts.parked?.look ?? payload.me.look ?? ""), home.x, home.z, home.rotationY)
+  heads.watch(local.char)
   // Sombra real (visual premium §14): só no high; lançam o jogador e os monstros perto, o cenário
   // só recebe; os outros jogadores e os robôs seguem com o disco de contato da E2.
   const shadows = new CharShadows(scene, sun, quality)
@@ -445,6 +449,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     c.setIdleStyle(npcIdleStyle(n.id))
     c.place(n.x, n.z, n.facing, n.y ?? 0)
     streetIdle.push(new NpcIdle(scene, c, n.facing, i + 1))
+    heads.watch(c)
     const it = { kind: "npc" as const, id: `npc-${n.id}`, x: n.x, z: n.z, radius: n.radius, npc: n.id }
     world.interactables.push(it)
     if (n.hours === "night") npcHours.push({ c, it, radius: n.radius })
@@ -605,6 +610,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     if (!r) return
     if (select.release(sid)) opts.onPlayerGone?.(sid)
     surge.drop(sid)
+    heads.unwatch(r.char)
     r.dispose()
     remotes.delete(sid)
   }
@@ -738,6 +744,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
         r = new RemotePlayer(new Character(scene, lib, mats, body, p.name, false, p.look ?? ""), p.x, p.z, p.facing)
         r.name = p.name
         remotes.set(sid, r)
+        heads.watch(r.char)
         // Vizinho que se mudou depois que você entrou: a casa dele deixa de
         // aparecer como disponível (o banco é a fonte; a sala só confirma).
         const h = nb?.houses[p.house - 1]
@@ -1015,6 +1022,10 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       }
     }
     mobs.update(dt)
+    {
+      const cam = (scene.activeCamera ?? follow.camera).globalPosition
+      heads.update(dt, mobs.lookPoints(), { x: cam.x, z: cam.z })
+    }
     // o guia: resolve o destino (o monstro anda; o resto é fixo) e mede ~4×/s
     {
       const spec = input.blocked ? null : getGuide()?.spec ?? null
@@ -1161,6 +1172,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       live,
       renderScale: governor.ratio,
       avatarsAnimated: [...remotes.values()].filter((r) => r.char.animating).length,
+      headLook: heads.active,
       avatarsLod: [...remotes.values()].filter((r) => r.char.usingLod(scene.activeCamera ?? follow.camera)).length,
     })
     ;(dev as { __mmMeshes?: () => [string, number][] }).__mmMeshes = () =>
@@ -1360,6 +1372,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       if (wb.__mmBubbles === bubbles) delete wb.__mmBubbles
       document.removeEventListener("visibilitychange", onVisibility)
       mobs.dispose()
+      heads.dispose()
       shadows.dispose()
       bloom.dispose()
       engine.stopRenderLoop()

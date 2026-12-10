@@ -299,6 +299,21 @@ export class Character {
     return this.rig?.node(name) ?? null
   }
 
+  /** 09/12 (head-look.ts): o corpo de agora — muda quando troca de corpo (os ossos são achados de novo). */
+  get rigKey(): unknown {
+    return this.rig
+  }
+
+  /**
+   * 09/12 (head-look.ts): a cabeça pode virar sozinha? Só parado/andando/montado/voando; golpe, pose de
+   * aparelho, luta, emote e minijogo ficam com o clipe inteiro.
+   */
+  get lookFree() {
+    const r = this.rig
+    if (!r || r.isFrozen || !this.shown || this.culled || this.parked || this.boxeBase || this.pose) return false
+    return r.layer === "ground" || r.layer === "ride" || r.layer === "fly"
+  }
+
   /** O corpo de verdade (com esqueleto) já chegou? */
   get loaded() {
     return !!this.rig
