@@ -43,7 +43,7 @@ export const TAIL = {
 
 const deg = Math.PI / 180
 
-function mulberry32(seed: number) {
+export function mulberry32(seed: number) {
   let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0
@@ -54,7 +54,7 @@ function mulberry32(seed: number) {
   }
 }
 
-const smooth = (e0: number, e1: number, x: number) => {
+export const smooth = (e0: number, e1: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)))
   return t * t * (3 - 2 * t)
 }
@@ -64,6 +64,52 @@ export function findTailBones(root: TransformNode): TransformNode[] {
   return (root.getDescendants(false) as TransformNode[])
     .filter((n) => /^Tail\d+$/.test(n.name))
     .sort((a, b) => Number(a.name.slice(4)) - Number(b.name.slice(4)))
+}
+
+/**
+ * Velocidade e aceleração do quadril no referencial dele (m/s, m/s²; x lado, y cima, z frente). As duas são medidas
+ * no MUNDO e só depois giradas para o quadril: derivada no referencial que gira junto perderia a curva. Também usada
+ * pelas asas (engine/wing-flap.ts).
+ */
+export class HipMotion {
+  private prev: Vector3 | null = null
+  private readonly velW = Vector3.Zero()
+  private readonly accW = Vector3.Zero()
+  readonly vel = Vector3.Zero()
+  readonly acc = Vector3.Zero()
+  private readonly inv = new Matrix()
+
+  constructor(readonly hips: TransformNode) {}
+
+  /** Recomeça (corpo voltou a ficar vivo): a próxima medida não vira um salto. */
+  reset() {
+    this.prev = null
+  }
+
+  update(dt: number) {
+    const p = this.hips.getAbsolutePosition().clone()
+    if (!this.prev || dt <= 0) {
+      this.prev = p
+      this.velW.setAll(0)
+      this.accW.setAll(0)
+      this.vel.setAll(0)
+      this.acc.setAll(0)
+      return
+    }
+    const vw = p.subtract(this.prev).scaleInPlace(1 / dt)
+    this.prev = p
+    // passa-baixa: a velocidade vem de diferença de posição (tremida), a aceleração mais ainda
+    const aw = vw.subtract(this.velW).scaleInPlace(1 / dt)
+    this.velW.addInPlace(vw.subtractInPlace(this.velW).scaleInPlace(1 - Math.exp(-dt / 0.06)))
+    this.accW.addInPlace(aw.subtractInPlace(this.accW).scaleInPlace(1 - Math.exp(-dt / 0.12)))
+    const W = this.hips.getWorldMatrix()
+    const s = Vector3.TransformNormal(Vector3.RightReadOnly, W).length() || 1
+    W.invertToRef(this.inv)
+    Vector3.TransformNormalToRef(this.velW, this.inv, this.vel)
+    this.vel.scaleInPlace(s)
+    Vector3.TransformNormalToRef(this.accW, this.inv, this.acc)
+    this.acc.scaleInPlace(s)
+  }
 }
 
 export class TailSway {
@@ -86,12 +132,13 @@ export class TailSway {
   private readonly side: number[]
   private readonly sideV: number[]
   // movimento do quadril
-  private prev: Vector3 | null = null
-  private readonly velW = Vector3.Zero()
-  private readonly accW = Vector3.Zero()
-  private readonly vel = Vector3.Zero()
-  private readonly acc = Vector3.Zero()
-  private readonly inv = new Matrix()
+  private readonly m: HipMotion
+  private get vel() {
+    return this.m.vel
+  }
+  private get acc() {
+    return this.m.acc
+  }
   private readonly q = new Quaternion()
   /** Parâmetro de prova (harness): ângulos fixos por osso em graus, no lugar do movimento. */
   manual: { x: number; z: number }[] | null = null
@@ -105,6 +152,7 @@ export class TailSway {
   ) {
     this.n = bones.length
     this.rnd = mulberry32(seed)
+    this.m = new HipMotion(hips)
     this.pitch = new Array(this.n).fill(0)
     this.pitchV = new Array(this.n).fill(0)
     this.side = new Array(this.n).fill(0)
@@ -132,38 +180,9 @@ export class TailSway {
     } else this.left = this.pick(TAIL.rest)
   }
 
-  /**
-   * Velocidade e aceleração do quadril no referencial dele (m/s, m/s²; x lado, y cima, z frente). As duas são
-   * medidas no MUNDO e só depois giradas para o quadril: derivada no referencial que gira junto perderia a curva.
-   */
-  private motion(dt: number) {
-    const p = this.hips.getAbsolutePosition().clone()
-    if (!this.prev || dt <= 0) {
-      this.prev = p
-      this.velW.setAll(0)
-      this.accW.setAll(0)
-      this.vel.setAll(0)
-      this.acc.setAll(0)
-      return
-    }
-    const vw = p.subtract(this.prev).scaleInPlace(1 / dt)
-    this.prev = p
-    // passa-baixa: a velocidade vem de diferença de posição (tremida), a aceleração mais ainda
-    const aw = vw.subtract(this.velW).scaleInPlace(1 / dt)
-    this.velW.addInPlace(vw.subtractInPlace(this.velW).scaleInPlace(1 - Math.exp(-dt / 0.06)))
-    this.accW.addInPlace(aw.subtractInPlace(this.accW).scaleInPlace(1 - Math.exp(-dt / 0.12)))
-    const W = this.hips.getWorldMatrix()
-    const s = Vector3.TransformNormal(Vector3.RightReadOnly, W).length() || 1
-    W.invertToRef(this.inv)
-    Vector3.TransformNormalToRef(this.velW, this.inv, this.vel)
-    this.vel.scaleInPlace(s)
-    Vector3.TransformNormalToRef(this.accW, this.inv, this.acc)
-    this.acc.scaleInPlace(s)
-  }
-
   private step() {
     if (!this.live()) {
-      this.prev = null
+      this.m.reset()
       return
     }
     const scene = this.hips.getScene()
@@ -176,7 +195,7 @@ export class TailSway {
       })
       return
     }
-    this.motion(dt)
+    this.m.update(dt)
     // idle: some quando o corpo anda
     const speed = Math.hypot(this.vel.x, this.vel.z)
     const want = 1 - smooth(TAIL.still[0], TAIL.still[1], speed)

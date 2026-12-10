@@ -55,8 +55,10 @@ const LINE_FILE_TAG: Partial<Record<LineBody, string>> = { vampiro_brasa: "a1", 
  * Versão só do GLB, quando o corpo muda sem mudar a pele (a textura continua a do LINE_FILE_TAG).
  * 10/12 `t1`: Brasa adulto com ossos de rabo (Tail1…Tail6, pipeline/rigging/add_tail_chain.py) para o rabo vivo
  * (engine/tail-sway.ts); malha e pesos fora do rabo iguais ao `-a1`.
+ * 10/12 `t2`: + 3 ossos em cada asa (WingL1…3 / WingR1…3, pipeline/rigging/add_wing_chain.py) para as asas batendo
+ * (engine/wing-flap.ts); a asa sai do ombro/braço e fica no Spine2; fora das asas igual ao `-t1`.
  */
-const LINE_GLB_TAG: Partial<Record<LineBody, string>> = { vampiro_brasa: "t1" }
+const LINE_GLB_TAG: Partial<Record<LineBody, string>> = { vampiro_brasa: "t2" }
 /** `avatar-<corpo>-p4.glb` / `avatar-<corpo>-basecolor-1024.jpg`, ou com a versão nova (`-a1`). */
 export const lineOwnFile = (b: LineBody, kind: "glb" | "basecolor"): string => {
   const tag = LINE_FILE_TAG[b]

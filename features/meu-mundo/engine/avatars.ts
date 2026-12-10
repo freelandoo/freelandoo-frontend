@@ -50,6 +50,7 @@ import { KIMODO_ARCH_FILE, type AvArch } from "../laminas/combat-av/archetypes"
 import { ARCHER_BODIES, byClanBody, clanOfBody, GUN_BODIES, isClanBody, CLAN_ANIMS, HAMMER_BODIES, type Clan, type ClanBody } from "../classes"
 import { byLineBody, isLineBody, LINE_BODIES, lineBorrowOf, lineOwnFile, lineShapeOf } from "../clan-lines"
 import { findTailBones, TAIL_SWAY_BODIES, TailSway } from "./tail-sway"
+import { findWingBones, WING, WING_FLAP_BODIES, WingFlap } from "./wing-flap"
 
 export const AVATAR_ASSET_VERSION = "v3"
 /** Arquivo do corpo de cada classe (a versão de cada um; `-lod` = a malha leve). */
@@ -1419,10 +1420,18 @@ export class AvatarRig {
       const hips = this.node("mixamorig:Hips")
       if (tail.length && hips) this.tail = new TailSway(tail, hips, () => !this.frozen && !this.disposed)
     }
+    // 10/12: asas batendo (engine/wing-flap.ts) nos corpos da lista que têm ossos Wing* no GLB
+    if (WING_FLAP_BODIES.has(body)) {
+      const wings = findWingBones(root)
+      const hips = this.node("mixamorig:Hips")
+      if (wings && hips) this.wings = new WingFlap(wings, hips, () => !this.frozen && !this.disposed)
+    }
   }
 
   /** Rabo vivo (só corpos com ossos Tail*). */
   tail: TailSway | null = null
+  /** Asas batendo (só corpos com ossos Wing*). */
+  wings: WingFlap | null = null
 
   private armObs: Observer<Scene> | null = null
   private shoulderObs: Observer<Scene> | null = null
@@ -2098,7 +2107,10 @@ export class AvatarRig {
   private hover(dt: number, on: boolean) {
     if (!isFlyer(this.body) || (!on && this.hoverY === 0)) return
     this.hoverClock += dt
-    const want = on ? (HOVER_HEIGHT + Math.sin(this.hoverClock * 2 * Math.PI * HOVER_BOB.hz) * HOVER_BOB.amp) * this.skeletonScale : 0
+    // com asas batendo, o sobe-desce acompanha a batida (mais curto quando ela acelera); sem asas, o seno fixo
+    const w = this.wings
+    const bob = w ? w.bob() * WING.bob * Math.sqrt(w.base / w.hz) : Math.sin(this.hoverClock * 2 * Math.PI * HOVER_BOB.hz)
+    const want = on ? (HOVER_HEIGHT + bob * HOVER_BOB.amp) * this.skeletonScale : 0
     this.hoverY += (want - this.hoverY) * (1 - Math.exp(-4 * dt))
     if (!on && Math.abs(this.hoverY) < 0.002) this.hoverY = 0
     this.root.position.y = this.hoverY
@@ -2386,6 +2398,8 @@ export class AvatarRig {
     this.feetObs?.remove()
     this.tail?.dispose()
     this.tail = null
+    this.wings?.dispose()
+    this.wings = null
     this.feetObs = null
     for (const clip of this.clips) this.groups[clip]!.dispose()
     this.entries.dispose()
