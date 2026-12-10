@@ -13,6 +13,8 @@ import { FRUIT_COLOR, FRUIT_DOMAINS, FRUIT_NAME, FruitArt, type FruitState } fro
 import { ailmentWords } from "./life-voice"
 import { clanOfBody } from "../../classes"
 import { eatFruit } from "../../data"
+import { CharRankTag, charRankLabel } from "../kit/rank-seal"
+import { RANK, type Rank } from "../kit/aether-tokens"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -78,9 +80,8 @@ export function AgePlate({ life, t }: { life: LifeFull; t: Tr }) {
 }
 
 // ── números ─────────────────────────────────────────────────────────────────
-const TIER_COLOR: Record<LifeLongevity["vigorTier"], string> = { common: "#9AA4B2", rare: "#4FA3FF", epic: "#B26BFF", legendary: "#F2B705" }
-const tierLabel = (k: LifeLongevity["vigorTier"], t: Tr) =>
-  ({ common: t("lvTierCommon", "Comum"), rare: t("lvTierRare", "Raro"), epic: t("lvTierEpic", "Épico"), legendary: t("lvTierLegendary", "Lendário") })[k]
+// CLASSE (10/12/2026): o vigor de nascença sai da classe do personagem (a cor é a da escala dos itens)
+const rankOfLon = (lon: LifeLongevity): Rank => (lon.rank && lon.rank in RANK ? (lon.rank as Rank) : "E")
 const pct = (v: number, digits = 0) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(digits).replace(".", ",")}%`
 const days = (v: number) => String(Math.max(0, Math.round(v)))
 /** Dia do jogo (Brasília, UTC−3 fixo) de um instante. */
@@ -131,11 +132,12 @@ function ExpectancyPlate({ lon, life, t }: { lon: LifeLongevity; life: LifeFull;
             </div>
           </div>
           <span
-            className="mb-1 ml-auto px-2 py-0.5 text-[12px] font-bold uppercase tracking-[0.06em]"
-            style={{ border: `1px solid ${TIER_COLOR[lon.vigorTier]}`, color: TIER_COLOR[lon.vigorTier] }}
-            title={t("lvVigorHint", "Vigor de nascença: sorteado ao nascer, não muda.")}
+            className="mb-1 ml-auto inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.06em]"
+            style={{ color: RANK[rankOfLon(lon)].color }}
+            title={t("lvRankHint", "Classe de nascença: sorteada ao nascer, só sobe na mistura. Dá a faixa do vigor.")}
           >
-            {t("lvVigor", "Vigor {tier} {p}").replace("{tier}", tierLabel(lon.vigorTier, t)).replace("{p}", pct(lon.vigor, 1))}
+            <CharRankTag rank={rankOfLon(lon)} t={t} size="sm" />
+            {t("lvRankVigor", "Vigor {p}").replace("{p}", pct(lon.vigor, 1))}
           </span>
         </div>
 
@@ -157,8 +159,10 @@ function ExpectancyPlate({ lon, life, t }: { lon: LifeLongevity; life: LifeFull;
         <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-[13px]">
           <dt style={{ color: EVO.mudo }}>{t("lvBase", "Base da espécie")}</dt>
           <dd className="text-right font-semibold">{t("lvNDays", "{n} dias").replace("{n}", String(lon.base))}</dd>
-          <dt style={{ color: EVO.mudo }}>{t("lvVigorRow", "Vigor de nascença")}</dt>
-          <dd className="text-right font-semibold" style={{ color: TIER_COLOR[lon.vigorTier] }}>{pct(lon.vigor, 1)}</dd>
+          <dt style={{ color: EVO.mudo }}>{t("lkRank", "Classe")}</dt>
+          <dd className="text-right font-semibold" style={{ color: RANK[rankOfLon(lon)].color }}>
+            {charRankLabel(rankOfLon(lon), t)} · {pct(lon.vigor, 1)}
+          </dd>
           <dt style={{ color: EVO.mudo }}>{t("lvFruitsRow", "Frutos ancestrais")}</dt>
           <dd className="text-right font-semibold" style={{ color: lon.fruitsPct > 0 ? EVO.bom : EVO.mudo }}>
             {lon.fruitsPct > 0 ? `+${String(lon.fruitsPct).replace(".", ",")}%` : "0%"}

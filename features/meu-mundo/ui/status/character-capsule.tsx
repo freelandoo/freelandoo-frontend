@@ -26,6 +26,7 @@ import { EvoButton, EvoToast } from "../hud/hud-kit"
 import { Chamfer, EVO, archivo, teko } from "./evo-skin"
 import { MM } from "../hud/tokens"
 import { AdminAgeSwitch } from "../clan/admin-age-pick"
+import { CharRankTagOf } from "../kit/rank-seal"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -107,8 +108,11 @@ export default function CharacterCapsule({ t, admin = false, onClose, onChanged,
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <div className={`${teko.className} text-[22px] uppercase leading-none tracking-[0.06em]`} style={{ color: EVO.douradoClaro }}>
-              {c.petName || speciesName(c.species, t)}
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className={`${teko.className} truncate text-[22px] uppercase leading-none tracking-[0.06em]`} style={{ color: EVO.douradoClaro }}>
+                {c.petName || speciesName(c.species, t)}
+              </span>
+              <CharRankTagOf rank={c.rank} t={t} size="sm" />
             </div>
             <div className={`${archivo.className} mt-1 text-[12px]`} style={{ color: EVO.mudo }}>
               {speciesName(c.species, t)} · {c.sex === "f" ? t("chFemale", "fêmea") : t("chMale", "macho")} · {c.serialText}

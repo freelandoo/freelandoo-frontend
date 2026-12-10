@@ -1605,6 +1605,8 @@ export interface MarketListing {
   lineage: number | null
   summonSeries: number | null
   origin: string | null
+  /** CLASSE do personagem (10/12/2026). */
+  rank?: string | null
   mine?: boolean
   fee?: number
   role?: "seller" | "buyer"
@@ -1623,6 +1625,8 @@ export interface MarketMineCharacter {
   peaks: Record<string, number>
   petName: string | null
   lineage: number
+  /** CLASSE do personagem (10/12/2026). */
+  rank?: string | null
   block: MarketBlock
   listing: string | null
   minPrice: number

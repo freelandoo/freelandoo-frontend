@@ -24,6 +24,8 @@ import { useLocale } from "@/components/i18n/I18nProvider"
 import type { BodyId } from "../../types"
 import type { CharacterStage } from "../../engine/character-stage"
 import { BACKDROP, StageBackdrop } from "../kit/stage-backdrop"
+import { CharRankTag } from "../kit/rank-seal"
+import type { Rank } from "../kit/aether-tokens"
 
 type Tr = (k: string, fb: string) => string
 type Tab = "body" | "soul"
@@ -33,11 +35,6 @@ const FRAME = { feetX: 0.66, feetY: 0.9, figure: 0.8, still: true, face: Math.PI
 /** Palco alto (coluna inteira): figura no centro e um pouco menor (corpos largos cabem na largura). */
 const FRAME_TALL = { feetX: 0.56, feetY: 0.9, figure: 0.74, still: true, face: Math.PI - 0.35 }
 
-/** Vigor de nascença (status premium): cor da faixa, a mesma da raridade. */
-export const VIGOR_COLOR: Record<string, string> = { common: "#9AA4B2", rare: "#4FA3FF", epic: "#B26BFF", legendary: "#F2B705" }
-export function vigorLabel(tier: string, t: Tr) {
-  return tier === "legendary" ? t("vigLegendary", "Lendário") : tier === "epic" ? t("vigEpic", "Épico") : tier === "rare" ? t("vigRare", "Raro") : t("vigCommon", "Comum")
-}
 const LOOK: Record<Tab, { holo: boolean; color: string; accent: string }> = {
   body: { holo: false, color: "#FFD68A", accent: "#FFFFFF" },
   soul: { holo: true, color: "#B98AFF", accent: "#F2E6FF" },
@@ -55,7 +52,7 @@ export function SheetStage({
   power,
   level,
   height,
-  vigor = null,
+  rank = null,
   t,
   children,
 }: {
@@ -67,8 +64,8 @@ export function SheetStage({
   level: number | null
   /** px, ou "fill" = ocupa o resto da coluna (flex). */
   height: number | "fill"
-  /** Vigor de nascença (longevity.vigorTier do servidor); null = não mostra. */
-  vigor?: string | null
+  /** CLASSE do personagem (10/12/2026; substitui o vigor de nascença); null = não mostra. */
+  rank?: Rank | null
   t: Tr
   /** Botão do canto de baixo à direita (Personagens). */
   children?: ReactNode
@@ -147,14 +144,12 @@ export function SheetStage({
         <span className="text-[12px] font-bold uppercase tracking-[0.18em]" style={{ color: "#E8B65B", textShadow: "0 1px 0 #000" }}>
           {tab === "soul" ? t("stPageSoul", "Alma") : temper}
         </span>
-        {vigor && (
-          <span
-            className="mt-2 inline-flex w-fit items-center gap-1.5 px-2 py-1 text-[12px] font-bold uppercase tracking-[0.1em]"
-            style={{ color: VIGOR_COLOR[vigor] ?? "#9AA4B2", background: "rgba(8,10,14,0.72)", boxShadow: `inset 0 0 0 1px ${VIGOR_COLOR[vigor] ?? "#9AA4B2"}` }}
-            title={t("vigHint", "Vigor de nascença: muda quanto ele tende a viver")}
-          >
-            <span aria-hidden className="h-2 w-2 rotate-45" style={{ background: VIGOR_COLOR[vigor] ?? "#9AA4B2" }} />
-            {t("vigTitle", "Vigor")} {vigorLabel(vigor, t)}
+        {rank && (
+          <span className="mt-2 inline-flex w-fit items-center gap-1.5" title={t("charRankHint", "Classe de nascença: melhora os atributos e o vigor")}>
+            <span className="text-[12px] font-bold uppercase tracking-[0.1em]" style={{ color: "#C9B48A", textShadow: "0 1px 0 #000" }}>
+              {t("lkRank", "Classe")}
+            </span>
+            <CharRankTag rank={rank} t={t} />
           </span>
         )}
         {power != null && (

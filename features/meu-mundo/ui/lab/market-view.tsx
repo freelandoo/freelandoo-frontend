@@ -28,6 +28,7 @@ import { CertificateDoc } from "../status/certificate-doc"
 import { EvoButton, EvoToast } from "../hud/hud-kit"
 import { Chamfer, EVO, teko } from "../status/evo-skin"
 import { MM } from "../hud/tokens"
+import { CharRankTagOf } from "../kit/rank-seal"
 
 type Tr = (key: string, fallback: string) => string
 type Tab = "shop" | "sell" | "mine"
@@ -215,8 +216,11 @@ export default function MarketView({ t }: { t: Tr }) {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={portraitOf(l.species, l.sex)} alt="" className="h-24 w-16 shrink-0 object-cover" style={{ filter: "saturate(.45) hue-rotate(160deg) brightness(1.1)" }} />
                     <div className="min-w-0 flex-1">
-                      <div className={`${teko.className} text-[20px] uppercase leading-none tracking-[0.06em]`} style={{ color: ICE.frost }}>
-                        {speciesName(l.species, t)}
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className={`${teko.className} truncate text-[20px] uppercase leading-none tracking-[0.06em]`} style={{ color: ICE.frost }}>
+                          {speciesName(l.species, t)}
+                        </span>
+                        <CharRankTagOf rank={l.rank} t={t} size="sm" />
                       </div>
                       <div className="mt-1 text-[11.5px]" style={{ color: EVO.mudo }}>
                         {[l.sex === "f" ? t("chFemale", "fêmea") : t("chMale", "macho"), l.serialText, l.lineage && l.lineage > 1 ? t("mktLineage", "{n}ª geração").replace("{n}", String(l.lineage)) : null].filter(Boolean).join(" · ")}
@@ -259,7 +263,7 @@ export default function MarketView({ t }: { t: Tr }) {
                   <img src={portraitOf(l.species, l.sex)} alt="" className="h-14 w-10 shrink-0 object-cover" />
                   <div className="min-w-0 flex-1 text-[12.5px]" style={{ color: EVO.branco }}>
                     <div className={`${teko.className} text-[18px] uppercase leading-none`} style={{ color: ICE.frost }}>
-                      {speciesName(l.species, t)} <span className="text-[13px]" style={{ color: EVO.mudo }}>{l.serialText}</span>
+                      {speciesName(l.species, t)} <span className="text-[13px]" style={{ color: EVO.mudo }}>{l.serialText}</span> <CharRankTagOf rank={l.rank} t={t} size="sm" />
                     </div>
                     <div style={{ color: EVO.mudo }}>
                       {l.role === "buyer"
@@ -330,8 +334,11 @@ function SellRow({ t, c, rules, busy, priceText, onSell }: { t: Tr; c: MarketMin
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={portraitOf(c.species, c.sex)} alt="" className="h-16 w-11 shrink-0 object-cover" style={{ filter: c.status === "capsule" ? "saturate(.45) hue-rotate(160deg) brightness(1.1)" : undefined }} />
         <div className="min-w-[140px] flex-1">
-          <div className={`${teko.className} text-[19px] uppercase leading-none`} style={{ color: ICE.frost }}>
-            {c.petName || speciesName(c.species, t)}
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className={`${teko.className} truncate text-[19px] uppercase leading-none`} style={{ color: ICE.frost }}>
+              {c.petName || speciesName(c.species, t)}
+            </span>
+            <CharRankTagOf rank={c.rank} t={t} size="sm" />
           </div>
           <div className="text-[11.5px]" style={{ color: EVO.mudo }}>
             {[speciesName(c.species, t), c.serialText, c.stage === "adult" ? t("chAdult", "Adulto") : t("chYoung", "Jovem")].join(" · ")}

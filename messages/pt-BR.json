@@ -17237,7 +17237,18 @@
     "gdDrop_6": "Isso vai direto para a forja!",
     "gdDrop_7": "Não acredito! Isso é muito raro!",
     "gdDrop_8": "Que achado! Esse ninguém tira de mim!",
-    "lkRank": "Classe"
+    "lkRank": "Classe",
+    "charRankDivine": "Mítica",
+    "charRankOf": "Classe {r}",
+    "charRankHint": "Classe de nascença: melhora os atributos e o vigor",
+    "lvRankHint": "Classe de nascença: sorteada ao nascer, só sobe na mistura. Dá a faixa do vigor.",
+    "lvRankVigor": "Vigor {p}",
+    "cryRankTitle": "Classe de nascença",
+    "cryRankUp": "Subiu de {b} na mistura!",
+    "cryRankBonus": "+{p}% nos atributos",
+    "cdRankBirth": "Classe de nascença",
+    "cdRankMixUp": "Classe: subiu de {b} (a maior dos pais) para {r} na mistura.",
+    "cdRankMixKeep": "Classe: {r}, a maior dos pais."
   },
   "Sports": {
     "eyebrow": "Esportes",

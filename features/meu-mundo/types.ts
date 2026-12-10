@@ -423,7 +423,8 @@ export type FruitDomain = "floresta" | "canion" | "gelo" | "fabrica" | "vulcao" 
 export interface LifeLongevity {
   base: number
   vigor: number
-  vigorTier: "common" | "rare" | "epic" | "legendary"
+  /** CLASSE do personagem (10/12/2026; substitui o vigorTier): E … divine, dá a faixa do vigor. */
+  rank?: string | null
   fruitsPct: number
   lossDays: number
   original: number
@@ -1167,6 +1168,8 @@ export interface CharacterSummary {
   origin: string
   /** Runas v2 F6: convocado no Laboratório — número de série da espécie ("Íris nº 3"). */
   summonSeries?: number | null
+  /** CLASSE do personagem (10/12/2026): E … divine ("Mítica"). */
+  rank?: string | null
   petName: string | null
   temper: string | null
   attrs: Record<string, number>
@@ -1212,11 +1215,11 @@ export interface CharactersResult extends LifeSummary {
   avatar?: BodyId
   height?: number
   swapped?: { from: string; to: string }
-  fused?: { child: string; certCode?: string; species: string; sex: "m" | "f"; inherited: Record<string, number>; temper?: string | null; active?: boolean }
+  fused?: { child: string; certCode?: string; species: string; sex: "m" | "f"; inherited: Record<string, number>; temper?: string | null; active?: boolean; rank?: CharacterRankRecord | null }
   repeat?: boolean
   granted?: string[]
   /** "Usar fragmentos": quem despertou (e saiu andando). */
-  summoned?: { id: string; species: string; used: number } | null
+  summoned?: { id: string; species: string; used: number; rank?: string | null } | null
 }
 
 export interface CertificateParent {
@@ -1240,6 +1243,8 @@ export interface CertificateMixSide {
   power?: number
   temper: string | null
   name?: string | null
+  /** CLASSE (10/12/2026) de cada pai na hora da mistura. */
+  rank?: string | null
 }
 /** Resultado fixo (09/11): o primeiro ("a") passa personalidade e 20% dos atributos; `species` = de quem veio a espécie escolhida. */
 export interface CertificateMix {
@@ -1269,7 +1274,19 @@ export interface CharacterCertificate {
   stage: "young" | "adult"
   activeDays: number
   height: number
-  genetics: { seed: number; personality: Record<string, number>; temper: string | null; attrs: Record<string, number>; birthHeight: number; inherited?: Record<string, number>; legacy?: boolean; mix?: CertificateMix }
+  genetics: { seed: number; personality: Record<string, number>; temper: string | null; attrs: Record<string, number>; birthHeight: number; inherited?: Record<string, number>; legacy?: boolean; mix?: CertificateMix; rank?: CharacterRankRecord | null }
   peaks: Record<string, number>
   parents: CertificateParent[]
+  /** CLASSE do personagem (10/12/2026). */
+  rank?: string | null
+}
+
+/** CLASSE gravada na genética (10/12/2026): `origin` summon | grant | mix | legacy; na mistura, a base (maior dos pais) e se subiu. */
+export interface CharacterRankRecord {
+  id: string
+  origin: string
+  base?: string
+  up?: boolean
+  chance?: number
+  at?: string
 }

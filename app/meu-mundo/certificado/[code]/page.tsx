@@ -15,6 +15,9 @@ import { useLocale, useTranslations } from "@/components/i18n/I18nProvider"
 import { fetchCertificate } from "@/features/meu-mundo/data"
 import type { CertificateParent, CharacterCertificate } from "@/features/meu-mundo/types"
 import { speciesName } from "@/features/meu-mundo/characters/names"
+import { toCharRank } from "@/features/meu-mundo/characters/life-rank"
+import { WaxSeal, charRankLabel } from "@/features/meu-mundo/ui/kit/rank-seal"
+import type { Rank } from "@/features/meu-mundo/ui/kit/aether-tokens"
 
 const ATTR_KEYS = ["strength", "speed", "dexterity", "intelligence", "accuracy"] as const
 
@@ -60,6 +63,12 @@ export default function CertificadoPage() {
       ) : (
         <section className="fl-sharp mt-6 border-2 border-[#F2B705] bg-[#15120E] p-5">
           <p className="text-center text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#9A938A]">{t("ctTitle", "Certificado de personagem · Meu Mundo")}</p>
+          {/* CLASSE do personagem (10/12/2026): o lacre de cera da classe */}
+          {toCharRank(cert.rank ?? cert.genetics.rank?.id) && (
+            <div className="mt-3 flex justify-center">
+              <WaxSeal rank={toCharRank(cert.rank ?? cert.genetics.rank?.id) as Rank} t={t} size={72} />
+            </div>
+          )}
           <p className="mt-2 text-center font-mono text-2xl font-black text-[#F2B705]">{cert.serialText}</p>
           <p className="mt-1 text-center text-lg font-bold">{cert.name || speciesName(cert.species, t)}</p>
           <div className="mt-5">
@@ -68,6 +77,7 @@ export default function CertificadoPage() {
             {row(t("ctBorn", "Nascimento"), date(cert.bornAt))}
             {row(t("ctOrigin", "Origem"), cert.origin)}
             {row(t("ctLineage", "Geração da linhagem"), cert.lineage)}
+            {toCharRank(cert.rank ?? cert.genetics.rank?.id) && row(t("cdRankBirth", "Classe de nascença"), charRankLabel(toCharRank(cert.rank ?? cert.genetics.rank?.id) as Rank, t))}
             {row(t("ctActiveDays", "Idade ativa"), t("chDays", "{n} dias de vida").replace("{n}", String(cert.activeDays)))}
             {row(t("ctHeight", "Altura"), `${cert.height.toFixed(2).replace(".", ",")} m`)}
             {row(t("ctStatus", "Situação"), cert.status === "dead" ? `${t("ctDead", "Morreu")} ${date(cert.diedAt)}` : cert.status === "fused" ? t("ctFused", "Fundido") : t("ctAlive", "Vivo"))}

@@ -39,6 +39,7 @@ import { clanBodyName, clanOfBody, isClanBody, type Clan } from "../../classes"
 import { speciesName } from "../../characters/names"
 import { CHAR_RANK_PCT, rankedStats } from "../../characters/rules"
 import { lifeRank } from "../../characters/life-rank"
+import { CharRankTag } from "../kit/rank-seal"
 import { LifePage } from "./life-page"
 import { ailmentWords, collapseWords, exhaustCauseWords, exhaustedQuoteWords, hospitalStayWords } from "./life-voice"
 import { heroLevelScale, heroSheet } from "../../laminas/sim/fight"
@@ -512,14 +513,18 @@ function LevelChip({ adv, t, small = false }: { adv: AdvXp; t: Tr; small?: boole
 function Header({ life, name, portrait, page, compact, t, adv }: Omit<PageProps, "act">) {
   const c = life.character
   const days = Math.max(1, Math.floor((new Date(life.now).getTime() - new Date(c.bornAt).getTime()) / 86400000) + 1)
+  const rank = lifeRank(c)
   const sub = [speciesOf(life.avatar, t), t("stGeneration", "Geração {n}").replace("{n}", String(c.generation)), characterTemper(c, t)].filter(Boolean).join(" · ")
   if (compact) {
     return (
       <div className="flex h-11 shrink-0 items-center gap-2 border-b pb-1" style={{ borderColor: "rgba(232,182,91,0.28)" }}>
         <Portrait src={portrait} size={32} round />
         <div className="min-w-0 flex-1">
-          <div className={`${cinzel.className} truncate text-[16px] font-bold uppercase leading-tight`} style={{ color: EVO.branco }}>
-            {name}
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className={`${cinzel.className} truncate text-[16px] font-bold uppercase leading-tight`} style={{ color: EVO.branco }}>
+              {name}
+            </span>
+            {rank && <CharRankTag rank={rank} t={t} size="sm" />}
           </div>
           <div className={`${archivo.className} truncate text-[12px] leading-tight`} style={{ color: EVO.mudo }}>
             {sub}
@@ -535,8 +540,12 @@ function Header({ life, name, portrait, page, compact, t, adv }: Omit<PageProps,
     <div className="flex h-16 shrink-0 items-center gap-4 border-b pb-2" style={{ borderColor: "rgba(232,182,91,0.28)" }}>
       <Portrait src={portrait} size={44} round />
       <div className="min-w-0 flex-1">
-        <div className={`${cinzel.className} truncate text-[24px] font-bold uppercase leading-[1.1]`} style={{ color: EVO.branco, textShadow: "0 2px 0 #000" }}>
-          {name}
+        <div className="flex min-w-0 items-center gap-2">
+          <span className={`${cinzel.className} truncate text-[24px] font-bold uppercase leading-[1.1]`} style={{ color: EVO.branco, textShadow: "0 2px 0 #000" }}>
+            {name}
+          </span>
+          {/* CLASSE do personagem (10/12/2026) ao lado do nome */}
+          {rank && <CharRankTag rank={rank} t={t} />}
         </div>
         <div className={`${archivo.className} truncate text-[13px] leading-snug`} style={{ color: EVO.mudo }}>
           <span style={{ color: EVO.douradoClaro }}>{sub}</span> · {t("stDaysLived", "{n} dias de vida").replace("{n}", String(days))} ·{" "}
@@ -1173,12 +1182,6 @@ function statOrigin(key: StatRow["key"], life: LifeFull, adv: AdvXp | null | und
   ]
 }
 
-/** Vigor de nascença que o servidor manda na longevidade (status premium S3); servidor antigo = null. */
-function vigorOf(life: LifeFull): string | null {
-  const lon = (life.character as LifeCharacter & { longevity?: { vigorTier?: string } | null }).longevity
-  return lon?.vigorTier ?? null
-}
-
 /**
  * Status premium S2 — VISÃO GERAL: o palco 3D ocupa a coluna da esquerda inteira (temperamento,
  * vigor, Poder); à direita, "Agora" + os 4 vitais, as 8 barras, treinador/gosta-odeia e a
@@ -1199,7 +1202,7 @@ function SheetPage(props: PageProps) {
       temper={characterTemper(c, t)}
       power={c.power ?? null}
       level={adv?.level ?? null}
-      vigor={vigorOf(life)}
+      rank={lifeRank(c)}
       height={compact ? 300 : "fill"}
       t={t}
     >

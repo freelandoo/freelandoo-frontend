@@ -17823,7 +17823,18 @@
     "gdDrop_6": "This is going straight to the forge!",
     "gdDrop_7": "No way! This is super rare!",
     "gdDrop_8": "What a find! Nobody's taking this from me!",
-    "lkRank": "Class"
+    "lkRank": "Class",
+    "charRankDivine": "Mythic",
+    "charRankOf": "Class {r}",
+    "charRankHint": "Birth class: boosts the attributes and the vigor",
+    "lvRankHint": "Birth class: rolled at birth, only rises through mixing. Sets the vigor range.",
+    "lvRankVigor": "Vigor {p}",
+    "cryRankTitle": "Birth class",
+    "cryRankUp": "Rose from {b} in the mix!",
+    "cryRankBonus": "+{p}% to attributes",
+    "cdRankBirth": "Birth class",
+    "cdRankMixUp": "Class: rose from {b} (the higher parent) to {r} in the mix.",
+    "cdRankMixKeep": "Class: {r}, the higher of the parents."
   },
   "Sports": {
     "eyebrow": "Sports",
