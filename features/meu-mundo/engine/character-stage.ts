@@ -359,6 +359,8 @@ export class CharacterStage {
       return
     }
     this.clearRig()
+    // voador (Brasa) de pé na vitrine: pairando, a figura passa do recorte
+    rig.grounded = true
     this.rig = rig
     // Altura pelos ossos (a caixa da malha com esqueleto não serve): pés no
     // pedestal e figura com altura 1 — medida antes de pendurar (raiz na

@@ -1927,9 +1927,11 @@ export class AvatarRig {
   /** Voador com os clipes de voo carregados (sem eles, o marcador: anda no chão). */
   /** Na luta, o voador (Brasa) paira em vez de pisar (08/12, Alex: "deixa ele pairando na luta"); caído, desce. */
   fightHover = false
+  /** Vitrine (palco da escolha de classe e do equipar, 09/12, Alex): o voador fica de pé no chão — pairando, sai cortado. */
+  grounded = false
 
   get flyReady() {
-    return isFlyer(this.body) && !!this.peek("FlyHover")
+    return isFlyer(this.body) && !this.grounded && !!this.peek("FlyHover")
   }
 
   /**
