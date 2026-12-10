@@ -17,8 +17,41 @@ import type { Observer } from "@babylonjs/core/Misc/observable"
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector"
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode"
 
-/** Corpos com rabo vivo (precisam dos ossos Tail* no GLB). */
-export const TAIL_SWAY_BODIES: ReadonlySet<string> = new Set(["vampiro_brasa"])
+/**
+ * Ajuste por corpo (10/12, rabo vivo em todos os corpos com rabo). O rabo liga sozinho em qualquer corpo cujo GLB tem
+ * ossos Tail* (pipeline/rigging/add_tail_chain.py); aqui só o jeito de cada um.
+ *  - frame "modelo": gira nos eixos do modelo (x = para trás, z = de lado), o do Brasa adulto aprovado pelo Alex.
+ *    Sem frame (padrão): eixos de cada osso pela direção dele no repouso — "para trás" leva a ponta para cima/atrás e
+ *    "de lado" para o lado dela; serve para rabo que cruza por baixo (raposas), horizontal (crocodilo) ou enrolado.
+ *  - amp: × amplitude do balanço; hz: × frequência; spring: × frequência das molas (menor = mais pesado);
+ *    damp: amortecimento base/ponta; flick: × altura da chicotada (0 = nunca); back: × puxão do movimento;
+ *    maxDeg: teto por osso.
+ */
+export type TailTune = {
+  frame?: "modelo"
+  amp?: number
+  hz?: number
+  spring?: number
+  damp?: readonly [number, number]
+  flick?: number
+  back?: number
+  maxDeg?: number
+}
+
+/** Rabo peludo (raposas): mais lento e pesado, chicotada pequena (o pelo não estala). */
+export const TAIL_PELUDO: TailTune = { amp: 0.7, hz: 0.75, spring: 0.7, damp: [0.7, 0.6], flick: 0.35, back: 0.8, maxDeg: 24 }
+
+export const TAIL_BODY: Readonly<Record<string, TailTune>> = {
+  vampiro_brasa: { frame: "modelo" },
+  raposa_manopla: TAIL_PELUDO,
+  raposa_manopla_f: TAIL_PELUDO,
+  raposa_manopla_jovem: TAIL_PELUDO,
+  raposa_manopla_f_jovem: TAIL_PELUDO,
+  raposa_bruxa: TAIL_PELUDO,
+  raposa_bruxa_f: TAIL_PELUDO,
+  raposa_bruxa_jovem: TAIL_PELUDO,
+  raposa_bruxa_f_jovem: TAIL_PELUDO,
+}
 
 /** Ajuste do movimento (graus, segundos, Hz). */
 export const TAIL = {
@@ -170,6 +203,11 @@ export class TailSway {
     return this.m.acc
   }
   private readonly q = new Quaternion()
+  private readonly q2 = new Quaternion()
+  private readonly tune: TailTune
+  /** eixos por osso (frame do osso): para trás e de lado; null = eixos do modelo */
+  private readonly axP: Vector3[] | null
+  private readonly axS: Vector3[] | null
   /** Parâmetro de prova (harness): ângulos fixos por osso em graus, no lugar do movimento. */
   manual: { x: number; z: number }[] | null = null
 
@@ -179,8 +217,29 @@ export class TailSway {
     /** false = longe/fora da tela/descartado: não mexe (a pose fica) e a mola recomeça ao voltar. */
     private readonly live: () => boolean,
     seed = Math.floor(Math.random() * 2 ** 32),
+    /** corpo (ajuste em TAIL_BODY) */
+    body = "",
   ) {
     this.n = bones.length
+    this.tune = TAIL_BODY[body] ?? {}
+    if (this.tune.frame === "modelo") {
+      this.axP = this.axS = null
+    } else {
+      // direção de cada osso no repouso = translação local do filho (rotação de repouso identidade: eixos do modelo)
+      const dirs = bones.map((_, k) => (k + 1 < this.n ? bones[k + 1].position : bones[k].position).clone())
+      const mP = new Vector3(0, Math.SQRT1_2, -Math.SQRT1_2) // para cima e para trás
+      this.axP = []
+      this.axS = []
+      for (const d0 of dirs) {
+        const d = d0.lengthSquared() > 1e-12 ? d0.normalizeToNew() : new Vector3(0, -1, 0)
+        let a = Vector3.Cross(d, mP)
+        if (a.length() < 0.2) a = new Vector3(1, 0, 0)
+        a.normalize()
+        // girar em volta de d × a leva a ponta para o lado de a: o "de lado" do osso
+        this.axP.push(a)
+        this.axS.push(Vector3.Cross(d, a).normalize())
+      }
+    }
     this.rnd = mulberry32(seed)
     this.m = new HipMotion(hips)
     this.pitch = new Array(this.n).fill(0)
@@ -203,7 +262,7 @@ export class TailSway {
     this.t = 0
     if (this.swaying) {
       this.dur = this.pick(TAIL.sway)
-      this.hz = this.pick(TAIL.hz)
+      this.hz = this.pick(TAIL.hz) * (this.tune.hz ?? 1)
       this.amp = 0.75 + 0.4 * this.rnd()
       this.sign = this.rnd() < 0.5 ? -1 : 1
       this.phase0 = this.rnd() * 0.6
@@ -215,6 +274,7 @@ export class TailSway {
   private flick(dt: number): { lv: number; sd: number } {
     const F = TAIL.flick
     if (this.fStage === 0) {
+      if (this.tune.flick === 0) return { lv: 0, sd: 0 }
       this.fIn -= dt
       if (this.fIn > 0) return { lv: 0, sd: 0 }
       // só com o corpo parado; senão tenta de novo daqui a pouco
@@ -240,7 +300,7 @@ export class TailSway {
       }
     }
     const u = Math.min(1, this.fT / this.fDur)
-    const a = this.fAmp * this.idleGain
+    const a = this.fAmp * this.idleGain * (this.tune.flick ?? 1)
     if (this.fStage === 1) return { lv: a * smooth(0, 1, u), sd: 0 }
     if (this.fStage === 2) return { lv: a, sd: 0 }
     // descida rápida (acelera até o fim) e passa do zero
@@ -274,23 +334,26 @@ export class TailSway {
     const u = this.swaying ? Math.min(1, this.t / this.dur) : 0
     const env = this.swaying ? Math.sin(Math.PI * u) ** 2 * this.amp * this.idleGain : 0
     // alvo da mola (rad, total do rabo): para trás com a velocidade/aceleração para a frente; para fora da curva
-    const back = Math.max(-0.15, Math.min(TAIL.back.max, TAIL.back.v * this.vel.z + TAIL.back.a * this.acc.z - 0.01 * this.acc.y))
-    const out = Math.max(-TAIL.out.max, Math.min(TAIL.out.max, -(TAIL.out.v * this.vel.x + TAIL.out.a * this.acc.x)))
+    const bk = this.tune.back ?? 1
+    const back = bk * Math.max(-0.15, Math.min(TAIL.back.max, TAIL.back.v * this.vel.z + TAIL.back.a * this.acc.z - 0.01 * this.acc.y))
+    const out = bk * Math.max(-TAIL.out.max, Math.min(TAIL.out.max, -(TAIL.out.v * this.vel.x + TAIL.out.a * this.acc.x)))
     const w = 2 * Math.PI * this.hz
     const fl = this.flick(dt)
     // corrente de molas com inércia: quando o pai gira, o filho tenta manter o ângulo no mundo (fica para trás e
     // depois passa do ponto) — é o que faz a onda correr até a ponta e estalar como chicote
     const sub = Math.max(2, Math.ceil(dt / 0.006))
     const h = dt / sub
-    const lim = TAIL.maxDeg * deg
+    const lim = (this.tune.maxDeg ?? TAIL.maxDeg) * deg
+    const sp = this.tune.spring ?? 1
+    const dp = this.tune.damp ?? TAIL.damp
     const fwd = -TAIL.fwdDeg * deg
     for (let i = 0; i < sub; i++) {
       let pAcc = 0
       let sAcc = 0
       for (let k = 0; k < this.n; k++) {
         const f = this.n > 1 ? k / (this.n - 1) : 0
-        const om = 2 * Math.PI * (TAIL.spring[0] + (TAIL.spring[1] - TAIL.spring[0]) * f)
-        const z = TAIL.damp[0] + (TAIL.damp[1] - TAIL.damp[0]) * f
+        const om = 2 * Math.PI * sp * (TAIL.spring[0] + (TAIL.spring[1] - TAIL.spring[0]) * f)
+        const z = dp[0] + (dp[1] - dp[0]) * f
         // a chicotada só empurra a base (até ~metade do rabo); o resto vem pela inércia
         const wf = Math.max(0, 1 - 1.6 * f)
         const tp = back / this.n + fl.lv * TAIL.flick.lift * deg * wf
@@ -317,11 +380,17 @@ export class TailSway {
     for (let k = 0; k < this.n; k++) {
       const f = this.n > 1 ? k / (this.n - 1) : 0
       // idle: onda com atraso da base para a ponta
-      const a = (TAIL.side[0] + (TAIL.side[1] - TAIL.side[0]) * f) * deg * env
+      const a = (TAIL.side[0] + (TAIL.side[1] - TAIL.side[0]) * f) * deg * env * (this.tune.amp ?? 1)
       const ph = w * this.t - k * TAIL.lag + this.phase0
       const z = this.sign * a * Math.sin(ph)
       const x = a * TAIL.lift * Math.sin(2 * ph + 0.8)
-      Quaternion.FromEulerAnglesToRef(this.pitch[k] + x, 0, this.side[k] + z, this.q)
+      if (!this.axP || !this.axS) Quaternion.FromEulerAnglesToRef(this.pitch[k] + x, 0, this.side[k] + z, this.q)
+      else {
+        // mesma composição do Euler (para trás e depois de lado), nos eixos do osso
+        Quaternion.RotationAxisToRef(this.axP[k], this.pitch[k] + x, this.q)
+        Quaternion.RotationAxisToRef(this.axS[k], this.side[k] + z, this.q2)
+        this.q.multiplyInPlace(this.q2)
+      }
       this.bones[k].rotationQuaternion!.copyFrom(this.q)
     }
   }

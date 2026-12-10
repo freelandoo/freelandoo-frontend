@@ -63,6 +63,9 @@ const LINE_GLB_TAG: Partial<Record<LineBody, string>> = {
   // 10/12 `w1`: os mesmos ossos de asa nos outros Brasa (pipeline/rigging/add_wing_chain.py; fora das asas igual)
   vampira_brasa: "w1", vampiro_brasa_jovem: "w1", vampira_brasa_jovem: "w1",
   vampiro_rochedo_jovem: "w1", vampira_rochedo_jovem: "w1", vampiro_rochedo: "w1", vampira_rochedo: "w1",
+  // 10/12 `t1` (sem asa): ossos de rabo Tail1…6 (add_tail_chain.py --tip longe --root-geo auto) para o rabo vivo
+  raposa_manopla: "t1", raposa_manopla_f: "t1", raposa_manopla_jovem: "t1", raposa_manopla_f_jovem: "t1",
+  raposa_bruxa: "t1", raposa_bruxa_f: "t1", raposa_bruxa_jovem: "t1", raposa_bruxa_f_jovem: "t1",
 }
 /** `avatar-<corpo>-p4.glb` / `avatar-<corpo>-basecolor-1024.jpg`, ou com a versão nova (`-a1`). */
 export const lineOwnFile = (b: LineBody, kind: "glb" | "basecolor"): string => {

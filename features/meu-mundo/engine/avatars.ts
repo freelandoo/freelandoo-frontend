@@ -49,7 +49,7 @@ import { byMonsterBody, isMonsterBody } from "../monster-bodies"
 import { KIMODO_ARCH_FILE, type AvArch } from "../laminas/combat-av/archetypes"
 import { ARCHER_BODIES, byClanBody, clanOfBody, GUN_BODIES, isClanBody, CLAN_ANIMS, HAMMER_BODIES, type Clan, type ClanBody } from "../classes"
 import { byLineBody, isLineBody, LINE_BODIES, lineBorrowOf, lineOwnFile, lineShapeOf } from "../clan-lines"
-import { findTailBones, TAIL_SWAY_BODIES, TailSway } from "./tail-sway"
+import { findTailBones, TailSway } from "./tail-sway"
 import { findWingBones, WING, WING_FLAP_BODIES, WingFlap } from "./wing-flap"
 
 export const AVATAR_ASSET_VERSION = "v3"
@@ -1420,11 +1420,11 @@ export class AvatarRig {
       this.feetLegs = legs as TransformNode[][]
       this.feetObs = root.getScene().onAfterAnimationsObservable.add(() => this.plantFeet())
     }
-    // 10/12: rabo vivo (engine/tail-sway.ts) nos corpos da lista que têm ossos Tail* no GLB
-    if (TAIL_SWAY_BODIES.has(body)) {
+    // 10/12: rabo vivo (engine/tail-sway.ts) em todo corpo cujo GLB tem ossos Tail* (ajuste por corpo em TAIL_BODY)
+    {
       const tail = findTailBones(root)
       const hips = this.node("mixamorig:Hips")
-      if (tail.length && hips) this.tail = new TailSway(tail, hips, () => !this.frozen && !this.disposed)
+      if (tail.length && hips) this.tail = new TailSway(tail, hips, () => !this.frozen && !this.disposed, undefined, body)
     }
     // 10/12: asas batendo (engine/wing-flap.ts) nos corpos da lista que têm ossos Wing* no GLB
     if (WING_FLAP_BODIES.has(body)) {
