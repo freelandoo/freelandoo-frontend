@@ -834,6 +834,65 @@ export interface EventConfig { events: { id: string; name: string; active: boole
 export const getEventConfig = (token: string) => call<EventConfig>(token, "GET", "/evento/config")
 export const saveEventConfig = (token: string, event: string, active: boolean, hours: number | null) =>
   call<EventConfig>(token, "POST", "/evento/config", { event, active, ...(hours != null ? { hours } : {}) })
+/** Runas v2 F8: config central de design (admin) — registro, versão e histórico com antes/depois. */
+export type DesignValue = number | string[]
+export interface DesignEntry {
+  key: string
+  group: "sockets" | "affinity" | "costs" | "wear" | "care" | "drop" | "market"
+  label: string
+  type: "int" | "num" | "families"
+  min: number | null
+  max: number | null
+  effect: "future" | "current"
+  mono: "up" | "superset" | null
+  default: DesignValue
+  value: DesignValue
+  changed: boolean
+}
+export interface DesignConfig {
+  configVersion: string
+  version: number
+  families: string[]
+  entries: DesignEntry[]
+  history: { version: number; note: string | null; acked: boolean; by: string | null; at: string; changes: { key: string; before: DesignValue; after: DesignValue; effect: "future" | "current" }[] }[]
+}
+export type DesignSaveResult =
+  | { ok: true; data: DesignConfig }
+  | { ok: false; status: number; error: string; code?: string; errors?: { key: string; code: string }[]; keys?: string[]; version?: number }
+export const getDesignConfig = (token: string) => call<DesignConfig>(token, "GET", "/design-config")
+/** Salva uma versão nova; mantém `errors` (número por número) e `keys` (o que pede confirmação). */
+export async function saveDesignConfig(token: string, body: { baseVersion: number; changes: Record<string, DesignValue | null>; note?: string; ack?: boolean }): Promise<DesignSaveResult> {
+  let res: Response
+  try {
+    res = await fetch("/api/meu-mundo/admin/design-config", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store",
+    })
+  } catch {
+    return { ok: false, status: 0, error: "network" }
+  }
+  const data = (await res.json().catch(() => null)) as (DesignConfig & { error?: string; code?: string; errors?: { key: string; code: string }[]; keys?: string[]; version?: number }) | null
+  if (!res.ok || !data) return { ok: false, status: res.status, error: data?.error || `http ${res.status}`, code: data?.code, errors: data?.errors, keys: data?.keys, version: data?.version }
+  return { ok: true, data }
+}
+type EcoRow = { alive: number; capsule: number; listed: number; dead: number; fused: number; total: number }
+/** Runas v2 F8: economia real do jogo (só números do banco). */
+export interface EconomyOverview {
+  at: string
+  population: { totals: EcoRow; test: EcoRow; bySpecies: Record<string, EcoRow>; byRarity: Record<string, EcoRow>; byOrigin: Record<string, EcoRow> }
+  owners: { holders: number; activeHolders: number; moves: Record<string, number> }
+  summoned: { total: number; bySpecies: Record<string, number> }
+  market: { open: number; sold: number; canceled: number; volume: number; feesBurned: number; sold7d: number; sold30d: number }
+  fragments: { species: string; qty: number; holders: number }[]
+  currencies: Record<string, { qty: number; holders: number }>
+  runes: { active: number; socketed: number; spent: number; byGrade: number[] }
+  wear: { pieces: number; belowFloor: number; avgCondition: number; floor: number }
+  events30d: Record<string, number>
+  recentEvents: { kind: string; at: string; species: string | null; serial: number | null }[]
+}
+export const getEconomy = (token: string) => call<EconomyOverview>(token, "GET", "/economia")
 /** E18: coleção — todo item (o oculto não descoberto vem sem id) e os baús. */
 export interface Collection {
   total: number
