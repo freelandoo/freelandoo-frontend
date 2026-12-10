@@ -51,6 +51,7 @@ import { ARCHER_BODIES, byClanBody, clanOfBody, GUN_BODIES, isClanBody, CLAN_ANI
 import { byLineBody, isLineBody, LINE_BODIES, lineBorrowOf, lineOwnFile, lineShapeOf } from "../clan-lines"
 import { findTailBones, NPC_TAIL, TailSway } from "./tail-sway"
 import { findWingBones, WING, WING_FLAP_BODIES, WingFlap } from "./wing-flap"
+import { EarTwitch, findEarBones } from "./ear-twitch"
 
 export const AVATAR_ASSET_VERSION = "v3"
 /** Arquivo do corpo de cada classe (a versão de cada um; `-lod` = a malha leve). */
@@ -1436,6 +1437,12 @@ export class AvatarRig {
       const hips = this.node("mixamorig:Hips")
       if (tail.length && hips) this.tail = new TailSway(tail, hips, () => !this.frozen && !this.disposed, undefined, body)
     }
+    // 10/12: orelhas mexendo (engine/ear-twitch.ts) em todo corpo cujo GLB tem ossos Ear* (ajuste em EAR_BODY)
+    {
+      const ears = findEarBones(root)
+      const head = this.node("mixamorig:Head")
+      if (ears && head) this.ears = new EarTwitch(ears, head, () => !this.frozen && !this.disposed, undefined, body)
+    }
     // 10/12: asas batendo (engine/wing-flap.ts) nos corpos da lista que têm ossos Wing* no GLB
     if (WING_FLAP_BODIES.has(body)) {
       const wings = findWingBones(root)
@@ -1446,6 +1453,8 @@ export class AvatarRig {
 
   /** Rabo vivo (só corpos com ossos Tail*). */
   tail: TailSway | null = null
+  /** Orelhas mexendo (só corpos com ossos Ear*). */
+  ears: EarTwitch | null = null
   /** Asas batendo (só corpos com ossos Wing*). */
   wings: WingFlap | null = null
 
@@ -2414,6 +2423,8 @@ export class AvatarRig {
     this.feetObs?.remove()
     this.tail?.dispose()
     this.tail = null
+    this.ears?.dispose()
+    this.ears = null
     this.wings?.dispose()
     this.wings = null
     this.feetObs = null
