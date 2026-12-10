@@ -6,6 +6,8 @@
 //   • o ícone da casa é a afinidade (ofensiva/defensiva/utilitária/livre) e a lista só mostra runa que cabe;
 //   • TODA operação mostra antes × depois (rota /gear/runes/preview, que não grava) e só grava no "Confirmar";
 //   • "Engastar o melhor" deixa o servidor escolher pela afinidade; filtro por conjunto.
+// Status premium S6 (10/12/2026): `hero` = a arma em destaque na página Equipamentos (peça grande flutuando
+// com brilho da raridade; 3 casas de cada lado no computador, em ARCO em volta da peça no celular).
 // Regra: nenhuma. Casas, custos, valores e conjuntos vêm do servidor (`rules/runesV2.js` → GET /gear/runes).
 
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -81,11 +83,15 @@ function diffRows(before: Partial<GearBonus>, after: Partial<GearBonus>) {
   return BONUS_KEYS.map((k) => ({ k, a: Number(before[k]) || 0, b: Number(after[k]) || 0 })).filter((r) => Math.abs(r.b - r.a) >= 0.00005)
 }
 
-export function RuneInspector({ instance, item, stars, t, onGearOp, onBag, onChange }: {
+export function RuneInspector({ instance, item, stars, t, onGearOp, onBag, onChange, hero = false, compact = false }: {
   instance: string
   item: GearItem
   stars: number
   t: Tr
+  /** A arma em destaque (página Equipamentos): peça grande e casas em volta. */
+  hero?: boolean
+  /** Celular: no `hero`, as 6 casas em arco em volta da peça. */
+  compact?: boolean
   /** A ação da oficina da página Status (atualiza a mochila e o Poder). Sem ela, chama a API direto. */
   onGearOp?: (run: Run, done?: string) => Promise<GearBag | null>
   onBag?: (bag: GearBag) => void
@@ -206,7 +212,42 @@ export function RuneInspector({ instance, item, stars, t, onGearOp, onBag, onCha
 
   return (
     <div className={`${archivo.className} flex flex-col gap-2`}>
-      {/* a peça no meio, 3 casas de cada lado */}
+      {hero && compact ? (
+        // celular: a peça no meio e as 6 casas num arco em volta (3 à esquerda, 3 à direita)
+        <div className="relative mx-auto h-[300px] w-full max-w-[380px] overflow-hidden" style={{ background: "radial-gradient(ellipse 60% 55% at 50% 48%, rgba(255,214,138,0.10), rgba(8,10,14,0.6) 75%)", boxShadow: "inset 0 0 0 1px rgba(232,182,91,0.25)" }}>
+          {[0, 1, 2, 3, 4, 5].map((i) => {
+            // ângulos em graus a partir do topo: esquerda 225/270/315 → direita 135/90/45 (espelho)
+            const a = ([-50, -90, -130, 50, 90, 130][i] * Math.PI) / 180
+            return (
+              <div key={i} className="absolute" style={{ left: `calc(50% + ${Math.sin(a) * 138}px - 32px)`, top: `calc(46% - ${Math.cos(a) * 104}px - 32px)` }}>
+                {socketBtn(i)}
+              </div>
+            )
+          })}
+          <div className="absolute left-1/2 top-[46%] -translate-x-1/2 -translate-y-1/2">
+            <HeroPiece item={item} rank={rank} size={128} />
+          </div>
+          <div className="absolute inset-x-0 bottom-2 flex flex-col items-center text-center">
+            <span className="max-w-[70%] truncate text-[13px] font-semibold" style={{ color: RANK[rank].color }}>{nameOf(item, t)}</span>
+            <span className={`${teko.className} text-[15px] leading-none`} style={{ color: "#FFE2A6" }}>
+              {t("rviOpenOf", "{n}/6 abertas").replace("{n}", String(open))} · {t("rviPowder", "Pó Rúnico: {n}").replace("{n}", String(st.powder))}
+            </span>
+          </div>
+        </div>
+      ) : hero ? (
+        // computador: 3 casas de cada lado da peça grande
+        <div className="flex items-center justify-center gap-6 p-3" style={{ background: "radial-gradient(ellipse 45% 70% at 50% 50%, rgba(255,214,138,0.10), rgba(8,10,14,0.6) 80%)", boxShadow: "inset 0 0 0 1px rgba(232,182,91,0.25)" }}>
+          <div className="flex flex-col gap-2">{[0, 1, 2].map(socketBtn)}</div>
+          <div className="flex w-[200px] flex-col items-center gap-1 text-center">
+            <HeroPiece item={item} rank={rank} size={168} />
+            <span className="w-full truncate text-[14px] font-semibold" style={{ color: RANK[rank].color }}>{nameOf(item, t)}</span>
+            <span className={`${teko.className} text-[16px] leading-none`} style={{ color: "#FFE2A6" }}>{t("rviOpenOf", "{n}/6 abertas").replace("{n}", String(open))}</span>
+            <span className="text-[12px]" style={{ color: "#C9B48A" }}>{t("rviPowder", "Pó Rúnico: {n}").replace("{n}", String(st.powder))}</span>
+          </div>
+          <div className="flex flex-col gap-2">{[3, 4, 5].map(socketBtn)}</div>
+        </div>
+      ) : (
+      /* a peça no meio, 3 casas de cada lado */
       <div className="flex items-center justify-center gap-2 p-2" style={{ background: "rgba(8,10,14,0.55)", boxShadow: "inset 0 0 0 1px rgba(232,182,91,0.25)" }}>
         <div className="flex flex-col gap-1.5">{[0, 1, 2].map(socketBtn)}</div>
         <div className="flex w-[118px] flex-col items-center gap-1 text-center">
@@ -219,6 +260,7 @@ export function RuneInspector({ instance, item, stars, t, onGearOp, onBag, onCha
         </div>
         <div className="flex flex-col gap-1.5">{[3, 4, 5].map(socketBtn)}</div>
       </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-1.5">
         <button
@@ -360,6 +402,29 @@ export function RuneInspector({ instance, item, stars, t, onGearOp, onBag, onCha
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+/**
+ * A peça grande do destaque: a arte da arma flutuando devagar sobre um brilho da cor da raridade
+ * (só transform/opacity; parado com "menos movimento").
+ */
+function HeroPiece({ item, rank, size }: { item: GearItem; rank: ReturnType<typeof rankOf>; size: number }) {
+  const c = RANK[rank].color
+  return (
+    <div className="relative" style={{ width: size, height: size }}>
+      <span aria-hidden className="mm-hero-glow absolute inset-[-18%]" style={{ background: `radial-gradient(circle, ${c}55 0%, ${c}00 62%)` }} />
+      <span className="mm-hero-float absolute inset-0 block overflow-hidden" style={{ boxShadow: `0 0 0 1px ${c}, 0 10px 24px rgba(0,0,0,0.55)` }}>
+        <ItemImage src={gearThumb(item)} category={(item.category === "shield" ? "armor" : item.category) as ItemCategory} rarity={rank} alt="" ratio={1} />
+      </span>
+      <style>{`
+        @keyframes mm-hero-float { 0%, 100% { transform: translateY(0) rotate(-1.5deg) } 50% { transform: translateY(-6px) rotate(1.5deg) } }
+        @keyframes mm-hero-glow { 0%, 100% { opacity: 0.65 } 50% { opacity: 1 } }
+        .mm-hero-float { animation: mm-hero-float 4.8s ease-in-out infinite; will-change: transform }
+        .mm-hero-glow { animation: mm-hero-glow 4.8s ease-in-out infinite }
+        @media (prefers-reduced-motion: reduce) { .mm-hero-float, .mm-hero-glow { animation: none } }
+      `}</style>
     </div>
   )
 }

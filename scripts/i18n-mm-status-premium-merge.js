@@ -7,6 +7,8 @@ const DIR = process.argv[2] || path.join(__dirname, "..", "messages")
 
 const KEYS = {
   "pt-BR": {
+    eqNoWeapon: "Sem arma vestida: toque aqui para escolher uma.",
+    eqCareWhere: "Manutenção no Ferreiro da Forja ou no Arsenal: {c} moedas.",
     vigTitle: "Vigor",
     vigCommon: "Comum",
     vigRare: "Raro",
@@ -20,6 +22,8 @@ const KEYS = {
     stTabs: "Telas do status",
   },
   en: {
+    eqNoWeapon: "No weapon equipped: tap here to choose one.",
+    eqCareWhere: "Maintenance at the Forge Smith or the Arsenal: {c} coins.",
     vigTitle: "Vigor",
     vigCommon: "Common",
     vigRare: "Rare",
@@ -33,6 +37,8 @@ const KEYS = {
     stTabs: "Status screens",
   },
   es: {
+    eqNoWeapon: "Sin arma equipada: toca aquí para elegir una.",
+    eqCareWhere: "Mantenimiento en el Herrero de la Forja o en el Arsenal: {c} monedas.",
     vigTitle: "Vigor",
     vigCommon: "Común",
     vigRare: "Raro",

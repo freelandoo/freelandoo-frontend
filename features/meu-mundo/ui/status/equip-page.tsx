@@ -288,13 +288,13 @@ export function EquipPage({
     )
   }
 
-  const stageH = compact ? 360 : 520
+  // S6: no computador o palco ocupa a coluna inteira
   const stage = (
     <div
       ref={boxRef}
-      className="relative w-full shrink-0 overflow-hidden"
+      className={`relative w-full overflow-hidden ${compact ? "shrink-0" : "h-full min-h-0"}`}
       style={{
-        height: stageH,
+        height: compact ? 360 : undefined,
         // o arsenal (arte em palcos/v2) com o facho de cima sobre o corpo e o chão aceso
         background: "#0b0e13",
         boxShadow: "inset 0 0 0 1px #8A6430",
@@ -365,6 +365,52 @@ export function EquipPage({
   )
 
   const total = gear ? KEYS.filter((k) => gear.bag.bonus?.[k]) : []
+  // S6: a arma vestida, em destaque no painel (engastes + desgaste à vista)
+  const weaponInst = gear?.bag.instances?.find((i) => i.equippedHere && i.equippedSlot === "weapon") ?? null
+  const weaponItem = weaponInst ? byId.get(weaponInst.item) ?? null : null
+  const floor = gear?.bag.durabilityRules?.design?.floor ?? 40
+  const weaponBlock = gear && (
+    <section className="flex flex-col gap-2 p-2.5" style={{ background: "rgba(10,13,18,0.7)", boxShadow: "inset 0 0 0 1px rgba(232,182,91,0.3)" }}>
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className={`${teko.className} text-[22px] font-semibold uppercase leading-none tracking-[0.06em]`} style={{ color: "#FFD68A" }}>
+          {slotName("weapon", t)}
+        </h3>
+        {weaponInst?.weaponLevel ? (
+          <span className="flex items-center gap-2">
+            <span className={`${teko.className} text-[18px] leading-none`} style={{ color: "#FFE2A6" }}>
+              {t("wfLevelShort", "Nv {n}").replace("{n}", String(weaponInst.weaponLevel))}
+            </span>
+            <WeaponStars stars={weaponInst.stars || 1} size={13} t={t} />
+          </span>
+        ) : null}
+      </div>
+      {weaponInst && weaponItem ? (
+        <>
+          {weaponInst.durability && <WearMeters d={weaponInst.durability} floor={floor} t={t} />}
+          <RuneInspector
+            key={"hero" + weaponInst.id}
+            instance={weaponInst.id}
+            item={weaponItem}
+            stars={weaponInst.grade || 1}
+            t={t}
+            hero
+            compact={compact}
+            onGearOp={onGearOp}
+            onChange={(bag) => celebrate(bonusChanges(gear.bag.bonus, bag.bonus), true)}
+          />
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setSlot("weapon")}
+          className="min-h-11 px-3 text-left text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-[#FF8A1F]"
+          style={{ color: EVO.mudo, boxShadow: "inset 0 0 0 1px rgba(232,182,91,0.28)" }}
+        >
+          {t("eqNoWeapon", "Sem arma vestida: toque aqui para escolher uma.")}
+        </button>
+      )}
+    </section>
+  )
   // Runas v2 (F4): a cópia vestida na casa aberta (o inspetor de runas trabalha nela)
   const wornInst = gear && slot ? gear.bag.instances?.find((i) => i.equippedHere && i.equippedSlot === slot) ?? null : null
   const wornItem = wornInst ? byId.get(wornInst.item) ?? null : null
@@ -376,7 +422,6 @@ export function EquipPage({
           <p className="text-[13px] leading-snug" style={{ color: EVO.mudo }}>
             {t("eqHint", "Toque numa casa em volta do personagem para escolher a peça.")}
           </p>
-          <NectarCollector t={t} />
           <div className="flex flex-wrap gap-1.5">
             {classStatLines(gear.bag.classGear, t).map((line) => (
               <Tag key={"c" + line} tone="bom">
@@ -390,6 +435,8 @@ export function EquipPage({
               </Tag>
             ))}
           </div>
+          <NectarCollector t={t} />
+          {weaponBlock}
         </>
       )}
       {gear && slot && (
@@ -503,9 +550,43 @@ export function EquipPage({
       </div>
     )
   return (
-    <div className="grid h-full grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-4 overflow-hidden">
+    <div className="grid h-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5 overflow-hidden">
       {stage}
       <div className="min-h-0 overflow-y-auto pr-1">{panel}</div>
+    </div>
+  )
+}
+
+/**
+ * S6: o desgaste da arma à vista (afiação e estrutura com a marca do piso). A manutenção é na bancada
+ * (Ferreiro da Forja ou Arsenal): aqui só se mostra o que ela custa.
+ */
+function WearMeters({ d, floor, t }: { d: NonNullable<GearInstance["durability"]>; floor: number; t: Tr }) {
+  const row = (label: string, v: number) => {
+    const low = v < floor
+    return (
+      <div className="flex items-center gap-2 text-[13px]" style={{ color: EVO.mudo }}>
+        <span className="w-20 shrink-0">{label}</span>
+        <div className="relative h-2 flex-1" style={{ background: "rgba(255,255,255,0.08)" }} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)} aria-label={label}>
+          <div className="absolute inset-y-0 left-0" style={{ width: `${Math.max(0, Math.min(100, v))}%`, background: low ? EVO.perigo : v < 70 ? "#E8B65B" : EVO.bom }} />
+          <div aria-hidden className="absolute inset-y-[-3px] w-px" style={{ left: `${floor}%`, background: "rgba(243,234,216,0.55)" }} />
+        </div>
+        <span className="w-11 shrink-0 text-right font-semibold tabular-nums" style={{ color: low ? EVO.perigo : EVO.branco }}>
+          {Math.floor(v)}%
+        </span>
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      {d.edge != null && row(t("careEdge", "Afiação"), d.edge)}
+      {row(t("careWear", "Estrutura"), d.wear)}
+      <p className="text-[12px] leading-snug" style={{ color: d.factor < 1 ? EVO.perigo : EVO.mudo }}>
+        {d.factor < 1 ? `${t("careFactor", "Rendendo {p}%").replace("{p}", String(Math.round(d.factor * 100)))} · ` : ""}
+        {d.cost > 0
+          ? t("eqCareWhere", "Manutenção no Ferreiro da Forja ou no Arsenal: {c} moedas.").replace("{c}", String(d.cost))
+          : t("careIntact", "Inteira")}
+      </p>
     </div>
   )
 }

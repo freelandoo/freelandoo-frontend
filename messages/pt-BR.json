@@ -17223,7 +17223,9 @@
     "vigRare": "Raro",
     "vigEpic": "Épico",
     "vigLegendary": "Lendário",
-    "vigHint": "Vigor de nascença: muda quanto ele tende a viver"
+    "vigHint": "Vigor de nascença: muda quanto ele tende a viver",
+    "eqNoWeapon": "Sem arma vestida: toque aqui para escolher uma.",
+    "eqCareWhere": "Manutenção no Ferreiro da Forja ou no Arsenal: {c} moedas."
   },
   "Sports": {
     "eyebrow": "Esportes",

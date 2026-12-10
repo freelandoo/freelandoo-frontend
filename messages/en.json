@@ -17809,7 +17809,9 @@
     "vigRare": "Rare",
     "vigEpic": "Epic",
     "vigLegendary": "Legendary",
-    "vigHint": "Birth vigor: changes how long it tends to live"
+    "vigHint": "Birth vigor: changes how long it tends to live",
+    "eqNoWeapon": "No weapon equipped: tap here to choose one.",
+    "eqCareWhere": "Maintenance at the Forge Smith or the Arsenal: {c} coins."
   },
   "Sports": {
     "eyebrow": "Sports",
