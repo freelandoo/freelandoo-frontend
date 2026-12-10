@@ -391,6 +391,11 @@ function openArms(hips: TransformNode, segs: TransformNode[], hands: readonly (T
 }
 /** 08/12 (Alex: "o braço ficou cruzado, abre os braços pra eles ficarem retos pra baixo"): parado, braço e antebraço ficam pelo menos esse ângulo (graus) para fora do lado do corpo. */
 export const IDLE_ARM_OPEN = 6
+/**
+ * 09/12 (Alex: "conserta os braços do Aurion no idle, deixa na medida do Morkhan, eles ficam muito juntos"): o osso
+ * abre igual em todos, mas a armadura/toga do Aurion é mais larga — o braço encostava. Abertura mínima por corpo.
+ */
+const IDLE_ARM_OPEN_BODY: Partial<Record<BodyId, number>> = { aurion: 20, aurion_jovem: 22 }
 /** Matriz de mundo de `n` e de todos acima dele, recalculadas (o quadro acabou de mudar os ossos). */
 function freshWorld(n: TransformNode) {
   const chain: TransformNode[] = []
@@ -464,6 +469,12 @@ export interface IdleStyle {
   base?: IdleClip
   extra?: IdleClip
 }
+/**
+ * 09/12 (Alex: "o idle deixa eles assim, parece que vão cair pro lado"): parados do Tripo que entortam o corpo — Shift
+ * joga o quadril para o lado e tomba, Sad e Nervous dobram o corpo inteiro para a frente, Warrior agacha cruzando as
+ * pernas (folha em MEU MUNDO 3D/pipeline/olhar/harness/out/idles). Ficam fora das variações até serem refeitos.
+ */
+const IDLE_OFF = new Set<IdleClip>(["IdleShift", "IdleSad", "IdleNervous", "IdleWarrior"])
 /** Variação: uma a cada 9–20 s parado; no máximo 12 s cada. */
 const IDLE_GAP: [number, number] = [9, 20]
 /** 02/12 (Alex: "o de respiração tem que ser padrão em todo mundo, os outros aparecem se deixar no idle por mais de 1 minuto"). */
@@ -696,9 +707,9 @@ export class AvatarLibrary {
    * não escurecer o sombreado que já vem pintado). Um material por textura (as cores
    * do personagem padrão saíram em 2026-11-14: ninguém é pintado).
    */
-  private materialFor(id: BodyId) {
+  private materialFor(id: BodyId, lod = false) {
     const file = this.skinFile(ASSETS.textures[id])
-    const key = file
+    const key = lod ? `${file}#lod` : file
     let m = this.materials.get(key)
     if (!m) {
       const tex = new Texture(BASE + file, this.scene, false, false)
@@ -708,6 +719,10 @@ export class AvatarLibrary {
       mat.emissiveColor = new Color3(0.42, 0.42, 0.42)
       mat.diffuseColor = new Color3(0.72, 0.72, 0.72)
       mat.specularColor = new Color3(0, 0, 0)
+      // 09/12 (Alex: "quando correm a cintura, o quadril abre e dá pra ver através deles"): a roupa é uma casca de
+      // um lado só; na corrida o cinto e a saia se afastam e, sem o lado de dentro, aparecia o fundo pelo vão.
+      // Desenhar os dois lados fecha o buraco. Só no corpo de perto: a malha leve (longe) fica com um lado (custo).
+      mat.backFaceCulling = lod
       // regra do Alex (2026-11-06): todas as luzes do Golem são verdes; os cristais acendem sozinhos
       if (id === "golem") {
         mat.emissiveTexture = new Texture(BASE + this.skinFile(GOLEM_LIGHT), this.scene, false, false)
@@ -1161,7 +1176,7 @@ export class AvatarLibrary {
     }
     mesh.parent = main
     mesh.skeleton = main.skeleton
-    mesh.material = this.materialFor(id)
+    mesh.material = this.materialFor(id, true)
     mesh.isPickable = false
     e.rootNodes.forEach((n) => n.dispose())
     e.skeletons.forEach((s) => s.dispose())
@@ -1365,7 +1380,7 @@ export class AvatarRig {
             aimBone(ar, fo.getAbsolutePosition().subtract(ar.getAbsolutePosition()), d0)
           })
           // e braço/antebraço pelo menos IDLE_ARM_OPEN° para fora do lado do corpo (reto para baixo, a mão não cruza)
-          if (hips?.parent && segs.every((x) => x?.rotationQuaternion)) openArms(hips, segs as TransformNode[], hands, (IDLE_ARM_OPEN * Math.PI) / 180, Math.min(1, w), true)
+          if (hips?.parent && segs.every((x) => x?.rotationQuaternion)) openArms(hips, segs as TransformNode[], hands, ((IDLE_ARM_OPEN_BODY[this.body] ?? IDLE_ARM_OPEN) * Math.PI) / 180, Math.min(1, w), true)
         })
       }
     }
@@ -1752,7 +1767,7 @@ export class AvatarRig {
     this.idleNext -= dt
     if (this.idleNext > 0) return base
     const { base: own, extra } = this.idleStyle ?? {}
-    const pool = (["IdleShift", "IdleLook", ...(extra ? [extra, extra] : []), ...(own ? [own, own, own] : [])] as IdleClip[]).filter((c) => c !== base && c in this.groups)
+    const pool = (["IdleLook", ...(extra ? [extra, extra] : []), ...(own ? [own, own, own] : [])] as IdleClip[]).filter((c) => c !== base && !IDLE_OFF.has(c) && c in this.groups)
     const pick = pool[Math.floor(Math.random() * pool.length)]
     if (!pick) {
       this.idleNext = IDLE_GAP[1]
