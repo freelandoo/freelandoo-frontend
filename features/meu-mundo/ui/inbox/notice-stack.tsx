@@ -25,6 +25,7 @@ import { emotionArt } from "../portraits"
 import { screenAnchor } from "../../engine/screen-anchor"
 import { EmotionFrame } from "./emotion-frame"
 import { uiCue } from "../../engine/audio"
+import { onVoiceBusy, stopVoice, voiceBusy } from "../../engine/audio/voice"
 import { currentSoul } from "../../soul"
 import { needVoice, needVoiceIds } from "../../banter"
 import { freshNeedsMemory, pickNeed, type NeedLine } from "../needs/needs-logic"
@@ -57,6 +58,9 @@ function needLines(line: NonNullable<Card["need"]>, t: Tr): { main: string; extr
   if (second === "sleep") return { main: needTitle(first, t, undefined, temper), extra: awake, voice: voiceOf(first) }
   return { main: needTitle(first, t, undefined, temper), extra: null, voice: voiceOf(first) }
 }
+
+/** O máximo que a fila espera uma fala acabar antes de mostrar a próxima notificação. */
+const VOICE_WAIT_MS = 20_000
 
 /** Prioridade do card de necessidade pelo nível da vida (1 emergência … 5 leve). */
 const needPriority = (level: number) => (level <= 2 ? 1 : level === 3 ? 2 : 4)
@@ -130,11 +134,21 @@ export default function NoticeStack({ needs, needsTick, pushed, body, below = 0,
     )
   }, [pushed])
 
+  // 10/12 (Alex): o card sai em ~3 s, mas a fala dele pode ser maior: ela termina sozinha e a PRÓXIMA
+  // notificação só entra quando a fala acaba. Teto de VOICE_WAIT_MS para uma fala travada não prender a fila.
+  const [talking, setTalking] = useState(voiceBusy)
+  useEffect(() => onVoiceBusy(setTalking), [])
+  useEffect(() => {
+    if (!talking) return
+    const id = window.setTimeout(() => setTalking(false), VOICE_WAIT_MS)
+    return () => window.clearTimeout(id)
+  }, [talking])
+
   const paused = hidden || drawerOpen
   useEffect(() => {
-    if (paused) return
+    if (paused || talking) return
     setQueue((q) => promote(q, maxVisible, Date.now()))
-  }, [queue.waiting.length, queue.visible.length, maxVisible, paused])
+  }, [queue.waiting.length, queue.visible.length, maxVisible, paused, talking])
 
   const close = useCallback((key: string) => setQueue((q) => dismiss(q, key)), [])
 
@@ -297,6 +311,7 @@ function NoticeCard({
     >
       <EmotionFrame
         voice={voice}
+        letVoiceFinish
         message={title}
         extra={extra}
         art={art}
@@ -307,12 +322,17 @@ function NoticeCard({
         timerMs={total}
         paused={hold}
         closeLabel={t("close", "Fechar")}
-        onClose={leave}
+        onClose={() => {
+          // fechar no X cala a fala; sair pelo tempo deixa ela terminar
+          if (voice) stopVoice(voice)
+          leave()
+        }}
         action={
           action
             ? {
                 label: action.label,
                 run: () => {
+                  if (voice) stopVoice(voice)
                   action.run()
                   leave()
                 },

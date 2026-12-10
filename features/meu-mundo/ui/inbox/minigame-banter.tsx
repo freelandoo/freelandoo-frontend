@@ -16,6 +16,7 @@ import { IDLE_MS, MINIGAME_PACE, banterBody, banterGate, banterLine, emitBanter,
 import { currentSoul } from "../../soul"
 import { emotionArt, type Emotion } from "../portraits"
 import { EmotionFrame } from "./emotion-frame"
+import { stopVoice } from "../../engine/audio/voice"
 import { archivo } from "../status/evo-skin"
 
 const SHOW_MS = 4_500
@@ -123,7 +124,19 @@ export function MinigameBanter({ running, body }: { running: boolean; body?: Bod
   return (
     <div className={`${archivo.className} pointer-events-none absolute left-0 z-30`} style={{ top: "calc(max(12px, env(safe-area-inset-top)) + 84px)", paddingLeft: "max(8px, env(safe-area-inset-left))" }} role="status" aria-live="polite">
       <div style={{ transform: "scale(0.78)", transformOrigin: "top left" }}>
-        <EmotionFrame key={said.id} voice={said.voice} message={said.title} art={emotionArt((body ?? banterBody()) as BodyId | null, said.emotion)} timerMs={SHOW_MS} closeLabel={t("close", "Fechar")} onClose={() => setSaid(null)} />
+        <EmotionFrame
+          key={said.id}
+          voice={said.voice}
+          letVoiceFinish
+          message={said.title}
+          art={emotionArt((body ?? banterBody()) as BodyId | null, said.emotion)}
+          timerMs={SHOW_MS}
+          closeLabel={t("close", "Fechar")}
+          onClose={() => {
+            if (said.voice) stopVoice(said.voice)
+            setSaid(null)
+          }}
+        />
       </div>
     </div>
   )

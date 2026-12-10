@@ -21,6 +21,27 @@ const lists = new Map<VoiceLang, Promise<Set<string>>>()
 let current: string | null = null
 let mySex: "m" | "f" = "m"
 
+// 10/12/2026 (Alex: "a notificação sai em ~3 s, mas o áudio é maior: o áudio tem que terminar e só depois vem
+// outra notificação"): quem precisa saber se há fala tocando (a fila de notificações) se inscreve aqui.
+const busyListeners = new Set<(busy: boolean) => void>()
+let busyNow = false
+function setBusy(b: boolean) {
+  if (b === busyNow) return
+  busyNow = b
+  for (const f of busyListeners) f(b)
+}
+/** Há fala tocando (ou carregando) agora? */
+export function voiceBusy(): boolean {
+  return busyNow
+}
+/** Avisa quando a fala começa/termina. Devolve o cancelamento. */
+export function onVoiceBusy(f: (busy: boolean) => void): () => void {
+  busyListeners.add(f)
+  return () => {
+    busyListeners.delete(f)
+  }
+}
+
 /** O sexo do personagem de agora (a casca do jogo chama quando o avatar troca; characters/rules.ts bodySex). */
 export function setVoiceSex(sex: "m" | "f") {
   mySex = sex
@@ -136,6 +157,7 @@ function next() {
 /** Solta o arquivo (sai da memória) — no fim da fala, ao fechar o balão, ou quando outra fala corta. */
 function release() {
   current = null
+  setBusy(false)
   if (!el) return
   el.removeAttribute("src")
   el.load()
@@ -174,6 +196,7 @@ async function play(ids: string | readonly string[], lang: VoiceLang): Promise<b
   }
   wire(a)
   current = id
+  setBusy(true)
   a.src = `${BASE}${lang}/${encodeURIComponent(id)}.${VER}.mp3`
   applyTone(a, id) // depois do src: trocar a fonte (load) volta o playbackRate ao default
   try {
