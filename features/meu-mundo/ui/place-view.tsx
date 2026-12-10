@@ -87,7 +87,8 @@ function actionOf(use: PlaceUse, t: Tr): { label: string; icon: ReactNode } {
       return { label: t("pvMix", "Misturar personagens"), icon: <FlaskConical className="h-5 w-5" /> }
     // 03/12/2026: o balcão do Doutor
     case "tickets":
-      return { label: t("pvTickets", "Comprar Tickets de Faísca"), icon: <Ticket className="h-5 w-5" /> }
+      // D0 (10/12/2026): o Doutor não vende mais; o balcão mostra os Banners da Fonte
+      return { label: t("pvFonteBanners", "Ver os Banners da Fonte"), icon: <Ticket className="h-5 w-5" /> }
   }
 }
 

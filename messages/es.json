@@ -17835,7 +17835,15 @@
     "csaleBlockMinor": "Solo los mayores de 18 años pueden vender",
     "csaleBlockCpf": "Registra tu CPF en el perfil",
     "csaleBlockVerified": "Solo quien tiene el sello verificado puede vender",
-    "csaleBlockOpenMax": "Ya tienes el máximo de anuncios abiertos"
+    "csaleBlockOpenMax": "Ya tienes el máximo de anuncios abiertos",
+    "pvFonteBanners": "Ver los banners de la Fuente",
+    "tsTitleD0": "Doctor · Banners de la Fuente",
+    "tsLineD0": "“La Chispa no se compra: viene de los Dominios, los minijuegos y la Tienda de canje. Aquí solo muestro lo que la Fuente puede dar — quien convoca es el agua.”",
+    "gaRuleSparkD0": "La Chispa de Éter solo se gana jugando (Dominios, minijuegos y Tienda de canje). No se compra con Gold ni con Esmeralda.",
+    "gaNoSparkD0": "Sin Chispa de Éter: gánala jugando en los Dominios, los minijuegos y la Tienda de canje.",
+    "npc_doutor_primeira_2_d0": "La Chispa no se compra: se gana sudando en los Dominios y en los minijuegos. Aquí solo muestro lo que la Fuente del barrio puede dar.",
+    "npc_doutor_idle_1_d0": "Chispa en mano, Fuente en el barrio. Yo solo muestro los banners; quien convoca es el agua.",
+    "npc_doutor_idle_3_d0": "Nívea dice que guardo esperanza. Yo digo que guardo la lista de lo que entrega la Fuente."
   },
   "Sports": {
     "eyebrow": "Deportes",
@@ -18174,7 +18182,8 @@
     "Esse fruto não existe": "Ese fruto no existe",
     "Você não tem esse fruto": "No tienes ese fruto",
     "Este personagem já comeu esse fruto": "Este personaje ya comió ese fruto",
-    "A venda de personagens está desligada por enquanto": "La venta de personajes está desactivada por ahora"
+    "A venda de personagens está desligada por enquanto": "La venta de personajes está desactivada por ahora",
+    "O Ticket de Faísca saiu do jogo: a Faísca de Éter vem só jogando": "El Ticket de Chispa salió del juego: la Chispa de Éter solo viene jugando"
   },
   "Moedas": {
     "walletTitle": "Cartera",

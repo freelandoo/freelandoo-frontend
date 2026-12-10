@@ -324,6 +324,8 @@ const ROWS = [
   ["Pacote de tickets desconhecido", "Unknown ticket pack", "Paquete de tickets desconocido"],
   ["Gold insuficiente", "Not enough Gold", "Gold insuficiente"],
   ["Você já tem o máximo de Tickets de Faísca", "You already have the most Spark Tickets", "Ya tienes el máximo de Tickets de Chispa"],
+  // D0 (10/12/2026): a compra de Ticket por Gold saiu (rota velha responde 410)
+  ["O Ticket de Faísca saiu do jogo: a Faísca de Éter vem só jogando", "The Spark Ticket has left the game: Aether Sparks only come from playing", "El Ticket de Chispa salió del juego: la Chispa de Éter solo viene jugando"],
   // 03/12/2026: sem energia (só dormindo) e o morto que a Nívea guardou
   ["Sem energia: ele precisa dormir para lutar de novo", "Out of energy: they need to sleep to fight again", "Sin energía: necesita dormir para pelear de nuevo"],
   ["Ele já morreu: a Nívea o guardou só para a mistura", "They already died: Nívea kept them only for mixing", "Ya murió: Nívea lo guardó solo para la mezcla"],

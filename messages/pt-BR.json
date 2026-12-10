@@ -17269,7 +17269,15 @@
     "csaleBlockMinor": "Só maiores de 18 anos podem vender",
     "csaleBlockCpf": "Cadastre o seu CPF no perfil",
     "csaleBlockVerified": "Só quem tem o selo verificado pode vender",
-    "csaleBlockOpenMax": "Você já tem o máximo de anúncios abertos"
+    "csaleBlockOpenMax": "Você já tem o máximo de anúncios abertos",
+    "pvFonteBanners": "Ver os Banners da Fonte",
+    "tsTitleD0": "Doutor · Banners da Fonte",
+    "tsLineD0": "“A Faísca não se compra: vem dos Domínios, dos minijogos e da Loja de troca. Aqui eu só mostro o que a Fonte pode dar — quem convoca é a água.”",
+    "gaRuleSparkD0": "Faísca de Éter só se ganha jogando (Domínios, minijogos e Loja de troca). Não se compra com Gold nem com Esmeralda.",
+    "gaNoSparkD0": "Sem Faísca de Éter: ganhe jogando nos Domínios, nos minijogos e na Loja de troca.",
+    "npc_doutor_primeira_2_d0": "A Faísca não se compra: se ganha suando nos Domínios e nos minijogos. Aqui eu só mostro o que a Fonte do bairro pode dar.",
+    "npc_doutor_idle_1_d0": "Faísca na mão, Fonte no bairro. Eu só mostro os banners; quem convoca é a água.",
+    "npc_doutor_idle_3_d0": "A Nívea diz que eu guardo esperança. Eu digo que guardo a lista do que a Fonte entrega."
   },
   "Sports": {
     "eyebrow": "Esportes",
@@ -17608,7 +17616,8 @@
     "Esse fruto não existe": "Esse fruto não existe",
     "Você não tem esse fruto": "Você não tem esse fruto",
     "Este personagem já comeu esse fruto": "Este personagem já comeu esse fruto",
-    "A venda de personagens está desligada por enquanto": "A venda de personagens está desligada por enquanto"
+    "A venda de personagens está desligada por enquanto": "A venda de personagens está desligada por enquanto",
+    "O Ticket de Faísca saiu do jogo: a Faísca de Éter vem só jogando": "O Ticket de Faísca saiu do jogo: a Faísca de Éter vem só jogando"
   },
   "Moedas": {
     "walletTitle": "Carteira",

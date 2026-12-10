@@ -36,7 +36,7 @@ import { CareModal } from "../gear/care-bench"
 import ShopPanel from "../shop/shop-panel"
 import LabPanel, { type CryoMode, type LabMode } from "../lab/lab-panel"
 import CryoStage from "../lab/cryo-stage"
-import TicketShop from "../lab/ticket-shop"
+import FonteBanners from "../lab/ticket-shop"
 import { StationPicker, bestTier, stationOfAnim, stationParam, type StationChoice } from "./station-picker"
 import type { LifeStationDef } from "../../types"
 
@@ -100,7 +100,7 @@ export function PlaceScreen({ placeId, placeName, interior, body, look = "", onE
   const [care, setCare] = useState(false)
   // B12: Laboratório de Criogenia (conversa e loja; freezer, mistura e "Usar fragmentos" no palco)
   const [lab, setLab] = useState<LabMode | CryoMode | null>(null)
-  // 03/12/2026: a vitrine do Doutor (Tickets de Faísca por Gold)
+  // 03/12/2026: a vitrine do Doutor; D0 (10/12): só os Banners da Fonte, sem compra (a Faísca vem só jogando)
   const [ticketShop, setTicketShop] = useState(false)
   // B10: aparelho/curso e nível escolhidos no diálogo (null = servidor antigo, treino de sempre)
   const [stations, setStations] = useState<{ defs: Record<string, LifeStationDef>; attrs: Record<string, number> } | null>(null)
@@ -277,7 +277,7 @@ export function PlaceScreen({ placeId, placeName, interior, body, look = "", onE
       {care && <CareModal onClose={() => setCare(false)} />}
       {(lab === "cryo" || lab === "mix" || lab === "summon") && <CryoStage t={t} initial={lab} onClose={() => setLab(null)} />}
       {(lab === "talk" || lab === "fragments" || lab === "market") && <LabPanel t={t} mode={lab} onMode={setLab} onClose={() => setLab(null)} />}
-      {ticketShop && <TicketShop t={t} onClose={() => setTicketShop(false)} />}
+      {ticketShop && <FonteBanners t={t} onClose={() => setTicketShop(false)} />}
       {toast && (
         <div className="pointer-events-none fixed left-1/2 top-6 z-[75] -translate-x-1/2">
           <EvoToast tone={toast.tone}>{toast.text}</EvoToast>

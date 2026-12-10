@@ -17855,7 +17855,15 @@
     "csaleBlockMinor": "Only people over 18 can sell",
     "csaleBlockCpf": "Add your CPF to your profile",
     "csaleBlockVerified": "Only verified-badge holders can sell",
-    "csaleBlockOpenMax": "You already have the maximum number of open listings"
+    "csaleBlockOpenMax": "You already have the maximum number of open listings",
+    "pvFonteBanners": "See the Fountain banners",
+    "tsTitleD0": "Doctor · Fountain banners",
+    "tsLineD0": "“Sparks are not for sale: they come from the Domains, the minigames and the Exchange Shop. Here I only show what the Fountain can give — the water does the summoning.”",
+    "gaRuleSparkD0": "Aether Sparks are only earned by playing (Domains, minigames and the Exchange Shop). They cannot be bought with Gold or Emerald.",
+    "gaNoSparkD0": "No Aether Sparks: earn them by playing in the Domains, the minigames and the Exchange Shop.",
+    "npc_doutor_primeira_2_d0": "Sparks are not for sale: you earn them sweating in the Domains and minigames. Here I only show what the neighborhood Fountain can give.",
+    "npc_doutor_idle_1_d0": "Spark in hand, Fountain in the neighborhood. I only show the banners; the water does the summoning.",
+    "npc_doutor_idle_3_d0": "Nívea says I keep hope. I say I keep the list of what the Fountain hands out."
   },
   "Sports": {
     "eyebrow": "Sports",
@@ -18194,7 +18202,8 @@
     "Esse fruto não existe": "That fruit doesn't exist",
     "Você não tem esse fruto": "You don't have that fruit",
     "Este personagem já comeu esse fruto": "This character already ate that fruit",
-    "A venda de personagens está desligada por enquanto": "Character sales are turned off for now"
+    "A venda de personagens está desligada por enquanto": "Character sales are turned off for now",
+    "O Ticket de Faísca saiu do jogo: a Faísca de Éter vem só jogando": "The Spark Ticket has left the game: Aether Sparks only come from playing"
   },
   "Moedas": {
     "walletTitle": "Wallet",
