@@ -1495,6 +1495,25 @@ export const getGachaPull = (token: string, key: string) => call<GachaPullOut>(t
 export const getGachaHistory = (token: string, before?: string | null) =>
   call<{ items: (GachaPullResult & { key: string; at: string })[]; next: string | null }>(token, "GET", `/gacha/history${before ? `?before=${encodeURIComponent(before)}` : ""}`)
 
+// ═══ Runas v2 F6 (09/12/2026): COLEÇÃO — progresso por personagem e rota de obtenção (gerada no servidor) ═══
+export type CollectionRoute =
+  | { kind: "loot"; table: string; mode: "sure" | "chance" | "first"; qty: [number, number]; domain?: string; sector?: number; p?: number }
+  | { kind: "gacha"; banner: "characters"; tiers: { tier: string; qty: number }[]; top: { qty: number; pity: number }; chancePerPull: number }
+  | { kind: "shop"; price: number; daily: number; batch: number[] }
+export type CollectionEntry = {
+  species: string
+  name: string
+  kind: "special" | "god"
+  item: string
+  need: number
+  have: number
+  left: number
+  ready: boolean
+  owned: number
+  routes: CollectionRoute[]
+}
+export const getGachaCollection = (token: string) => call<{ version: string; items: CollectionEntry[] }>(token, "GET", "/gacha/collection")
+
 // ═══ gacha-v1: CONVITES do jogo (registro próprio no servidor, fora das comissões) ═══════════
 export interface InviteState {
   rules: { activationMs: number; activationDays: number; firstEntryHours: number; cap: number; capDays: number; qty: number; characters: { id: string; kind: "special" | "god"; frag: string }[] }

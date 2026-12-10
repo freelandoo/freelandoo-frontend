@@ -11,7 +11,7 @@
 //   • a abertura (gacha-reveal) só começa com o recibo na mão. Sem simular vitória.
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Gem, History, Loader2, Shield, Sparkles, Sword, Ticket, Users } from "lucide-react"
+import { Gem, History, Library, Loader2, Shield, Sparkles, Sword, Ticket, Users } from "lucide-react"
 import { getToken } from "@/lib/auth"
 import {
   getGacha,
@@ -39,10 +39,11 @@ import { RankSeal } from "../kit/rank-seal"
 import { teko } from "../status/evo-skin"
 import GachaReveal, { TIER_RANK, type RevealItemInfo } from "./gacha-reveal"
 import { CharacterShowcase, ShowcaseStrip } from "./character-showcase"
+import { CollectionView } from "./collection-view"
 import { CHARACTER_ARTS, SET_ARTS, WEAPON_ARTS, characterArt, pieceSetArt, type GachaArt } from "./gacha-art"
 
 type Tr = (key: string, fallback: string) => string
-type Tab = GachaBanner | "history"
+type Tab = GachaBanner | "history" | "collection"
 
 const PENDING_KEY = "freelandoo:mm-gacha-pending"
 type Pending = { key: string; banner: GachaBanner; times: number; target: string | null }
@@ -210,8 +211,8 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
     [items, bag, t, charByFrag],
   )
 
-  const banner = tab !== "history" ? rules?.banners.find((b) => b.id === tab) ?? null : null
-  const st = tab !== "history" ? states?.[tab] ?? null : null
+  const banner = tab !== "history" && tab !== "collection" ? rules?.banners.find((b) => b.id === tab) ?? null : null
+  const st = tab !== "history" && tab !== "collection" ? states?.[tab] ?? null : null
 
   // 03/12/2026: arte do banner = topo do painel E fundo da janela. Sem alvo, a vitrine roda a cada 5 s.
   const [spin, setSpin] = useState(0)
@@ -231,8 +232,8 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
     <>
       <AetherModal title={t("gaTitle", "Convocações")} eyebrow={t("gaEyebrow", "Fragmentos de éter")} onClose={onClose} width={720} z={88} backdrop={art}>
         <div className="flex flex-wrap gap-1.5" role="tablist">
-          {(["weapons", "protections", "characters", "runes", "history"] as Tab[]).map((id) => {
-            const Icon = id === "history" ? History : BANNER_ICON[id]
+          {(["weapons", "protections", "characters", "runes", "collection", "history"] as Tab[]).map((id) => {
+            const Icon = id === "history" ? History : id === "collection" ? Library : BANNER_ICON[id]
             const on = tab === id
             return (
               <button
@@ -249,7 +250,7 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
                 style={{ background: on ? AE.brassPlate : AE.steel, color: on ? AE.gold : AE.goldSoft, boxShadow: `inset 0 0 0 1px ${on ? AE.gold : AE.brassLine}` }}
               >
                 <Icon className="h-4 w-4" />
-                {id === "history" ? t("gaHistory", "Histórico") : id === "weapons" ? t("gaWeaponsTab", "Armas") : id === "protections" ? t("gaProtectionsTab", "Proteções") : id === "runes" ? t("gaRunesTab", "Runas") : t("gaCharactersTab", "Personagens")}
+                {id === "history" ? t("gaHistory", "Histórico") : id === "collection" ? t("gaCollectionTab", "Coleção") : id === "weapons" ? t("gaWeaponsTab", "Armas") : id === "protections" ? t("gaProtectionsTab", "Proteções") : id === "runes" ? t("gaRunesTab", "Runas") : t("gaCharactersTab", "Personagens")}
               </button>
             )
           })}
@@ -265,6 +266,7 @@ export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose
         {!rules && !failed && <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin" style={{ color: AE.goldSoft }} />}
 
         {tab === "history" && <HistoryView t={t} info={info} />}
+        {tab === "collection" && <CollectionView t={t} />}
 
         {banner && st && (
           <BannerView
