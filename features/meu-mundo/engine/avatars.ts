@@ -108,7 +108,8 @@ const ASSETS = {
     // -h320q: ombreiras inteiras (ponta + corpo) com tronco + clavícula — a ponta estava na cabeça e ficava parada.
     iris: "avatar-iris-h320q.glb",
     noctis: "avatar-noctis-h320p.glb",
-    aeryn: "avatar-aeryn-h320p.glb",
+    // 10/12 (-w1): ossos de asa (Wing*, engine/wing-flap.ts); as penas eram ilhas soltas no braço
+    aeryn: "avatar-aeryn-h320p-w1.glb",
     // 22/11 (-p1, pedido do Alex: "ajuste o peso das mãos"): braço, mão e perna pelos ossos do próprio
     // modelo (`arm_chain`/`leg_chain` no build_deuses.py) — a mão saía com peso de perna e o antebraço
     // e a caneleira esticavam em lâmina na corrida; o rabo vai inteiro no quadril.
@@ -143,6 +144,7 @@ const ASSETS = {
     // 25/11 (Alex: "todos ficam adultos, como a raposa e o vampiro"): o corpo jovem até a virada
     // (characters/rules.ts speciesBody); mesma receita dos deuses, altura de jovem da espécie.
     ...byYoung((b) => `avatar-${b}-p4.glb`),
+    aeryn_jovem: "avatar-aeryn_jovem-w1.glb", // 10/12: ossos de asa (Wing*, engine/wing-flap.ts)
     ...byMonsterBody((b) => `avatar-${b}-p4.glb`),
     // 05/12: linhas de corpo — provisório = o GLB da classe (mesmo sexo e fase), mais largo/fino pelo esqueleto (LINE_SHAPE)
     ...byLineBody((b) => { const s = lineBorrowOf(b); return s ? clanBodyFile(s) : lineOwnFile(b, "glb") }),
@@ -1425,7 +1427,7 @@ export class AvatarRig {
     if (WING_FLAP_BODIES.has(body)) {
       const wings = findWingBones(root)
       const hips = this.node("mixamorig:Hips")
-      if (wings && hips) this.wings = new WingFlap(wings, hips, () => !this.frozen && !this.disposed)
+      if (wings && hips) this.wings = new WingFlap(wings, hips, () => !this.frozen && !this.disposed, undefined, body)
     }
   }
 

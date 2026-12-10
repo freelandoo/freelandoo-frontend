@@ -26,7 +26,19 @@ export const WING_FLAP_BODIES: ReadonlySet<string> = new Set([
   // 10/12 (Alex: "faça todos que tem asas mexer assim"): GLB com nome novo em clan-lines.ts LINE_GLB_TAG
   "vampira_brasa", "vampiro_brasa_jovem", "vampira_brasa_jovem",
   "vampiro_rochedo_jovem", "vampira_rochedo_jovem", "vampiro_rochedo", "vampira_rochedo",
+  "aeryn", "aeryn_jovem",
 ])
+
+/**
+ * Ajuste por corpo (só forma da batida; o resto é o `WING`). A asa do Brasa nasce em pé e bate para baixo e para fora;
+ * a do Aeryn adulto e a dos pássaros que a usam como capa nascem CAÍDAS atrás das costas: com o centro do Brasa
+ * (−19° na ponta) as penas de baixo entram nas pernas. Nelas a batida abre para fora (centro positivo) e quase não dobra.
+ */
+export type WingTune = { amp?: readonly number[]; center?: readonly number[]; fold?: readonly number[]; sweep?: number }
+export const WING_BODY: Readonly<Record<string, WingTune>> = {
+  aeryn: { amp: [7, 4, 3], center: [7, 3, 2], fold: [0, 2, 3], sweep: 4 },
+  aeryn_jovem: { amp: [9, 5, 4], center: [6, 3, 2], fold: [0, 3, 4] },
+}
 
 /** Ajuste do movimento (Hz, s, graus). */
 export const WING = {
@@ -100,6 +112,10 @@ export class WingFlap {
   private readonly qb = new Quaternion()
   readonly base: number
   readonly max: number
+  private readonly amp: readonly number[]
+  private readonly center: readonly number[]
+  private readonly fold: readonly number[]
+  private readonly sweep: number
   /** fase em ciclos (integrada) */
   phase: number
   /** frequência atual (Hz), já suavizada, e o alvo dela */
@@ -123,8 +139,15 @@ export class WingFlap {
     /** false = longe/fora da tela/descartado: não mexe (a pose fica) e a medida do quadril recomeça ao voltar. */
     private readonly live: () => boolean,
     seed = Math.floor(Math.random() * 2 ** 32),
+    /** corpo (ajuste em WING_BODY) */
+    body = "",
   ) {
     this.rnd = mulberry32(seed)
+    const tune = WING_BODY[body] ?? {}
+    this.amp = tune.amp ?? WING.amp
+    this.center = tune.center ?? WING.center
+    this.fold = tune.fold ?? WING.fold
+    this.sweep = tune.sweep ?? WING.sweep
     this.m = new HipMotion(hips)
     for (const b of [...bones.L, ...bones.R]) if (!b.rotationQuaternion) b.rotationQuaternion = Quaternion.Identity()
     this.rest = [bones.L, bones.R].map((s) => s.map((b) => b.rotationQuaternion!.clone()))
@@ -191,10 +214,10 @@ export class WingFlap {
     const n = this.bones.L.length
     for (let k = 0; k < n; k++) {
       const u = this.phase - (WING.lag[k] ?? WING.lag[WING.lag.length - 1])
-      const a = (WING.amp[k] ?? WING.amp[WING.amp.length - 1]) * open
-      const z = a * flapShape(u) + ((WING.center[k] ?? 0) - (WING.fold[k] ?? 0) * upness(u)) * open
+      const a = (this.amp[k] ?? this.amp[this.amp.length - 1]) * open
+      const z = a * flapShape(u) + ((this.center[k] ?? 0) - (this.fold[k] ?? 0) * upness(u)) * open
       // frente na descida (x negativo leva a asa para a frente), para trás na subida
-      const x = k === 0 ? WING.sweep * flapShape(u) : 0
+      const x = k === 0 ? this.sweep * flapShape(u) : 0
       this.angles[k] = z
       this.write(this.bones.L[k], this.rest[0][k], z * deg, x * deg)
       this.write(this.bones.R[k], this.rest[1][k], -z * deg, x * deg)
