@@ -1712,3 +1712,30 @@ export const previewRune = (token: string, body: RunePreviewBody) => call<RunePr
 /** Toda operação leva a chave do pedido (recibo idempotente) e devolve recibo + mochila + o estado novo das runas. */
 export const runeOp = (token: string, op: "socket" | "unsocket" | "autofill" | "level" | "refine" | "awaken" | "dissolve" | "fuse" | "lock", key: string, body: Record<string, unknown>) =>
   call<RuneOut>(token, "POST", `/gear/runes/${op}`, { ...body, key })
+
+// ═══ Venda de personagens por R$ (10/12/2026, V0): aba "Meus personagens à venda" da plataforma games ═══
+// Sem a flag MM_CHAR_SALE_ENABLED o servidor responde 503 (a aba mostra "desligada por enquanto").
+export type CharSaleBlock =
+  | "notFound" | "notCapsule" | "final" | "adminTest" | "listed" | "last"
+  | "birth" | "minor" | "cpf" | "verified" | "openMax"
+export interface CharSaleRules { version: string; priceMinCents: number; priceMaxCents: number; platformFeePct: number; minAge: number; openMax: number }
+export interface CharSaleCharacter {
+  id: string
+  species: string
+  sex: string | null
+  petName: string | null
+  serialText: string
+  certCode: string | null
+  stage: string
+  lineage: number | null
+  rank: string | null
+  origin: string | null
+  block: CharSaleBlock | null
+  listing: { id: string; priceCents?: number | null; currency?: "marks" | "brl" } | null
+}
+export interface CharSaleMine {
+  rules: CharSaleRules
+  seller: { block: CharSaleBlock | null; age18: boolean; cpf: boolean; verified: boolean }
+  characters: CharSaleCharacter[]
+}
+export const getCharSaleMine = (token: string) => call<CharSaleMine>(token, "GET", "/char-sale/mine")

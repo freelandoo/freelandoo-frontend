@@ -3212,7 +3212,8 @@
     "shopPickupNote": "Buy through Freelandoo, pick up with the seller.",
     "sitePillViewAria": "View the business website",
     "tabJobs": "Jobs",
-    "tabDebts": "Debts"
+    "tabDebts": "Debts",
+    "tabCharSale": "My characters for sale"
   },
   "Careers": {
     "hero.badge": "Careers",
@@ -17834,7 +17835,27 @@
     "cryRankBonus": "+{p}% to attributes",
     "cdRankBirth": "Birth class",
     "cdRankMixUp": "Class: rose from {b} (the higher parent) to {r} in the mix.",
-    "cdRankMixKeep": "Class: {r}, the higher of the parents."
+    "cdRankMixKeep": "Class: {r}, the higher of the parents.",
+    "csaleTitle": "My characters for sale",
+    "csaleIntro": "The characters frozen in your freezer. Pick which ones you want to sell and set the price in reais.",
+    "csaleRange": "From {min} to {max}; the platform keeps {fee}%.",
+    "csaleLoading": "Opening the freezer…",
+    "csaleOff": "Character sales are turned off for now.",
+    "csaleError": "Couldn't open your characters.",
+    "csaleEmpty": "No characters in the freezer.",
+    "csaleListed": "Listed",
+    "csaleCanSell": "Can be sold",
+    "csaleBlockNotFound": "Character not found",
+    "csaleBlockNotCapsule": "Only a character frozen in the freezer can be sold",
+    "csaleBlockFinal": "It already died: it's only good for fusion",
+    "csaleBlockAdminTest": "An admin test character can't be sold",
+    "csaleBlockListed": "Already listed",
+    "csaleBlockLast": "You can't sell your last character",
+    "csaleBlockBirth": "Add your date of birth to your profile",
+    "csaleBlockMinor": "Only people over 18 can sell",
+    "csaleBlockCpf": "Add your CPF to your profile",
+    "csaleBlockVerified": "Only verified-badge holders can sell",
+    "csaleBlockOpenMax": "You already have the maximum number of open listings"
   },
   "Sports": {
     "eyebrow": "Sports",
@@ -18172,7 +18193,8 @@
     "Esse personagem não pode mais ser vendido": "That character can no longer be sold",
     "Esse fruto não existe": "That fruit doesn't exist",
     "Você não tem esse fruto": "You don't have that fruit",
-    "Este personagem já comeu esse fruto": "This character already ate that fruit"
+    "Este personagem já comeu esse fruto": "This character already ate that fruit",
+    "A venda de personagens está desligada por enquanto": "Character sales are turned off for now"
   },
   "Moedas": {
     "walletTitle": "Wallet",

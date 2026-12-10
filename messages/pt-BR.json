@@ -3199,7 +3199,8 @@
     "shopPickupNote": "Compra pela Freelandoo, retirada com o vendedor.",
     "sitePillViewAria": "Ver o site do negócio",
     "tabJobs": "Empregos",
-    "tabDebts": "Dívidas"
+    "tabDebts": "Dívidas",
+    "tabCharSale": "Meus personagens à venda"
   },
   "Careers": {
     "hero.badge": "Carreiras",
@@ -17248,7 +17249,27 @@
     "cryRankBonus": "+{p}% nos atributos",
     "cdRankBirth": "Classe de nascença",
     "cdRankMixUp": "Classe: subiu de {b} (a maior dos pais) para {r} na mistura.",
-    "cdRankMixKeep": "Classe: {r}, a maior dos pais."
+    "cdRankMixKeep": "Classe: {r}, a maior dos pais.",
+    "csaleTitle": "Meus personagens à venda",
+    "csaleIntro": "Os personagens congelados no seu freezer. Marque quais quer vender e o preço em reais.",
+    "csaleRange": "De {min} a {max}; a plataforma fica com {fee}%.",
+    "csaleLoading": "Abrindo o freezer…",
+    "csaleOff": "A venda de personagens está desligada por enquanto.",
+    "csaleError": "Não foi possível abrir os seus personagens.",
+    "csaleEmpty": "Nenhum personagem no freezer.",
+    "csaleListed": "Anunciado",
+    "csaleCanSell": "Pode ser vendido",
+    "csaleBlockNotFound": "Personagem não encontrado",
+    "csaleBlockNotCapsule": "Só personagem congelado no freezer pode ser vendido",
+    "csaleBlockFinal": "Ele já morreu: fica só para a mistura",
+    "csaleBlockAdminTest": "Personagem de teste do admin não pode ser vendido",
+    "csaleBlockListed": "Já está anunciado",
+    "csaleBlockLast": "Você não pode vender o seu último personagem",
+    "csaleBlockBirth": "Cadastre a sua data de nascimento no perfil",
+    "csaleBlockMinor": "Só maiores de 18 anos podem vender",
+    "csaleBlockCpf": "Cadastre o seu CPF no perfil",
+    "csaleBlockVerified": "Só quem tem o selo verificado pode vender",
+    "csaleBlockOpenMax": "Você já tem o máximo de anúncios abertos"
   },
   "Sports": {
     "eyebrow": "Esportes",
@@ -17586,7 +17607,8 @@
     "Esse personagem não pode mais ser vendido": "Esse personagem não pode mais ser vendido",
     "Esse fruto não existe": "Esse fruto não existe",
     "Você não tem esse fruto": "Você não tem esse fruto",
-    "Este personagem já comeu esse fruto": "Este personagem já comeu esse fruto"
+    "Este personagem já comeu esse fruto": "Este personagem já comeu esse fruto",
+    "A venda de personagens está desligada por enquanto": "A venda de personagens está desligada por enquanto"
   },
   "Moedas": {
     "walletTitle": "Carteira",

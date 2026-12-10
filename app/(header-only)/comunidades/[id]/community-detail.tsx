@@ -135,7 +135,7 @@ const CondoResidence = dynamic(
 // pill Comunidade (`PanelTab`), e nada mais chama `setTab("members")`. Um
 // membro de união que ninguém produz é uma porta que só espera alguém religá-la
 // — e aí a página teria duas listas de membros de novo.
-type CommunityTab = "feed" | "services" | "products" | "shop" | "agenda" | "jobs" | "debts"
+type CommunityTab = "feed" | "services" | "products" | "shop" | "agenda" | "jobs" | "debts" | "charSale"
 // "Meu Site" (mig 212) NÃO mora mais aqui: o construtor virou a página
 // `/comunidades/<id>/site`. Ele monta uma página inteira, e encaixá-la numa
 // aba embaixo do feed mostrava um site diferente do que ia ao ar. As duas
@@ -150,6 +150,8 @@ const CondoExtras = dynamic(
 // As duas VITRINES territoriais (mig 198), agora como abas. Carregadas sob
 // demanda: quem abre uma comunidade comum — a maioria — nunca baixa este chunk.
 // A2 + A4 (mig 338): abas Empregos e Dívidas em toda comunidade.
+// Venda de personagens por R$ (10/12/2026, V0): aba só da plataforma games, só para admin (Meu Mundo fechado)
+const CharSaleTab = dynamic(() => import("@/features/meu-mundo/ui/sale/char-sale-tab").then((m) => m.CharSaleTab), { ssr: false })
 const CommunityJobs = dynamic(() => import("@/components/vitrines/vitrine-lists").then((m) => m.CommunityJobs), { ssr: false })
 const CommunityDebts = dynamic(() => import("@/components/vitrines/vitrine-lists").then((m) => m.CommunityDebts), { ssr: false })
 const CommunityListings = dynamic(
@@ -729,6 +731,17 @@ export function CommunityDetail({ id, embed }: { id: string; embed?: CommunityEm
   // NEGÓCIO já tem "Produtos" (a Loja do dono, `shop`), então nela a vitrine
   // entre membros entra só como Serviços (duas abas "Produtos" confundiriam).
   const showBusinessAgenda = isBusinessPlatform && isLeader && !!community?.leader_store_profile_id
+  // VENDA DE PERSONAGENS (10/12/2026): a plataforma games ganha "Meus personagens à venda" (Meu Mundo).
+  // O Meu Mundo é só admin: a aba aparece só para Administrator (o servidor confere de novo e responde 503
+  // enquanto a flag da venda estiver desligada). Quando o jogo abrir, troca-se só este gate.
+  const isGamesPlatform = String(community?.kind ?? "") === "games"
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false)
+  useEffect(() => {
+    if (!isGamesPlatform) return
+    const u = getStoredUser()
+    setIsPlatformAdmin(!!u && (!!u.is_admin || !!u.roles?.some((r) => r.desc_role === "Administrator")))
+  }, [isGamesPlatform])
+  const showCharSale = isGamesPlatform && isPlatformAdmin
   const communityTabs = useMemo(
     () =>
       [
@@ -754,11 +767,14 @@ export function CommunityDetail({ id, embed }: { id: string; embed?: CommunityEm
           : []),
         ["jobs", t("tabJobs", "Empregos")],
         ["debts", t("tabDebts", "Dívidas")],
+        ...(showCharSale
+          ? ([["charSale", t("tabCharSale", "Meus personagens à venda")]] as [CommunityTab, string][])
+          : []),
         // ⚠️ "Membros" SAIU DAQUI (2026-09-23): virou aba DENTRO do painel do
         // pill Comunidade, junto de Perfil, Mural e Números. Deixá-la nos dois
         // lugares daria duas telas listando os mesmos membros.
       ] as [CommunityTab, string][],
-    [t, isBusinessPlatform, showBusinessAgenda]
+    [t, isBusinessPlatform, showBusinessAgenda, showCharSale]
   )
 
   // ─── DEEP-LINK DO DOCK ──────────────────────────────────────────────────────
@@ -2947,6 +2963,8 @@ export function CommunityDetail({ id, embed }: { id: string; embed?: CommunityEm
                   canBuy={sellEnabled && canPublishListing}
                 />
                 </>
+              ) : showCharSale && tab === "charSale" ? (
+                <CharSaleTab accent={accent} />
               ) : showBusinessAgenda && tab === "agenda" ? (
                 <BusinessAgenda profileId={community.leader_store_profile_id!} accent={accent} />
               ) : isBusinessPlatform && tab === "shop" ? (
