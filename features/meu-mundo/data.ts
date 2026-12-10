@@ -1482,3 +1482,57 @@ export const getInvite = (token: string) => call<InviteState>(token, "GET", "/in
 export const postInviteClaim = (token: string, code: string) => call<{ linked: boolean; already: boolean }>(token, "POST", "/invite/claim", { code })
 export const postInviteReward = (token: string, character: string) =>
   call<{ reward: { character: string; item: string; qty: number }; counts: InviteState["counts"]; round: InviteState["round"] }>(token, "POST", "/invite/reward", { character })
+
+// ═══ Runas v2 (F4, 09/12/2026): inspetor das runas — a regra é do servidor (`rules/runesV2.js`) ═══
+export type RuneKey = "dmg" | "def" | "hp" | "acc" | "spd" | "int" | "dex"
+export type RuneAffinity = "off" | "def" | "util" | "any"
+export interface RuneV2 {
+  id: string
+  key: RuneKey
+  secondary: RuneKey | null
+  grade: number
+  level: number
+  refine: number
+  awaken: number
+  set: string | null
+  instance: string | null
+  socket: number | null
+  locked: boolean
+  origin: string
+  version: number
+  /** { chave: fração } desta runa (principal + secundária). */
+  stats: Partial<Record<RuneKey, number>>
+  /** Pó que volta ao dissolver. */
+  dissolve: number
+}
+export interface RuneSocket { index: number; affinity: RuneAffinity; open: boolean }
+export interface RuneRules {
+  rulesVersion: string
+  design: {
+    maxSockets: number; socketsByRank: Record<string, number>; starSockets: number[]; grades: number; levelMax: number
+    refineMax: number; awakenMax: number; awakenLevel: number[]; awakenGrade: number; fuseIn: number; setSteps: Record<string, number>
+  }
+  families: Record<"off" | "def" | "mys" | "util", RuneKey[]>
+  affinity: Record<RuneAffinity, string[]>
+  sets: { id: string; domain: string; keys: RuneKey[]; name: string }[]
+  keys: RuneKey[]
+}
+export interface RuneState {
+  rules: RuneRules
+  runes: RuneV2[]
+  pieces: Record<string, { item: string; layout: RuneSocket[]; runes: string[]; bonus: Partial<GearBonus>; version?: number }>
+  powder: number
+}
+export interface RunePreview {
+  op: string
+  cost: { powder: number; to: number; donors?: number } | null
+  rune: { before: RuneV2; after: RuneV2 }
+  pieces: { instance: string; before: Partial<GearBonus>; after: Partial<GearBonus> }[]
+}
+export type RuneOut = GearOut & { runes: RuneState }
+export type RunePreviewBody = { op: "socket"; rune: string; instance: string; socket: number } | { op: "unsocket" | "refine" | "awaken"; rune: string } | { op: "level"; rune: string; to?: number }
+export const getRunes = (token: string) => call<RuneState>(token, "GET", "/gear/runes")
+export const previewRune = (token: string, body: RunePreviewBody) => call<RunePreview>(token, "POST", "/gear/runes/preview", body)
+/** Toda operação leva a chave do pedido (recibo idempotente) e devolve recibo + mochila + o estado novo das runas. */
+export const runeOp = (token: string, op: "socket" | "unsocket" | "autofill" | "level" | "refine" | "awaken" | "dissolve" | "fuse" | "lock", key: string, body: Record<string, unknown>) =>
+  call<RuneOut>(token, "POST", `/gear/runes/${op}`, { ...body, key })

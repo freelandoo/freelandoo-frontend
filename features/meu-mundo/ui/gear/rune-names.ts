@@ -26,6 +26,9 @@ export const RUNE_KEY_NAME: Record<string, string> = {
 }
 
 const ROMAN = ["I", "II", "III", "IV", "V"]
+/** Grau → classe de raridade (cor/selo), igual ao `GRADE_RANK` da regra: I=D, II=C, III=A, IV=SS, V=Lendária. */
+export const GRADE_RANK = ["D", "C", "A", "SS", "legendary"] as const
+export const gradeRank = (g: number) => GRADE_RANK[Math.max(1, Math.min(5, Math.floor(g || 1))) - 1]
 export const gradeRoman = (g: number) => ROMAN[Math.max(1, Math.min(5, Math.floor(g))) - 1]
 
 export const runeSetName = (id: string | null | undefined, t: Tr) => (id && RUNE_SET_NAME[id] ? t(`mmRuneSet_${id}`, RUNE_SET_NAME[id]) : "")

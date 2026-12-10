@@ -13,6 +13,7 @@ import type { Receipt } from "../../data"
 import { RANK, rankOf } from "../kit/aether-tokens"
 import { FLOAT_COLOR, SP } from "../kit/steam/steam-tokens"
 import { cinzel, teko } from "../status/evo-skin"
+import { gradeRank, runeName } from "../gear/rune-names"
 import { ATTR_META, VITAL_META, fmtDelta, toneOf } from "./reward-grammar"
 import v from "./victory.module.css"
 
@@ -76,6 +77,9 @@ export function ReceiptLines({ receipt, delay = 550 }: { receipt: Receipt; delay
     const progress = it.progress && it.progress.need > 0 ? ` · ${Math.min(it.progress.have, it.progress.need)}/${it.progress.need}` : ""
     lines.push({ key: `i-${it.id}`, icon: it.progress ? "◈" : "◆", label: t(`gear_${it.id}`, it.id), value: `×${it.qty}${progress}`, color: r.color })
   }
+  // Runas v2 (F4): a runa que caiu na luta (o servidor grava em `result.rune`)
+  const rune = receipt.result?.rune as { id?: string; key?: string; grade?: number; set?: string | null } | undefined
+  if (rune && rune.key) lines.push({ key: `rune-${rune.id || rune.key}`, icon: "❖", label: runeName(rune, t), value: t("rewardRuneNew", "Runa nova"), color: RANK[gradeRank(rune.grade || 1)].color })
   const leveled = !!xp && xp.to > xp.from
   return (
     <ul className={v.rows} aria-label={t("rewardReceipt", "O que você ganhou")}>
