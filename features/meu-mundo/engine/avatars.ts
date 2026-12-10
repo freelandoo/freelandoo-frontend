@@ -146,6 +146,9 @@ const ASSETS = {
     ...byYoung((b) => `avatar-${b}-p4.glb`),
     aeryn_jovem: "avatar-aeryn_jovem-w1.glb", // 10/12: ossos de asa (Wing*, engine/wing-flap.ts)
     ...byMonsterBody((b) => `avatar-${b}-p4.glb`),
+    // 10/12 (-w1): ossos de asa (Wing*, engine/wing-flap.ts) — a asa estava no braço
+    mon_abutre: "avatar-mon_abutre-w1.glb", mon_condor: "avatar-mon_condor-w1.glb", mon_corvo: "avatar-mon_corvo-w1.glb",
+    mon_gaviao: "avatar-mon_gaviao-w1.glb", mon_pardal: "avatar-mon_pardal-w1.glb",
     // 05/12: linhas de corpo — provisório = o GLB da classe (mesmo sexo e fase), mais largo/fino pelo esqueleto (LINE_SHAPE)
     ...byLineBody((b) => { const s = lineBorrowOf(b); return s ? clanBodyFile(s) : lineOwnFile(b, "glb") }),
   } satisfies Record<BodyId, string>,

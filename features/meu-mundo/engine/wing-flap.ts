@@ -27,6 +27,7 @@ export const WING_FLAP_BODIES: ReadonlySet<string> = new Set([
   "vampira_brasa", "vampiro_brasa_jovem", "vampira_brasa_jovem",
   "vampiro_rochedo_jovem", "vampira_rochedo_jovem", "vampiro_rochedo", "vampira_rochedo",
   "aeryn", "aeryn_jovem",
+  "mon_abutre", "mon_condor", "mon_corvo", "mon_gaviao", "mon_pardal",
 ])
 
 /**
@@ -38,6 +39,13 @@ export type WingTune = { amp?: readonly number[]; center?: readonly number[]; fo
 export const WING_BODY: Readonly<Record<string, WingTune>> = {
   aeryn: { amp: [7, 4, 3], center: [7, 3, 2], fold: [0, 2, 3], sweep: 4 },
   aeryn_jovem: { amp: [9, 5, 4], center: [6, 3, 2], fold: [0, 3, 4] },
+  // pássaros: a asa guarda parte do peso do braço (add_wing_chain --keep k: 0,3; condor 0,5) e bate k a menos —
+  // amplitude e centro divididos por (1 − k). Abutre e corvo têm asa caída (como o Aeryn); gavião e pardal, para fora.
+  mon_abutre: { amp: [10, 6, 4], center: [10, 4, 3], fold: [0, 3, 4], sweep: 6 },
+  mon_corvo: { amp: [10, 6, 4], center: [10, 4, 3], fold: [0, 3, 4], sweep: 6 },
+  mon_condor: { amp: [16, 9, 7], center: [-4, -2, 0], fold: [0, 6, 10], sweep: 8 },
+  mon_gaviao: { amp: [15, 8, 7], center: [-14, -7, -6], fold: [0, 7, 12], sweep: 8 },
+  mon_pardal: { amp: [15, 8, 7], center: [-14, -7, -6], fold: [0, 7, 12], sweep: 8 },
 }
 
 /** Ajuste do movimento (Hz, s, graus). */
