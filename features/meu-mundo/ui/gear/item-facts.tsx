@@ -42,6 +42,27 @@ const CATEGORY: Record<string, [string, string]> = {
 }
 const num = (n: number) => n.toLocaleString("pt-BR")
 
+/** Tipo da peça (pelo `stats.kind`) ou a categoria do catálogo. */
+export const itemTypeName = (item: GearItem, t: GearTr) =>
+  item.stats?.kind && KIND[item.stats.kind] ? t(KIND[item.stats.kind][0], KIND[item.stats.kind][1]) : CATEGORY[item.category] ? t(CATEGORY[item.category][0], CATEGORY[item.category][1]) : item.category
+
+/** O que a pilha faz (fragmento, pó, preparo, runa), em frases do catálogo. */
+export function itemDoes(item: GearItem, t: GearTr, byId?: Map<string, GearItem>): string[] {
+  const name = (id: string) => (byId?.get(id) ? nameOf(byId.get(id)!, t) : id)
+  const does: string[] = []
+  if (item.fragment?.character) {
+    // 02/12/2026: fragmento de personagem desperta no Laboratório ("Usar fragmentos"), sem Cápsula
+    does.push(t("itemFragmentWakes", "Junte {n} para despertar {of} no Laboratório de Criogenia.").replace("{n}", num(item.fragment.need)).replace("{of}", speciesName(item.fragment.character, t)))
+  } else if (item.fragment) {
+    const of = item.fragment.of ? name(item.fragment.of) : item.fragment.set ? t("gearSet_" + item.fragment.set, item.fragment.set) : item.fragment.rank ? t(RANK[item.fragment.rank as keyof typeof RANK]?.labelKey ?? "", item.fragment.rank) : ""
+    does.push(t("itemFragmentDoes", "Junte {n} para fabricar {of}.").replace("{n}", num(item.fragment.need)).replace("{of}", of))
+  }
+  if (item.powder) does.push(t("itemPowderDoes", "Refina armas da classe {r}: cada tentativa gasta 1.").replace("{r}", t(RANK[item.powder.rank as keyof typeof RANK]?.labelKey ?? "", item.powder.rank)))
+  if (item.prep) does.push(t("itemPrepDoes", "Preparo: soma na próxima luta.") + " " + (bonusLines({ [item.prep.key]: item.prep.v }, t)[0] || ""))
+  if (item.rune) does.push(t("itemRuneDoes", "Runa grau {g}: engasta numa peça.").replace("{g}", String(item.rune.grade)))
+  return does
+}
+
 export function FactSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="grid gap-1.5">
@@ -79,12 +100,11 @@ export function ItemFacts({ item, t, bag, inst, byId }: { item: GearItem; t: Gea
   const forge = copy ? bag?.forge?.[copy.id] : null
   const rules = bag?.progression
   const lock = bag ? gearLock(item, bag, t) : null
-  const name = (id: string) => (byId?.get(id) ? nameOf(byId.get(id)!, t) : id)
   const yes = t("itemYes", "Sim")
 
   const sheet: [string, ReactNode][] = [
     [t("itemFactRank", "Classe"), <span key="r" className="inline-flex items-center gap-1.5"><RankSeal rank={rank} t={t} size="sm" />{t(RANK[rank].labelKey, RANK[rank].label)}</span>],
-    [t("itemFactType", "Tipo"), item.stats?.kind && KIND[item.stats.kind] ? t(KIND[item.stats.kind][0], KIND[item.stats.kind][1]) : CATEGORY[item.category] ? t(CATEGORY[item.category][0], CATEGORY[item.category][1]) : item.category],
+    [t("itemFactType", "Tipo"), itemTypeName(item, t)],
   ]
   if (item.slot) sheet.push([t("itemFactSlot", "Encaixe"), gearSlotName(item.slot, t)])
   if (item.twoHanded) sheet.push([t("itemFactTwoHanded", "Duas mãos"), t("itemTwoHandedYes", "Sim — tira a mão secundária")])
@@ -97,18 +117,7 @@ export function ItemFacts({ item, t, bag, inst, byId }: { item: GearItem; t: Gea
   if (item.stack) sheet.push([t("itemFactStack", "Empilha"), yes])
   if (bag?.owned[item.id]) sheet.push([t("itemFactOwned", "Na mochila"), num(bag.owned[item.id].qty)])
 
-  // o que a pilha faz (fragmento, pó, preparo, runa)
-  const does: string[] = []
-  if (item.fragment?.character) {
-    // 02/12/2026: fragmento de personagem desperta no Laboratório ("Usar fragmentos"), sem Cápsula
-    does.push(t("itemFragmentWakes", "Junte {n} para despertar {of} no Laboratório de Criogenia.").replace("{n}", num(item.fragment.need)).replace("{of}", speciesName(item.fragment.character, t)))
-  } else if (item.fragment) {
-    const of = item.fragment.of ? name(item.fragment.of) : item.fragment.set ? t("gearSet_" + item.fragment.set, item.fragment.set) : item.fragment.rank ? t(RANK[item.fragment.rank as keyof typeof RANK]?.labelKey ?? "", item.fragment.rank) : ""
-    does.push(t("itemFragmentDoes", "Junte {n} para fabricar {of}.").replace("{n}", num(item.fragment.need)).replace("{of}", of))
-  }
-  if (item.powder) does.push(t("itemPowderDoes", "Refina armas da classe {r}: cada tentativa gasta 1.").replace("{r}", t(RANK[item.powder.rank as keyof typeof RANK]?.labelKey ?? "", item.powder.rank)))
-  if (item.prep) does.push(t("itemPrepDoes", "Preparo: soma na próxima luta.") + " " + (bonusLines({ [item.prep.key]: item.prep.v }, t)[0] || ""))
-  if (item.rune) does.push(t("itemRuneDoes", "Runa grau {g}: engasta numa peça.").replace("{g}", String(item.rune.grade)))
+  const does = itemDoes(item, t, byId)
 
   const copyRows: [string, ReactNode][] = []
   if (copy?.weaponLevel) {

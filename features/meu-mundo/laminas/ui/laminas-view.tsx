@@ -30,7 +30,6 @@ import { PORTRAIT, WOLF_PORTRAIT } from "../../ui/portraits"
 import type { BodyId } from "../../types"
 import { finishFight, getLife, startFight, type FightOrigin, type FightTicket, type Receipt } from "../../data"
 import { getToken } from "@/lib/auth"
-import { ReceiptLines } from "../../ui/rewards/receipt-lines"
 import { FightResult } from "../../ui/rewards/fight-result"
 import { celebrate, hold } from "../../ui/rewards/reward-bus"
 import { createLaminasGame, type FightSheet, type FightSummary, type LaminasGameHandle, type LaminasHud } from "../engine/laminas-game"
@@ -527,6 +526,17 @@ function LaminasScreen({
     }
   }, [body, look, choice, stage, domainSpec, armed, tutorial, portal, foeBodyOpened, foeLookOpened, foeRigOpened, rearm, pvp])
 
+  // 10/12: a tela de resultado é uma página inteira; quando ela cobre a cena (entrada de 0,42 s), a luta sai da
+  // memória (malhas, esqueletos, texturas, sons, ouvintes — o dispose do jogo). O recibo já tem a gravação própria.
+  useEffect(() => {
+    if (result === null) return
+    const id = setTimeout(() => {
+      gameRef.current?.dispose()
+      gameRef.current = null
+    }, 520)
+    return () => clearTimeout(id)
+  }, [result])
+
   // a passagem violeta do portal some quando a cena está pronta
   useEffect(() => {
     if (status !== "ready" || !veil) return
@@ -744,10 +754,12 @@ function LaminasScreen({
                 ? t("laminasLosePortal", "O monstro continua na cidade. Volte quando estiver pronto.")
                 : t("laminasLoseTrain", "Leia o chão vermelho, esquive e corte na brecha.")
           }
-          me={{ portrait: PORTRAIT[body], name: t("fightYou", "VOCÊ"), level: receipt?.deltas.xp?.to ?? heroLevel }}
+          me={{ body, portrait: PORTRAIT[body], name: t("fightYou", "VOCÊ"), level: receipt?.deltas.xp?.to ?? heroLevel }}
           stats={summary}
+          receipt={settling ? null : receipt}
           onContinue={onMenu}
-          continueLabel={`${t("fightTapGo", "Toque para continuar")} · ${portal || pvp ? t("laminasBackCity", "Voltar à cidade") : t("laminasBackMenu", "Escolher outro")}`}
+          continueLabel={t("fightTapGo", "Toque para continuar")}
+          continueTo={portal || pvp ? t("laminasBackCity", "Voltar à cidade") : t("laminasBackMenu", "Escolher outro")}
           again={onAgain ? { label: t("laminasAgain", "Lutar de novo"), onClick: onAgain } : undefined}
         >
           {/* mm3d-59: o prêmio é o que o SERVIDOR conferiu (recibo) */}
@@ -755,8 +767,6 @@ function LaminasScreen({
             <p className="text-[13px]" style={{ color: MM.muted }}>
               {t("fightChecking", "Conferindo a luta…")}
             </p>
-          ) : receipt ? (
-            <ReceiptLines receipt={receipt} delay={400} />
           ) : finishError ? (
             <div className="flex flex-col items-start gap-2">
               <p className="text-[13px]" style={{ color: MM.muted }}>
