@@ -1514,6 +1514,72 @@ export type CollectionEntry = {
 }
 export const getGachaCollection = (token: string) => call<{ version: string; items: CollectionEntry[] }>(token, "GET", "/gacha/collection")
 
+// ═══ Runas v2 F7 (09/12/2026): MERCADO de personagens congelados (virtual; Marcos do Mercado) ═══════════
+// Moeda: Marcos do Mercado (só jogando; não se compra com Gold nem vira Gold). Preço, taxa e travas: servidor.
+export interface MarketRules {
+  version: string
+  mark: string
+  priceMin: { common: number; special: number; god: number }
+  priceMax: number
+  feePct: number
+  earn: { WIN: number; DOMAIN_HIGH: number; BOSS: number; DAILY_CAP: number }
+  openMax: number
+}
+export interface MarketListing {
+  id: string
+  character: string
+  species: string
+  sex: "m" | "f" | null
+  price: number
+  status: "open" | "sold" | "canceled"
+  version: number
+  createdAt: string
+  closedAt: string | null
+  seller: string | null
+  serialText: string | null
+  certCode: string | null
+  lineage: number | null
+  summonSeries: number | null
+  origin: string | null
+  mine?: boolean
+  fee?: number
+  role?: "seller" | "buyer"
+}
+/** Por que não dá para anunciar (null = pode). */
+export type MarketBlock = "notCapsule" | "final" | "listed" | "last" | "openMax" | null
+export interface MarketMineCharacter {
+  id: string
+  status: "alive" | "capsule" | "dead"
+  species: string
+  sex: "m" | "f"
+  serialText: string
+  certCode: string
+  stage: "young" | "adult"
+  activeDays: number
+  peaks: Record<string, number>
+  petName: string | null
+  lineage: number
+  block: MarketBlock
+  listing: string | null
+  minPrice: number
+}
+export interface MarketDetail {
+  rules: MarketRules
+  marks: number
+  listing: MarketListing
+  certificate: CharacterCertificate | null
+  owners: { nickname: string | null; since: string; until: string | null; reason: string }[]
+  sales: { price: number; at: string }[]
+}
+type MarketReceipt = { receipt: { result: { op: string; listing: string; character: string; species?: string; price?: number; certCode?: string } }; replay: boolean }
+export const getMarket = (token: string, q: { species?: string; sort?: "price" | "new" } = {}) =>
+  call<{ rules: MarketRules; marks: number; listings: MarketListing[] }>(token, "GET", `/market?${new URLSearchParams(Object.entries(q).filter(([, v]) => !!v) as [string, string][]).toString()}`)
+export const getMarketMine = (token: string) => call<{ rules: MarketRules; marks: number; characters: MarketMineCharacter[]; listings: MarketListing[] }>(token, "GET", "/market/mine")
+export const getMarketListing = (token: string, id: string) => call<MarketDetail>(token, "GET", `/market/${encodeURIComponent(id)}`)
+export const postMarketList = (token: string, character: string, price: number, key: string) => call<MarketReceipt>(token, "POST", "/market/list", { character, price, key })
+export const postMarketCancel = (token: string, id: string, key: string) => call<MarketReceipt>(token, "POST", `/market/${encodeURIComponent(id)}/cancel`, { key })
+export const postMarketBuy = (token: string, id: string, version: number, key: string) => call<MarketReceipt>(token, "POST", `/market/${encodeURIComponent(id)}/buy`, { version, key })
+
 // ═══ gacha-v1: CONVITES do jogo (registro próprio no servidor, fora das comissões) ═══════════
 export interface InviteState {
   rules: { activationMs: number; activationDays: number; firstEntryHours: number; cap: number; capDays: number; qty: number; characters: { id: string; kind: "special" | "god"; frag: string }[] }

@@ -80,6 +80,9 @@ export function ReceiptLines({ receipt, delay = 550 }: { receipt: Receipt; delay
   // Runas v2 (F4): a runa que caiu na luta (o servidor grava em `result.rune`)
   const rune = receipt.result?.rune as { id?: string; key?: string; grade?: number; set?: string | null } | undefined
   if (rune && rune.key) lines.push({ key: `rune-${rune.id || rune.key}`, icon: "❖", label: runeName(rune, t), value: t("rewardRuneNew", "Runa nova"), color: RANK[gradeRank(rune.grade || 1)].color })
+  // F7: Marcos do Mercado da vitória (o servidor grava em `result.marks`)
+  const marks = Number(receipt.result?.marks) || 0
+  if (marks > 0) lines.push({ key: "marks", icon: "◆", label: t("gear_marco_mercado", "Marco do Mercado"), value: `×${marks}`, color: "#F2B705" })
   // F5: desgaste das peças (o servidor grava em `result.wear`). Só avisa quando alguma passou do piso e rende menos.
   const wear = receipt.result?.wear as { factor?: number }[] | undefined
   const tired = Array.isArray(wear) ? wear.filter((w) => typeof w.factor === "number" && w.factor < 1).length : 0

@@ -276,7 +276,7 @@ export function PlaceScreen({ placeId, placeName, interior, body, look = "", onE
       {shelf && <ShopPanel only={shelf} onClose={() => setShelf(null)} />}
       {care && <CareModal onClose={() => setCare(false)} />}
       {(lab === "cryo" || lab === "mix" || lab === "summon") && <CryoStage t={t} initial={lab} onClose={() => setLab(null)} />}
-      {(lab === "talk" || lab === "fragments") && <LabPanel t={t} mode={lab} onMode={setLab} onClose={() => setLab(null)} />}
+      {(lab === "talk" || lab === "fragments" || lab === "market") && <LabPanel t={t} mode={lab} onMode={setLab} onClose={() => setLab(null)} />}
       {ticketShop && <TicketShop t={t} onClose={() => setTicketShop(false)} />}
       {toast && (
         <div className="pointer-events-none fixed left-1/2 top-6 z-[75] -translate-x-1/2">

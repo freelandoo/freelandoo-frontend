@@ -343,6 +343,18 @@ const ROWS = [
   ["Operação desconhecida", "Unknown operation", "Operación desconocida"],
   ["Nenhuma runa cabe nos engastes livres", "No rune fits the free sockets", "Ninguna runa cabe en los engastes libres"],
   ["Runa inválida", "Invalid rune", "Runa inválida"],
+  // Runas v2 F7 (09/12/2026): Mercado de personagens congelados
+  ["Esse personagem está anunciado no Mercado: cancele o anúncio antes", "That character is listed at the Market: cancel the listing first", "Ese personaje está anunciado en el Mercado: cancela el anuncio antes"],
+  ["Esse personagem já está anunciado no Mercado", "That character is already listed at the Market", "Ese personaje ya está anunciado en el Mercado"],
+  ["Você não pode vender o seu último personagem", "You can't sell your last character", "No puedes vender tu último personaje"],
+  ["Você já tem o máximo de anúncios abertos", "You already have the maximum number of open listings", "Ya tienes el máximo de anuncios abiertos"],
+  ["Preço fora da faixa do Mercado", "Price outside the Market range", "Precio fuera del rango del Mercado"],
+  ["Anúncio não encontrado", "Listing not found", "Anuncio no encontrado"],
+  ["Esse anúncio já foi vendido ou cancelado", "That listing was already sold or canceled", "Ese anuncio ya se vendió o se canceló"],
+  ["Esse anúncio é seu", "That listing is yours", "Ese anuncio es tuyo"],
+  ["O anúncio mudou; confira e tente de novo", "The listing changed; check it and try again", "El anuncio cambió; revísalo e inténtalo de nuevo"],
+  ["Marcos do Mercado insuficientes", "Not enough Market Marks", "Marcos del Mercado insuficientes"],
+  ["Esse personagem não pode mais ser vendido", "That character can no longer be sold", "Ese personaje ya no se puede vender"],
 ]
 const MENU = { menuLanguage: ["Idioma", "Language", "Idioma"] }
 const LOCALES = ["pt-BR", "en", "es"]
