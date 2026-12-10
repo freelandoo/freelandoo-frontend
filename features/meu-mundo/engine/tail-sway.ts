@@ -221,7 +221,8 @@ export class TailSway {
     body = "",
   ) {
     this.n = bones.length
-    this.tune = TAIL_BODY[body] ?? {}
+    // sem ajuste próprio: toda raposa (classe, linha, NPC) tem rabo peludo
+    this.tune = TAIL_BODY[body] ?? (body.includes("raposa") ? TAIL_PELUDO : {})
     if (this.tune.frame === "modelo") {
       this.axP = this.axS = null
     } else {
