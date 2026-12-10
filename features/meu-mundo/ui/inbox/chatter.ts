@@ -15,8 +15,8 @@ import { VOICE_PT, numbered, pickFresh, withVariants } from "./voice-pick"
 type Tr = (key: string, fallback: string) => string
 export type ChatterMoment = "enter" | "night" | "morning" | "idle"
 
-/** Intervalo mínimo entre duas falas soltas (ms). */
-export const CHATTER_GAP_MS = 6 * 60_000
+/** Intervalo mínimo entre duas falas soltas (ms). 2026-12-09 (Alex): 15 min (eram 6). */
+export const CHATTER_GAP_MS = 15 * 60_000
 /** Abaixo disto ele está magoado e a fala muda. */
 const HURT_AT = 10
 

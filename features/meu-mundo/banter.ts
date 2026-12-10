@@ -218,12 +218,15 @@ export function needVoiceIds(need: string, temper: Temper | null | undefined, cl
 export const temperSuffix = (temper: Temper) => SHORT[temper]
 
 // ── quando ele fala (para não virar matraca) ────────────────────────────────
+// 2026-12-09 (Alex): na rua falava demais — 15 min entre reações (eram 25 s),
+// 1 h para repetir o assunto (eram 3 min) e 3 h para o mesmo alvo (eram 10 min).
+// O minijogo segue no MINIGAME_PACE.
 /** Entre duas reações quaisquer. */
-export const BANTER_GAP_MS = 25_000
+export const BANTER_GAP_MS = 15 * 60_000
 /** O mesmo assunto de novo. */
-export const BANTER_TOPIC_MS = 3 * 60_000
+export const BANTER_TOPIC_MS = 60 * 60_000
 /** O mesmo alvo (aquele jogador, aquele monstro, aquele prédio) de novo. */
-export const BANTER_TARGET_MS = 10 * 60_000
+export const BANTER_TARGET_MS = 3 * 60 * 60_000
 /** Fim de luta e de partida falam sempre (é a reação que a pessoa espera). */
 const ALWAYS = new Set<BanterTopic>(["fight_win", "fight_lose", "mg_win", "mg_lose"])
 

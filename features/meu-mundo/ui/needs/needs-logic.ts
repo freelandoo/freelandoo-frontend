@@ -13,13 +13,16 @@
 
 import type { LifeNeed, LifeNeedId } from "../../types"
 
+// 2026-12-09 (Alex): avisavam demais. 5 min entre dois avisos, valendo também para
+// os urgentes (antes o nível 1–2 furava a espera de 45 s); 3 h para repetir a mesma
+// necessidade (eram 10 min); 1 h entre lembretes das graves (eram 20 min).
 export const NEEDS_TIMING = {
-  /** Entre dois avisos quaisquer (o nível 1–2 fura). */
-  GAP_MS: 45_000,
+  /** Entre dois avisos quaisquer, urgentes inclusive. */
+  GAP_MS: 5 * 60_000,
   /** A mesma necessidade de novo. */
-  SAME_MS: 10 * 60_000,
+  SAME_MS: 3 * 60 * 60_000,
   /** Lembrete das graves (nível ≤ 3) enquanto durarem. */
-  REMIND_MS: 20 * 60_000,
+  REMIND_MS: 60 * 60_000,
   /** Quanto tempo o balão fica na tela. */
   SHOW_MS: 7_000,
 } as const
@@ -74,8 +77,7 @@ export function pickNeed(needs: LifeNeed[], memory: NeedsMemory, now: number): {
     fresh.find((n) => now - (memory.shown[n.id] ?? -Infinity) >= NEEDS_TIMING.SAME_MS) ??
     list.find((n) => n.level <= 3 && now - (memory.shown[n.id] ?? -Infinity) >= NEEDS_TIMING.REMIND_MS)
   if (!candidate) return { line: null, memory: mem }
-  const urgent = candidate.level <= 2
-  if (!urgent && now - memory.lastAt < NEEDS_TIMING.GAP_MS) {
+  if (now - memory.lastAt < NEEDS_TIMING.GAP_MS) {
     // Não fala agora; esquecer o "apareceu" faz a próxima leitura tentar de novo.
     mem.prev = ids.filter((id) => id !== candidate.id)
     return { line: null, memory: mem }
