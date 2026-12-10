@@ -55,8 +55,13 @@ export const BLEND: Record<AnimLayer | "emoteOut" | "land", number> = {
 /**
  * Corpos que VOAM (Alex: "o vampiro Brasa voa"): no lugar do chão, pairam e voam. Lista configurável — corpo novo
  * que voa entra aqui (jovem e adulto).
+ * 10/12 (Alex: "a raposa Manopla voa igualzinha ao Vampiro Brasa"): a Manopla entra com os mesmos clipes de voo,
+ * o pairar na luta e a rajada de energia no ar — é a Brasa do lado das raposas.
  */
-export const FLYING_BODIES: ReadonlySet<string> = new Set(["vampiro_brasa", "vampira_brasa", "vampiro_brasa_jovem", "vampira_brasa_jovem"])
+export const FLYING_BODIES: ReadonlySet<string> = new Set([
+  "vampiro_brasa", "vampira_brasa", "vampiro_brasa_jovem", "vampira_brasa_jovem",
+  "raposa_manopla", "raposa_manopla_f", "raposa_manopla_jovem", "raposa_manopla_f_jovem",
+])
 export const isFlyer = (body: string) => FLYING_BODIES.has(body)
 
 /** Clipes do voo (nomes no motor; arquivo anim-tripo-voo-<conjunto>). FlyHover é o que liga o voo. */
