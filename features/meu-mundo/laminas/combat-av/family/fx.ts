@@ -15,7 +15,7 @@
 // Poder: só a aura de carga no corpo e o clarão da liberação — o grande final (aparição, peça, chão)
 // segue no diretor da assinatura (signature-fx), para não desenhar o poder duas vezes.
 
-import { Vector3 } from "@babylonjs/core/Maths/math.vector"
+import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector"
 import { Texture } from "@babylonjs/core/Materials/Textures/texture"
 import type { Mesh } from "@babylonjs/core/Meshes/mesh"
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode"
@@ -154,8 +154,10 @@ export function impactSet(k: Kit, look: FamilyLook, s: Signature, size: number) 
 
 // ───────────────────────────────── CORTE ─────────────────────────────────
 
-type SlashForm = "arc" | "spin" | "orb" | "ground"
-const formOf = (s: Signature): SlashForm => (s.strike === "spin" || s.strike === "disc" || s.strike === "spokes" ? "spin" : s.strike === "blast" || s.strike === "rain" ? "orb" : s.strike === "smash" ? "ground" : "arc")
+type SlashForm = "arc" | "spin" | "orb" | "ground" | "beam"
+/** 10/12 (Alex: "estilo Solar Beam"): o Corte da Brasa e da Manopla é um RAIO contínuo da mão até o alvo. */
+const BEAM_SLASH = new Set(["line_brasa", "line_manopla"])
+const formOf = (s: Signature): SlashForm => BEAM_SLASH.has(s.id) ? "beam" : (s.strike === "spin" || s.strike === "disc" || s.strike === "spokes" ? "spin" : s.strike === "blast" || s.strike === "rain" ? "orb" : s.strike === "smash" ? "ground" : "arc")
 
 export function familySlash(look: FamilyLook, sig: Signature) {
   return (ctx: AvContext): SkillFx => {
@@ -223,6 +225,47 @@ export function familySlash(look: FamilyLook, sig: Signature) {
           return { r, m, pts: [] as Vector3[] }
         })
       : []
+    // RAIO (Brasa e Manopla): casca, núcleo claro e espiral por fora, da mão até a ponta do Corte, com o clarão na
+    // ponta. A grossura é a regra das duas linhas: jovem bem fininho, adulto muito mais largo (pela altura do corpo).
+    const isBeam = form === "beam"
+    const bRoot = isBeam ? new TransformNode(`${N(k)}-bm`, scene) : null
+    if (bRoot) bRoot.rotationQuaternion = new Quaternion()
+    const bTex = isBeam ? k.tex("zp_wind_streak", true) : null
+    const bShell = bRoot ? k.part(tubeMesh(scene, `${N(k)}-bms`, 1, 1, 1, hi ? 20 : 12, 2), "shell", ramp, { tex: bTex, scroll: [0.4, -6], fresnel: 0.5, noise: 0.3, gain: 1.8 }, bRoot) : null
+    const bCore = bRoot ? k.part(tubeMesh(scene, `${N(k)}-bmc`, 1, 1, 1, hi ? 14 : 8, 2), "shell", [ramp[1], ramp[2], ramp[2]], { tex: bTex, scroll: [-0.8, -9], fresnel: 0.05, gain: 3 }, bRoot) : null
+    const bSpiral = bRoot && hi ? k.part(tubeMesh(scene, `${N(k)}-bmw`, 1, 1, 1, 16, 8, Math.PI * 6), "shell", edge, { tex: bTex, scroll: [3, -4], fresnel: 2.2, noise: 0.5, gain: 1.2 }, bRoot) : null
+    const bHead = isBeam ? k.part(quadMesh(scene, `${N(k)}-bmh`, 1, true), "plane", ramp, { tex: k.tex(look.grain), noise: 0.2, gain: 2 }, null) : null
+    if (bHead) bHead.mesh.billboardMode = TransformNode.BILLBOARDMODE_ALL
+    const beamParts = [bShell, bCore, bSpiral, bHead].filter((p): p is Part => !!p)
+    for (const p of beamParts) p.mesh.setEnabled(false)
+    /** Raio do feixe (m): jovem (≈1,7 m) fininho, adulto (≈2,8 m) bem largo. */
+    const beamR = () => (ctx.bodyHeight() >= 2.2 ? 0.38 : 0.09)
+    const bFrom = new Vector3()
+    const bDir = new Vector3()
+    const drawBeam = (w: number, alpha: number, dissolve: number) => {
+      if (!bRoot || !bShell || !bCore) return
+      const hp = ctx.hand?.()
+      bFrom.copyFrom(hp ?? handAt)
+      bDir.copyFrom(at).subtractInPlace(bFrom)
+      const len = Math.max(0.05, bDir.length())
+      bDir.scaleInPlace(1 / len)
+      Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, bDir, bRoot.rotationQuaternion!)
+      bRoot.position.copyFrom(bFrom)
+      const r = beamR() * w * (1 + 0.1 * Math.sin(t * 40))
+      bShell.mesh.scaling.set(r, len, r)
+      bShell.m.set(t, 1, alpha, dissolve * 0.8)
+      bCore.mesh.scaling.set(r * 0.5, len, r * 0.5)
+      bCore.m.set(t, 1, alpha, dissolve * 0.6)
+      if (bSpiral) {
+        bSpiral.mesh.scaling.set(r * 1.3, len, r * 1.3)
+        bSpiral.m.set(t, 1, 0.9 * alpha, dissolve)
+      }
+      if (bHead) {
+        bHead.mesh.position.copyFrom(at)
+        bHead.mesh.scaling.setAll(r * 6)
+        bHead.m.set(t, 1, alpha, dissolve)
+      }
+    }
     const hand = grains(k, look, sig, "hand", 14, [1, 3])
     const hit = impactSet(k, look, sig, 3 + look.weight)
     const start = new Vector3()
@@ -262,7 +305,8 @@ export function familySlash(look: FamilyLook, sig: Signature) {
           k.root.rotation.y = yaw
           for (const p of body) p.mesh.setEnabled(true)
           for (const b of bolts) b.r.mesh.setEnabled(true)
-          trail.mesh.setEnabled(true)
+          for (const p of beamParts) p.mesh.setEnabled(true)
+          if (!isBeam) trail.mesh.setEnabled(true)
           trail.mesh.position.set(start.x, 0.03, start.z)
           trail.mesh.rotation.y = yaw
         } else if (m === "impact" || m === "end") {
@@ -333,6 +377,7 @@ export function familySlash(look: FamilyLook, sig: Signature) {
           }
           trail.mesh.scaling.z = Math.max(0.01, Math.hypot(at.x - start.x, at.z - start.z))
           trail.m.set(t, flyT, 0.5, Math.max(0, flyT - 0.25) * 2)
+          drawBeam(0.4 + 0.6 * open, 1, 0)
           return true
         }
         if (phase === "hit") {
@@ -345,6 +390,12 @@ export function familySlash(look: FamilyLook, sig: Signature) {
           }
           trail.m.set(t, 1, 0.5 * Math.max(0, 1 - hitT / life), Math.min(1, 0.3 + hitT * 1.6))
           if (hitT > life) trail.mesh.setEnabled(false)
+          // o raio segura um instante no alvo e afina até sumir
+          if (isBeam) {
+            const f = Math.min(1, Math.max(0, (hitT - 0.12) / 0.25))
+            if (f < 1) drawBeam(1 - f, 1 - f, f)
+            else for (const p of beamParts) p.mesh.setEnabled(false)
+          }
           if (hitT > life && !alive) {
             phase = "idle"
             return false
@@ -360,6 +411,7 @@ export function familySlash(look: FamilyLook, sig: Signature) {
       },
       dispose() {
         k.dispose()
+        bRoot?.dispose()
       },
     }
   }
