@@ -36,7 +36,30 @@ export const TAIL = {
   out: { v: 0.08, a: 0.035, max: 0.45 },
   /** frequência da mola da base e da ponta (Hz) e amortecimento */
   spring: [2.2, 1.1] as const,
-  damp: 0.45,
+  /** amortecimento da base e da ponta (ponta mais solta = estala no chicote) */
+  damp: [0.55, 0.42] as const,
+  /** inércia herdada do pai (0 = molas soltas, 1 = cada osso tenta manter o ângulo no mundo quando o pai gira) */
+  inertia: 0.8,
+  /** teto por osso (graus); para a frente (rumo às pernas) bem menos, senão a ponta do chicote entra na perna */
+  maxDeg: 35,
+  fwdDeg: 16,
+  /**
+   * Chicotada sozinha (só parado): a base ergue o rabo, segura e desce rápido; a ponta, mais mole e com inércia,
+   * atrasa, passa do ponto e estala sozinha pela física. Sem intenção de golpe: alto, mas lento na subida.
+   */
+  flick: {
+    every: [7, 15] as const,
+    /** graus por osso da base no topo (× sorteio 0,75–1,15); vai diminuindo até a ponta */
+    lift: 24,
+    up: [0.55, 0.85] as const,
+    hold: [0.15, 0.45] as const,
+    down: [0.13, 0.2] as const,
+    /** passa do zero para baixo na descida (fração) e volta em `settle` s */
+    under: 0.12,
+    settle: 0.35,
+    /** puxão de lado na descida (fração da subida) */
+    side: 0.3,
+  },
   /** velocidade (m/s) a partir da qual o idle some */
   still: [0.15, 0.6] as const,
 }
@@ -126,6 +149,13 @@ export class TailSway {
   private phase0 = 0
   private t = 0
   private idleGain = 1
+  // chicotada: 0 nada · 1 sobe · 2 segura · 3 desce · 4 assenta
+  private fStage = 0
+  private fT = 0
+  private fDur = 1
+  private fIn: number
+  private fAmp = 1
+  private fSide = 1
   // mola (por osso: ângulo e velocidade, para trás = x e de lado = z)
   private readonly pitch: number[]
   private readonly pitchV: number[]
@@ -160,6 +190,7 @@ export class TailSway {
     for (const b of bones) if (!b.rotationQuaternion) b.rotationQuaternion = Quaternion.Identity()
     // começa parado por um tempo sorteado (cada instância numa fase diferente)
     this.left = this.pick(TAIL.rest) * this.rnd()
+    this.fIn = 2 + this.pick(TAIL.flick.every) * this.rnd()
     this.obs = hips.getScene().onAfterAnimationsObservable.add(() => this.step())
   }
 
@@ -178,6 +209,43 @@ export class TailSway {
       this.phase0 = this.rnd() * 0.6
       this.left = this.dur
     } else this.left = this.pick(TAIL.rest)
+  }
+
+  /** Nível da chicotada agora (1 = no alto; negativo = passou para baixo) e o puxão de lado. */
+  private flick(dt: number): { lv: number; sd: number } {
+    const F = TAIL.flick
+    if (this.fStage === 0) {
+      this.fIn -= dt
+      if (this.fIn > 0) return { lv: 0, sd: 0 }
+      // só com o corpo parado; senão tenta de novo daqui a pouco
+      if (this.idleGain < 0.7) {
+        this.fIn = 1
+        return { lv: 0, sd: 0 }
+      }
+      this.fStage = 1
+      this.fT = 0
+      this.fDur = this.pick(F.up)
+      this.fAmp = 0.75 + 0.4 * this.rnd()
+      this.fSide = this.rnd() < 0.5 ? -1 : 1
+    }
+    this.fT += dt
+    if (this.fT >= this.fDur) {
+      this.fT -= this.fDur
+      this.fStage++
+      this.fDur = this.fStage === 2 ? this.pick(F.hold) : this.fStage === 3 ? this.pick(F.down) : F.settle
+      if (this.fStage > 4) {
+        this.fStage = 0
+        this.fIn = this.pick(F.every)
+        return { lv: 0, sd: 0 }
+      }
+    }
+    const u = Math.min(1, this.fT / this.fDur)
+    const a = this.fAmp * this.idleGain
+    if (this.fStage === 1) return { lv: a * smooth(0, 1, u), sd: 0 }
+    if (this.fStage === 2) return { lv: a, sd: 0 }
+    // descida rápida (acelera até o fim) e passa do zero
+    if (this.fStage === 3) return { lv: a * (1 - (1 + F.under) * u * u), sd: a * F.side * Math.sin(Math.PI * u) * this.fSide }
+    return { lv: -a * F.under * (1 - smooth(0, 1, u)), sd: 0 }
   }
 
   private step() {
@@ -209,20 +277,45 @@ export class TailSway {
     const back = Math.max(-0.15, Math.min(TAIL.back.max, TAIL.back.v * this.vel.z + TAIL.back.a * this.acc.z - 0.01 * this.acc.y))
     const out = Math.max(-TAIL.out.max, Math.min(TAIL.out.max, -(TAIL.out.v * this.vel.x + TAIL.out.a * this.acc.x)))
     const w = 2 * Math.PI * this.hz
+    const fl = this.flick(dt)
+    // corrente de molas com inércia: quando o pai gira, o filho tenta manter o ângulo no mundo (fica para trás e
+    // depois passa do ponto) — é o que faz a onda correr até a ponta e estalar como chicote
+    const sub = Math.max(2, Math.ceil(dt / 0.006))
+    const h = dt / sub
+    const lim = TAIL.maxDeg * deg
+    const fwd = -TAIL.fwdDeg * deg
+    for (let i = 0; i < sub; i++) {
+      let pAcc = 0
+      let sAcc = 0
+      for (let k = 0; k < this.n; k++) {
+        const f = this.n > 1 ? k / (this.n - 1) : 0
+        const om = 2 * Math.PI * (TAIL.spring[0] + (TAIL.spring[1] - TAIL.spring[0]) * f)
+        const z = TAIL.damp[0] + (TAIL.damp[1] - TAIL.damp[0]) * f
+        // a chicotada só empurra a base (até ~metade do rabo); o resto vem pela inércia
+        const wf = Math.max(0, 1 - 1.6 * f)
+        const tp = back / this.n + fl.lv * TAIL.flick.lift * deg * wf
+        const ts = out / this.n + fl.sd * TAIL.flick.lift * deg * wf
+        const ap = om * om * (tp - this.pitch[k]) - 2 * z * om * this.pitchV[k] - TAIL.inertia * pAcc
+        const as = om * om * (ts - this.side[k]) - 2 * z * om * this.sideV[k] - TAIL.inertia * sAcc
+        this.pitchV[k] += ap * h
+        this.pitch[k] += this.pitchV[k] * h
+        // batente: perde a velocidade que empurra contra ele (não quica)
+        if (this.pitch[k] > lim || this.pitch[k] < fwd) {
+          this.pitch[k] = Math.max(fwd, Math.min(lim, this.pitch[k]))
+          this.pitchV[k] *= -0.1
+        }
+        this.sideV[k] += as * h
+        this.side[k] += this.sideV[k] * h
+        if (Math.abs(this.side[k]) > lim) {
+          this.side[k] = Math.sign(this.side[k]) * lim
+          this.sideV[k] *= -0.1
+        }
+        pAcc += ap
+        sAcc += as
+      }
+    }
     for (let k = 0; k < this.n; k++) {
       const f = this.n > 1 ? k / (this.n - 1) : 0
-      // mola: cada osso persegue a parte dele do alvo, mais mole perto da ponta (chega atrasado)
-      const om = 2 * Math.PI * (TAIL.spring[0] + (TAIL.spring[1] - TAIL.spring[0]) * f)
-      const tp = back / this.n
-      const ts = out / this.n
-      const sub = dt > 1 / 45 ? 2 : 1
-      for (let i = 0; i < sub; i++) {
-        const h = dt / sub
-        this.pitchV[k] += (om * om * (tp - this.pitch[k]) - 2 * TAIL.damp * om * this.pitchV[k]) * h
-        this.pitch[k] += this.pitchV[k] * h
-        this.sideV[k] += (om * om * (ts - this.side[k]) - 2 * TAIL.damp * om * this.sideV[k]) * h
-        this.side[k] += this.sideV[k] * h
-      }
       // idle: onda com atraso da base para a ponta
       const a = (TAIL.side[0] + (TAIL.side[1] - TAIL.side[0]) * f) * deg * env
       const ph = w * this.t - k * TAIL.lag + this.phase0
