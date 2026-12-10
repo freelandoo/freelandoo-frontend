@@ -51,6 +51,8 @@ export const NPC_TAIL = [
 export const TAIL_BODY: Readonly<Record<string, TailTune>> = {
   ...Object.fromEntries(NPC_TAIL.map((b) => [b, TAIL_PELUDO])),
   vampiro_brasa: { frame: "modelo" },
+  // R6: a Brasa adulta tem o rabo do adulto (fino, até o chão); os jovens, fino e enrolado para trás (eixos do osso)
+  vampira_brasa: { frame: "modelo" },
   raposa_manopla: TAIL_PELUDO,
   raposa_manopla_f: TAIL_PELUDO,
   raposa_manopla_jovem: TAIL_PELUDO,

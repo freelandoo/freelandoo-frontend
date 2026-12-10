@@ -61,7 +61,8 @@ const LINE_FILE_TAG: Partial<Record<LineBody, string>> = { vampiro_brasa: "a1", 
 const LINE_GLB_TAG: Partial<Record<LineBody, string>> = {
   vampiro_brasa: "t2",
   // 10/12 `w1`: os mesmos ossos de asa nos outros Brasa (pipeline/rigging/add_wing_chain.py; fora das asas igual)
-  vampira_brasa: "w1", vampiro_brasa_jovem: "w1", vampira_brasa_jovem: "w1",
+  // 10/12 `wt1`: + ossos de rabo Tail1…6 por cima do `w1` (add_tail_chain.py --tip longe --root-geo auto)
+  vampira_brasa: "wt1", vampiro_brasa_jovem: "wt1", vampira_brasa_jovem: "wt1",
   vampiro_rochedo_jovem: "w1", vampira_rochedo_jovem: "w1", vampiro_rochedo: "w1", vampira_rochedo: "w1",
   // 10/12 `t1` (sem asa): ossos de rabo Tail1…6 (add_tail_chain.py --tip longe --root-geo auto) para o rabo vivo
   raposa_manopla: "t1", raposa_manopla_f: "t1", raposa_manopla_jovem: "t1", raposa_manopla_f_jovem: "t1",
