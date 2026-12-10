@@ -68,9 +68,21 @@ import { GuidePath } from "./guide-path"
 import { clearGuideStatus, getGuide, reportGuide } from "./guide-target"
 import { releaseEngine, tuneEngine } from "./gpu-life"
 
+/** O que sobra da casa enquanto ela está fora da memória (STATUS aberto, ui/offstage.ts). */
+export interface ParkedHouse {
+  net: NetClient
+  at: { x: number; z: number; floor: number; facing: number }
+  body: BodyId
+  look: string
+  seat: string | null
+  rest: { bed: string; sleeping: boolean } | null
+}
+
 export interface HouseGameOptions {
   canvas: HTMLCanvasElement
   payload: HousePayload
+  /** A casa voltando: a mesma sala, sem conectar de novo. */
+  parked?: ParkedHouse | null
   maxPixelRatio?: number
   fetchSession: () => Promise<(MultiplayerSession & { sceneKey?: string }) | null>
   onReady?: () => void
@@ -158,6 +170,8 @@ export interface HouseGameHandle {
   sayLocal: (text: string) => void
   /** Andar onde o personagem está (painel). */
   floor: () => number
+  /** A casa sai da memória e a sala fica (ui/offstage.ts); a volta é `createHouseGame({ parked })`. */
+  detach: (cb: { onStatus: (s: NetStatus) => void; onMessage: (type: string, payload: unknown) => void }) => ParkedHouse
   dispose: () => void
 }
 
@@ -244,8 +258,8 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
   shadowMat.alpha = 0.22
   const mats = { shadow: shadowMat }
 
-  let myBody: BodyId = isBody(payload.me.body) ? payload.me.body : "sergio"
-  const char = new Character(scene, lib, mats, myBody, null, true, payload.me.look ?? "")
+  let myBody: BodyId = opts.parked?.body ?? (isBody(payload.me.body) ? payload.me.body : "sergio")
+  const char = new Character(scene, lib, mats, myBody, null, true, opts.parked?.look ?? payload.me.look ?? "")
   const e = def.entry
   const body: InteriorBody = { x: e.x, z: e.z, vx: 0, vz: 0, facing: e.facing, floor: e.floor, y: def.floors[e.floor].y }
   // Conferência (como __mmLiveGames): onde estou e onde fica a saída.
@@ -335,7 +349,7 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
   }
   let welcomed = false
   let onlineCount = -1
-  const net = new NetClient({
+  const netEvents: ConstructorParameters<typeof NetClient>[0] = {
     sceneKey: payload.sceneKey,
     onStatus: (s) => {
       if (disposed) return
@@ -442,9 +456,11 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
       opts.onServerMessage?.(type, p)
     },
     fetchSession: opts.fetchSession,
-  })
+  }
+  const net = opts.parked?.net ?? new NetClient(netEvents)
   const mp = payload.multiplayer
-  if (mp && "reservation" in mp) void net.connect(mp)
+  if (opts.parked) net.rebind(netEvents)
+  else if (mp && "reservation" in mp) void net.connect(mp)
   else void net.retry()
 
   const syncNetwork = (now: number, intent: Intent) => {
@@ -773,6 +789,38 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
     sceneOk = true
     openWhenSet()
   })
+  // Voltando do STATUS: a sala já sabe onde a pessoa está (e se estava sentada ou deitada).
+  if (opts.parked) {
+    const pk = opts.parked
+    const sid = net.sessionId
+    const me = sid ? net.state<{ players?: Map<string, RemoteHouseState> }>()?.players?.get(sid) : null
+    const at = me && def.floors[me.floor] ? me : pk.at
+    teleport(at.x, at.z, at.floor, at.facing)
+    follow.snapBehind(at.x, at.z, at.facing)
+    follow.snapHeight(body.y)
+    interior.showUpTo(body.floor)
+    welcomed = true
+    const seatId = me ? me.seat || null : pk.seat
+    const st = seatId ? def.seats.find((x) => x.id === seatId) : null
+    if (st) {
+      seated = st.id
+      Object.assign(body, { x: st.x, z: st.z, facing: st.facing, floor: st.floor })
+      body.y = def.floors[st.floor].y
+      visualFacing = st.facing
+      opts.onSeat?.(st.id)
+    }
+    const bedId = me ? me.bed || null : pk.rest?.bed ?? null
+    const bd = bedId ? beds.find((b) => b.id === bedId) : null
+    if (bd && !st) {
+      rest = { bed: bd.id, sleeping: pk.rest?.bed === bd.id ? pk.rest.sleeping : false }
+      Object.assign(body, { x: bd.x, z: bd.z, facing: bd.facing, floor: bd.floor })
+      body.y = def.floors[bd.floor].y
+      visualFacing = bd.facing
+      opts.onRest?.(rest)
+    }
+    char.place(body.x, body.z, visualFacing, body.y)
+  }
+
   let suspended = false
   engine.runRenderLoop(() => {
     if (!disposed && !suspended) scene.render()
@@ -888,7 +936,21 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
       }
     },
     floor: () => body.floor,
+    detach(cb) {
+      const out: ParkedHouse = { net, at: { x: body.x, z: body.z, floor: body.floor, facing: body.facing }, body: myBody, look: char.look, seat: seated, rest }
+      shutFridge(false)
+      net.send("in", { x: 0, z: 0, r: 0 })
+      net.rebind({ ...cb, onWelcome: () => {}, fetchSession: opts.fetchSession, sceneKey: payload.sceneKey })
+      teardown()
+      return out
+    },
     dispose() {
+      if (disposed) return
+      teardown()
+      net.dispose()
+    },
+  }
+  function teardown() {
       if (disposed) return
       disposed = true
       steps.dispose()
@@ -897,7 +959,6 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
       if (w.__mmHouse === probe) delete w.__mmHouse
       const wb = window as unknown as { __mmBubbles?: typeof bubbles }
       if (wb.__mmBubbles === bubbles) delete wb.__mmBubbles
-      net.dispose()
       engine.stopRenderLoop()
       detachInput()
       ro.disconnect()
@@ -921,7 +982,6 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
       scene.dispose()
       releaseEngine(engine)
       unlive()
-    },
   }
   return handle
 }

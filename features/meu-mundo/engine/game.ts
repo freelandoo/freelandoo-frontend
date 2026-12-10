@@ -1270,6 +1270,9 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       if (disposed) return
       const portal = l.center?.portal ?? l.exit
       world.relabel(centerP ? centerSignNames(centerP.center, l.center ?? { place: (p) => p.id, portal }) : [l.exit])
+      // 10/12: tira o registro anterior; sem isso a pilha do mapa segurava a rua velha inteira
+      // (cena, materiais e WebGL) a cada volta do STATUS ou da luta
+      dropMap()
       dropMap = setCityMap(mapOf(l), whereOnMap)
       labelNpcs(l.npc)
     },

@@ -186,6 +186,11 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
   const [itemsOpen, setItemsOpen] = useState(false)
   // apresentação 04: a Mochila única (Itens + Equipamento)
   const [bagOpen, setBagOpen] = useState(false)
+  // 10/12: a bolsa veio do STATUS (o mundo continua fora da memória até ela fechar)
+  const [bagFromStatus, setBagFromStatus] = useState(false)
+  useEffect(() => {
+    if (!bagOpen) setBagFromStatus(false)
+  }, [bagOpen])
   // E6: a mochila aberta a partir de um slot do Equipado mostra só as peças daquele slot
   const [bagSlot, setBagSlot] = useState<GearSlot | null>(null)
   // B7: aba Ranking (Poder, Nível, Freelandoo)
@@ -776,7 +781,9 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
     ],
     [t],
   )
-  const suspended = hospitalUp || jailUp || fightUp
+  // 10/12 (Alex): STATUS aberto = o mundo (bairro, centro ou casa) sai da memória, como na luta;
+  // a bolsa aberta pelo STATUS segue com ele fora, para não montar o bairro duas vezes.
+  const suspended = hospitalUp || jailUp || fightUp || !!statusBody || bagFromStatus
   const key = `${sceneKeyOf(scene)}#${mount}`
   // Outra cena = outras sessões: o card da anterior não vale mais.
   useEffect(() => setPlayerCard(null), [key])
@@ -959,6 +966,7 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
           }}
           onOpenPolens={() => setPolensOpen(true)}
           onOpenBag={(slot) => {
+            setBagFromStatus(true)
             setStatusBody(null)
             setStatusPage(undefined)
             setBagSlot(slot)

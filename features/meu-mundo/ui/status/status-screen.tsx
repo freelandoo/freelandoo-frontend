@@ -102,6 +102,10 @@ const easeOutQuart = (x: number) => 1 - Math.pow(1 - x, 4)
 const easeOutCubic = (x: number) => 1 - Math.pow(1 - x, 3)
 const easeInCubic = (x: number) => x * x * x
 
+
+// 10/12 (Alex): com o STATUS aberto o mundo sai da memória — atrás não há cena, é "outro espaço":
+// escuro opaco com o brilho dourado das molduras.
+const OTHER_SPACE = "radial-gradient(ellipse at 50% 45%, rgba(242,183,5,0.10), rgba(0,0,0,0) 55%), radial-gradient(ellipse at 50% 55%, #15130f, #06070a 75%)"
 export interface StatusScreenProps {
   name: string
   body: BodyId
@@ -464,7 +468,7 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
 
   // ── estados de espera ────────────────────────────────────────────────────
   const shell = (children: React.ReactNode) => (
-    <div className={`${archivo.className} fixed inset-0 z-[80] flex items-center justify-center bg-black/55`} onClick={close}>
+    <div className={`${archivo.className} fixed inset-0 z-[80] flex items-center justify-center`} style={{ background: OTHER_SPACE }} onClick={close}>
       {children}
     </div>
   )
@@ -483,8 +487,8 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
     return (
       <>
       <div
-        className={`${archivo.className} fixed inset-0 z-[80] flex flex-col bg-black/60`}
-        style={{ paddingTop: "max(8px, env(safe-area-inset-top))", paddingBottom: "max(6px, env(safe-area-inset-bottom))" }}
+        className={`${archivo.className} fixed inset-0 z-[80] flex flex-col`}
+        style={{ background: OTHER_SPACE, paddingTop: "max(8px, env(safe-area-inset-top))", paddingBottom: "max(6px, env(safe-area-inset-bottom))" }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -521,7 +525,7 @@ export default function StatusScreen({ name, body, onClose, lifeTick = 0, onOpen
     <div
       className={`${archivo.className} fixed inset-0 z-[80] flex select-none flex-col items-center justify-center overflow-hidden`}
       data-tour="status"
-      style={{ background: "radial-gradient(ellipse at 50% 55%, rgba(6,8,12,0.45), rgba(6,8,12,0.72))" }}
+      style={{ background: OTHER_SPACE }}
       onClick={(e) => {
         if (e.target === e.currentTarget && performance.now() - draggedAt.current > 250) close()
       }}
