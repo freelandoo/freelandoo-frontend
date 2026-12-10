@@ -10,7 +10,6 @@
 // Fala sem arquivo = silêncio (a lista do que existe vem de voz/<lingua>/index.json, um pedido por língua).
 
 import { audioBus, audioContext } from "./mixer"
-import type { VoiceTier } from "../../characters/rules"
 
 const BASE = "/meu-mundo/audio/voz/"
 const VER = "v1"
@@ -28,25 +27,27 @@ export function setVoiceSex(sex: "m" | "f") {
 }
 
 // 09/12/2026 (Alex: "jovem e adulto têm a mesma voz"; "de Morkhan a voz é normal, a amostra aprovada dava
-// medo"): as falas do personagem saem em 2 vozes (m/f), e o TOM muda aqui, pelo degrau do corpo
-// (characters/rules.ts bodyVoiceTier). `rate` = playbackRate sem preservar o tom (tom e timbre descem juntos;
-// os arquivos já saem 1,15× mais rápidos, então até ~0,87 o ritmo fica natural). `pitch` = o worklet
-// public/meu-mundo/audio/voz-tom.worklet.js, que desce só o tom. Medido em MEU MUNDO 3D/pipeline/vozes/saida/
-// tom-corpo: herói m ~300 Hz → adulto ~255 → grande ~210 → monstro ~145 (Morkhan aprovado: 139 Hz).
+// medo"; "mais grave, mais agudo alguns personagens"): as falas do personagem saem em 2 vozes (m/f), e o TOM
+// muda aqui, por corpo (characters/rules.ts bodyVoicePitch = fator total do tom). Ele se divide em `rate` =
+// playbackRate sem preservar o tom (tom e timbre andam juntos; os arquivos já saem 1,15× mais rápidos, então
+// até ~0,87 o ritmo fica natural) e `pitch` = o worklet public/meu-mundo/audio/voz-tom.worklet.js, que muda só
+// o tom (para baixo nos graves, para cima nos agudos sem acelerar demais). Medido em MEU MUNDO 3D/pipeline/
+// vozes/saida/tom-corpo: herói m ~296 Hz; 0,84 → ~246; 0,70 → ~205; 0,48 → ~143 (Morkhan aprovado: 139 Hz).
 // Falas de NPC, deus e narradora tocam como foram geradas.
 type Tone = { rate: number; pitch: number }
-const TONE: Record<"m" | "f", Record<VoiceTier, Tone>> = {
-  m: { jovem: { rate: 1, pitch: 1 }, adulto: { rate: 0.93, pitch: 0.903 }, grande: { rate: 0.88, pitch: 0.795 }, monstro: { rate: 0.84, pitch: 0.57 } },
-  f: { jovem: { rate: 1, pitch: 1 }, adulto: { rate: 0.96, pitch: 0.958 }, grande: { rate: 0.92, pitch: 0.89 }, monstro: { rate: 0.92, pitch: 0.89 } },
+export function toneOf(p: number): Tone {
+  if (!(p > 0) || Math.abs(p - 1) < 0.005) return { rate: 1, pitch: 1 }
+  const rate = p < 1 ? Math.max(0.84, 1 - (1 - p) * 0.45) : 1 + (p - 1) * 0.5
+  return { rate, pitch: p / rate }
 }
-let myTier: VoiceTier = "jovem"
+let myPitch = 1
 /** Os ids que vieram de heroVoiceId (as falas do personagem do jogador). */
 const heroIds = new Set<string>()
 
-/** O corpo de agora: sexo (qual das 2 vozes) e degrau (o tom). A casca chama quando o avatar troca. */
-export function setVoiceBody(sex: "m" | "f", tier: VoiceTier) {
+/** O corpo de agora: sexo (qual das 2 vozes) e o fator do tom (bodyVoicePitch). A casca chama quando o avatar troca. */
+export function setVoiceBody(sex: "m" | "f", pitch: number) {
   mySex = sex
-  myTier = tier
+  myPitch = pitch
 }
 
 /** A língua da fala = a do site (html lang; o i18n grava pt-BR / en / es). */
@@ -110,7 +111,7 @@ let shift = 1
 
 /** O tom desta fala: o degrau do corpo se for do personagem; o normal nas outras. */
 function applyTone(a: HTMLAudioElement, id: string) {
-  const t = heroIds.has(id) ? TONE[mySex][myTier] : { rate: 1, pitch: 1 }
+  const t = toneOf(heroIds.has(id) ? myPitch : 1)
   const m = a as HTMLAudioElement & { webkitPreservesPitch?: boolean; mozPreservesPitch?: boolean }
   const keep = t.rate === 1
   m.preservesPitch = keep
@@ -216,5 +217,5 @@ export function heroVoiceId(key: string, temper: string | null | undefined, valu
 
 /** Para medir/depurar. */
 export function voiceState() {
-  return { current, wired, lang: voiceLang(), sex: mySex, tier: myTier, rate: el?.playbackRate ?? 1, pitch: shift, worklet: !!shifter }
+  return { current, wired, lang: voiceLang(), sex: mySex, body: myPitch, rate: el?.playbackRate ?? 1, pitch: shift, worklet: !!shifter }
 }

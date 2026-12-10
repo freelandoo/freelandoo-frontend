@@ -1,7 +1,8 @@
-// public/meu-mundo/audio/voz-tom.worklet.js — baixa o TOM da fala sem mudar o ritmo (09/12/2026).
+// public/meu-mundo/audio/voz-tom.worklet.js — muda o TOM da fala sem mudar o ritmo (09/12/2026).
 // Usado por features/meu-mundo/engine/audio/voice.ts nas falas do personagem do jogador: o playbackRate já
-// desce tom e timbre juntos; este passo desce só o tom (duas cabeças de leitura numa linha de atraso, com
-// cruzamento sin², janela de 50 ms). Fator >= 1 = passa direto. O fator chega por port.postMessage(número).
+// muda tom e timbre juntos; este passo muda só o tom (duas cabeças de leitura numa linha de atraso, com
+// cruzamento sin², janela de 50 ms). Fator < 1 = mais grave, > 1 = mais agudo, 1 = passa direto.
+// O fator chega por port.postMessage(número).
 class VozTom extends AudioWorkletProcessor {
   constructor() {
     super()
@@ -15,7 +16,7 @@ class VozTom extends AudioWorkletProcessor {
     this.ph = 0
     this.port.onmessage = (e) => {
       const v = Number(e.data)
-      this.s = v > 0 && v < 1 ? v : 1
+      this.s = v > 0.25 && v < 2 ? v : 1
     }
   }
 
@@ -33,7 +34,7 @@ class VozTom extends AudioWorkletProcessor {
     const n = out[0].length
     const W = this.W
     const inc = (1 - this.s) / W
-    const pass = this.s >= 0.999
+    const pass = Math.abs(this.s - 1) < 0.001
     while (this.buf.length < inp.length) this.buf.push(new Float32Array(this.N))
     const w0 = this.w
     const ph0 = this.ph
@@ -56,6 +57,7 @@ class VozTom extends AudioWorkletProcessor {
         this.w = (this.w + 1) & this.mask
         this.ph += inc
         if (this.ph >= 1) this.ph -= 1
+        else if (this.ph < 0) this.ph += 1 // fator > 1 (mais agudo): a fase anda para trás
       }
     }
     return true

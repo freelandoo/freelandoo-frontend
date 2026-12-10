@@ -114,7 +114,7 @@ import { setCurrentSoul, type LifeSoul } from "../soul"
 import { setMyIdle } from "../engine/my-idle"
 import { setBanterBody } from "../banter"
 import { setVoiceBody } from "../engine/audio/voice"
-import { bodySex, bodyVoiceTier } from "../characters/rules"
+import { bodySex, bodyVoicePitch } from "../characters/rules"
 import { clanOfBody, setMyClan } from "../classes"
 import { useChatter } from "./inbox/use-chatter"
 import { uiSound, type UiCue } from "../engine/audio"
@@ -177,8 +177,8 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
   useEffect(() => setMyIdle(soul?.temper, feel.satiety, feel.mood), [soul?.temper, feel.satiety, feel.mood])
   // o rosto de quem fala dentro dos minijogos (minigame-banter.tsx)
   useEffect(() => setBanterBody(avatar), [avatar])
-  // 08/12: a voz do personagem (falas faladas) pelo sexo do corpo; 09/12: e o tom pelo degrau do corpo
-  useEffect(() => setVoiceBody(bodySex(avatar), bodyVoiceTier(avatar)), [avatar])
+  // 08/12: a voz do personagem (falas faladas) pelo sexo do corpo; 09/12: e o tom pelo corpo
+  useEffect(() => setVoiceBody(bodySex(avatar), bodyVoicePitch(avatar)), [avatar])
   // VS4: a classe de quem joga (as falas da vida mudam com ela)
   useEffect(() => setMyClan(clanOfBody(avatar)), [avatar])
   useChatter(soul, t, pushLocal)
