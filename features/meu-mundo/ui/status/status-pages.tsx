@@ -61,7 +61,7 @@ type Tr = (key: string, fallback: string) => string
  * archive) saem da navegação; o código delas sai numa limpeza à parte.
  */
 /** 2026-11-12: + "equip" = Equipamentos (o personagem no palco com as 8 casas; equipar com brilho, número e som). */
-/** 2026-11-25 (pedido do Alex): a página Alma sumiu — a fertilidade virou barra da Ficha e o gosta/odeia foi para o cabeçalho. */
+/** 2026-11-25 (pedido do Alex): a página Alma sumiu — o gosta/odeia foi para o cabeçalho. */
 /** Status premium S1 (10/12/2026): 5 abas — Visão geral · Vida (nova) · Equipamentos · Rotina · Registro. */
 export const PAGES = ["sheet", "life", "equip", "routine", "record"] as const
 export type PageId = (typeof PAGES)[number]
@@ -1142,8 +1142,6 @@ function statOrigin(key: StatRow["key"], life: LifeFull, adv: AdvXp | null | und
   const lv = heroSheet(life.avatar, level, stats, undefined, undefined, none)
   const full = heroSheet(life.avatar, level, stats, bag?.bonus, undefined, bag?.classGear ?? none)
   const sign = (n: number) => (Math.round(n) > 0 ? `+${Math.round(n)}` : Math.round(n) < 0 ? String(Math.round(n)) : "—")
-  // fertilidade não tem parcelas (é um % da vida)
-  if (key === "fert") return []
   if (key === "hp") {
     return [
       [t("lkBase", "Personagem"), String(Math.round(base.hp))],

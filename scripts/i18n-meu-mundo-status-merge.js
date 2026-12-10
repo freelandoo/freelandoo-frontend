@@ -182,12 +182,6 @@ const MEU_MUNDO = {
   ],
   atSpeed: ["Velocidade", "Speed", "Velocidad"],
   atSpeedText: ["Sobe treinando. Cai devagar sem treino.", "Goes up by training. Slowly drops without it.", "Sube entrenando. Baja despacio sin entrenar."],
-  atFertility: ["Fertilidade", "Fertility", "Fertilidad"],
-  atFertilityText: [
-    "Cai com anabolizante, obesidade, estresse, doença e toxicidade.",
-    "Drops with steroids, obesity, stress, disease and toxicity.",
-    "Baja con anabolizantes, obesidad, estrés, enfermedad y toxicidad.",
-  ],
   stAttributes: ["Atributos", "Attributes", "Atributos"],
   stAttrScale: ["De 0 a 100", "From 0 to 100", "De 0 a 100"],
   stEffects: ["Efeitos no corpo", "Effects on the body", "Efectos en el cuerpo"],

@@ -6,7 +6,7 @@
 // odeia mora no cabeçalho, logo abaixo do nível; no computador, embaixo, quanto
 // gosta do dono, como chama o dono e o desejo de agora (a marca dos 200 de afeto
 // é onde ele passa a chamar o dono pelo que mais gosta). O tipo (covarde…) já
-// está na linha "Geração N • TIPO" e a fertilidade virou barra da Ficha.
+// está na linha "Geração N • TIPO".
 
 import { useState } from "react"
 import { EVO, archivo } from "./evo-skin"

@@ -328,8 +328,8 @@ export interface LifeCharacter {
   vitals: Record<"energy" | "satiety" | "mood" | "stress" | "health" | "vitality", number>
   /** `bodyHint` = leitura do físico (slim/normal/fat/strong); não é mais corpo de avatar (2026-11-14). */
   body: { heightM: number; weightKg: number; fatPct: number; leanKg: number; bodyHint: string }
-  /** Inteligência, força e velocidade 0–1000; fertilidade 0–100. */
-  attributes: Record<"intelligence" | "strength" | "speed" | "fertility", number> & {
+  /** Inteligência, força e velocidade 0–1000 (a fertilidade saiu do jogo em 10/12/2026). */
+  attributes: Record<"intelligence" | "strength" | "speed", number> & {
     /** mm3d-59: destreza (0–1000). Servidor antigo não manda. */
     dexterity?: number
     /** B7 (mig 334): acurácia (0–1000), nasce em 0; entra no Poder. Servidor antigo não manda. */

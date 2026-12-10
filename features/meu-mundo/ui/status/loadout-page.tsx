@@ -94,7 +94,7 @@ function effectLine(id: string, t: Tr) {
       coffee: t("lkFxCoffee", "A energia cai mais devagar."),
       energy_drink: t("lkFxEnergyDrink", "A energia cai mais devagar."),
       stim: t("lkFxStim", "Estudo rende 15% mais; não deixa dormir. Pesa no Desgaste."),
-      anabolic: t("lkFxAnabolic", "Força no treino em dobro e cresce mais rápido. A fertilidade cai e pesa no Desgaste."),
+      anabolic: t("lkFxAnabolic", "Força no treino em dobro e cresce mais rápido. Pesa no Desgaste."),
       injury: t("lkFxInjury", "Fora da Enfermaria, a saúde volta pela metade."),
     } as Record<string, string>
   )[id] ?? ""
