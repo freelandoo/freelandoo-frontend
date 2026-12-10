@@ -731,7 +731,11 @@ export class AvatarLibrary {
     const key = lod ? `${file}#lod` : file
     let m = this.materials.get(key)
     if (!m) {
-      const tex = new Texture(BASE + file, this.scene, false, false)
+      // 10/12: sem a cópia -512 (Brasa adulto -a1 nasceu só com a 1024) o corpo ficava preto no celular;
+      // se a 512 falhar, carrega a original.
+      const full = ASSETS.textures[id]
+      const tex: Texture = new Texture(BASE + file, this.scene, false, false, undefined, undefined,
+        file !== full ? () => tex.updateURL(BASE + full) : undefined)
       const mat = new StandardMaterial(`mm-avatar-${key}`, this.scene)
       mat.diffuseTexture = tex
       mat.emissiveTexture = tex
