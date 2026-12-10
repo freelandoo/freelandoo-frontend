@@ -25,6 +25,7 @@ import { applyUiFx } from "../kit/steam/fx-tier"
 import { FLOAT_COLOR, FLOAT_TONE, type FloatKind } from "../kit/steam/steam-tokens"
 import { ATTR_META, VITAL_META, fmtDelta, toneOf } from "./reward-grammar"
 import { onCelebrate } from "./reward-bus"
+import { dropsOf, sayDrop } from "./drop-voice"
 import { GainLayer, MAX_NUMS, MAX_PLATES, type DropItem, type FloatNum } from "./gain-layer"
 import { playGainFx } from "../../engine/gain-pillar"
 import { uiCue } from "../../engine/audio"
@@ -101,6 +102,9 @@ export function RewardOverlay() {
     atLevel.current = b.to > b.from
     const id = ++seq.current
     setGain({ id, b })
+    // item raro: o personagem comenta, logo depois do som da recompensa
+    const rare = list.flatMap(dropsOf)
+    if (rare.length) setTimeout(() => sayDrop(rare), 500)
     if (b.to > b.from) setTimeout(() => setLevel({ id, b }), reduce ? 400 : 1100)
   }, [reduce])
 

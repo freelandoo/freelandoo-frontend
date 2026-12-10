@@ -38,6 +38,8 @@ export function claimSpeech(who: string | null, release?: string): boolean {
   return true
 }
 const speakSnap = () => speaking
+/** Algum card grande está falando agora? (fora do React) */
+export const speechBusy = () => speaking !== null
 export function useSpeaking() {
   return useSyncExternalStore(
     (l) => {

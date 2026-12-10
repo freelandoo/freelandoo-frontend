@@ -17814,7 +17814,15 @@
     "eqCareWhere": "Maintenance at the Forge Smith or the Arsenal: {c} coins.",
     "evFruitEaten": "Ate the {fruit}: life expectancy rose {p}% for good.",
     "evLongevityLoss": "Mistreatment took {d} day(s) off the life expectancy (now {e} days).",
-    "eqSlotOffhandShort": "Off-hand"
+    "eqSlotOffhandShort": "Off-hand",
+    "gdDrop_1": "Whoa, this one's rare!",
+    "gdDrop_2": "Look what just dropped!",
+    "gdDrop_3": "Luck is on my side today!",
+    "gdDrop_4": "I'm keeping this one safe.",
+    "gdDrop_5": "That was worth the effort!",
+    "gdDrop_6": "This is going straight to the forge!",
+    "gdDrop_7": "No way! This is super rare!",
+    "gdDrop_8": "What a find! Nobody's taking this from me!"
   },
   "Sports": {
     "eyebrow": "Sports",

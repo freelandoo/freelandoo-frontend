@@ -85,6 +85,9 @@ const emit = () => {
 
 const seen = (id: string) => (guideMemory().lessons ?? []).includes(id)
 
+/** A lição já saiu para este jogador? */
+export const lessonSeen = seen
+
 /** Põe a lição na fila (se ainda não saiu nem está na fila). */
 export function queueLesson(id: string, opts: Omit<QueuedLesson, "id"> = {}) {
   if (!LESSONS[id] || seen(id) || queue.some((q) => q.id === id)) return

@@ -17794,7 +17794,15 @@
     "eqCareWhere": "Mantenimiento en el Herrero de la Forja o en el Arsenal: {c} monedas.",
     "evFruitEaten": "Comió el {fruit}: la esperanza de vida subió {p}% para siempre.",
     "evLongevityLoss": "El maltrato quitó {d} día(s) de la esperanza de vida (ahora {e} días).",
-    "eqSlotOffhandShort": "2ª mano"
+    "eqSlotOffhandShort": "2ª mano",
+    "gdDrop_1": "¡Vaya, este es raro!",
+    "gdDrop_2": "¡Mira lo que cayó!",
+    "gdDrop_3": "¡Hoy la suerte está de mi lado!",
+    "gdDrop_4": "Este lo voy a guardar bien.",
+    "gdDrop_5": "¡Valió la pena el esfuerzo!",
+    "gdDrop_6": "¡Esto va directo a la forja!",
+    "gdDrop_7": "¡No lo puedo creer! ¡Esto es rarísimo!",
+    "gdDrop_8": "¡Qué hallazgo! ¡Este no me lo quita nadie!"
   },
   "Sports": {
     "eyebrow": "Deportes",

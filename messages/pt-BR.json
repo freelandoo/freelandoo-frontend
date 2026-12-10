@@ -17228,7 +17228,15 @@
     "eqCareWhere": "Manutenção no Ferreiro da Forja ou no Arsenal: {c} moedas.",
     "evFruitEaten": "Comeu o {fruit}: a expectativa de vida subiu {p}% para sempre.",
     "evLongevityLoss": "Os maus-tratos tiraram {d} dia(s) da expectativa de vida (agora {e} dias).",
-    "eqSlotOffhandShort": "2ª mão"
+    "eqSlotOffhandShort": "2ª mão",
+    "gdDrop_1": "Opa, esse é raro!",
+    "gdDrop_2": "Olha só o que caiu!",
+    "gdDrop_3": "Hoje a sorte está do meu lado!",
+    "gdDrop_4": "Esse aqui eu vou guardar bem.",
+    "gdDrop_5": "Valeu a pena o esforço!",
+    "gdDrop_6": "Isso vai direto para a forja!",
+    "gdDrop_7": "Não acredito! Isso é muito raro!",
+    "gdDrop_8": "Que achado! Esse ninguém tira de mim!"
   },
   "Sports": {
     "eyebrow": "Esportes",
