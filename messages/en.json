@@ -17803,7 +17803,13 @@
     "gear_fruto_orbital": "Star Fruit",
     "gearDesc_fruto_orbital": "Ancestral fruit of Orbital City. Once eaten, it raises the character's life expectancy by 17% for good (once per character).",
     "gear_fruto_vermelha": "Ruby Lion Apple",
-    "gearDesc_fruto_vermelha": "Ancestral fruit of Red Forest. Once eaten, it raises the character's life expectancy by 19.5% for good (once per character)."
+    "gearDesc_fruto_vermelha": "Ancestral fruit of Red Forest. Once eaten, it raises the character's life expectancy by 19.5% for good (once per character).",
+    "vigTitle": "Vigor",
+    "vigCommon": "Common",
+    "vigRare": "Rare",
+    "vigEpic": "Epic",
+    "vigLegendary": "Legendary",
+    "vigHint": "Birth vigor: changes how long it tends to live"
   },
   "Sports": {
     "eyebrow": "Sports",

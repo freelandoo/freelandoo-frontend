@@ -17217,7 +17217,13 @@
     "gear_fruto_orbital": "Fruto Estelar",
     "gearDesc_fruto_orbital": "Fruto ancestral do Cidade Orbital. Comido, aumenta para sempre a expectativa de vida do personagem em 17% (uma vez por personagem).",
     "gear_fruto_vermelha": "Maçã do Leão Rubro",
-    "gearDesc_fruto_vermelha": "Fruto ancestral do Floresta Vermelha. Comido, aumenta para sempre a expectativa de vida do personagem em 19,5% (uma vez por personagem)."
+    "gearDesc_fruto_vermelha": "Fruto ancestral do Floresta Vermelha. Comido, aumenta para sempre a expectativa de vida do personagem em 19,5% (uma vez por personagem).",
+    "vigTitle": "Vigor",
+    "vigCommon": "Comum",
+    "vigRare": "Raro",
+    "vigEpic": "Épico",
+    "vigLegendary": "Lendário",
+    "vigHint": "Vigor de nascença: muda quanto ele tende a viver"
   },
   "Sports": {
     "eyebrow": "Esportes",

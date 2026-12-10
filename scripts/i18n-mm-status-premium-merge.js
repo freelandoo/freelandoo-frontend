@@ -7,6 +7,12 @@ const DIR = process.argv[2] || path.join(__dirname, "..", "messages")
 
 const KEYS = {
   "pt-BR": {
+    vigTitle: "Vigor",
+    vigCommon: "Comum",
+    vigRare: "Raro",
+    vigEpic: "Épico",
+    vigLegendary: "Lendário",
+    vigHint: "Vigor de nascença: muda quanto ele tende a viver",
     stPageOverview: "Visão geral",
     stPageLife: "Vida",
     stTabShortOverview: "Geral",
@@ -14,6 +20,12 @@ const KEYS = {
     stTabs: "Telas do status",
   },
   en: {
+    vigTitle: "Vigor",
+    vigCommon: "Common",
+    vigRare: "Rare",
+    vigEpic: "Epic",
+    vigLegendary: "Legendary",
+    vigHint: "Birth vigor: changes how long it tends to live",
     stPageOverview: "Overview",
     stPageLife: "Life",
     stTabShortOverview: "Overview",
@@ -21,6 +33,12 @@ const KEYS = {
     stTabs: "Status screens",
   },
   es: {
+    vigTitle: "Vigor",
+    vigCommon: "Común",
+    vigRare: "Raro",
+    vigEpic: "Épico",
+    vigLegendary: "Legendario",
+    vigHint: "Vigor de nacimiento: cambia cuánto tiende a vivir",
     stPageOverview: "Visión general",
     stPageLife: "Vida",
     stTabShortOverview: "General",
