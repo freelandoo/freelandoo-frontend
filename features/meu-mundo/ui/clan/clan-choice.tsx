@@ -38,6 +38,7 @@ import type { BodyId } from "../../types"
 import { choiceBody, lineOf } from "./choice-body"
 import AdminAgePick, { type AdminStage, useMmAdmin } from "./admin-age-pick"
 import { BACKDROP, StageBackdrop } from "../kit/stage-backdrop"
+import ClanCards from "./clan-cards"
 import TEXT from "../talk/npc-text.json"
 
 const ACCENT: Record<Clan, string> = { raposa: "#FF7A1F", vampiro: "#E0213B" }
@@ -234,6 +235,22 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
               </p>
             </header>
 
+            {/* 09/12: antes de escolher, os DOIS CARDS GRANDES (paralaxe + partículas); depois, a troca pequena */}
+            {!clan && (
+              <ClanCards
+                sex={sex}
+                title={title}
+                what={what}
+                accent={ACCENT}
+                ariaLabel={t("clanPickTitle", "Raposa ou Vampiro?")}
+                onPick={(c) => {
+                  setFamily(null)
+                  setClan(c)
+                  setHeld(false)
+                }}
+              />
+            )}
+            {clan && (
             <div className="pointer-events-auto mt-3 flex gap-2" role="radiogroup" aria-label={t("clanPickTitle", "Raposa ou Vampiro?")}>
               {CLANS.map((c) => {
                 const on = clan === c
@@ -266,6 +283,7 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
                 )
               })}
             </div>
+            )}
 
             {/* 05/12: o corpo — o de sempre ou uma linha da classe (cada linha tem o sexo dela) */}
             {clan && (
@@ -365,7 +383,7 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
               </div>
             )}
 
-            <div className="flex-1" />
+            {clan && <div className="flex-1" />}
 
             {/* embaixo dele: o nome do personagem */}
             {clan && (
