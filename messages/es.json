@@ -17628,7 +17628,28 @@
     "rviSwap": "Cambiar",
     "rviUnlock": "Desbloquear",
     "rviUnlocked": "Runa desbloqueada.",
-    "rviUnsocket": "Quitar"
+    "rviUnsocket": "Quitar",
+    "careTitle": "Mantenimiento",
+    "careTab": "Mantenimiento",
+    "careIntro": "Las piezas solo se desgastan luchando. Por debajo del {f}% rinden menos (como máximo −25%); nunca se rompen ni pierden nivel, estrellas o runas.",
+    "careNothing": "Ninguna pieza equipada para cuidar.",
+    "careEdge": "Filo",
+    "careWear": "Estructura",
+    "careFactor": "Rindiendo al {p}%",
+    "careIntact": "Intacta",
+    "careAll": "Cuidar de todo · {c} monedas",
+    "careAllIntact": "Todo intacto",
+    "careDone": "Listo: la pieza volvió al 100%.",
+    "careDoneAll": "Listo: todo volvió al 100%.",
+    "careDo_sharpen": "Afilar",
+    "careDo_tension": "Ajustar tensión",
+    "careDo_calibrate": "Calibrar",
+    "careDo_recharge": "Recarga mágica",
+    "careDo_repair": "Reparar",
+    "careDo_purify": "Purificar",
+    "rewardWearLabel": "Piezas desgastadas · cuídalas en el Herrero o en el Arsenal",
+    "rewardWearCount": "{n} rinde menos",
+    "mmRuneSet_conservacao": "Conservación"
   },
   "Sports": {
     "eyebrow": "Deportes",
@@ -17951,7 +17972,8 @@
     "As regras das runas mudaram: atualize a página": "Las reglas de las runas cambiaron: actualiza la página",
     "Operação desconhecida": "Operación desconocida",
     "Nenhuma runa cabe nos engastes livres": "Ninguna runa cabe en los engastes libres",
-    "Runa inválida": "Runa inválida"
+    "Runa inválida": "Runa inválida",
+    "Essa peça já está inteira": "Esa pieza ya está intacta"
   },
   "Moedas": {
     "walletTitle": "Cartera",

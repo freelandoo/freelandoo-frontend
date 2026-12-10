@@ -17648,7 +17648,28 @@
     "rviSwap": "Swap",
     "rviUnlock": "Unlock",
     "rviUnlocked": "Rune unlocked.",
-    "rviUnsocket": "Remove"
+    "rviUnsocket": "Remove",
+    "careTitle": "Maintenance",
+    "careTab": "Maintenance",
+    "careIntro": "Gear only wears down in fights. Below {f}% it performs worse (at most −25%); it never breaks or loses level, stars or runes.",
+    "careNothing": "No equipped gear to look after.",
+    "careEdge": "Sharpness",
+    "careWear": "Condition",
+    "careFactor": "Performing at {p}%",
+    "careIntact": "Intact",
+    "careAll": "Service everything · {c} coins",
+    "careAllIntact": "All intact",
+    "careDone": "Done: the piece is back to 100%.",
+    "careDoneAll": "Done: everything is back to 100%.",
+    "careDo_sharpen": "Sharpen",
+    "careDo_tension": "Adjust tension",
+    "careDo_calibrate": "Calibrate",
+    "careDo_recharge": "Magic recharge",
+    "careDo_repair": "Repair",
+    "careDo_purify": "Purify",
+    "rewardWearLabel": "Worn gear · service it at the Blacksmith or the Arsenal",
+    "rewardWearCount": "{n} weakened",
+    "mmRuneSet_conservacao": "Preservation"
   },
   "Sports": {
     "eyebrow": "Sports",
@@ -17971,7 +17992,8 @@
     "As regras das runas mudaram: atualize a página": "The rune rules changed: refresh the page",
     "Operação desconhecida": "Unknown operation",
     "Nenhuma runa cabe nos engastes livres": "No rune fits the free sockets",
-    "Runa inválida": "Invalid rune"
+    "Runa inválida": "Invalid rune",
+    "Essa peça já está inteira": "That item is already in perfect condition"
   },
   "Moedas": {
     "walletTitle": "Wallet",

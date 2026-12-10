@@ -270,6 +270,7 @@ const ROWS = [
   ["Essa peça já ascendeu", "That item has already ascended", "Esa pieza ya ascendió"],
   ["A Ascensão pede a peça no +10", "Ascension needs the item at +10", "La Ascensión pide la pieza en +10"],
   ["Essa peça já despertou", "That item has already awakened", "Esa pieza ya despertó"],
+  ["Essa peça já está inteira", "That item is already in perfect condition", "Esa pieza ya está intacta"],
   ["O Despertar pede a peça ascendida", "Awakening needs the item ascended", "El Despertar pide la pieza ascendida"],
   // trilha E19: eventos (admin)
   ["Evento desconhecido", "Unknown event", "Evento desconocido"],

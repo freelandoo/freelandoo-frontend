@@ -80,6 +80,10 @@ export function ReceiptLines({ receipt, delay = 550 }: { receipt: Receipt; delay
   // Runas v2 (F4): a runa que caiu na luta (o servidor grava em `result.rune`)
   const rune = receipt.result?.rune as { id?: string; key?: string; grade?: number; set?: string | null } | undefined
   if (rune && rune.key) lines.push({ key: `rune-${rune.id || rune.key}`, icon: "❖", label: runeName(rune, t), value: t("rewardRuneNew", "Runa nova"), color: RANK[gradeRank(rune.grade || 1)].color })
+  // F5: desgaste das peças (o servidor grava em `result.wear`). Só avisa quando alguma passou do piso e rende menos.
+  const wear = receipt.result?.wear as { factor?: number }[] | undefined
+  const tired = Array.isArray(wear) ? wear.filter((w) => typeof w.factor === "number" && w.factor < 1).length : 0
+  if (tired) lines.push({ key: "wear", icon: "⚒", label: t("rewardWearLabel", "Peças gastas · cuide no Ferreiro ou no Arsenal"), value: t("rewardWearCount", "{n} rende menos").replace("{n}", String(tired)), color: "#FF5A5A" })
   const leveled = !!xp && xp.to > xp.from
   return (
     <ul className={v.rows} aria-label={t("rewardReceipt", "O que você ganhou")}>

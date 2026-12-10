@@ -3,7 +3,7 @@
 
 type Tr = (key: string, fallback: string) => string
 
-/** Os 7 conjuntos (um por Domínio), na ordem da travessia. */
+/** Os 7 conjuntos (um por Domínio), na ordem da travessia, e o de Conservação (F5). */
 export const RUNE_SET_NAME: Record<string, string> = {
   noctis: "Lua de Noctis",
   zephyra: "Tempestade de Zéphyra",
@@ -12,6 +12,8 @@ export const RUNE_SET_NAME: Record<string, string> = {
   kragor: "Chama Eterna de Kragor",
   iris: "Prisma de Íris",
   varkos: "Estandarte de Varkos",
+  // F5: conjunto de utilidade (fora dos Domínios): as runas dele na peça cortam o desgaste
+  conservacao: "Conservação",
 }
 
 /** As 7 chaves da luta que uma runa pode ter (o rótulo da tela de Status). */

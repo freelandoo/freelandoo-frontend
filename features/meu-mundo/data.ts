@@ -565,6 +565,8 @@ export interface GearBag {
   instances?: GearInstance[]
   /** Cópia em cada slot do personagem vivo. */
   equippedInstances?: Partial<Record<GearSlot, string>>
+  /** F5: regra do desgaste (o piso do rendimento etc.). */
+  durabilityRules?: { rulesVersion: string; max: number; design: { floor: number; maxPenalty: number } }
   /** O que empilha (materiais, missão, projetos): quantidade. */
   stacks?: Record<string, number>
   /** E19: eventos ligados agora (a loja de troca só mostra as ofertas deles). */
@@ -584,8 +586,26 @@ export interface GearBag {
   unlockedEmotes?: string[]
   activeCosmetic?: string | null
 }
+/** F5 (runas v2): afiação (só arma) e estrutura de uma cópia, o fator do rendimento e a manutenção. */
+export type GearCare = "sharpen" | "tension" | "calibrate" | "recharge" | "repair" | "purify"
+export interface GearDurability {
+  kind: "weapon" | "armor" | "trinket"
+  care: GearCare
+  /** 0–100; null fora da arma. */
+  edge: number | null
+  wear: number
+  /** 0,75…1: abaixo de 40 a peça rende menos. */
+  factor: number
+  /** Moedas para voltar a 100 (0 = inteira). */
+  cost: number
+}
+/** F5: uma linha do desgaste no recibo da luta. */
+export interface FightWearLine { slot: string; instance: string; item: string; edge: number | null; wear: number; factor: number; lost: { edge: number; wear: number } }
+
 export interface GearInstance {
   id: string
+  /** F5: afiação/estrutura (null em item sem desgaste). */
+  durability?: GearDurability | null
   item: string
   plus: number
   grade: number
@@ -802,6 +822,9 @@ export const refineWeapon = (token: string, instance: string, key: string, versi
 export const decideWeapon = (token: string, instance: string, decision: "accept" | "reject", key: string) =>
   call<GearOut>(token, "POST", "/gear/weapon/refine/decide", { instance, decision, key })
 /** weapon-v1: SUBIR ESTRELA consumindo a cópia idêntica `donor` (nova: nível 1, 1 estrela, solta e sem trava). */
+/** F5: manutenção no Ferreiro da Forja / Arsenal (uma cópia ou todas as vestidas). */
+export const gearCare = (token: string, key: string, target: { instance: string } | { all: true }, at: "forja" | "arsenal") =>
+  call<GearOut>(token, "POST", "/gear/care", { key, at, ...target })
 export const starWeapon = (token: string, instance: string, donor: string, key: string, version?: number) =>
   call<GearOut>(token, "POST", "/gear/weapon/stars", { instance, donor, key, ...(version != null ? { version } : {}) })
 /** weapon-v1: MONTAR a arma escolhida com os fragmentos da classe dela (nasce nível 1, 1 estrela, não vestida). */
