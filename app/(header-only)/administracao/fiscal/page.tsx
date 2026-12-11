@@ -12,12 +12,14 @@
 //   • Rotas (tb_payment_route): taxa, mínimo, máximo e trilho de cada fluxo.
 //     Trocar o trilho muda por onde o dinheiro passa: pede confirmação.
 //   • Notas (tb_fin_nfse_queue, B6): fila do mês por tomador, baixar CSV/XLSX
-//     para o contador emitir à mão e marcar o mês como exportado.
+//     para o contador emitir à mão e marcar o mês como exportado. B11: emissão
+//     automática pelo Emissor Nacional (NfseEmissionPanel), atrás de chave desligada.
 //   • Mês (B7): fechamento fiscal do mês (FiscalMonthlyTab) e o ZIP para o contador.
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Landmark, Loader2, Route, CalendarDays, FileText, Receipt, Download, BarChart3 } from "lucide-react"
 import FiscalMonthlyTab from "./FiscalMonthlyTab"
+import NfseEmissionPanel from "./NfseEmissionPanel"
 import { getToken } from "@/lib/auth"
 import {
   PageBackLink,
@@ -36,6 +38,8 @@ type Stream = {
   cnae: string | null
   simples_anexo: string | null
   nfse_service_code: string | null
+  nfse_municipal_code: string | null
+  nfse_nbs_code: string | null
   needs_accountant: boolean
   note: string | null
   flows: string[]
@@ -234,6 +238,8 @@ function StreamRow({ s, onSaved, say }: TabProps & { s: Stream }) {
   const [cnae, setCnae] = useState(s.cnae ?? "")
   const [anexo, setAnexo] = useState(s.simples_anexo ?? "")
   const [code, setCode] = useState(s.nfse_service_code ?? "")
+  const [munCode, setMunCode] = useState(s.nfse_municipal_code ?? "")
+  const [nbs, setNbs] = useState(s.nfse_nbs_code ?? "")
   const [confirmed, setConfirmed] = useState(!s.needs_accountant)
   const [saving, setSaving] = useState(false)
 
@@ -242,7 +248,7 @@ function StreamRow({ s, onSaved, say }: TabProps & { s: Stream }) {
     try {
       await api(`/api/admin/fiscal/streams/${encodeURIComponent(s.revenue_stream)}`, {
         method: "PUT",
-        body: JSON.stringify({ lc116_item: lc, cnae, simples_anexo: anexo || null, nfse_service_code: code, needs_accountant: !confirmed }),
+        body: JSON.stringify({ lc116_item: lc, cnae, simples_anexo: anexo || null, nfse_service_code: code, nfse_municipal_code: munCode, nfse_nbs_code: nbs, needs_accountant: !confirmed }),
       })
       say(true, `Categoria ${s.label} salva.`)
       onSaved()
@@ -271,7 +277,9 @@ function StreamRow({ s, onSaved, say }: TabProps & { s: Stream }) {
             {ANEXOS.map((a) => <option key={a} value={a}>{a || "— (conta como V)"}</option>)}
           </TabloidSelect>
         </TabloidField>
-        <TabloidField label="Código NFS-e"><TabloidInput value={code} onChange={(e) => setCode(e.target.value)} /></TabloidField>
+        <TabloidField label="Cód. tributação nacional" hint="6 dígitos (ex.: 01.05.01)"><TabloidInput value={code} onChange={(e) => setCode(e.target.value)} placeholder="01.05.01" /></TabloidField>
+        <TabloidField label="Cód. tributação municipal" hint="3 dígitos, se o município pedir"><TabloidInput value={munCode} onChange={(e) => setMunCode(e.target.value)} /></TabloidField>
+        <TabloidField label="NBS" hint="9 dígitos, opcional"><TabloidInput value={nbs} onChange={(e) => setNbs(e.target.value)} /></TabloidField>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-2 text-sm">
@@ -460,6 +468,14 @@ type NfseItem = {
   lc116Item: string | null
   baseCents: number
   reversedCents: number
+  nfseNumber: string | null
+  accessKey: string | null
+  emissionEnv: string | null
+  emissionState: string | null
+  emissionAttempts: number
+  nextAttemptAt: string | null
+  cancelStatus: string | null
+  cancelError: string | null
 }
 type NfseMonth = {
   month: string
@@ -535,6 +551,19 @@ function NfseTab({ say }: { say: (ok: boolean, msg: string) => void }) {
     }
   }
 
+  async function retry(it: NfseItem) {
+    setBusy(`retry-${it.idNfse}`)
+    try {
+      await api(`/api/admin/fiscal/nfse/${it.idNfse}/reenviar`, { method: "POST" })
+      say(true, "Nota devolvida à fila; sai na próxima varredura.")
+      load()
+    } catch (err) {
+      say(false, errMsg(err))
+    } finally {
+      setBusy(null)
+    }
+  }
+
   async function markExported() {
     const n = data?.counts.PENDING ?? 0
     if (!window.confirm(`Marcar as ${n} nota(s) pendentes de ${ymLabel(ym)} como exportadas para o contador?`)) return
@@ -575,6 +604,8 @@ function NfseTab({ say }: { say: (ok: boolean, msg: string) => void }) {
           {busy === "mark" && <Loader2 className="h-4 w-4 animate-spin" />} Marcar exportadas
         </button>
       </div>
+
+      <NfseEmissionPanel say={say} onChanged={load} />
 
       {loading && !data ? (
         <p className="mt-4 flex items-center gap-2 text-sm text-[#9A938A]"><Loader2 className="h-4 w-4 animate-spin" /> Carregando…</p>
@@ -629,7 +660,19 @@ function NfseTab({ say }: { say: (ok: boolean, msg: string) => void }) {
                       <td className="py-1.5 pr-2 text-right whitespace-nowrap">{it.reversedCents ? brl(it.reversedCents) : "—"}</td>
                       <td className="py-1.5 whitespace-nowrap">
                         {NFSE_STATUS[it.status] ?? it.status}
-                        {it.error && <div className="text-[10px] text-[#F2B705]">{it.error}</div>}
+                        {it.nfseNumber && <span> nº {it.nfseNumber}</span>}
+                        {it.accessKey && <div className="text-[10px] text-[#9A938A]" title={it.accessKey}>chave …{it.accessKey.slice(-10)}</div>}
+                        {it.status === "PENDING" && it.emissionState === "RETRY" && (
+                          <div className="text-[10px] text-[#9A938A]">tentativa {it.emissionAttempts}{it.nextAttemptAt ? `, de novo às ${fmtWhen(it.nextAttemptAt)}` : ""}</div>
+                        )}
+                        {it.cancelStatus === "PENDING" && <div className="text-[10px] text-[#F2B705]">cancelamento na fila</div>}
+                        {it.cancelStatus === "ERROR" && <div className="max-w-[260px] whitespace-normal text-[10px] text-[#F2B705]">cancelamento recusado: {it.cancelError}</div>}
+                        {it.error && <div className="max-w-[260px] whitespace-normal text-[10px] text-[#F2B705]">{it.error}</div>}
+                        {(it.status === "ERROR" || it.cancelStatus === "ERROR") && (
+                          <button type="button" className="mt-1 border-2 border-[#0B0B0D] bg-[#F2B705] px-2 py-0.5 text-[10px] font-bold text-[#0B0B0D] disabled:opacity-50" disabled={!!busy} onClick={() => retry(it)}>
+                            {busy === `retry-${it.idNfse}` ? "…" : "Reenviar"}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
