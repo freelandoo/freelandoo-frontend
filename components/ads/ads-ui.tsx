@@ -48,6 +48,7 @@ export function AdsShell({ children, back = "/feed" }: { children: ReactNode; ba
 }
 
 const STATUS_STYLE: Record<AdStatus, string> = {
+  draft: "fa-sticker fa-sticker-dark",
   active: "fa-sticker fa-sticker-y",
   paused: "fa-sticker",
   pending_payment: "fa-sticker fa-sticker-dark",
@@ -61,6 +62,7 @@ const STATUS_STYLE: Record<AdStatus, string> = {
 export function StatusSticker({ status }: { status: AdStatus }) {
   const t = useTranslations("Ads")
   const label: Record<AdStatus, string> = {
+    draft: t("stDraft", "Rascunho"),
     active: t("stActive", "No ar"),
     paused: t("stPaused", "Pausada"),
     pending_payment: t("stPending", "Esperando pagamento"),
