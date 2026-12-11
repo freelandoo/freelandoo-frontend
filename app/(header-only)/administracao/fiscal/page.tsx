@@ -11,9 +11,11 @@
 //   • Folha do mês (tb_tax_month): folha e receita declarada → Fator R e RBT12.
 //   • Rotas (tb_payment_route): taxa, mínimo, máximo e trilho de cada fluxo.
 //     Trocar o trilho muda por onde o dinheiro passa: pede confirmação.
+//   • Notas (tb_fin_nfse_queue, B6): fila do mês por tomador, baixar CSV/XLSX
+//     para o contador emitir à mão e marcar o mês como exportado.
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Landmark, Loader2, Route, CalendarDays, FileText } from "lucide-react"
+import { Landmark, Loader2, Route, CalendarDays, FileText, Receipt, Download } from "lucide-react"
 import { getToken } from "@/lib/auth"
 import {
   PageBackLink,
@@ -167,11 +169,14 @@ export default function AdminFiscalPage() {
               { key: "profiles", label: "Perfil tributário", shortLabel: "Perfil", icon: <Landmark className="h-4 w-4" /> },
               { key: "months", label: "Folha do mês", shortLabel: "Folha", icon: <CalendarDays className="h-4 w-4" /> },
               { key: "routes", label: "Rotas de pagamento", shortLabel: "Rotas", icon: <Route className="h-4 w-4" /> },
+              { key: "nfse", label: "Notas", icon: <Receipt className="h-4 w-4" /> },
             ]}
           />
         </div>
 
-        {!data ? (
+        {tab === "nfse" ? (
+          <NfseTab say={say} />
+        ) : !data ? (
           <p className="mt-6 flex items-center gap-2 text-sm text-[#9A938A]">
             <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
           </p>
@@ -432,6 +437,204 @@ function MonthRow({ ym, m, onSaved, say }: TabProps & { ym: string; m?: Month })
         {saving && <Loader2 className="h-4 w-4 animate-spin" />} Salvar
       </button>
     </div>
+  )
+}
+
+// ── Notas (fila de NFS-e, B6) ──────────────────────────────────────────────
+type NfseItem = {
+  idNfse: number
+  idLedger: number
+  status: string
+  error: string | null
+  takerDoc: string | null
+  takerName: string | null
+  takerDocSource: string | null
+  occurredAt: string
+  flowType: string | null
+  streamLabel: string | null
+  lc116Item: string | null
+  baseCents: number
+  reversedCents: number
+}
+type NfseMonth = {
+  month: string
+  counts: Record<string, number>
+  missingDoc: number
+  pendingBaseCents: number
+  items: NfseItem[]
+}
+const NFSE_STATUS: Record<string, string> = {
+  PENDING: "Pendente",
+  EXPORTED: "Exportada",
+  ISSUED: "Emitida",
+  CANCELED: "Cancelada",
+  ERROR: "Erro",
+}
+const DOC_SOURCE: Record<string, string> = { payment: "do pagamento", profile: "do cadastro", seller: "do vendedor" }
+const fmtDoc = (d: string | null) =>
+  !d ? "—"
+  : d.length === 11 ? d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")
+  : d.length === 14 ? d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5")
+  : d
+const fmtWhen = (iso: string) =>
+  new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+
+function NfseTab({ say }: { say: (ok: boolean, msg: string) => void }) {
+  // Padrão: o mês anterior (é o que o contador fecha); o atual também aparece.
+  const months = useMemo(() => {
+    const now = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }))
+    const cur = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`
+    return [cur, ...lastYms(12)]
+  }, [])
+  const [ym, setYm] = useState(months[1])
+  const [data, setData] = useState<NfseMonth | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const load = useCallback(() => {
+    setLoading(true)
+    api<NfseMonth>(`/api/admin/fiscal/nfse?month=${ym}`)
+      .then(setData)
+      .catch((err) => { setData(null); say(false, errMsg(err)) })
+      .finally(() => setLoading(false))
+  }, [ym]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(load, [load])
+
+  async function download(format: "csv" | "xlsx") {
+    setBusy(format)
+    try {
+      const token = getToken()
+      const res = await fetch(`/api/admin/fiscal/nfse/export?month=${ym}&format=${format}`, {
+        cache: "no-store",
+        headers: { Authorization: token ? `Bearer ${token}` : "" },
+      })
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}))
+        throw new ApiError(res.status, d as Record<string, unknown>)
+      }
+      const blob = await res.blob()
+      const cd = res.headers.get("content-disposition") || ""
+      const name = /filename="([^"]+)"/.exec(cd)?.[1] || `nfse-${ym}.${format}`
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = name
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      say(false, errMsg(err))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function markExported() {
+    const n = data?.counts.PENDING ?? 0
+    if (!window.confirm(`Marcar as ${n} nota(s) pendentes de ${ymLabel(ym)} como exportadas para o contador?`)) return
+    setBusy("mark")
+    try {
+      const out = await api<{ exported: number }>(`/api/admin/fiscal/nfse/${ym}/exportadas`, { method: "POST" })
+      say(true, `${out.exported} nota(s) de ${ymLabel(ym)} marcadas como exportadas.`)
+      load()
+    } catch (err) {
+      say(false, errMsg(err))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const pending = data?.counts.PENDING ?? 0
+  return (
+    <section className={PANEL}>
+      <h2 className="fl-display text-lg">Fila de NFS-e</h2>
+      <p className="mt-1 text-[11px] text-[#9A938A]">
+        Toda venda com imposto entra aqui sozinha. Baixe o mês em CSV ou XLSX para o contador emitir as notas e depois
+        marque o mês como exportado. Baixar não muda nada; estorno total cancela a nota pendente.
+      </p>
+
+      <div className="mt-3 grid grid-cols-2 items-end gap-3 sm:grid-cols-[160px_auto_auto_auto]">
+        <TabloidField label="Mês">
+          <TabloidSelect value={ym} onChange={(e) => setYm(e.target.value)}>
+            {months.map((m) => <option key={m} value={m}>{ymLabel(m)}</option>)}
+          </TabloidSelect>
+        </TabloidField>
+        <button type="button" className={TABLOID_OUTLINE_ACTION_CLASSES} disabled={!!busy || !data?.items.length} onClick={() => download("csv")}>
+          {busy === "csv" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} CSV
+        </button>
+        <button type="button" className={TABLOID_OUTLINE_ACTION_CLASSES} disabled={!!busy || !data?.items.length} onClick={() => download("xlsx")}>
+          {busy === "xlsx" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} XLSX
+        </button>
+        <button type="button" className={`${TABLOID_ACTION_CLASSES} col-span-2 sm:col-span-1`} disabled={!!busy || pending === 0} onClick={markExported}>
+          {busy === "mark" && <Loader2 className="h-4 w-4 animate-spin" />} Marcar exportadas
+        </button>
+      </div>
+
+      {loading && !data ? (
+        <p className="mt-4 flex items-center gap-2 text-sm text-[#9A938A]"><Loader2 className="h-4 w-4 animate-spin" /> Carregando…</p>
+      ) : data ? (
+        <>
+          <div className="mt-4 flex flex-wrap gap-2 text-xs">
+            {Object.entries(NFSE_STATUS).map(([k, label]) => (
+              <span key={k} className="border-2 border-[#0B0B0D] bg-[#0b0804] px-2 py-1">
+                {label}: <strong>{data.counts[k] ?? 0}</strong>
+              </span>
+            ))}
+            <span className="border-2 border-[#0B0B0D] bg-[#0b0804] px-2 py-1">
+              Base pendente: <strong>{brl(data.pendingBaseCents)}</strong>
+            </span>
+          </div>
+          {data.missingDoc > 0 && (
+            <p className="mt-3 border-2 border-[#0B0B0D] bg-[#3B2A10] px-3 py-2 text-sm">
+              {data.missingDoc} nota(s) sem CPF/CNPJ do tomador. O contador precisa do documento para emitir: confira o
+              cadastro do comprador antes de exportar.
+            </p>
+          )}
+          {data.items.length === 0 ? (
+            <p className="mt-4 text-sm text-[#9A938A]">Nenhuma venda tributável em {ymLabel(ym)}.</p>
+          ) : (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[720px] text-left text-xs">
+                <thead className="text-[#9A938A]">
+                  <tr>
+                    <th className="py-1 pr-2">Data</th>
+                    <th className="py-1 pr-2">Tomador</th>
+                    <th className="py-1 pr-2">Documento</th>
+                    <th className="py-1 pr-2">Categoria</th>
+                    <th className="py-1 pr-2 text-right">Base</th>
+                    <th className="py-1 pr-2 text-right">Estornado</th>
+                    <th className="py-1">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#2A241C]">
+                  {data.items.map((it) => (
+                    <tr key={it.idNfse}>
+                      <td className="py-1.5 pr-2 whitespace-nowrap">{fmtWhen(it.occurredAt)}</td>
+                      <td className="py-1.5 pr-2">{it.takerName || "—"}</td>
+                      <td className="py-1.5 pr-2 whitespace-nowrap">
+                        {it.takerDoc ? fmtDoc(it.takerDoc) : <span className="text-[#F2B705]">sem documento</span>}
+                        {it.takerDocSource && <div className="text-[10px] text-[#9A938A]">{DOC_SOURCE[it.takerDocSource] ?? it.takerDocSource}</div>}
+                      </td>
+                      <td className="py-1.5 pr-2">
+                        {it.streamLabel || it.flowType || "—"}
+                        {it.lc116Item && <div className="text-[10px] text-[#9A938A]">LC 116 {it.lc116Item}</div>}
+                      </td>
+                      <td className="py-1.5 pr-2 text-right whitespace-nowrap">{brl(it.baseCents)}</td>
+                      <td className="py-1.5 pr-2 text-right whitespace-nowrap">{it.reversedCents ? brl(it.reversedCents) : "—"}</td>
+                      <td className="py-1.5 whitespace-nowrap">
+                        {NFSE_STATUS[it.status] ?? it.status}
+                        {it.error && <div className="text-[10px] text-[#F2B705]">{it.error}</div>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      ) : null}
+    </section>
   )
 }
 
