@@ -13,9 +13,11 @@
 //     Trocar o trilho muda por onde o dinheiro passa: pede confirmação.
 //   • Notas (tb_fin_nfse_queue, B6): fila do mês por tomador, baixar CSV/XLSX
 //     para o contador emitir à mão e marcar o mês como exportado.
+//   • Mês (B7): fechamento fiscal do mês (FiscalMonthlyTab) e o ZIP para o contador.
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Landmark, Loader2, Route, CalendarDays, FileText, Receipt, Download } from "lucide-react"
+import { Landmark, Loader2, Route, CalendarDays, FileText, Receipt, Download, BarChart3 } from "lucide-react"
+import FiscalMonthlyTab from "./FiscalMonthlyTab"
 import { getToken } from "@/lib/auth"
 import {
   PageBackLink,
@@ -170,12 +172,15 @@ export default function AdminFiscalPage() {
               { key: "months", label: "Folha do mês", shortLabel: "Folha", icon: <CalendarDays className="h-4 w-4" /> },
               { key: "routes", label: "Rotas de pagamento", shortLabel: "Rotas", icon: <Route className="h-4 w-4" /> },
               { key: "nfse", label: "Notas", icon: <Receipt className="h-4 w-4" /> },
+              { key: "monthly", label: "Fechamento do mês", shortLabel: "Mês", icon: <BarChart3 className="h-4 w-4" /> },
             ]}
           />
         </div>
 
         {tab === "nfse" ? (
           <NfseTab say={say} />
+        ) : tab === "monthly" ? (
+          <FiscalMonthlyTab say={say} />
         ) : !data ? (
           <p className="mt-6 flex items-center gap-2 text-sm text-[#9A938A]">
             <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
