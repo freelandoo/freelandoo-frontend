@@ -45,9 +45,12 @@ export interface FxDrop {
 
 export class FxError extends Error {
   status: number
-  constructor(message: string, status: number) {
+  /** Código curto do servidor (ex.: `buyer_document`), quando ele manda. */
+  code?: string
+  constructor(message: string, status: number, code?: string) {
     super(message)
     this.status = status
+    this.code = code
   }
 }
 
@@ -71,8 +74,9 @@ export async function fxApi<T>(path: string, init: { method?: string; body?: unk
     data = null
   }
   if (!res.ok) {
-    const msg = (data as { error?: string } | null)?.error || `HTTP ${res.status}`
-    throw new FxError(msg, res.status)
+    const body = data as { error?: string; code?: string } | null
+    const msg = body?.error || `HTTP ${res.status}`
+    throw new FxError(msg, res.status, typeof body?.code === "string" ? body.code : undefined)
   }
   return data as T
 }

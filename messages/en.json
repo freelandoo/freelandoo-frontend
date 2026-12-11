@@ -18875,7 +18875,12 @@
     "toastBauPaid": "Payment confirmed: your chest is in the region's draw.",
     "syncSide": "Watch together",
     "syncPickTitle": "Watch together with whom?",
-    "syncPickHint": "They get the invite. If they accept, you both watch your feed together from this post on."
+    "syncPickHint": "They get the invite. If they accept, you both watch your feed together from this post on.",
+    "bauPaidTextEscrow": "As soon as the Pix payment clears, it drops into the feed of the person who was drawn.",
+    "bauFeeProcessorEscrow": "the Pix fee, paid from the receiver's account",
+    "bauWhereHintEscrow": "Someone in the region is drawn right now, among people who can already receive through the platform (if there is no one there, the whole state counts; then all of Brazil). The chest drops into their feed as soon as the Pix payment clears.",
+    "bauPayerCpf": "CPF of the person paying the Pix",
+    "bauReleasedEscrow": "It is already in your payout account, held in escrow until {d} (the Pix fee comes out of it)"
   },
   "Ads": {
     "back": "Back",

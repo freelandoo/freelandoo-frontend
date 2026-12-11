@@ -27,6 +27,8 @@ interface Receipt {
   withdraw_fee_cents: number
   net_cents: number
   available_at: string
+  /** Trilho de custódia: o valor já está na conta de recebimento de quem abriu (sem taxa de saque). */
+  rail?: "legacy" | "asaas_escrow"
 }
 
 /** O valor do baú "corre" até o número (placar), só o texto muda. */
@@ -162,11 +164,14 @@ function GiftCardImpl({ drop }: { drop: FxDrop }) {
                     animate="show"
                     variants={{ show: { transition: { staggerChildren: 0.12, delayChildren: 1.3 } } }}
                   >
-                    {[
-                      [t("bauFeeDonation", "Freelandoo (doação)"), -gift.donation.platform_fee_cents],
-                      [t("bauFeeProcessor", "Tarifa do pagamento"), -gift.donation.processor_fee_cents],
-                      [t("bauFeeWithdraw", "Freelandoo (saque)"), -gift.donation.withdraw_fee_cents],
-                    ].map(([label, v]) => (
+                    {(gift.donation.rail === "asaas_escrow"
+                      ? [[t("bauFeeDonation", "Freelandoo (doação)"), -gift.donation.platform_fee_cents]]
+                      : [
+                          [t("bauFeeDonation", "Freelandoo (doação)"), -gift.donation.platform_fee_cents],
+                          [t("bauFeeProcessor", "Tarifa do pagamento"), -gift.donation.processor_fee_cents],
+                          [t("bauFeeWithdraw", "Freelandoo (saque)"), -gift.donation.withdraw_fee_cents],
+                        ]
+                    ).map(([label, v]) => (
                       <motion.div key={String(label)} className="flex justify-between" variants={{ hide: { opacity: 0, x: -10 }, show: { opacity: 1, x: 0 } }}>
                         <span>{label}</span>
                         <span>{brl(Number(v))}</span>
@@ -181,13 +186,16 @@ function GiftCardImpl({ drop }: { drop: FxDrop }) {
                     </motion.div>
                   </motion.div>
                   <span className="text-[11px] text-[#9A938A]">
-                    {t("bauReleased", "Vai para seus Recebimentos e libera em {d}").replace(
+                    {(gift.donation.rail === "asaas_escrow"
+                      ? t("bauReleasedEscrow", "Já está na sua conta de recebimento, em garantia até {d} (a tarifa do Pix sai dela)")
+                      : t("bauReleased", "Vai para seus Recebimentos e libera em {d}")
+                    ).replace(
                       "{d}",
                       new Date(gift.donation.available_at).toLocaleDateString(locale, { day: "2-digit", month: "short" })
                     )}
                   </span>
                   <Link
-                    href="/wallet/carteira"
+                    href={gift.donation.rail === "asaas_escrow" ? "/recebimentos" : "/wallet/carteira"}
                     data-no-gesture
                     className="inline-flex items-center gap-1.5 border-2 border-black bg-[#F5F1E8] px-3 py-1.5 text-xs font-black uppercase text-black shadow-[3px_3px_0_#000]"
                   >

@@ -4,6 +4,10 @@
 // para alguém sorteado ali. A tela mostra, antes de pagar, quanto chega do
 // outro lado (5% da doação + tarifa do pagamento + 5% do saque). Ao pagar o
 // baú sacode, fecha e voa; na volta do checkout (?doacao=paga) há festa.
+//
+// Trilho de custódia (`rail: "asaas_escrow"`): quem recebe é sorteado já na
+// doação e o Pix cai na conta de recebimento dessa pessoa; não há taxa de
+// saque, e o servidor pode pedir o CPF de quem paga (`buyer_document`).
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
@@ -12,7 +16,7 @@ import { toast } from "sonner"
 import { useLocale, useTranslations } from "@/components/i18n/I18nProvider"
 import { ESTADOS_BRASIL } from "@/lib/constants/estados-brasil"
 import { fx } from "@/lib/feed-fx"
-import { fxApi } from "@/lib/feed-fx/api"
+import { FxError, fxApi } from "@/lib/feed-fx/api"
 import { Burst, ChestArt } from "./fx-art"
 
 interface BauSettings {
@@ -21,6 +25,7 @@ interface BauSettings {
   donation_fee_bps: number
   withdraw_fee_bps: number
   holdback_days: number
+  rail?: "legacy" | "asaas_escrow"
 }
 interface MyBau {
   id_bau: string
@@ -59,6 +64,9 @@ export function DonationForm() {
   const [flying, setFlying] = useState(false)
   const [mine, setMine] = useState<MyBau[]>([])
   const [paidBack, setPaidBack] = useState(false)
+  const [needCpf, setNeedCpf] = useState(false)
+  const [cpf, setCpf] = useState("")
+  const escrow = cfg?.rail === "asaas_escrow"
 
   const loadMine = useCallback(() => {
     fxApi<{ baus: MyBau[] }>("/baus")
@@ -107,7 +115,14 @@ export function DonationForm() {
     try {
       const r = await fxApi<{ checkout_url: string }>("/baus", {
         method: "POST",
-        body: { amount_cents: cents, uf, id_region: region ? Number(region) : null, message: message.trim() || null, anonymous },
+        body: {
+          amount_cents: cents,
+          uf,
+          id_region: region ? Number(region) : null,
+          message: message.trim() || null,
+          anonymous,
+          ...(needCpf && cpf.replace(/\D/g, "") ? { buyer_document: cpf.replace(/\D/g, "") } : {}),
+        },
       })
       setFlying(true)
       fx("bau-enviar", "lancar")
@@ -116,6 +131,7 @@ export function DonationForm() {
       }, 650)
     } catch (e) {
       fx("erro", "erro")
+      if (e instanceof FxError && e.code === "buyer_document") setNeedCpf(true)
       toast.error(e instanceof Error ? e.message : t("genericError", "Não deu certo"))
       setBusy(false)
     }
@@ -144,7 +160,11 @@ export function DonationForm() {
           >
             <Burst seed="bau-pago" colors={["#0B0B0D", "#F5F1E8", "#FF3D6E"]} count={24} />
             <p className="fl-display text-2xl">{t("bauPaidTitle", "Baú solto!")}</p>
-            <p className="text-sm font-bold">{t("bauPaidText", "Assim que o pagamento confirmar, ele entra no sorteio da região e cai no feed de alguém.")}</p>
+            <p className="text-sm font-bold">
+              {escrow
+                ? t("bauPaidTextEscrow", "Assim que o Pix confirmar, ele cai no feed de quem foi sorteado.")
+                : t("bauPaidText", "Assim que o pagamento confirmar, ele entra no sorteio da região e cai no feed de alguém.")}
+            </p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -222,12 +242,16 @@ export function DonationForm() {
           </div>
           <div className="flex justify-between">
             <span>{t("bauFeeProcessor", "Tarifa do pagamento")}</span>
-            <span>{t("bauFeeProcessorValue", "a do Mercado Pago")}</span>
+            <span>
+              {escrow ? t("bauFeeProcessorEscrow", "a do Pix, na conta de quem recebe") : t("bauFeeProcessorValue", "a do Mercado Pago")}
+            </span>
           </div>
-          <div className="flex justify-between font-bold">
-            <span>{t("bauFeeWithdraw", "Freelandoo (saque)")}</span>
-            <span>−{brl(preview.withdraw)}</span>
-          </div>
+          {!escrow && (
+            <div className="flex justify-between font-bold">
+              <span>{t("bauFeeWithdraw", "Freelandoo (saque)")}</span>
+              <span>−{brl(preview.withdraw)}</span>
+            </div>
+          )}
           <div className="mt-1 flex justify-between border-t border-[#F5F1E8]/10 pt-1 text-sm font-black text-[#F2B705]">
             <span>{t("bauNet", "Quem receber fica com cerca de")}</span>
             <span>{brl(preview.net)}</span>
@@ -270,7 +294,9 @@ export function DonationForm() {
         </select>
       </div>
       <p className="mt-2 text-xs text-[#9A938A]">
-        {t("bauWhereHint", "Ele cai para uma pessoa sorteada que abrir o feed ali. Se ninguém da região aparecer em uma semana, vale o estado todo.")}
+        {escrow
+          ? t("bauWhereHintEscrow", "Uma pessoa da região é sorteada agora, entre quem já pode receber pela plataforma (sem ninguém ali, vale o estado; depois, o Brasil). O baú cai no feed dela assim que o Pix confirmar.")
+          : t("bauWhereHint", "Ele cai para uma pessoa sorteada que abrir o feed ali. Se ninguém da região aparecer em uma semana, vale o estado todo.")}
       </p>
 
       {/* recado + anônimo */}
@@ -286,6 +312,20 @@ export function DonationForm() {
         <EyeOff className="h-4 w-4" />
         {anonymous ? t("bauAnonOn", "Doação anônima") : t("bauAnonOff", "Mostrar meu nome")}
       </button>
+
+      {needCpf && (
+        <>
+          <h2 className="mt-8 text-xs font-black uppercase tracking-[0.25em] text-[#9A938A]">{t("bauPayerCpf", "CPF de quem paga o Pix")}</h2>
+          <input
+            inputMode="numeric"
+            value={cpf}
+            onChange={(e) => setCpf(e.target.value.replace(/[^\d.-]/g, "").slice(0, 14))}
+            placeholder="000.000.000-00"
+            aria-label={t("bauPayerCpf", "CPF de quem paga o Pix")}
+            className="mt-3 h-12 w-full border-2 border-[#F5F1E8]/15 bg-[#1D1810] px-3 font-bold text-[#F5F1E8] outline-none focus:border-[#F2B705]"
+          />
+        </>
+      )}
 
       <motion.button
         whileTap={{ scale: 0.97 }}

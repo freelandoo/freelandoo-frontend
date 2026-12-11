@@ -401,10 +401,32 @@ const ACADEMIES = {
   payoutsEscrowLink: ["Abrir recebimentos", "Open payouts", "Abrir cobros"],
 }
 
+// A14a — Baú de doação do feed no trilho de custódia (namespace "FeedFx").
+const FEED_FX = {
+  bauPaidTextEscrow: [
+    "Assim que o Pix confirmar, ele cai no feed de quem foi sorteado.",
+    "As soon as the Pix payment clears, it drops into the feed of the person who was drawn.",
+    "En cuanto se confirme el Pix, cae en el feed de la persona sorteada.",
+  ],
+  bauFeeProcessorEscrow: ["a do Pix, na conta de quem recebe", "the Pix fee, paid from the receiver's account", "la del Pix, en la cuenta de quien recibe"],
+  bauWhereHintEscrow: [
+    "Uma pessoa da região é sorteada agora, entre quem já pode receber pela plataforma (sem ninguém ali, vale o estado; depois, o Brasil). O baú cai no feed dela assim que o Pix confirmar.",
+    "Someone in the region is drawn right now, among people who can already receive through the platform (if there is no one there, the whole state counts; then all of Brazil). The chest drops into their feed as soon as the Pix payment clears.",
+    "Se sortea ahora a una persona de la región, entre quienes ya pueden recibir por la plataforma (si no hay nadie allí, vale el estado; después, todo Brasil). El cofre cae en su feed en cuanto se confirme el Pix.",
+  ],
+  bauReleasedEscrow: [
+    "Já está na sua conta de recebimento, em garantia até {d} (a tarifa do Pix sai dela)",
+    "It is already in your payout account, held in escrow until {d} (the Pix fee comes out of it)",
+    "Ya está en tu cuenta de cobro, en garantía hasta el {d} (la tarifa del Pix sale de ella)",
+  ],
+  bauPayerCpf: ["CPF de quem paga o Pix", "CPF of the person paying the Pix", "CPF de quien paga el Pix"],
+}
+
 const GROUPS = {
   Course: COURSE,
   Academies: ACADEMIES,
   Community: COMMUNITY,
+  FeedFx: FEED_FX,
   Recebimentos: RECEBIMENTOS,
   Notifications: NOTIFICATIONS,
   MeuMundo: MEU_MUNDO_VENDA,
