@@ -67,7 +67,10 @@ const LINE_GLB_TAG: Partial<Record<LineBody, string>> = {
   vampiro_rochedo_jovem: "w1", vampira_rochedo_jovem: "w1", vampiro_rochedo: "w1", vampira_rochedo: "w1",
   // 10/12 `t1` (sem asa): ossos de rabo Tail1…6 (add_tail_chain.py --tip longe --root-geo auto) para o rabo vivo;
   // `…e1` = + ossos de orelha EarL1/2, EarR1/2 (add_ear_bone.py) para as orelhas mexendo (engine/ear-twitch.ts)
-  raposa_manopla: "t1e1", raposa_manopla_f: "t1e1", raposa_manopla_jovem: "t1e1", raposa_manopla_f_jovem: "t1e1",
+  // 11/12 `t1e1m1` (Alex: "as manoplas estão todas distorcidas", "o canhão do Manopla adulto"): manopla/canhão
+  // inteiros no osso da mão (Rig Doctor receita `maos`: costuras + mãos rígidas); mão nos clipes 170→6 (canhão do
+  // adulto), 247→6 (adulta), 362→22 (fêmea jovem); fora das mãos igual ao `-t1e1`
+  raposa_manopla: "t1e1m1", raposa_manopla_f: "t1e1m1", raposa_manopla_jovem: "t1e1m1", raposa_manopla_f_jovem: "t1e1m1",
   raposa_bruxa: "t1e1", raposa_bruxa_f: "t1e1", raposa_bruxa_jovem: "t1e1", raposa_bruxa_f_jovem: "t1e1",
 }
 /** `avatar-<corpo>-p4.glb` / `avatar-<corpo>-basecolor-1024.jpg`, ou com a versão nova (`-a1`). */
