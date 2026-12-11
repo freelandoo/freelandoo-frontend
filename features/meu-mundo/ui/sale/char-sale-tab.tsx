@@ -4,8 +4,11 @@
 // Mostra os personagens do FREEZER (cápsula) com o que impede vender cada um. Só admin vê (o Meu Mundo é
 // fechado) e o servidor responde 503 enquanto a flag MM_CHAR_SALE_ENABLED estiver desligada.
 // V2: o dono anuncia com preço em R$, muda o preço e cancela. A compra pelo Mercado Pago é outra fatia (V4+).
+// 11/12 (Alex: "igual a vitrine RA da Casa Views"): VITRINE de cards com o personagem em 3D girando e respirando
+// (SlotShowcase, um motor só); tocar abre o PEDESTAL no Coliseu com anunciar/preço, e dali a RA na câmera.
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { Loader2, Snowflake } from "lucide-react"
 import { toast } from "sonner"
 import { useTranslations } from "@/components/i18n/I18nProvider"
@@ -16,11 +19,16 @@ import { speciesBody } from "../../characters/rules"
 import { speciesName } from "../../characters/names"
 import { PORTRAIT } from "../portraits"
 import { CharRankTagOf } from "../kit/rank-seal"
+import type { SlotShowcase } from "../../engine/slot-showcase"
+import { CharAr, CharPedestal } from "./char-pedestal"
 
-const portraitOf = (species: string, sex: string | null) => {
-  const body = speciesBody(species, sex || "m", "young") as BodyId | null
+const bodyOf = (c: { species: string; sex: string | null; stage: string }) =>
+  (speciesBody(c.species, c.sex || "m", c.stage) as BodyId | null) ?? (speciesBody(c.species, c.sex || "m", "young") as BodyId | null)
+const portraitOf = (c: { species: string; sex: string | null; stage: string }) => {
+  const body = bodyOf(c)
   return (body && PORTRAIT[body]) || PORTRAIT.sergio
 }
+const pad2 = (n: number) => String(n).padStart(2, "0")
 
 type Tr = (key: string, fallback?: string) => string
 
@@ -72,6 +80,45 @@ export function CharSaleTab({ accent }: { accent: string }) {
   }, [])
 
   useEffect(() => { void load() }, [load])
+
+  // vitrine: os personagens girando nos cards (um motor para todos)
+  const showcaseRef = useRef<SlotShowcase | null>(null)
+  const [viewing, setViewing] = useState<string | null>(null)
+  const [ar, setAr] = useState<string | null>(null)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  useEffect(() => {
+    if (!data?.characters.length) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const { SlotShowcase } = await import("../../engine/slot-showcase")
+        if (cancelled) return
+        const reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+        showcaseRef.current ??= new SlotShowcase(reduced)
+        const sc = showcaseRef.current
+        sc.clear()
+        document.querySelectorAll<HTMLCanvasElement>("canvas[data-mm-body]").forEach((cnv) => {
+          const slot = cnv.closest(".mm-slot")
+          const body = cnv.dataset.mmBody as BodyId | undefined
+          if (!slot || !body) return
+          sc.add(cnv, body, () => slot.classList.add("is-3d"))
+        })
+      } catch {
+        /* sem WebGL: fica o retrato do card */
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [data])
+  useEffect(() => () => {
+    showcaseRef.current?.dispose()
+    showcaseRef.current = null
+  }, [])
+  useEffect(() => {
+    showcaseRef.current?.setPaused(!!viewing || !!ar)
+  }, [viewing, ar])
 
   const [busy, setBusy] = useState<string | null>(null)
   const [draft, setDraft] = useState<Record<string, string>>({})
@@ -133,6 +180,45 @@ export function CharSaleTab({ accent }: { accent: string }) {
     )
   }
 
+  const actionsOf = (c: CharSaleCharacter) => {
+    const charBlock = c.block && !SELLER_BLOCKS.includes(c.block) ? c.block : null
+    return (
+      c.listing && c.listing.currency === "brl" ? (
+        <>
+          <div className="text-xs font-semibold" style={{ color: accent }}>
+            {t("csaleListedFor", "À venda por {p}").replace("{p}", brl(c.listing.priceCents ?? 0))}
+          </div>
+          {priceBox(c, t("csaleChangePrice", "Mudar preço"), (cents) =>
+            void act(c.id, (tk) => postCharSalePrice(tk, c.listing!.id, cents, newKey()), t("csalePriceDone", "Preço atualizado")))}
+          <button
+            type="button"
+            disabled={busy === c.id}
+            onClick={() => void act(c.id, (tk) => postCharSaleCancel(tk, c.listing!.id, newKey()), t("csaleCancelDone", "Anúncio cancelado"))}
+            className="mt-1 text-xs font-semibold text-white/60 underline disabled:opacity-40"
+          >
+            {t("csaleCancel", "Cancelar anúncio")}
+          </button>
+        </>
+      ) : c.listing ? (
+        <div className="text-xs font-semibold" style={{ color: accent }}>{t("csaleListedMarks", "Anunciado no Mercado do jogo (Marcos)")}</div>
+      ) : charBlock ? (
+        <div className="text-xs text-white/55">{charSaleBlockText(charBlock, t)}</div>
+      ) : c.block ? (
+        <div className="text-xs text-white/55">{t("csaleCanSellLater", "Pode ser vendido quando o seu cadastro estiver completo")}</div>
+      ) : (
+        <>
+          <div className="text-xs font-semibold text-emerald-300">{t("csaleCanSell", "Pode ser vendido")}</div>
+          {priceBox(c, t("csaleList", "Anunciar"), (cents) =>
+            void act(c.id, (tk) => postCharSaleList(tk, c.id, cents, newKey()), t("csaleListDone", "Anunciado")))}
+        </>
+      )
+    )
+  }
+  const cur = viewing ? data.characters.find((c) => c.id === viewing) ?? null : null
+  const curBody = cur ? bodyOf(cur) : null
+  const arChar = ar ? data.characters.find((c) => c.id === ar) ?? null : null
+  const arBody = arChar ? bodyOf(arChar) : null
+
   return (
     <section className="space-y-4">
       <header className="space-y-1">
@@ -159,55 +245,75 @@ export function CharSaleTab({ accent }: { accent: string }) {
           <Snowflake className="h-4 w-4" /> {t("csaleEmpty", "Nenhum personagem no freezer.")}
         </div>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {data.characters.map((c) => {
+        <ol className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
+          {data.characters.map((c, i) => {
+            const body = bodyOf(c)
             const charBlock = c.block && !SELLER_BLOCKS.includes(c.block) ? c.block : null
+            const brlListed = c.listing && c.listing.currency === "brl"
+            const status = brlListed
+              ? { text: t("csaleListedFor", "À venda por {p}").replace("{p}", brl(c.listing!.priceCents ?? 0)), color: accent }
+              : c.listing
+                ? { text: t("csaleListedMarks", "Anunciado no Mercado do jogo (Marcos)"), color: accent }
+                : charBlock
+                  ? { text: charSaleBlockText(charBlock, t), color: "rgba(255,255,255,0.5)" }
+                  : c.block
+                    ? { text: t("csaleCanSellLater", "Pode ser vendido quando o seu cadastro estiver completo"), color: "rgba(255,255,255,0.5)" }
+                    : { text: t("csaleCanSell", "Pode ser vendido"), color: "#6EE7B7" }
             return (
-              <li key={c.id} className="fl-sharp flex gap-3 border border-white/10 bg-white/[0.03] p-3" style={{ boxShadow: "3px 3px 0 rgba(0,0,0,0.6)" }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={portraitOf(c.species, c.sex)} alt="" loading="lazy" className="h-16 w-16 rounded-full object-cover" />
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
-                    <span className="truncate">{c.petName || speciesName(c.species, t)}</span>
-                    <span className="text-xs font-normal text-white/50">{c.serialText}</span>
-                    <CharRankTagOf rank={c.rank} t={t} size="sm" />
-                  </div>
-                  <div className="text-xs text-white/50">{speciesName(c.species, t)}</div>
-                  {c.listing && c.listing.currency === "brl" ? (
-                    <>
-                      <div className="text-xs font-semibold" style={{ color: accent }}>
-                        {t("csaleListedFor", "À venda por {p}").replace("{p}", brl(c.listing.priceCents ?? 0))}
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => setViewing(c.id)}
+                  aria-label={t("cshelfOpen", "Ver {name} no pedestal").replace("{name}", c.petName || speciesName(c.species, t))}
+                  className="mm-slot group/slot fl-sharp relative block w-full border text-left transition-transform hover:-translate-y-0.5"
+                  style={{ borderColor: "rgba(167,139,250,0.35)", background: "#0E0B1A", boxShadow: "4px 4px 0 rgba(0,0,0,0.7)" }}
+                >
+                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_78%,rgba(124,58,237,0.32),transparent_66%)]">
+                    <span aria-hidden className="absolute left-2 top-1.5 z-[1] bg-[#0E0B1A] px-1 text-2xl font-black leading-none text-white/90 md:text-3xl">{pad2(i + 1)}</span>
+                    <span aria-hidden className="absolute bottom-[26%] left-1/2 h-3 w-1/2 -translate-x-1/2 rounded-[50%] bg-black/50 blur-[3px]" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={portraitOf(c)} alt="" loading="lazy" className="absolute left-1/2 top-[38%] h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full object-cover transition-opacity duration-500 group-[.is-3d]/slot:opacity-0" />
+                    {body ? <canvas data-mm-body={body} aria-hidden className="absolute inset-0 h-full w-full opacity-0 transition-opacity duration-500 group-[.is-3d]/slot:opacity-100" /> : null}
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0E0B1A] via-[#0E0B1A]/90 to-transparent px-2.5 pb-2.5 pt-8">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-sm font-bold text-white">{c.petName || speciesName(c.species, t)}</span>
+                        <CharRankTagOf rank={c.rank} t={t} size="sm" />
                       </div>
-                      {priceBox(c, t("csaleChangePrice", "Mudar preço"), (cents) =>
-                        void act(c.id, (tk) => postCharSalePrice(tk, c.listing!.id, cents, newKey()), t("csalePriceDone", "Preço atualizado")))}
-                      <button
-                        type="button"
-                        disabled={busy === c.id}
-                        onClick={() => void act(c.id, (tk) => postCharSaleCancel(tk, c.listing!.id, newKey()), t("csaleCancelDone", "Anúncio cancelado"))}
-                        className="mt-1 text-xs font-semibold text-white/60 underline disabled:opacity-40"
-                      >
-                        {t("csaleCancel", "Cancelar anúncio")}
-                      </button>
-                    </>
-                  ) : c.listing ? (
-                    <div className="text-xs font-semibold" style={{ color: accent }}>{t("csaleListedMarks", "Anunciado no Mercado do jogo (Marcos)")}</div>
-                  ) : charBlock ? (
-                    <div className="text-xs text-white/55">{charSaleBlockText(charBlock, t)}</div>
-                  ) : c.block ? (
-                    <div className="text-xs text-white/55">{t("csaleCanSellLater", "Pode ser vendido quando o seu cadastro estiver completo")}</div>
-                  ) : (
-                    <>
-                      <div className="text-xs font-semibold text-emerald-300">{t("csaleCanSell", "Pode ser vendido")}</div>
-                      {priceBox(c, t("csaleList", "Anunciar"), (cents) =>
-                        void act(c.id, (tk) => postCharSaleList(tk, c.id, cents, newKey()), t("csaleListDone", "Anunciado")))}
-                    </>
-                  )}
-                </div>
+                      <div className="text-[10px] uppercase tracking-[0.12em] text-white/45">{c.serialText}</div>
+                      <div className="mt-1 line-clamp-2 text-[11px] font-semibold leading-snug" style={{ color: status.color }}>{status.text}</div>
+                    </div>
+                  </div>
+                </button>
               </li>
             )
           })}
-        </ul>
+        </ol>
       )}
+      {mounted && cur && curBody
+        ? createPortal(
+            <CharPedestal
+              body={curBody}
+              accent="#7C3AED"
+              t={t}
+              onClose={() => setViewing(null)}
+              onAr={() => setAr(cur.id)}
+              title={
+                <>
+                  <span className="truncate">{cur.petName || speciesName(cur.species, t)}</span>
+                  <span className="text-xs font-normal text-white/50">{cur.serialText}</span>
+                  <CharRankTagOf rank={cur.rank} t={t} size="sm" />
+                </>
+              }
+              sub={speciesName(cur.species, t)}
+            >
+              <div className="space-y-1">{actionsOf(cur)}</div>
+            </CharPedestal>,
+            document.body,
+          )
+        : null}
+      {mounted && arChar && arBody
+        ? createPortal(<CharAr body={arBody} name={arChar.petName || speciesName(arChar.species, t)} t={t} onClose={() => setAr(null)} />, document.body)
+        : null}
     </section>
   )
 }

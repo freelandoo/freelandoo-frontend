@@ -17886,7 +17886,18 @@
     "fightResFragLeft": "Faltan {n}",
     "fightResLoadingItem": "Abriendo la ficha…",
     "csaleBlockWarranty": "Comprado hace poco: queda bloqueado hasta que termine la garantía de 8 días",
-    "csaleBlockLockedDispute": "Bloqueado por una disputa de pago; el equipo decidirá"
+    "csaleBlockLockedDispute": "Bloqueado por una disputa de pago; el equipo decidirá",
+    "cshelfOpen": "Ver a {name} en el pedestal",
+    "cshelfDrag": "Arrastra para girar",
+    "cshelfBack": "Volver a la vitrina",
+    "cshelfNo3d": "No se pudo abrir el 3D en este dispositivo.",
+    "cshelfAr": "Ver en RA",
+    "cshelfArTag": "Realidad aumentada",
+    "cshelfClose": "Cerrar",
+    "cshelfNoCamera": "Cámara no disponible: mira el holograma aquí.",
+    "cshelfOpening": "Abriendo la cámara…",
+    "cshelfShowTexture": "Ver con textura",
+    "cshelfShowHolo": "Ver como holograma"
   },
   "Sports": {
     "eyebrow": "Deportes",

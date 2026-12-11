@@ -17906,7 +17906,18 @@
     "fightResFragLeft": "{n} to go",
     "fightResLoadingItem": "Opening the details…",
     "csaleBlockWarranty": "Recently bought: locked until the 8-day warranty ends",
-    "csaleBlockLockedDispute": "Locked by a payment dispute; the team will decide"
+    "csaleBlockLockedDispute": "Locked by a payment dispute; the team will decide",
+    "cshelfOpen": "See {name} on the pedestal",
+    "cshelfDrag": "Drag to spin",
+    "cshelfBack": "Back to the showcase",
+    "cshelfNo3d": "Couldn't open 3D on this device.",
+    "cshelfAr": "View in AR",
+    "cshelfArTag": "Augmented reality",
+    "cshelfClose": "Close",
+    "cshelfNoCamera": "Camera unavailable: see the hologram here.",
+    "cshelfOpening": "Opening the camera…",
+    "cshelfShowTexture": "Show with texture",
+    "cshelfShowHolo": "Show as hologram"
   },
   "Sports": {
     "eyebrow": "Sports",
