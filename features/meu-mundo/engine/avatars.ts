@@ -52,6 +52,7 @@ import { byLineBody, isLineBody, LINE_BODIES, lineBorrowOf, lineOwnFile, lineSha
 import { findTailBones, NPC_TAIL, TailSway } from "./tail-sway"
 import { findWingBones, WING, WING_FLAP_BODIES, WingFlap } from "./wing-flap"
 import { EarTwitch, findEarBones } from "./ear-twitch"
+import { fingerRest, makeFingerFix } from "./finger-bind"
 
 export const AVATAR_ASSET_VERSION = "v3"
 /** Arquivo do corpo de cada classe (a versão de cada um; `-lod` = a malha leve). */
@@ -1354,6 +1355,8 @@ export class AvatarRig {
     /** Malha leve (nível de LOD da primeira malha), se carregou. */
     private readonly lod: Mesh | null = null,
   ) {
+    // 11/12: dedos conforme a mão (engine/finger-bind.ts) — repouso lido antes da primeira animação
+    const fingerRest0 = fingerRest(root.getChildTransformNodes(false))
     this.clips = [...CLIPS, ...(["Sit", "Land", ...FLY_CLIPS, ...PAINT_CLIPS, ...PLACE_CLIPS, ...BOXE_CLIPS, ...GINCANA_CLIPS, ...CLAN_CLIPS, ...BRUTE_CLIPS, ...GARRAS_CLIPS, ...KIMODO_CLIPS] as const).filter((c) => !!groups[c])]
     for (const clip of this.clips) {
       const g = groups[clip]!
@@ -1439,6 +1442,15 @@ export class AvatarRig {
       this.feetLegs = legs as TransformNode[][]
       this.feetObs = root.getScene().onAfterAnimationsObservable.add(() => this.plantFeet())
     }
+    // 11/12 (Alex: "os dedos estão tudo levantado… põe os dedos para baixo, normal, conforme a mão"): o clipe mexe
+    // o dedo a partir da pose em que a malha foi modelada, não do repouso do Sergio (engine/finger-bind.ts)
+    {
+      const skel = this.entries.skeletons[0]
+      const ff = skel ? makeFingerFix(skel, fingerRest0) : null
+      if (ff?.count) this.fingerObs = root.getScene().onAfterAnimationsObservable.add(() => {
+        if (!this.frozen && !this.disposed) ff.apply()
+      })
+    }
     // 10/12: rabo vivo (engine/tail-sway.ts) em todo corpo cujo GLB tem ossos Tail* (ajuste por corpo em TAIL_BODY)
     {
       const tail = findTailBones(root)
@@ -1467,6 +1479,7 @@ export class AvatarRig {
   wings: WingFlap | null = null
 
   private armObs: Observer<Scene> | null = null
+  private fingerObs: Observer<Scene> | null = null
   private shoulderObs: Observer<Scene> | null = null
 
   /**
@@ -2424,6 +2437,8 @@ export class AvatarRig {
     this.disposed = true
     this.armObs?.remove()
     this.armObs = null
+    this.fingerObs?.remove()
+    this.fingerObs = null
     this.shoulderObs?.remove()
     this.shoulderObs = null
     this.gripObs?.remove()
