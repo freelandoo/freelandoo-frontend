@@ -62,7 +62,8 @@ const LINE_GLB_TAG: Partial<Record<LineBody, string>> = {
   vampiro_brasa: "t2",
   // 10/12 `w1`: os mesmos ossos de asa nos outros Brasa (pipeline/rigging/add_wing_chain.py; fora das asas igual)
   // 10/12 `wt1`: + ossos de rabo Tail1…6 por cima do `w1` (add_tail_chain.py --tip longe --root-geo auto)
-  vampira_brasa: "wt1", vampiro_brasa_jovem: "wt1", vampira_brasa_jovem: "wt1",
+  // `wt1e1`: + ossos de orelha (orelha de morcego dos jovens; add_ear_bone.py, engine/ear-twitch.ts)
+  vampira_brasa: "wt1", vampiro_brasa_jovem: "wt1e1", vampira_brasa_jovem: "wt1e1",
   vampiro_rochedo_jovem: "w1", vampira_rochedo_jovem: "w1", vampiro_rochedo: "w1", vampira_rochedo: "w1",
   // 10/12 `t1` (sem asa): ossos de rabo Tail1…6 (add_tail_chain.py --tip longe --root-geo auto) para o rabo vivo;
   // `…e1` = + ossos de orelha EarL1/2, EarR1/2 (add_ear_bone.py) para as orelhas mexendo (engine/ear-twitch.ts)
