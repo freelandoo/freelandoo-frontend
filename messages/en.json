@@ -5800,7 +5800,18 @@
     "shareMenuTitle": "Share {name}",
     "shareMessage": "Help the fundraiser {name} on Freelandoo!",
     "shareMessageBolsa": "Support the sponsorship {name} on Freelandoo!",
-    "updatesFeedHint": "What you post here also goes to the main feed, with a button that leads to this fundraiser."
+    "updatesFeedHint": "What you post here also goes to the main feed, with a button that leads to this fundraiser.",
+    "needDoc": "Enter the CPF of whoever is paying the Pix.",
+    "payerDoc": "CPF of the Pix payer",
+    "donateUnavailable": "The creator of this fundraiser has not set up payouts on the platform yet.",
+    "bolsaUnavailable": "The creator of this sponsorship has not set up payouts on the platform yet.",
+    "sponsorPixChip": "Pix",
+    "sponsorPixNote": "Pix payment every month, straight to the sponsorship creator. The month's Pix shows up on this page for you to pay. Cancel anytime.",
+    "sponsorPayPix": "Generate this month's Pix",
+    "sponsorAwaitingPix": "Waiting for the first Pix",
+    "sponsorPayBill": "Pay this month's Pix",
+    "dueOn": "due",
+    "sponsorNoBill": "Nothing to pay right now. Next month's Pix shows up here close to the due date."
   },
   "ApiConnections": {
     "title": "Connect support tool",

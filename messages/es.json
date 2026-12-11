@@ -5780,7 +5780,18 @@
     "shareMenuTitle": "Compartir {name}",
     "shareMessage": "¡Ayuda a la vaquita {name} en Freelandoo!",
     "shareMessageBolsa": "¡Apoya la beca {name} en Freelandoo!",
-    "updatesFeedHint": "Lo que publicas aquí también va al feed general, con un botón que lleva a esta vaquita."
+    "updatesFeedHint": "Lo que publicas aquí también va al feed general, con un botón que lleva a esta vaquita.",
+    "needDoc": "Ingresa el CPF de quien va a pagar el Pix.",
+    "payerDoc": "CPF de quien paga el Pix",
+    "donateUnavailable": "Quien creó esta colecta todavía no configuró los cobros en la plataforma.",
+    "bolsaUnavailable": "Quien creó esta beca todavía no configuró los cobros en la plataforma.",
+    "sponsorPixChip": "Pix",
+    "sponsorPixNote": "Pago por Pix cada mes, directo a quien creó la beca. El Pix del mes aparece en esta página para que lo pagues. Cancela cuando quieras.",
+    "sponsorPayPix": "Generar el Pix del mes",
+    "sponsorAwaitingPix": "Esperando el primer Pix",
+    "sponsorPayBill": "Pagar el Pix del mes",
+    "dueOn": "vence",
+    "sponsorNoBill": "Nada que pagar ahora. El Pix del próximo mes aparece aquí cerca del vencimiento."
   },
   "ApiConnections": {
     "title": "Conectar atención",

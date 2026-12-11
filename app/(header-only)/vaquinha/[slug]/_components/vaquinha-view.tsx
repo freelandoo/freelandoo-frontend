@@ -28,7 +28,11 @@ type Vaquinha = {
 }
 type Donor = { id_donation: string; donor_name: string; message: string | null; amount_cents: number; paid_at: string }
 type Sponsor = { id_sponsorship: string; sponsor_name: string; monthly_cents: number; since: string | null }
-type MySponsorship = { id_sponsorship: string; monthly_cents: number; status: string }
+// No trilho de custódia (Pix na conta de quem criou a campanha) o Pix não se repete sozinho: a página mostra a
+// cobrança do mês em aberto (`bill`) para quem patrocina pagar.
+type Bill = { pay_url: string | null; due_date: string | null; overdue: boolean } | null
+type MySponsorship = { id_sponsorship: string; monthly_cents: number; status: string; rail?: string; bill?: Bill }
+type Checkout = { available: boolean; rail: string; reason?: string; min_cents?: number }
 type Post = {
   id_post: string
   kind: "post" | "bee" | "text"
@@ -64,6 +68,10 @@ export function VaquinhaView({ slug }: { slug: string }) {
   const [donorName, setDonorName] = useState("")
   const [message, setMessage] = useState("")
   const [submitting, setSubmitting] = useState(false)
+  // Pix na conta de quem criou: exige o CPF de quem paga (a conta sem CPF recebe `code: buyer_document`).
+  const [checkout, setCheckout] = useState<Checkout | null>(null)
+  const [needDoc, setNeedDoc] = useState(false)
+  const [buyerDoc, setBuyerDoc] = useState("")
 
   // Bolsa Patrocínio (assinatura mensal)
   const [sponsors, setSponsors] = useState<Sponsor[]>([])
@@ -106,6 +114,7 @@ export function VaquinhaView({ slug }: { slug: string }) {
       setSponsors(Array.isArray(data.sponsors) ? data.sponsors : [])
       setMySponsorship(data.my_sponsorship || null)
       setMinCents(Number(data.min_donation_cents) || 500)
+      setCheckout(data.checkout || null)
       setState("loaded")
     } catch {
       setState("error")
@@ -275,6 +284,12 @@ export function VaquinhaView({ slug }: { slug: string }) {
     [v, t],
   )
 
+  const isPix = checkout?.rail === "asaas_escrow"
+  const docBody = () => {
+    const doc = buyerDoc.replace(/\D/g, "")
+    return doc ? { buyer_document: doc } : {}
+  }
+
   // Patrocínio mensal (bolsa): cria o checkout recorrente e redireciona.
   async function submitSponsorship() {
     const token = getToken()
@@ -291,9 +306,15 @@ export function VaquinhaView({ slug }: { slug: string }) {
       const res = await fetch(`/api/vaquinhas/${encodeURIComponent(slug)}/sponsor`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ amount_cents: amount, sponsor_name: donorName.trim() || undefined }),
+        body: JSON.stringify({ amount_cents: amount, sponsor_name: donorName.trim() || undefined, ...docBody() }),
       })
       const data = await res.json().catch(() => ({}))
+      if (data?.code === "buyer_document") {
+        setNeedDoc(true)
+        toast.error(t("needDoc", "Informe o CPF de quem vai pagar o Pix."))
+        setSubmitting(false)
+        return
+      }
       if (!res.ok || !data.checkout_url) throw new Error(data?.error || "sponsor")
       window.location.href = data.checkout_url
     } catch (err) {
@@ -360,9 +381,15 @@ export function VaquinhaView({ slug }: { slug: string }) {
       const res = await fetch(`/api/vaquinhas/${encodeURIComponent(slug)}/donate`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ amount_cents: amount, donor_name: donorName.trim() || undefined, message: message.trim() || undefined }),
+        body: JSON.stringify({ amount_cents: amount, donor_name: donorName.trim() || undefined, message: message.trim() || undefined, ...docBody() }),
       })
       const data = await res.json().catch(() => ({}))
+      if (data?.code === "buyer_document") {
+        setNeedDoc(true)
+        toast.error(t("needDoc", "Informe o CPF de quem vai pagar o Pix."))
+        setSubmitting(false)
+        return
+      }
       if (!res.ok || !data.checkout_url) throw new Error(data?.error || "donate")
       window.location.href = data.checkout_url
     } catch (err) {
@@ -541,7 +568,25 @@ export function VaquinhaView({ slug }: { slug: string }) {
                 {mySponsorship.status === "past_due" && (
                   <span className="border border-[#f87171] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#f87171]">{t("pastDue", "Pagamento pendente")}</span>
                 )}
+                {mySponsorship.status === "pending" && (
+                  <span className="border border-[#F2B705] px-1.5 py-0.5 text-[10px] font-black uppercase text-[#F2B705]">{t("sponsorAwaitingPix", "Aguardando o primeiro Pix")}</span>
+                )}
               </p>
+              {mySponsorship.rail === "asaas_escrow" && (
+                mySponsorship.bill?.pay_url ? (
+                  <a
+                    href={mySponsorship.bill.pay_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${BTN_PRIMARY} mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-black uppercase`}
+                  >
+                    {t("sponsorPayBill", "Pagar o Pix do mês")}
+                    {mySponsorship.bill.due_date ? ` · ${t("dueOn", "vence")} ${mySponsorship.bill.due_date.split("-").reverse().join("/")}` : ""}
+                  </a>
+                ) : (
+                  <p className={`mt-2 text-xs ${MUTED}`}>{t("sponsorNoBill", "Nada a pagar agora. O Pix do próximo mês aparece aqui perto do vencimento.")}</p>
+                )
+              )}
               <button
                 type="button"
                 disabled={cancelingSponsor}
@@ -551,6 +596,10 @@ export function VaquinhaView({ slug }: { slug: string }) {
                 {cancelingSponsor ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <XCircle className="h-3.5 w-3.5" />} {t("sponsorCancel", "Cancelar patrocínio")}
               </button>
             </div>
+          ) : !isOwner && checkout?.available === false ? (
+            <p className={`mt-5 border-2 border-dashed border-[#5A1530] p-3 text-center text-sm font-bold ${MUTED}`}>
+              {t("bolsaUnavailable", "Quem criou esta bolsa ainda não configurou os recebimentos pela plataforma.")}
+            </p>
           ) : !isOwner ? (
             <button
               type="button"
@@ -558,9 +607,15 @@ export function VaquinhaView({ slug }: { slug: string }) {
               className={`${BTN_PRIMARY} mt-5 inline-flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-black uppercase tracking-wide`}
             >
               <Repeat className="h-4 w-4" /> {t("sponsorCta", "Patrocinar mensalmente")}
-              <span className="inline-flex items-center gap-1 border border-[#FFE4F1]/40 px-1.5 py-0.5 text-[10px]"><CreditCard className="h-3 w-3" /> {t("sponsorCardChip", "Cartão")}</span>
+              <span className="inline-flex items-center gap-1 border border-[#FFE4F1]/40 px-1.5 py-0.5 text-[10px]">
+                {isPix ? t("sponsorPixChip", "Pix") : <><CreditCard className="h-3 w-3" /> {t("sponsorCardChip", "Cartão")}</>}
+              </span>
             </button>
           ) : null
+        ) : checkout?.available === false && !isOwner ? (
+          <p className={`mt-5 border-2 border-dashed border-[#5A1530] p-3 text-center text-sm font-bold ${MUTED}`}>
+            {t("donateUnavailable", "Quem criou esta vaquinha ainda não configurou os recebimentos pela plataforma.")}
+          </p>
         ) : (
           <button
             type="button"
@@ -953,8 +1008,12 @@ export function VaquinhaView({ slug }: { slug: string }) {
                 Pix não se repete sozinho, então dizer o meio antes do clique
                 evita a pessoa chegar no checkout procurando o Pix. */}
             <div className={`${INNER} mt-3 flex items-start gap-2 p-2.5 text-xs font-semibold text-[#FFE4F1]`}>
-              <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-[#BE185D]" />
-              <span>{t("sponsorCardNote", "Pagamento recorrente no cartão de crédito: o valor é cobrado automaticamente todo mês, até você cancelar.")}</span>
+              {isPix ? <Repeat className="mt-0.5 h-4 w-4 shrink-0 text-[#BE185D]" /> : <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-[#BE185D]" />}
+              <span>
+                {isPix
+                  ? t("sponsorPixNote", "Pagamento por Pix todo mês, direto para quem criou a bolsa. O Pix do mês aparece nesta página para você pagar. Cancele quando quiser.")
+                  : t("sponsorCardNote", "Pagamento recorrente no cartão de crédito: o valor é cobrado automaticamente todo mês, até você cancelar.")}
+              </span>
             </div>
 
             <AmountPresets amount={amount} onPick={setAmount} format={(p) => `${money(p)}/${t("perMonthShort", "mês")}`} />
@@ -978,6 +1037,8 @@ export function VaquinhaView({ slug }: { slug: string }) {
               className={`${INPUT} mt-1 w-full px-3 py-2 text-sm`}
             />
 
+            {isPix && needDoc && <DocField value={buyerDoc} onChange={setBuyerDoc} label={t("payerDoc", "CPF de quem paga o Pix")} />}
+
             <div className="mt-5 flex gap-2">
               <button type="button" onClick={() => setSponsorOpen(false)} disabled={submitting} className={`${BTN_GHOST} flex-1 px-3 py-2.5 text-sm font-bold`}>
                 {t("cancel", "Cancelar")}
@@ -988,8 +1049,8 @@ export function VaquinhaView({ slug }: { slug: string }) {
                 disabled={submitting}
                 className={`${BTN_PRIMARY} flex-[2] inline-flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-black uppercase tracking-wide`}
               >
-                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
-                {t("sponsorPayCard", "Assinar no cartão")}
+                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : isPix ? <Repeat className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
+                {isPix ? t("sponsorPayPix", "Gerar o Pix do mês") : t("sponsorPayCard", "Assinar no cartão")}
               </button>
             </div>
           </div>
@@ -1033,6 +1094,9 @@ export function VaquinhaView({ slug }: { slug: string }) {
               className={`${INPUT} mt-1 w-full resize-none px-3 py-2 text-sm`}
             />
 
+            {/* Quem doa sem conta sempre precisa do CPF no Pix; com conta, só se ela não tiver CPF. */}
+            {isPix && (needDoc || !meId) && <DocField value={buyerDoc} onChange={setBuyerDoc} label={t("payerDoc", "CPF de quem paga o Pix")} />}
+
             <div className="mt-5 flex gap-2">
               <button type="button" onClick={() => setDonateOpen(false)} disabled={submitting} className={`${BTN_GHOST} flex-1 px-3 py-2.5 text-sm font-bold`}>
                 {t("cancel", "Cancelar")}
@@ -1065,6 +1129,23 @@ function VaquinhaShell({ children }: { children: ReactNode }) {
       <TechBackdrop variant="vaquinha" />
       <div className="relative z-10">{children}</div>
     </main>
+  )
+}
+
+/** CPF de quem paga o Pix (trilho de custódia). */
+function DocField({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  return (
+    <>
+      <label className={`mt-3 block ${LABEL}`}>{label}</label>
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        inputMode="numeric"
+        maxLength={18}
+        placeholder="000.000.000-00"
+        className={`${INPUT} mt-1 w-full px-3 py-2 text-sm`}
+      />
+    </>
   )
 }
 

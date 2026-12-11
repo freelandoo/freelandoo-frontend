@@ -422,7 +422,39 @@ const FEED_FX = {
   bauPayerCpf: ["CPF de quem paga o Pix", "CPF of the person paying the Pix", "CPF de quien paga el Pix"],
 }
 
+// A14b — Vaquinha e Bolsa patrocínio no trilho de custódia (Pix na conta de quem criou a campanha).
+const VAQUINHA = {
+  needDoc: ["Informe o CPF de quem vai pagar o Pix.", "Enter the CPF of whoever is paying the Pix.", "Ingresa el CPF de quien va a pagar el Pix."],
+  payerDoc: ["CPF de quem paga o Pix", "CPF of the Pix payer", "CPF de quien paga el Pix"],
+  donateUnavailable: [
+    "Quem criou esta vaquinha ainda não configurou os recebimentos pela plataforma.",
+    "The creator of this fundraiser has not set up payouts on the platform yet.",
+    "Quien creó esta colecta todavía no configuró los cobros en la plataforma.",
+  ],
+  bolsaUnavailable: [
+    "Quem criou esta bolsa ainda não configurou os recebimentos pela plataforma.",
+    "The creator of this sponsorship has not set up payouts on the platform yet.",
+    "Quien creó esta beca todavía no configuró los cobros en la plataforma.",
+  ],
+  sponsorPixChip: ["Pix", "Pix", "Pix"],
+  sponsorPixNote: [
+    "Pagamento por Pix todo mês, direto para quem criou a bolsa. O Pix do mês aparece nesta página para você pagar. Cancele quando quiser.",
+    "Pix payment every month, straight to the sponsorship creator. The month's Pix shows up on this page for you to pay. Cancel anytime.",
+    "Pago por Pix cada mes, directo a quien creó la beca. El Pix del mes aparece en esta página para que lo pagues. Cancela cuando quieras.",
+  ],
+  sponsorPayPix: ["Gerar o Pix do mês", "Generate this month's Pix", "Generar el Pix del mes"],
+  sponsorAwaitingPix: ["Aguardando o primeiro Pix", "Waiting for the first Pix", "Esperando el primer Pix"],
+  sponsorPayBill: ["Pagar o Pix do mês", "Pay this month's Pix", "Pagar el Pix del mes"],
+  dueOn: ["vence", "due", "vence"],
+  sponsorNoBill: [
+    "Nada a pagar agora. O Pix do próximo mês aparece aqui perto do vencimento.",
+    "Nothing to pay right now. Next month's Pix shows up here close to the due date.",
+    "Nada que pagar ahora. El Pix del próximo mes aparece aquí cerca del vencimiento.",
+  ],
+}
+
 const GROUPS = {
+  Vaquinha: VAQUINHA,
   Course: COURSE,
   Academies: ACADEMIES,
   Community: COMMUNITY,
