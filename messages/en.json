@@ -2405,7 +2405,12 @@
     "askWhoRecommended": "Ask who recommended it",
     "dealWithSellerTitle": "Arranged directly with the seller",
     "dealWithSellerDesc": "Message the seller and agree on payment, delivery or pickup. Freelandoo isn't part of the payment — be careful and prefer seeing the product before paying.",
-    "imInterested": "I'm interested"
+    "imInterested": "I'm interested",
+    "checkoutOffTitle": "Buying through the platform is unavailable",
+    "checkoutOffSellerDesc": "The seller has not set up payouts yet. Talk to them to arrange the purchase.",
+    "checkoutOffRangeDesc": "This amount is not paid through the platform. Talk to the seller to arrange the purchase.",
+    "checkoutOffSellerLink": "Are you the seller? Set up your payouts",
+    "buyerCpfPlaceholder": "Tax ID (CPF) of who will pay the Pix"
   },
   "Checkout": {
     "loadCheckoutError": "Failed to load checkout",

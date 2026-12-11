@@ -35,6 +35,11 @@ interface Product {
   /** Preço que o COMPRADOR paga (preço do vendedor + taxas) — é o que o checkout cobra. */
   pricing?: { display_price_cents?: number } | null
   /**
+   * Se o "Comprar" está de pé. No trilho de custódia ele cai quando o vendedor ainda não configurou os
+   * recebimentos (`seller_receiving`) ou o valor está fora da faixa do Pix (`min`/`max`).
+   */
+  checkout?: { available: boolean; reason?: "seller_receiving" | "min" | "max"; min_cents?: number } | null
+  /**
    * Mig 479: `own` = negociado com o vendedor pelas mensagens; `link` = comprado
    * em outra loja pelo link do vendedor; `sale` = checkout pela Freelandoo.
    */
@@ -239,6 +244,29 @@ export function ProductDetailView({ profileId, productId }: { profileId: string;
                   )}
                 </p>
               </div>
+              {product.checkout && product.checkout.available === false ? (
+                <div className="mt-6 border-2 border-[#0B0B0D] bg-white p-4 text-sm">
+                  <p className="font-semibold">
+                    {t("checkoutOffTitle", "Compra pela plataforma indisponível")}
+                  </p>
+                  <p className="mt-1 text-muted-foreground">
+                    {product.checkout.reason === "seller_receiving"
+                      ? t(
+                          "checkoutOffSellerDesc",
+                          "O vendedor ainda não configurou os recebimentos. Fale com ele para combinar a compra.",
+                        )
+                      : t(
+                          "checkoutOffRangeDesc",
+                          "Este valor não é pago pela plataforma. Fale com o vendedor para combinar a compra.",
+                        )}
+                  </p>
+                  {product.checkout.reason === "seller_receiving" && (
+                    <Link href="/recebimentos" className="mt-2 inline-block text-xs font-semibold underline">
+                      {t("checkoutOffSellerLink", "É o vendedor? Configure seus recebimentos")}
+                    </Link>
+                  )}
+                </div>
+              ) : (
               <button
                 type="button"
                 onClick={() => setBuyOpen(true)}
@@ -250,6 +278,7 @@ export function ProductDetailView({ profileId, productId }: { profileId: string;
                   ? t("outOfStock", "Esgotado")
                   : t("buyWithTotal", "Comprar — {total}").replace("{total}", formatBRL(buyerPrice, locale))}
               </button>
+              )}
               <Link
                 href={contactHref}
                 className="mt-3 inline-flex w-full items-center justify-center gap-2 border-2 border-[#0B0B0D] px-6 py-3 text-sm font-semibold transition hover:bg-[#0B0B0D]/5"

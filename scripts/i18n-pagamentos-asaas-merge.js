@@ -266,7 +266,24 @@ const GAMES = {
   feedScopeCharSale: ["Personagens à venda", "Characters for sale", "Personajes a la venta"],
 }
 
-const GROUPS = { Recebimentos: RECEBIMENTOS, Notifications: NOTIFICATIONS, MeuMundo: MEU_MUNDO_VENDA, Games: GAMES }
+// A9 — Loja no trilho de custódia: "Comprar" fora quando o vendedor não pode receber; CPF do Pix quando falta.
+const PRODUCT = {
+  checkoutOffTitle: ["Compra pela plataforma indisponível", "Buying through the platform is unavailable", "Compra por la plataforma no disponible"],
+  checkoutOffSellerDesc: [
+    "O vendedor ainda não configurou os recebimentos. Fale com ele para combinar a compra.",
+    "The seller has not set up payouts yet. Talk to them to arrange the purchase.",
+    "El vendedor todavía no configuró sus cobros. Habla con él para acordar la compra.",
+  ],
+  checkoutOffRangeDesc: [
+    "Este valor não é pago pela plataforma. Fale com o vendedor para combinar a compra.",
+    "This amount is not paid through the platform. Talk to the seller to arrange the purchase.",
+    "Este valor no se paga por la plataforma. Habla con el vendedor para acordar la compra.",
+  ],
+  checkoutOffSellerLink: ["É o vendedor? Configure seus recebimentos", "Are you the seller? Set up your payouts", "¿Eres el vendedor? Configura tus cobros"],
+  buyerCpfPlaceholder: ["CPF de quem vai pagar o Pix", "Tax ID (CPF) of who will pay the Pix", "CPF de quien pagará el Pix"],
+}
+
+const GROUPS = { Recebimentos: RECEBIMENTOS, Notifications: NOTIFICATIONS, MeuMundo: MEU_MUNDO_VENDA, Games: GAMES, Product: PRODUCT }
 // Chaves cujo valor mudou depois de publicadas (sobrescreve).
 const OVERRIDE = { Games: ["feedScopeCharSale"] }
 

@@ -2394,7 +2394,12 @@
     "askWhoRecommended": "Perguntar a quem indicou",
     "dealWithSellerTitle": "Negociado direto com o vendedor",
     "dealWithSellerDesc": "Fale com o vendedor pelas mensagens e combinem pagamento, entrega ou retirada. A Freelandoo não participa do pagamento — combine com cuidado e prefira ver o produto antes de pagar.",
-    "imInterested": "Tenho interesse"
+    "imInterested": "Tenho interesse",
+    "checkoutOffTitle": "Compra pela plataforma indisponível",
+    "checkoutOffSellerDesc": "O vendedor ainda não configurou os recebimentos. Fale com ele para combinar a compra.",
+    "checkoutOffRangeDesc": "Este valor não é pago pela plataforma. Fale com o vendedor para combinar a compra.",
+    "checkoutOffSellerLink": "É o vendedor? Configure seus recebimentos",
+    "buyerCpfPlaceholder": "CPF de quem vai pagar o Pix"
   },
   "Checkout": {
     "loadCheckoutError": "Erro ao carregar checkout",
