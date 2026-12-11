@@ -109,11 +109,12 @@ const ASSETS = {
     kragor: "avatar-kragor-h320p-t1.glb",
     // 08/12 (-rd1): pesos do Rig Doctor — bone heat no próprio esqueleto + mãos rígidas, soma exata (o anterior
     // reprovava no glTF-Validator: 449 pesos com soma ≠ 1); pele esticada nos clipes 54,5 → 17,3 (pipeline/rigging).
-    zephyra: "avatar-zephyra-h320-rd1-t1.glb",
+    // 10/12 (-t1e1, também noctis): ossos de orelha (EarL1/2, EarR1/2; engine/ear-twitch.ts) — fora das orelhas igual
+    zephyra: "avatar-zephyra-h320-rd1-t1e1.glb",
     maru: "avatar-maru-h320-t1.glb",
     // -h320q: ombreiras inteiras (ponta + corpo) com tronco + clavícula — a ponta estava na cabeça e ficava parada.
     iris: "avatar-iris-h320q.glb",
-    noctis: "avatar-noctis-h320p-t1.glb",
+    noctis: "avatar-noctis-h320p-t1e1.glb",
     // 10/12 (-w1): ossos de asa (Wing*, engine/wing-flap.ts); as penas eram ilhas soltas no braço
     aeryn: "avatar-aeryn-h320p-w1.glb",
     // 22/11 (-p1, pedido do Alex: "ajuste o peso das mãos"): braço, mão e perna pelos ossos do próprio
@@ -154,7 +155,10 @@ const ASSETS = {
     ...byYoung((b) => `avatar-${b}-p4.glb`),
     aeryn_jovem: "avatar-aeryn_jovem-w1.glb", // 10/12: ossos de asa (Wing*, engine/wing-flap.ts)
     // 10/12: ossos de rabo (Tail*, engine/tail-sway.ts)
-    ...Object.fromEntries(["zephyra_jovem", "maru_jovem", "garras_jovem", "kragor_jovem", "noctis_jovem"].map((b) => [b, `avatar-${b}-p4-t1.glb`])),
+    maru_jovem: "avatar-maru_jovem-p4-t1.glb",
+    // 10/12 (-t1e1): rabo + ossos de orelha (EarL1/2, EarR1/2; engine/ear-twitch.ts)
+    ...Object.fromEntries(["zephyra_jovem", "garras_jovem", "kragor_jovem", "noctis_jovem"].map((b) => [b, `avatar-${b}-p4-t1e1.glb`])),
+    ciborgue_jovem: "avatar-ciborgue_jovem-p4e1.glb", // 10/12: ossos de orelha (orelha no chapéu)
     ...byMonsterBody((b) => `avatar-${b}-p4.glb`),
     // 10/12 (-w1): ossos de asa (Wing*, engine/wing-flap.ts) — a asa estava no braço
     mon_abutre: "avatar-mon_abutre-w1.glb", mon_condor: "avatar-mon_condor-w1.glb", mon_corvo: "avatar-mon_corvo-w1.glb",
