@@ -44,6 +44,9 @@ const MM = {
   cdTradeBack: ["voltou de {a} para {b}", "went back from {a} to {b}", "volvió de {a} a {b}"],
   cdTradeMarks: ["{n} Marcos", "{n} Marks", "{n} Marcos"],
   csaleBlockOpenMax: ["Você já tem o máximo de anúncios abertos", "You already have the maximum number of open listings", "Ya tienes el máximo de anuncios abiertos"],
+  // A7 (11/12/2026)
+  csaleBlockWarranty: ["Comprado há pouco: fica travado até a garantia de 8 dias acabar", "Recently bought: locked until the 8-day warranty ends", "Comprado hace poco: queda bloqueado hasta que termine la garantía de 8 días"],
+  csaleBlockLockedDispute: ["Travado por uma contestação de pagamento; a equipe vai decidir", "Locked by a payment dispute; the team will decide", "Bloqueado por una disputa de pago; el equipo decidirá"],
 }
 const COMMUNITY = {
   tabCharSale: ["Meus personagens à venda", "My characters for sale", "Mis personajes en venta"],

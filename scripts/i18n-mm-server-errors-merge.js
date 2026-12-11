@@ -361,6 +361,25 @@ const ROWS = [
   ["O anúncio mudou; confira e tente de novo", "The listing changed; check it and try again", "El anuncio cambió; revísalo e inténtalo de nuevo"],
   ["Marcos do Mercado insuficientes", "Not enough Market Marks", "Marcos del Mercado insuficientes"],
   ["Esse personagem não pode mais ser vendido", "That character can no longer be sold", "Ese personaje ya no se puede vender"],
+  // Venda de personagens em R$ — checkout (Projeto A, A6) e garantia/antifraude (A7, 11/12/2026)
+  ["Alguém está pagando este personagem agora; espere a reserva de 30 minutos acabar", "Someone is paying for this character right now; wait for the 30-minute hold to end", "Alguien está pagando este personaje ahora; espera a que termine la reserva de 30 minutos"],
+  ["Esse personagem já foi vendido ou o anúncio saiu", "This character was already sold or the listing was removed", "Este personaje ya se vendió o el anuncio se retiró"],
+  ["Você não pode comprar o seu próprio personagem", "You can't buy your own character", "No puedes comprar tu propio personaje"],
+  ["Outra pessoa está pagando este personagem agora. Tente de novo em alguns minutos", "Someone else is paying for this character right now. Try again in a few minutes", "Otra persona está pagando este personaje ahora. Inténtalo de nuevo en unos minutos"],
+  ["Esse personagem não está mais disponível", "This character is no longer available", "Este personaje ya no está disponible"],
+  ["A sua cápsula está cheia", "Your capsule is full", "Tu cápsula está llena"],
+  ["Preço fora da faixa aceita para pagamento", "Price outside the range accepted for payment", "Precio fuera del rango aceptado para el pago"],
+  ["Para comprar, ative a sua conta de recebimentos (maior de 18 anos, com documentos aprovados)", "To buy, activate your payouts account (18 or older, with approved documents)", "Para comprar, activa tu cuenta de cobros (mayor de 18 años, con documentos aprobados)"],
+  ["O vendedor ainda não pode receber por este anúncio", "The seller can't receive payments for this listing yet", "El vendedor aún no puede cobrar por este anuncio"],
+  ["O pagamento por Pix não está disponível agora", "Pix payment isn't available right now", "El pago por Pix no está disponible ahora"],
+  ["Não foi possível gerar o Pix. Tente de novo", "Couldn't create the Pix. Try again", "No se pudo generar el Pix. Inténtalo de nuevo"],
+  ["Pedido não encontrado", "Order not found", "Pedido no encontrado"],
+  ["Personagem comprado em garantia: ele não pode ser descongelado, misturado nem vendido até a garantia acabar", "Character bought under warranty: it can't be thawed, mixed or sold until the warranty ends", "Personaje comprado en garantía: no se puede descongelar, mezclar ni vender hasta que termine la garantía"],
+  ["Esse personagem está travado por uma contestação de pagamento; a equipe vai decidir", "This character is locked by a payment dispute; the team will decide", "Este personaje está bloqueado por una disputa de pago; el equipo decidirá"],
+  ["Este anúncio está em revisão pela equipe. Tente de novo mais tarde", "This listing is under review by the team. Try again later", "Este anuncio está en revisión por el equipo. Inténtalo más tarde"],
+  ["Comprador e vendedor não podem ser a mesma pessoa", "Buyer and seller can't be the same person", "Comprador y vendedor no pueden ser la misma persona"],
+  ["Este vendedor chegou ao limite de vendas de hoje. Tente amanhã", "This seller reached today's sales limit. Try tomorrow", "Este vendedor llegó al límite de ventas de hoy. Inténtalo mañana"],
+  ["Você chegou ao limite de compras de hoje. Tente amanhã", "You reached today's purchase limit. Try tomorrow", "Llegaste al límite de compras de hoy. Inténtalo mañana"],
 ]
 const MENU = { menuLanguage: ["Idioma", "Language", "Idioma"] }
 const LOCALES = ["pt-BR", "en", "es"]

@@ -17900,7 +17900,9 @@
     "fightResLevelNow": "Adventure level",
     "fightResFragProgress": "Collection progress",
     "fightResFragLeft": "{n} to go",
-    "fightResLoadingItem": "Opening the details…"
+    "fightResLoadingItem": "Opening the details…",
+    "csaleBlockWarranty": "Recently bought: locked until the 8-day warranty ends",
+    "csaleBlockLockedDispute": "Locked by a payment dispute; the team will decide"
   },
   "Sports": {
     "eyebrow": "Sports",
@@ -18246,7 +18248,25 @@
     "Só maiores de 18 anos podem vender": "Only people over 18 can sell",
     "Cadastre o seu CPF para vender": "Add your CPF to sell",
     "Só quem tem o selo verificado pode vender": "Only verified-badge holders can sell",
-    "Preço fora da faixa (R$ 5,00 a R$ 2.000,00)": "Price out of range (R$ 5.00 to R$ 2,000.00)"
+    "Preço fora da faixa (R$ 5,00 a R$ 2.000,00)": "Price out of range (R$ 5.00 to R$ 2,000.00)",
+    "Alguém está pagando este personagem agora; espere a reserva de 30 minutos acabar": "Someone is paying for this character right now; wait for the 30-minute hold to end",
+    "Esse personagem já foi vendido ou o anúncio saiu": "This character was already sold or the listing was removed",
+    "Você não pode comprar o seu próprio personagem": "You can't buy your own character",
+    "Outra pessoa está pagando este personagem agora. Tente de novo em alguns minutos": "Someone else is paying for this character right now. Try again in a few minutes",
+    "Esse personagem não está mais disponível": "This character is no longer available",
+    "A sua cápsula está cheia": "Your capsule is full",
+    "Preço fora da faixa aceita para pagamento": "Price outside the range accepted for payment",
+    "Para comprar, ative a sua conta de recebimentos (maior de 18 anos, com documentos aprovados)": "To buy, activate your payouts account (18 or older, with approved documents)",
+    "O vendedor ainda não pode receber por este anúncio": "The seller can't receive payments for this listing yet",
+    "O pagamento por Pix não está disponível agora": "Pix payment isn't available right now",
+    "Não foi possível gerar o Pix. Tente de novo": "Couldn't create the Pix. Try again",
+    "Pedido não encontrado": "Order not found",
+    "Personagem comprado em garantia: ele não pode ser descongelado, misturado nem vendido até a garantia acabar": "Character bought under warranty: it can't be thawed, mixed or sold until the warranty ends",
+    "Esse personagem está travado por uma contestação de pagamento; a equipe vai decidir": "This character is locked by a payment dispute; the team will decide",
+    "Este anúncio está em revisão pela equipe. Tente de novo mais tarde": "This listing is under review by the team. Try again later",
+    "Comprador e vendedor não podem ser a mesma pessoa": "Buyer and seller can't be the same person",
+    "Este vendedor chegou ao limite de vendas de hoje. Tente amanhã": "This seller reached today's sales limit. Try tomorrow",
+    "Você chegou ao limite de compras de hoje. Tente amanhã": "You reached today's purchase limit. Try tomorrow"
   },
   "Moedas": {
     "walletTitle": "Wallet",

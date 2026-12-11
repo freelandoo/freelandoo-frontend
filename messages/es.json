@@ -17880,7 +17880,9 @@
     "fightResLevelNow": "Nivel de aventura",
     "fightResFragProgress": "Progreso de la colección",
     "fightResFragLeft": "Faltan {n}",
-    "fightResLoadingItem": "Abriendo la ficha…"
+    "fightResLoadingItem": "Abriendo la ficha…",
+    "csaleBlockWarranty": "Comprado hace poco: queda bloqueado hasta que termine la garantía de 8 días",
+    "csaleBlockLockedDispute": "Bloqueado por una disputa de pago; el equipo decidirá"
   },
   "Sports": {
     "eyebrow": "Deportes",
@@ -18226,7 +18228,25 @@
     "Só maiores de 18 anos podem vender": "Solo los mayores de 18 años pueden vender",
     "Cadastre o seu CPF para vender": "Registra tu CPF para vender",
     "Só quem tem o selo verificado pode vender": "Solo quien tiene el sello verificado puede vender",
-    "Preço fora da faixa (R$ 5,00 a R$ 2.000,00)": "Precio fuera del rango (R$ 5,00 a R$ 2.000,00)"
+    "Preço fora da faixa (R$ 5,00 a R$ 2.000,00)": "Precio fuera del rango (R$ 5,00 a R$ 2.000,00)",
+    "Alguém está pagando este personagem agora; espere a reserva de 30 minutos acabar": "Alguien está pagando este personaje ahora; espera a que termine la reserva de 30 minutos",
+    "Esse personagem já foi vendido ou o anúncio saiu": "Este personaje ya se vendió o el anuncio se retiró",
+    "Você não pode comprar o seu próprio personagem": "No puedes comprar tu propio personaje",
+    "Outra pessoa está pagando este personagem agora. Tente de novo em alguns minutos": "Otra persona está pagando este personaje ahora. Inténtalo de nuevo en unos minutos",
+    "Esse personagem não está mais disponível": "Este personaje ya no está disponible",
+    "A sua cápsula está cheia": "Tu cápsula está llena",
+    "Preço fora da faixa aceita para pagamento": "Precio fuera del rango aceptado para el pago",
+    "Para comprar, ative a sua conta de recebimentos (maior de 18 anos, com documentos aprovados)": "Para comprar, activa tu cuenta de cobros (mayor de 18 años, con documentos aprobados)",
+    "O vendedor ainda não pode receber por este anúncio": "El vendedor aún no puede cobrar por este anuncio",
+    "O pagamento por Pix não está disponível agora": "El pago por Pix no está disponible ahora",
+    "Não foi possível gerar o Pix. Tente de novo": "No se pudo generar el Pix. Inténtalo de nuevo",
+    "Pedido não encontrado": "Pedido no encontrado",
+    "Personagem comprado em garantia: ele não pode ser descongelado, misturado nem vendido até a garantia acabar": "Personaje comprado en garantía: no se puede descongelar, mezclar ni vender hasta que termine la garantía",
+    "Esse personagem está travado por uma contestação de pagamento; a equipe vai decidir": "Este personaje está bloqueado por una disputa de pago; el equipo decidirá",
+    "Este anúncio está em revisão pela equipe. Tente de novo mais tarde": "Este anuncio está en revisión por el equipo. Inténtalo más tarde",
+    "Comprador e vendedor não podem ser a mesma pessoa": "Comprador y vendedor no pueden ser la misma persona",
+    "Este vendedor chegou ao limite de vendas de hoje. Tente amanhã": "Este vendedor llegó al límite de ventas de hoy. Inténtalo mañana",
+    "Você chegou ao limite de compras de hoje. Tente amanhã": "Llegaste al límite de compras de hoy. Inténtalo mañana"
   },
   "Moedas": {
     "walletTitle": "Cartera",

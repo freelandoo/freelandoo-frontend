@@ -1706,6 +1706,8 @@ export const runeOp = (token: string, op: "socket" | "unsocket" | "autofill" | "
 export type CharSaleBlock =
   | "notFound" | "notCapsule" | "final" | "adminTest" | "listed" | "last"
   | "birth" | "minor" | "cpf" | "verified" | "openMax"
+  // A7 (11/12/2026): comprado em R$ ainda na garantia / travado por estorno depois dela
+  | "warranty" | "lockedDispute"
 export interface CharSaleRules { version: string; priceMinCents: number; priceMaxCents: number; platformFeePct: number; minAge: number; openMax: number }
 export interface CharSaleCharacter {
   id: string

@@ -47,6 +47,8 @@ export function charSaleBlockText(code: CharSaleBlock, t: Tr): string {
     case "cpf": return t("csaleBlockCpf", "Cadastre o seu CPF no perfil")
     case "verified": return t("csaleBlockVerified", "Só quem tem o selo verificado pode vender")
     case "openMax": return t("csaleBlockOpenMax", "Você já tem o máximo de anúncios abertos")
+    case "warranty": return t("csaleBlockWarranty", "Comprado há pouco: fica travado até a garantia de 8 dias acabar")
+    case "lockedDispute": return t("csaleBlockLockedDispute", "Travado por uma contestação de pagamento; a equipe vai decidir")
     default: return t("csaleBlockNotFound", "Personagem não encontrado")
   }
 }
