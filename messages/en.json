@@ -4436,7 +4436,12 @@
     "meuMundo": "My World",
     "meuMundoDev": "In development",
     "meuMundoAria": "Open My World (in development)",
-    "otherStore": "Other store"
+    "otherStore": "Other store",
+    "payerCpfPlaceholder": "Tax ID (CPF) of who will pay the Pix",
+    "bookModalTitle": "Book a time",
+    "bookModalServiceMissing": "Service not found.",
+    "bookModalNoServices": "No services available.",
+    "bookModalWhatsapp": "WhatsApp with area code"
   },
   "Bees": {
     "chat": "Chat",
@@ -7229,7 +7234,8 @@
     "whatsappLabelRequired": "Your WhatsApp",
     "whatsappNeeded": "Enter your WhatsApp number with area code to confirm.",
     "payModeNeeded": "Choose how you'd like to pay.",
-    "payModePick": "Pick one of the two options above to continue."
+    "payModePick": "Pick one of the two options above to continue.",
+    "payerCpfLabel": "Tax ID (CPF) of who will pay the Pix"
   },
   "Whatsapp": {
     "connectCta": "Connect my WhatsApp",

@@ -283,7 +283,27 @@ const PRODUCT = {
   buyerCpfPlaceholder: ["CPF de quem vai pagar o Pix", "Tax ID (CPF) of who will pay the Pix", "CPF de quien pagará el Pix"],
 }
 
-const GROUPS = { Recebimentos: RECEBIMENTOS, Notifications: NOTIFICATIONS, MeuMundo: MEU_MUNDO_VENDA, Games: GAMES, Product: PRODUCT }
+// A10 — sinal do agendamento no trilho de custódia: CPF de quem paga o Pix, quando falta.
+const SITE_BOOKING = {
+  payerCpfLabel: ["CPF de quem vai pagar o Pix", "Tax ID (CPF) of who will pay the Pix", "CPF de quien pagará el Pix"],
+}
+const PROFILE = {
+  payerCpfPlaceholder: ["CPF de quem vai pagar o Pix", "Tax ID (CPF) of who will pay the Pix", "CPF de quien pagará el Pix"],
+  bookModalTitle: ["Agendar horário", "Book a time", "Reservar horario"],
+  bookModalServiceMissing: ["Serviço não encontrado.", "Service not found.", "Servicio no encontrado."],
+  bookModalNoServices: ["Nenhum serviço disponível.", "No services available.", "Ningún servicio disponible."],
+  bookModalWhatsapp: ["WhatsApp com DDD", "WhatsApp with area code", "WhatsApp con código de área"],
+}
+
+const GROUPS = {
+  Recebimentos: RECEBIMENTOS,
+  Notifications: NOTIFICATIONS,
+  MeuMundo: MEU_MUNDO_VENDA,
+  Games: GAMES,
+  Product: PRODUCT,
+  SiteBooking: SITE_BOOKING,
+  Profile: PROFILE,
+}
 // Chaves cujo valor mudou depois de publicadas (sobrescreve).
 const OVERRIDE = { Games: ["feedScopeCharSale"] }
 

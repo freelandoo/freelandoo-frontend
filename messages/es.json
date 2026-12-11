@@ -4416,7 +4416,12 @@
     "meuMundo": "Mi Mundo",
     "meuMundoDev": "En desarrollo",
     "meuMundoAria": "Abrir Mi Mundo (en desarrollo)",
-    "otherStore": "Otra tienda"
+    "otherStore": "Otra tienda",
+    "payerCpfPlaceholder": "CPF de quien pagará el Pix",
+    "bookModalTitle": "Reservar horario",
+    "bookModalServiceMissing": "Servicio no encontrado.",
+    "bookModalNoServices": "Ningún servicio disponible.",
+    "bookModalWhatsapp": "WhatsApp con código de área"
   },
   "Bees": {
     "chat": "Chat",
@@ -7209,7 +7214,8 @@
     "whatsappLabelRequired": "Tu WhatsApp",
     "whatsappNeeded": "Indica tu WhatsApp con código de área para confirmar.",
     "payModeNeeded": "Elige cómo prefieres pagar.",
-    "payModePick": "Elige una de las dos opciones de arriba para continuar."
+    "payModePick": "Elige una de las dos opciones de arriba para continuar.",
+    "payerCpfLabel": "CPF de quien pagará el Pix"
   },
   "Whatsapp": {
     "connectCta": "Conectar mi WhatsApp",

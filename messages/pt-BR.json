@@ -3850,7 +3850,12 @@
     "meuMundo": "Meu Mundo",
     "meuMundoDev": "Em desenvolvimento",
     "meuMundoAria": "Abrir o Meu Mundo (em desenvolvimento)",
-    "otherStore": "Outra loja"
+    "otherStore": "Outra loja",
+    "payerCpfPlaceholder": "CPF de quem vai pagar o Pix",
+    "bookModalTitle": "Agendar horário",
+    "bookModalServiceMissing": "Serviço não encontrado.",
+    "bookModalNoServices": "Nenhum serviço disponível.",
+    "bookModalWhatsapp": "WhatsApp com DDD"
   },
   "Bees": {
     "chat": "Chat",
@@ -6643,7 +6648,8 @@
     "whatsappLabelRequired": "Seu WhatsApp",
     "whatsappNeeded": "Informe o seu WhatsApp com DDD para confirmar.",
     "payModeNeeded": "Escolha como você prefere pagar.",
-    "payModePick": "Escolha uma das duas opções acima para continuar."
+    "payModePick": "Escolha uma das duas opções acima para continuar.",
+    "payerCpfLabel": "CPF de quem vai pagar o Pix"
   },
   "Whatsapp": {
     "connectCta": "Conectar meu WhatsApp",

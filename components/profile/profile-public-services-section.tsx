@@ -155,7 +155,7 @@ export function ProfilePublicServicesSection({
 
   const handleConfirmBooking = async (
     serviceId: number,
-    client: { whatsapp: string },
+    client: { whatsapp: string; document?: string },
   ) => {
     if (!pickedSlot) return
     const token = getToken()
@@ -169,6 +169,7 @@ export function ProfilePublicServicesSection({
         booking_date: pickedSlot.dateISO,
         start_time: pickedSlot.startTime,
         id_profile_service: serviceId,
+        ...(client.document ? { client_document: client.document } : {}),
         ...(sharedCoupon?.code ? { coupon_code: sharedCoupon.code } : {}),
       }),
     })
@@ -176,7 +177,8 @@ export function ProfilePublicServicesSection({
     if (res.ok && d.checkout_url) {
       window.location.href = d.checkout_url
     } else {
-      throw new Error(d.error || t("bookError", "Erro ao agendar"))
+      // `code` sobe junto: com "buyer_document" o modal mostra o campo do CPF.
+      throw Object.assign(new Error(d.error || t("bookError", "Erro ao agendar")), { code: d.code })
     }
   }
 
