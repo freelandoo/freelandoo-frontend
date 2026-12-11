@@ -3229,7 +3229,13 @@
     "buyNeedDoc": "Informa el CPF de quien va a pagar el Pix.",
     "buyDocLabel": "CPF de quien paga",
     "buyDeliverySeparateHint": "Abrimos un pedido aquí en la comunidad. El envío se paga aparte, cuando un vecino lo acepte.",
-    "buyEscrowNote": "El pago queda 8 días en garantía antes de llegar al vecino. Si algo sale mal, puedes reclamar en ese plazo."
+    "buyEscrowNote": "El pago queda 8 días en garantía antes de llegar al vecino. Si algo sale mal, puedes reclamar en ese plazo.",
+    "delSplitTitle": "Conecta tu cuenta de cobro",
+    "delSplitReauthTitle": "Vuelve a conectar tu cuenta de cobro",
+    "delSplitHint": "Para aceptar viajes pagados, conecta una vez la cuenta donde quieres cobrar. El valor del viaje cae directo en ella, a tu nombre; la comisión de Freelandoo se separa al momento.",
+    "delSplitConnect": "Conectar cuenta",
+    "delSplitSoon": "La conexión aún no está disponible. Pronto.",
+    "delSplitConnectError": "No se pudo iniciar la conexión. Inténtalo de nuevo."
   },
   "Careers": {
     "hero.badge": "Carreras",
@@ -19580,5 +19586,30 @@
     "txRefundRevert": "Devolución revertida",
     "txProviderRefund": "Reembolso del pago",
     "genericError": "No funcionó"
+  },
+  "DeliveryAccount": {
+    "eyebrow": "Delivery entre vecinos",
+    "title": "CUENTA DE LOS VIAJES.",
+    "subtitle": "Conecta tu cuenta de cobro una vez. Cada viaje pagado cae directo en ella, a tu nombre; la comisión de Freelandoo se separa al momento del pago.",
+    "loading": "Cargando...",
+    "loadError": "No se pudo cargar tu cuenta de cobro.",
+    "unavailable": "Cuenta de cobro no disponible",
+    "connectedNow": "Cuenta conectada. Ya puedes aceptar viajes pagados.",
+    "errGeneric": "No se pudo conectar. Inténtalo de nuevo.",
+    "errDenied": "Cancelaste la autorización. No se conectó nada.",
+    "errExpired": "La solicitud venció. Intenta conectar de nuevo.",
+    "errTaken": "Esta cuenta de cobro ya está vinculada a otro usuario.",
+    "errDocTaken": "Este CPF ya tiene una cuenta de cobro en otro usuario.",
+    "errNeedsDoc": "Registra tu CPF en el perfil antes de conectar.",
+    "connectError": "No se pudo iniciar la conexión. Inténtalo de nuevo.",
+    "disconnectConfirm": "¿Desconectar? Sin la cuenta conectada no puedes aceptar viajes pagados.",
+    "comingSoon": "La conexión de la cuenta de cobro aún no está disponible. Pronto.",
+    "connected": "Cuenta conectada",
+    "connectedHint": "Los viajes pagados que aceptes caen directo en esta cuenta. La tarifa del pago y la comisión de Freelandoo salen del valor del viaje; el tablero muestra tu neto antes de aceptar.",
+    "disconnect": "Desconectar",
+    "reauth": "Tu conexión venció. Conecta de nuevo.",
+    "notConnected": "Ninguna cuenta conectada",
+    "connectHint": "Irás a la página de la institución de pago asociada, entras a tu cuenta y autorizas. Después vuelves aquí.",
+    "connect": "Conectar cuenta de cobro"
   }
 }

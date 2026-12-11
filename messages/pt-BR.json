@@ -3216,7 +3216,13 @@
     "buyNeedDoc": "Informe o CPF de quem vai pagar o Pix.",
     "buyDocLabel": "CPF de quem paga",
     "buyDeliverySeparateHint": "A gente abre um chamado aqui na comunidade. A corrida é paga à parte, quando um vizinho aceitar.",
-    "buyEscrowNote": "O pagamento fica 8 dias em garantia antes de chegar ao vizinho. Se algo der errado, dá para contestar nesse prazo."
+    "buyEscrowNote": "O pagamento fica 8 dias em garantia antes de chegar ao vizinho. Se algo der errado, dá para contestar nesse prazo.",
+    "delSplitTitle": "Conecte sua conta de recebimento",
+    "delSplitReauthTitle": "Conecte de novo sua conta de recebimento",
+    "delSplitHint": "Para aceitar corridas pagas, conecte uma vez a conta onde você quer receber. O valor da corrida cai direto nela, no seu nome; a taxa da Freelandoo é separada na hora.",
+    "delSplitConnect": "Conectar conta",
+    "delSplitSoon": "A conexão ainda não está disponível. Em breve.",
+    "delSplitConnectError": "Não deu para começar a conexão. Tente de novo."
   },
   "Careers": {
     "hero.badge": "Carreiras",
@@ -19014,5 +19020,30 @@
     "txRefundRevert": "Devolução desfeita",
     "txProviderRefund": "Estorno do pagamento",
     "genericError": "Não deu certo"
+  },
+  "DeliveryAccount": {
+    "eyebrow": "Delivery entre vizinhos",
+    "title": "CONTA DAS CORRIDAS.",
+    "subtitle": "Conecte sua conta de recebimento uma vez. Cada corrida paga cai direto nela, no seu nome; a taxa da Freelandoo é separada na hora do pagamento.",
+    "loading": "Carregando...",
+    "loadError": "Não foi possível carregar sua conta de recebimento.",
+    "unavailable": "Conta de recebimento indisponível",
+    "connectedNow": "Conta conectada. Agora você pode aceitar corridas pagas.",
+    "errGeneric": "Não deu para conectar. Tente de novo.",
+    "errDenied": "Você cancelou a autorização. Nada foi conectado.",
+    "errExpired": "O pedido expirou. Tente conectar de novo.",
+    "errTaken": "Essa conta de recebimento já está ligada a outro usuário.",
+    "errDocTaken": "Esse CPF já tem uma conta de recebimento em outro usuário.",
+    "errNeedsDoc": "Cadastre seu CPF no perfil antes de conectar.",
+    "connectError": "Não deu para começar a conexão. Tente de novo.",
+    "disconnectConfirm": "Desconectar? Sem a conta conectada você não aceita corridas pagas.",
+    "comingSoon": "A conexão da conta de recebimento ainda não está disponível. Em breve.",
+    "connected": "Conta conectada",
+    "connectedHint": "As corridas pagas que você aceitar caem direto nessa conta. A tarifa do pagamento e a taxa da Freelandoo saem do valor da corrida; o quadro mostra o líquido antes de você aceitar.",
+    "disconnect": "Desconectar",
+    "reauth": "Sua conexão venceu. Conecte de novo.",
+    "notConnected": "Nenhuma conta conectada",
+    "connectHint": "Você vai para a página da instituição de pagamento parceira, entra na sua conta e autoriza. Depois volta para cá.",
+    "connect": "Conectar conta de recebimento"
   }
 }

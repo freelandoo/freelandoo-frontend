@@ -138,7 +138,63 @@ const NOTIFICATIONS = {
   ],
 }
 
-const GROUPS = { AdsWallet: ADS_WALLET, Ads: ADS, Wallet: WALLET, Notifications: NOTIFICATIONS }
+// B10: conta de recebimento das corridas (Split 1:1). Nunca nomeia o gateway (D20).
+const DELIVERY_ACCOUNT = {
+  eyebrow: ["Delivery entre vizinhos", "Neighbor delivery", "Delivery entre vecinos"],
+  title: ["CONTA DAS CORRIDAS.", "RIDE PAYOUT ACCOUNT.", "CUENTA DE LOS VIAJES."],
+  subtitle: [
+    "Conecte sua conta de recebimento uma vez. Cada corrida paga cai direto nela, no seu nome; a taxa da Freelandoo é separada na hora do pagamento.",
+    "Connect your payout account once. Every paid ride goes straight into it, in your name; the Freelandoo fee is taken out at payment time.",
+    "Conecta tu cuenta de cobro una vez. Cada viaje pagado cae directo en ella, a tu nombre; la comisión de Freelandoo se separa al momento del pago.",
+  ],
+  loading: ["Carregando...", "Loading...", "Cargando..."],
+  loadError: ["Não foi possível carregar sua conta de recebimento.", "Could not load your payout account.", "No se pudo cargar tu cuenta de cobro."],
+  unavailable: ["Conta de recebimento indisponível", "Payout account unavailable", "Cuenta de cobro no disponible"],
+  connectedNow: ["Conta conectada. Agora você pode aceitar corridas pagas.", "Account connected. You can now accept paid rides.", "Cuenta conectada. Ya puedes aceptar viajes pagados."],
+  errGeneric: ["Não deu para conectar. Tente de novo.", "Could not connect. Try again.", "No se pudo conectar. Inténtalo de nuevo."],
+  errDenied: ["Você cancelou a autorização. Nada foi conectado.", "You canceled the authorization. Nothing was connected.", "Cancelaste la autorización. No se conectó nada."],
+  errExpired: ["O pedido expirou. Tente conectar de novo.", "The request expired. Try connecting again.", "La solicitud venció. Intenta conectar de nuevo."],
+  errTaken: ["Essa conta de recebimento já está ligada a outro usuário.", "This payout account is already linked to another user.", "Esta cuenta de cobro ya está vinculada a otro usuario."],
+  errDocTaken: ["Esse CPF já tem uma conta de recebimento em outro usuário.", "This CPF already has a payout account under another user.", "Este CPF ya tiene una cuenta de cobro en otro usuario."],
+  errNeedsDoc: ["Cadastre seu CPF no perfil antes de conectar.", "Add your CPF to your profile before connecting.", "Registra tu CPF en el perfil antes de conectar."],
+  connectError: ["Não deu para começar a conexão. Tente de novo.", "Could not start the connection. Try again.", "No se pudo iniciar la conexión. Inténtalo de nuevo."],
+  disconnectConfirm: [
+    "Desconectar? Sem a conta conectada você não aceita corridas pagas.",
+    "Disconnect? Without a connected account you can't accept paid rides.",
+    "¿Desconectar? Sin la cuenta conectada no puedes aceptar viajes pagados.",
+  ],
+  comingSoon: ["A conexão da conta de recebimento ainda não está disponível. Em breve.", "Payout account connection isn't available yet. Coming soon.", "La conexión de la cuenta de cobro aún no está disponible. Pronto."],
+  connected: ["Conta conectada", "Account connected", "Cuenta conectada"],
+  connectedHint: [
+    "As corridas pagas que você aceitar caem direto nessa conta. A tarifa do pagamento e a taxa da Freelandoo saem do valor da corrida; o quadro mostra o líquido antes de você aceitar.",
+    "Paid rides you accept go straight into this account. The payment fee and the Freelandoo fee come out of the ride amount; the board shows your net before you accept.",
+    "Los viajes pagados que aceptes caen directo en esta cuenta. La tarifa del pago y la comisión de Freelandoo salen del valor del viaje; el tablero muestra tu neto antes de aceptar.",
+  ],
+  disconnect: ["Desconectar", "Disconnect", "Desconectar"],
+  reauth: ["Sua conexão venceu. Conecte de novo.", "Your connection expired. Connect again.", "Tu conexión venció. Conecta de nuevo."],
+  notConnected: ["Nenhuma conta conectada", "No account connected", "Ninguna cuenta conectada"],
+  connectHint: [
+    "Você vai para a página da instituição de pagamento parceira, entra na sua conta e autoriza. Depois volta para cá.",
+    "You'll go to the partner payment institution's page, sign in to your account and authorize. Then you come back here.",
+    "Irás a la página de la institución de pago asociada, entras a tu cuenta y autorizas. Después vuelves aquí.",
+  ],
+  connect: ["Conectar conta de recebimento", "Connect payout account", "Conectar cuenta de cobro"],
+}
+
+const COMMUNITY_SPLIT = {
+  delSplitTitle: ["Conecte sua conta de recebimento", "Connect your payout account", "Conecta tu cuenta de cobro"],
+  delSplitReauthTitle: ["Conecte de novo sua conta de recebimento", "Reconnect your payout account", "Vuelve a conectar tu cuenta de cobro"],
+  delSplitHint: [
+    "Para aceitar corridas pagas, conecte uma vez a conta onde você quer receber. O valor da corrida cai direto nela, no seu nome; a taxa da Freelandoo é separada na hora.",
+    "To accept paid rides, connect the account where you want to get paid, once. The ride amount goes straight into it, in your name; the Freelandoo fee is taken out right away.",
+    "Para aceptar viajes pagados, conecta una vez la cuenta donde quieres cobrar. El valor del viaje cae directo en ella, a tu nombre; la comisión de Freelandoo se separa al momento.",
+  ],
+  delSplitConnect: ["Conectar conta", "Connect account", "Conectar cuenta"],
+  delSplitSoon: ["A conexão ainda não está disponível. Em breve.", "Connection isn't available yet. Coming soon.", "La conexión aún no está disponible. Pronto."],
+  delSplitConnectError: ["Não deu para começar a conexão. Tente de novo.", "Could not start the connection. Try again.", "No se pudo iniciar la conexión. Inténtalo de nuevo."],
+}
+
+const GROUPS = { AdsWallet: ADS_WALLET, Ads: ADS, Wallet: WALLET, Notifications: NOTIFICATIONS, DeliveryAccount: DELIVERY_ACCOUNT, Community: COMMUNITY_SPLIT }
 // Chaves cujo valor mudou depois de publicadas (sobrescreve).
 const OVERRIDE = {}
 

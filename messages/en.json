@@ -3229,7 +3229,13 @@
     "buyNeedDoc": "Enter the CPF of whoever is paying the Pix.",
     "buyDocLabel": "Payer's CPF",
     "buyDeliverySeparateHint": "We open a request here in the community. The delivery is paid separately, when a neighbor accepts it.",
-    "buyEscrowNote": "The payment is held in escrow for 8 days before it reaches your neighbor. If something goes wrong, you can dispute it within that time."
+    "buyEscrowNote": "The payment is held in escrow for 8 days before it reaches your neighbor. If something goes wrong, you can dispute it within that time.",
+    "delSplitTitle": "Connect your payout account",
+    "delSplitReauthTitle": "Reconnect your payout account",
+    "delSplitHint": "To accept paid rides, connect the account where you want to get paid, once. The ride amount goes straight into it, in your name; the Freelandoo fee is taken out right away.",
+    "delSplitConnect": "Connect account",
+    "delSplitSoon": "Connection isn't available yet. Coming soon.",
+    "delSplitConnectError": "Could not start the connection. Try again."
   },
   "Careers": {
     "hero.badge": "Careers",
@@ -19600,5 +19606,30 @@
     "txRefundRevert": "Refund reverted",
     "txProviderRefund": "Payment chargeback",
     "genericError": "Something went wrong"
+  },
+  "DeliveryAccount": {
+    "eyebrow": "Neighbor delivery",
+    "title": "RIDE PAYOUT ACCOUNT.",
+    "subtitle": "Connect your payout account once. Every paid ride goes straight into it, in your name; the Freelandoo fee is taken out at payment time.",
+    "loading": "Loading...",
+    "loadError": "Could not load your payout account.",
+    "unavailable": "Payout account unavailable",
+    "connectedNow": "Account connected. You can now accept paid rides.",
+    "errGeneric": "Could not connect. Try again.",
+    "errDenied": "You canceled the authorization. Nothing was connected.",
+    "errExpired": "The request expired. Try connecting again.",
+    "errTaken": "This payout account is already linked to another user.",
+    "errDocTaken": "This CPF already has a payout account under another user.",
+    "errNeedsDoc": "Add your CPF to your profile before connecting.",
+    "connectError": "Could not start the connection. Try again.",
+    "disconnectConfirm": "Disconnect? Without a connected account you can't accept paid rides.",
+    "comingSoon": "Payout account connection isn't available yet. Coming soon.",
+    "connected": "Account connected",
+    "connectedHint": "Paid rides you accept go straight into this account. The payment fee and the Freelandoo fee come out of the ride amount; the board shows your net before you accept.",
+    "disconnect": "Disconnect",
+    "reauth": "Your connection expired. Connect again.",
+    "notConnected": "No account connected",
+    "connectHint": "You'll go to the partner payment institution's page, sign in to your account and authorize. Then you come back here.",
+    "connect": "Connect payout account"
   }
 }
