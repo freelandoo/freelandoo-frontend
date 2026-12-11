@@ -58,6 +58,7 @@ import React, {
 } from "react"
 import { ProfileSidebar } from "@/components/layout/profile-sidebar"
 import { BirthdateGate } from "@/components/onboarding/birthdate-gate"
+import { CpfRequiredHost } from "@/components/payments/cpf-required-host"
 import { AcademyConsentGate } from "@/components/onboarding/academy-consent-gate"
 import { TrainingQueueGate } from "@/components/onboarding/training-queue-gate"
 import { CookieConsent } from "@/components/cookie-consent"
@@ -133,6 +134,7 @@ export function PlatformChrome() {
     <div {...{ [CHROME_ATTR]: "" }}>
       <ProfileSidebar />
       <BirthdateGate />
+      <CpfRequiredHost />
       <AcademyConsentGate />
       <TrainingQueueGate />
       <CookieConsent />

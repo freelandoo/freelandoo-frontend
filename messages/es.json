@@ -4594,7 +4594,9 @@
     "escrowDisputeRefunded": "Reclamación decidida: el valor fue devuelto al comprador",
     "escrowDisputeReleased": "Reclamación decidida: el valor fue liberado al vendedor",
     "fiscalHabitualityAlert": "Vendiste mucho este mes como persona física. Si vendes siempre, puede que necesites abrir un MEI.",
-    "communityMembershipDue": "Tu mensualidad de la comunidad vence pronto — paga el Pix para continuar"
+    "communityMembershipDue": "Tu mensualidad de la comunidad vence pronto — paga el Pix para continuar",
+    "nfseIssued": "Tu factura nº {n} fue emitida",
+    "nfseCanceled": "Tu factura nº {n} fue cancelada (compra reembolsada)"
   },
   "Payments": {
     "statusRefundedMale": "Reembolsado",
@@ -4929,7 +4931,8 @@
     "affFiscalGoldTitle": "Tu comisión se paga en Gold",
     "affFiscalPixTitle": "Tu comisión se paga en R$ con factura",
     "affFiscalGoldBody": "Sin CNPJ (MEI o empresa) en los datos de cobro, la comisión entra como Gold en tu billetera (1 Gold = R$ 1) y no se puede retirar. Para cobrar en R$, registra el CNPJ de tu MEI abajo.",
-    "affFiscalPixBody": "Con CNPJ registrado, el Pix sale después de que emitas la NFS-e de la comisión a Freelandoo. El equipo te pasa el monto y los datos de la factura."
+    "affFiscalPixBody": "Con CNPJ registrado, el Pix sale después de que emitas la NFS-e de la comisión a Freelandoo. El equipo te pasa el monto y los datos de la factura.",
+    "myInvoices": "Mis facturas"
   },
   "Polens": {
     "eyebrow": "Paquetes de Gold",
@@ -19643,5 +19646,38 @@
     "notConnected": "Ninguna cuenta conectada",
     "connectHint": "Irás a la página de la institución de pago asociada, entras a tu cuenta y autorizas. Después vuelves aquí.",
     "connect": "Conectar cuenta de cobro"
+  },
+  "MyNfse": {
+    "eyebrow": "Billetera",
+    "title": "MIS FACTURAS.",
+    "subtitle": "Las facturas de servicio (NFS-e) de tus compras en Freelandoo. Descarga el XML o el comprobante, y consulta cualquier factura en el portal nacional de la NFS-e con la clave de acceso.",
+    "loading": "Cargando...",
+    "loadError": "No se pudieron cargar tus facturas.",
+    "unavailable": "Facturas no disponibles",
+    "emptyTitle": "Aún no hay facturas",
+    "emptyHint": "Cuando se emita la factura de una de tus compras, aparecerá aquí y recibirás un aviso.",
+    "number": "Factura nº {n}",
+    "statusIssued": "Emitida",
+    "statusCanceled": "Cancelada",
+    "value": "Valor",
+    "issuedAt": "Emisión",
+    "canceledAt": "Cancelación",
+    "service": "Servicio",
+    "accessKey": "Clave de acceso",
+    "downloadPdf": "Comprobante (PDF)",
+    "downloadXml": "XML de la factura",
+    "copyKey": "Copiar clave",
+    "keyCopied": "Clave de acceso copiada.",
+    "downloadError": "No se pudo descargar el archivo. Inténtalo de nuevo.",
+    "portalHint": "El comprobante en PDF es un resumen hecho por Freelandoo. La factura oficial es la del portal nacional (nfse.gov.br, consulta pública), con la clave de acceso."
+  },
+  "CpfRequired": {
+    "title": "Falta tu CPF",
+    "description": "Toda compra en Freelandoo sale con factura, emitida a tu CPF (registro de contribuyente brasileño). Infórmalo una vez y el pago sigue desde aquí.",
+    "label": "CPF",
+    "invalid": "CPF inválido. Revisa los números.",
+    "saveFail": "No se pudo guardar el CPF. Inténtalo de nuevo.",
+    "cancel": "Ahora no",
+    "continue": "Guardar y continuar"
   }
 }

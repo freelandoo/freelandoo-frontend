@@ -4028,7 +4028,9 @@
     "escrowDisputeRefunded": "Contestação decidida: o valor foi devolvido ao comprador",
     "escrowDisputeReleased": "Contestação decidida: o valor foi liberado ao vendedor",
     "fiscalHabitualityAlert": "Você vendeu bastante este mês como pessoa física. Se vender sempre, pode precisar abrir um MEI.",
-    "communityMembershipDue": "Sua mensalidade da comunidade vence em breve — pague o Pix para continuar"
+    "communityMembershipDue": "Sua mensalidade da comunidade vence em breve — pague o Pix para continuar",
+    "nfseIssued": "Sua nota fiscal nº {n} foi emitida",
+    "nfseCanceled": "Sua nota fiscal nº {n} foi cancelada (compra estornada)"
   },
   "Payments": {
     "statusRefundedMale": "Reembolsado",
@@ -4363,7 +4365,8 @@
     "affFiscalGoldTitle": "Sua comissão é paga em Gold",
     "affFiscalPixTitle": "Sua comissão é paga em R$ com nota fiscal",
     "affFiscalGoldBody": "Sem CNPJ (MEI ou empresa) nos dados de recebimento, a comissão entra como Gold na sua carteira (1 Gold = R$ 1) e não pode ser sacada. Para receber em R$, cadastre o CNPJ do seu MEI abaixo.",
-    "affFiscalPixBody": "Com CNPJ cadastrado, o Pix sai depois que você emitir a NFS-e da comissão para a Freelandoo. A equipe passa o valor e os dados da nota."
+    "affFiscalPixBody": "Com CNPJ cadastrado, o Pix sai depois que você emitir a NFS-e da comissão para a Freelandoo. A equipe passa o valor e os dados da nota.",
+    "myInvoices": "Minhas notas fiscais"
   },
   "Polens": {
     "eyebrow": "Pacotes de Gold",
@@ -19077,5 +19080,38 @@
     "notConnected": "Nenhuma conta conectada",
     "connectHint": "Você vai para a página da instituição de pagamento parceira, entra na sua conta e autoriza. Depois volta para cá.",
     "connect": "Conectar conta de recebimento"
+  },
+  "MyNfse": {
+    "eyebrow": "Carteira",
+    "title": "MINHAS NOTAS FISCAIS.",
+    "subtitle": "As notas fiscais de serviço (NFS-e) das suas compras na Freelandoo. Baixe o XML ou o comprovante, e confira qualquer nota no portal nacional da NFS-e pela chave de acesso.",
+    "loading": "Carregando...",
+    "loadError": "Não foi possível carregar suas notas fiscais.",
+    "unavailable": "Notas fiscais indisponíveis",
+    "emptyTitle": "Nenhuma nota ainda",
+    "emptyHint": "Quando uma compra sua tiver nota fiscal emitida, ela aparece aqui e você recebe um aviso.",
+    "number": "Nota nº {n}",
+    "statusIssued": "Emitida",
+    "statusCanceled": "Cancelada",
+    "value": "Valor",
+    "issuedAt": "Emissão",
+    "canceledAt": "Cancelamento",
+    "service": "Serviço",
+    "accessKey": "Chave de acesso",
+    "downloadPdf": "Comprovante (PDF)",
+    "downloadXml": "XML da nota",
+    "copyKey": "Copiar chave",
+    "keyCopied": "Chave de acesso copiada.",
+    "downloadError": "Não deu para baixar o arquivo. Tente de novo.",
+    "portalHint": "O comprovante em PDF é um resumo feito pela Freelandoo. A nota oficial é a do portal nacional (nfse.gov.br, Consulta pública), pela chave de acesso."
+  },
+  "CpfRequired": {
+    "title": "Falta o seu CPF",
+    "description": "Toda compra na Freelandoo sai com nota fiscal, e a nota vai no seu CPF. Informe uma vez e o pagamento continua daqui.",
+    "label": "CPF",
+    "invalid": "CPF inválido. Confira os números.",
+    "saveFail": "Não deu para salvar o CPF. Tente de novo.",
+    "cancel": "Agora não",
+    "continue": "Salvar e continuar"
   }
 }

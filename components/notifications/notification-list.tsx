@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Heart, MessageSquare, UserPlus, Mail, ShieldCheck, ShieldAlert, KeyRound, Package, GraduationCap, CalendarCheck, ClipboardList, PackageSearch, Users, Gift, DollarSign, Clock, Building2, Bot, Truck, Scale } from "lucide-react"
+import { Heart, MessageSquare, UserPlus, Mail, ShieldCheck, ShieldAlert, KeyRound, Package, GraduationCap, CalendarCheck, ClipboardList, PackageSearch, Users, Gift, DollarSign, Clock, Building2, Bot, Truck, Scale, FileText } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { cn } from "@/lib/utils"
@@ -198,6 +198,17 @@ function labelFor(item: NotificationItem, t: TFn) {
     // Habitualidade do vendedor pessoa física (fiscal, B9).
     case "fiscal_habituality_alert":
       return t("fiscalHabitualityAlert", "Você vendeu bastante este mês como pessoa física. Se vender sempre, pode precisar abrir um MEI.")
+    // NFS-e emitida ou cancelada (Projeto B, B12): número e valor vêm no payload.
+    case "nfse_issued":
+    case "nfse_canceled": {
+      const p = item.payload as { number?: string; value_cents?: number }
+      const cents = Number(p?.value_cents)
+      const value = Number.isFinite(cents) && cents > 0 ? ` · R$ ${(cents / 100).toFixed(2).replace(".", ",")}` : ""
+      const base = item.type === "nfse_canceled"
+        ? t("nfseCanceled", "Sua nota fiscal nº {n} foi cancelada (compra estornada)")
+        : t("nfseIssued", "Sua nota fiscal nº {n} foi emitida")
+      return base.replace("{n}", String(p?.number || "-")) + value
+    }
     case "like_received": return sub("likeReceived", "{who} curtiu seu portfólio")
     case "comment_received": return sub("commentReceived", "{who} comentou no seu portfólio")
     case "follow_received": return sub("followReceived", "{who} começou a seguir")
@@ -227,6 +238,8 @@ function iconFor(type: string) {
     case "escrow_dispute_answered":
     case "escrow_dispute_decided":
     case "fiscal_habituality_alert": return <Scale className="h-3.5 w-3.5" />
+    case "nfse_issued":
+    case "nfse_canceled": return <FileText className="h-3.5 w-3.5" />
     case "community_membership_due": return <Users className="h-3.5 w-3.5" />
     case "like_received": return <Heart className="h-3.5 w-3.5" />
     case "comment_received": return <MessageSquare className="h-3.5 w-3.5" />
@@ -316,6 +329,9 @@ function hrefFor(item: NotificationItem): string {
       return "/pagamentos"
     case "fiscal_habituality_alert":
       return "/recebimentos"
+    case "nfse_issued":
+    case "nfse_canceled":
+      return "/wallet/carteira/notas-fiscais"
     case "community_membership_due":
       return item.entity_id ? `/comunidades/${item.entity_id}` : "/account"
     case "subscription_expiring":
