@@ -3205,7 +3205,12 @@
     "sitePillViewAria": "Ver o site do negócio",
     "tabJobs": "Empregos",
     "tabDebts": "Dívidas",
-    "tabCharSale": "Meus personagens à venda"
+    "tabCharSale": "Meus personagens à venda",
+    "listCombine": "A combinar com o vizinho, pelo contato do anúncio",
+    "buyNeedDoc": "Informe o CPF de quem vai pagar o Pix.",
+    "buyDocLabel": "CPF de quem paga",
+    "buyDeliverySeparateHint": "A gente abre um chamado aqui na comunidade. A corrida é paga à parte, quando um vizinho aceitar.",
+    "buyEscrowNote": "O pagamento fica 8 dias em garantia antes de chegar ao vizinho. Se algo der errado, dá para contestar nesse prazo."
   },
   "Careers": {
     "hero.badge": "Carreiras",

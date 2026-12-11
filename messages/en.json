@@ -3218,7 +3218,12 @@
     "sitePillViewAria": "View the business website",
     "tabJobs": "Jobs",
     "tabDebts": "Debts",
-    "tabCharSale": "My characters for sale"
+    "tabCharSale": "My characters for sale",
+    "listCombine": "Arrange it with your neighbor, using the listing's contact",
+    "buyNeedDoc": "Enter the CPF of whoever is paying the Pix.",
+    "buyDocLabel": "Payer's CPF",
+    "buyDeliverySeparateHint": "We open a request here in the community. The delivery is paid separately, when a neighbor accepts it.",
+    "buyEscrowNote": "The payment is held in escrow for 8 days before it reaches your neighbor. If something goes wrong, you can dispute it within that time."
   },
   "Careers": {
     "hero.badge": "Careers",

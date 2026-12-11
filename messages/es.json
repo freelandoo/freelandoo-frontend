@@ -3218,7 +3218,12 @@
     "sitePillViewAria": "Ver el sitio del negocio",
     "tabJobs": "Empleos",
     "tabDebts": "Deudas",
-    "tabCharSale": "Mis personajes en venta"
+    "tabCharSale": "Mis personajes en venta",
+    "listCombine": "A convenir con el vecino, por el contacto del anuncio",
+    "buyNeedDoc": "Informa el CPF de quien va a pagar el Pix.",
+    "buyDocLabel": "CPF de quien paga",
+    "buyDeliverySeparateHint": "Abrimos un pedido aquí en la comunidad. El envío se paga aparte, cuando un vecino lo acepte.",
+    "buyEscrowNote": "El pago queda 8 días en garantía antes de llegar al vecino. Si algo sale mal, puedes reclamar en ese plazo."
   },
   "Careers": {
     "hero.badge": "Carreras",

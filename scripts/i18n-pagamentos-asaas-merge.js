@@ -295,7 +295,29 @@ const PROFILE = {
   bookModalWhatsapp: ["WhatsApp com DDD", "WhatsApp with area code", "WhatsApp con código de área"],
 }
 
+// A11 — Vitrine do condomínio/bairro no trilho de custódia (namespace "Community").
+const COMMUNITY = {
+  listCombine: [
+    "A combinar com o vizinho, pelo contato do anúncio",
+    "Arrange it with your neighbor, using the listing's contact",
+    "A convenir con el vecino, por el contacto del anuncio",
+  ],
+  buyNeedDoc: ["Informe o CPF de quem vai pagar o Pix.", "Enter the CPF of whoever is paying the Pix.", "Informa el CPF de quien va a pagar el Pix."],
+  buyDocLabel: ["CPF de quem paga", "Payer's CPF", "CPF de quien paga"],
+  buyDeliverySeparateHint: [
+    "A gente abre um chamado aqui na comunidade. A corrida é paga à parte, quando um vizinho aceitar.",
+    "We open a request here in the community. The delivery is paid separately, when a neighbor accepts it.",
+    "Abrimos un pedido aquí en la comunidad. El envío se paga aparte, cuando un vecino lo acepte.",
+  ],
+  buyEscrowNote: [
+    "O pagamento fica 8 dias em garantia antes de chegar ao vizinho. Se algo der errado, dá para contestar nesse prazo.",
+    "The payment is held in escrow for 8 days before it reaches your neighbor. If something goes wrong, you can dispute it within that time.",
+    "El pago queda 8 días en garantía antes de llegar al vecino. Si algo sale mal, puedes reclamar en ese plazo.",
+  ],
+}
+
 const GROUPS = {
+  Community: COMMUNITY,
   Recebimentos: RECEBIMENTOS,
   Notifications: NOTIFICATIONS,
   MeuMundo: MEU_MUNDO_VENDA,
