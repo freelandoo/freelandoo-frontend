@@ -148,8 +148,8 @@ const ASSETS = {
     // (clean_hand), braço que cai para a frente medido na malha (auto_arm_fwd), manga/cabelo fora do rígido (build_deuses.py);
     // -p4: a saia é a coxa — dividida no meio, cada metade 100% na coxa do seu lado abaixo do quadril (skirt_weights)
     ...byNpcBody((b) => `avatar-${b}-p4.glb`),
-    // 10/12 (-t1): NPCs raposa com ossos de rabo (Tail*, engine/tail-sway.ts)
-    ...Object.fromEntries(NPC_TAIL.map((b) => [b, `avatar-${b}-p4-t1.glb`])),
+    // 10/12 (-t1): NPCs raposa com ossos de rabo (Tail*, engine/tail-sway.ts); -t1e1: + ossos de orelha (engine/ear-twitch.ts)
+    ...Object.fromEntries(NPC_TAIL.map((b) => [b, `avatar-${b}-p4-t1e1.glb`])),
     // 25/11 (Alex: "todos ficam adultos, como a raposa e o vampiro"): o corpo jovem até a virada
     // (characters/rules.ts speciesBody); mesma receita dos deuses, altura de jovem da espécie.
     ...byYoung((b) => `avatar-${b}-p4.glb`),
