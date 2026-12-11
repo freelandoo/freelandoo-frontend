@@ -192,6 +192,9 @@ function labelFor(item: NotificationItem, t: TFn) {
       return (item.payload as { outcome?: string })?.outcome === "REFUND"
         ? t("escrowDisputeRefunded", "Contestação decidida: o valor foi devolvido ao comprador")
         : t("escrowDisputeReleased", "Contestação decidida: o valor foi liberado ao vendedor")
+    // Comunidade paga no trilho de custódia (A13): o Pix do mês não debita sozinho.
+    case "community_membership_due":
+      return t("communityMembershipDue", "Sua mensalidade da comunidade vence em breve — pague o Pix para continuar")
     // Habitualidade do vendedor pessoa física (fiscal, B9).
     case "fiscal_habituality_alert":
       return t("fiscalHabitualityAlert", "Você vendeu bastante este mês como pessoa física. Se vender sempre, pode precisar abrir um MEI.")
@@ -224,6 +227,7 @@ function iconFor(type: string) {
     case "escrow_dispute_answered":
     case "escrow_dispute_decided":
     case "fiscal_habituality_alert": return <Scale className="h-3.5 w-3.5" />
+    case "community_membership_due": return <Users className="h-3.5 w-3.5" />
     case "like_received": return <Heart className="h-3.5 w-3.5" />
     case "comment_received": return <MessageSquare className="h-3.5 w-3.5" />
     case "follow_received": return <UserPlus className="h-3.5 w-3.5" />
@@ -312,6 +316,8 @@ function hrefFor(item: NotificationItem): string {
       return "/pagamentos"
     case "fiscal_habituality_alert":
       return "/recebimentos"
+    case "community_membership_due":
+      return item.entity_id ? `/comunidades/${item.entity_id}` : "/account"
     case "subscription_expiring":
       return "/pagamentos"
     case "premium_expiring":

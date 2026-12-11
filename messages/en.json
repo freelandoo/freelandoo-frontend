@@ -3235,7 +3235,22 @@
     "delSplitHint": "To accept paid rides, connect the account where you want to get paid, once. The ride amount goes straight into it, in your name; the Freelandoo fee is taken out right away.",
     "delSplitConnect": "Connect account",
     "delSplitSoon": "Connection isn't available yet. Coming soon.",
-    "delSplitConnectError": "Could not start the connection. Try again."
+    "delSplitConnectError": "Could not start the connection. Try again.",
+    "subscribeUnavailableSeller": "The leader has not set up payouts yet. Talk to them to join.",
+    "subscribeUnavailableMin": "This community's monthly fee cannot be paid here yet. Talk to the leader.",
+    "subscribeEscrowNote": "Paid by Pix, every month. Each monthly fee is held in escrow for 8 days before it reaches the leader. You can cancel anytime and stay until the end of the paid month.",
+    "subscribeGeneratePix": "Generate the Pix",
+    "monthlyPaidUntil": "Monthly fee paid until {date}",
+    "monthlyOverdue": "Monthly fee overdue · pay to stay",
+    "monthlyValidUntil": "Monthly fee canceled · valid until {date}",
+    "payMonthly": "Pay monthly fee",
+    "cancelMonthly": "Cancel monthly fee",
+    "cancelMonthlyConfirm": "Cancel the monthly fee? You stop paying now and stay a member until the end of the month already paid.",
+    "cancelMonthlyDone": "Monthly fee canceled. You stay a member until {date}.",
+    "cancelMonthlyDoneNow": "Monthly fee canceled.",
+    "cancelMonthlyError": "Could not cancel the monthly fee.",
+    "billError": "Could not open the monthly fee.",
+    "billNone": "No monthly fee due right now. Next month's Pix shows up here close to the due date."
   },
   "Careers": {
     "hero.badge": "Careers",
@@ -4598,7 +4613,8 @@
     "escrowDisputeAnswered": "The seller replied to your dispute — a decision is coming soon",
     "escrowDisputeRefunded": "Dispute decided: the money was refunded to the buyer",
     "escrowDisputeReleased": "Dispute decided: the money was released to the seller",
-    "fiscalHabitualityAlert": "You sold a lot this month as an individual. If you sell regularly, you may need to register as a small business (MEI)."
+    "fiscalHabitualityAlert": "You sold a lot this month as an individual. If you sell regularly, you may need to register as a small business (MEI).",
+    "communityMembershipDue": "Your community monthly fee is due soon — pay the Pix to stay"
   },
   "Payments": {
     "statusRefundedMale": "Refunded",

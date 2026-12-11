@@ -3222,7 +3222,22 @@
     "delSplitHint": "Para aceitar corridas pagas, conecte uma vez a conta onde você quer receber. O valor da corrida cai direto nela, no seu nome; a taxa da Freelandoo é separada na hora.",
     "delSplitConnect": "Conectar conta",
     "delSplitSoon": "A conexão ainda não está disponível. Em breve.",
-    "delSplitConnectError": "Não deu para começar a conexão. Tente de novo."
+    "delSplitConnectError": "Não deu para começar a conexão. Tente de novo.",
+    "subscribeUnavailableSeller": "O líder ainda não configurou os recebimentos. Fale com ele para entrar.",
+    "subscribeUnavailableMin": "A mensalidade desta comunidade ainda não pode ser paga por aqui. Fale com o líder.",
+    "subscribeEscrowNote": "Pagamento por Pix, todo mês. Cada mensalidade fica 8 dias em garantia antes de chegar ao líder. Dá para cancelar quando quiser e continuar até o fim do mês pago.",
+    "subscribeGeneratePix": "Gerar o Pix",
+    "monthlyPaidUntil": "Mensalidade paga até {date}",
+    "monthlyOverdue": "Mensalidade vencida · pague para continuar",
+    "monthlyValidUntil": "Mensalidade cancelada · vale até {date}",
+    "payMonthly": "Pagar mensalidade",
+    "cancelMonthly": "Cancelar mensalidade",
+    "cancelMonthlyConfirm": "Cancelar a mensalidade? Você para de pagar agora e continua membro até o fim do mês já pago.",
+    "cancelMonthlyDone": "Mensalidade cancelada. Você continua membro até {date}.",
+    "cancelMonthlyDoneNow": "Mensalidade cancelada.",
+    "cancelMonthlyError": "Não foi possível cancelar a mensalidade.",
+    "billError": "Não foi possível abrir a mensalidade.",
+    "billNone": "Nenhuma mensalidade em aberto agora. O Pix do próximo mês aparece aqui perto do vencimento."
   },
   "Careers": {
     "hero.badge": "Carreiras",
@@ -4012,7 +4027,8 @@
     "escrowDisputeAnswered": "O vendedor respondeu à sua contestação — a decisão sai em breve",
     "escrowDisputeRefunded": "Contestação decidida: o valor foi devolvido ao comprador",
     "escrowDisputeReleased": "Contestação decidida: o valor foi liberado ao vendedor",
-    "fiscalHabitualityAlert": "Você vendeu bastante este mês como pessoa física. Se vender sempre, pode precisar abrir um MEI."
+    "fiscalHabitualityAlert": "Você vendeu bastante este mês como pessoa física. Se vender sempre, pode precisar abrir um MEI.",
+    "communityMembershipDue": "Sua mensalidade da comunidade vence em breve — pague o Pix para continuar"
   },
   "Payments": {
     "statusRefundedMale": "Reembolsado",

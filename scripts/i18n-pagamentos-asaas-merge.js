@@ -175,6 +175,11 @@ const NOTIFICATIONS = {
     "Dispute decided: the money was released to the seller",
     "Reclamación decidida: el valor fue liberado al vendedor",
   ],
+  communityMembershipDue: [
+    "Sua mensalidade da comunidade vence em breve — pague o Pix para continuar",
+    "Your community monthly fee is due soon — pay the Pix to stay",
+    "Tu mensualidad de la comunidad vence pronto — paga el Pix para continuar",
+  ],
 }
 
 // A8 (11/12): venda de personagens do Meu Mundo — vitrine do comprador, Pix, compras e vendas (namespace MeuMundo)
@@ -313,6 +318,46 @@ const COMMUNITY = {
     "O pagamento fica 8 dias em garantia antes de chegar ao vizinho. Se algo der errado, dá para contestar nesse prazo.",
     "The payment is held in escrow for 8 days before it reaches your neighbor. If something goes wrong, you can dispute it within that time.",
     "El pago queda 8 días en garantía antes de llegar al vecino. Si algo sale mal, puedes reclamar en ese plazo.",
+  ],
+  // A13 — Comunidade paga no trilho de custódia (assinatura Pix na conta do líder).
+  subscribeUnavailableSeller: [
+    "O líder ainda não configurou os recebimentos. Fale com ele para entrar.",
+    "The leader has not set up payouts yet. Talk to them to join.",
+    "El líder todavía no configuró los cobros. Habla con él para entrar.",
+  ],
+  subscribeUnavailableMin: [
+    "A mensalidade desta comunidade ainda não pode ser paga por aqui. Fale com o líder.",
+    "This community's monthly fee cannot be paid here yet. Talk to the leader.",
+    "La mensualidad de esta comunidad todavía no se puede pagar aquí. Habla con el líder.",
+  ],
+  subscribeEscrowNote: [
+    "Pagamento por Pix, todo mês. Cada mensalidade fica 8 dias em garantia antes de chegar ao líder. Dá para cancelar quando quiser e continuar até o fim do mês pago.",
+    "Paid by Pix, every month. Each monthly fee is held in escrow for 8 days before it reaches the leader. You can cancel anytime and stay until the end of the paid month.",
+    "Pago por Pix, cada mes. Cada mensualidad queda 8 días en garantía antes de llegar al líder. Puedes cancelar cuando quieras y seguir hasta el fin del mes pagado.",
+  ],
+  subscribeGeneratePix: ["Gerar o Pix", "Generate the Pix", "Generar el Pix"],
+  monthlyPaidUntil: ["Mensalidade paga até {date}", "Monthly fee paid until {date}", "Mensualidad pagada hasta {date}"],
+  monthlyOverdue: ["Mensalidade vencida · pague para continuar", "Monthly fee overdue · pay to stay", "Mensualidad vencida · paga para continuar"],
+  monthlyValidUntil: ["Mensalidade cancelada · vale até {date}", "Monthly fee canceled · valid until {date}", "Mensualidad cancelada · válida hasta {date}"],
+  payMonthly: ["Pagar mensalidade", "Pay monthly fee", "Pagar mensualidad"],
+  cancelMonthly: ["Cancelar mensalidade", "Cancel monthly fee", "Cancelar mensualidad"],
+  cancelMonthlyConfirm: [
+    "Cancelar a mensalidade? Você para de pagar agora e continua membro até o fim do mês já pago.",
+    "Cancel the monthly fee? You stop paying now and stay a member until the end of the month already paid.",
+    "¿Cancelar la mensualidad? Dejas de pagar ahora y sigues siendo miembro hasta el fin del mes ya pagado.",
+  ],
+  cancelMonthlyDone: [
+    "Mensalidade cancelada. Você continua membro até {date}.",
+    "Monthly fee canceled. You stay a member until {date}.",
+    "Mensualidad cancelada. Sigues siendo miembro hasta {date}.",
+  ],
+  cancelMonthlyDoneNow: ["Mensalidade cancelada.", "Monthly fee canceled.", "Mensualidad cancelada."],
+  cancelMonthlyError: ["Não foi possível cancelar a mensalidade.", "Could not cancel the monthly fee.", "No se pudo cancelar la mensualidad."],
+  billError: ["Não foi possível abrir a mensalidade.", "Could not open the monthly fee.", "No se pudo abrir la mensualidad."],
+  billNone: [
+    "Nenhuma mensalidade em aberto agora. O Pix do próximo mês aparece aqui perto do vencimento.",
+    "No monthly fee due right now. Next month's Pix shows up here close to the due date.",
+    "Ninguna mensualidad pendiente ahora. El Pix del próximo mes aparece aquí cerca del vencimiento.",
   ],
 }
 

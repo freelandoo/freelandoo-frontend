@@ -189,6 +189,10 @@ type Community = {
   monthly_cents?: number | null
   viewer_is_member?: boolean
   viewer_sub_status?: string | null
+  // Trilho de custódia (A13): a porta paga está aberta pela plataforma? (só sim/não e o porquê)
+  membership_checkout?: { available: boolean; rail?: string; reason?: "seller_receiving" | "min" | "max"; min_cents?: number }
+  // Mensalidade de quem olha, no trilho de custódia: "pago até" ou, cancelada, "vale até".
+  viewer_sub?: { rail: "asaas_escrow"; status: string; paid_until?: string | null; access_until?: string | null }
   // As três portas do Plano Negócio (mig 234), lidas do LÍDER — só na
   // modalidade `common`. `members_enabled` decide se o visitante vê "Entrar"
   // e se o aviãozinho do líder está trancado; `site_share_enabled` é a
@@ -279,6 +283,14 @@ type Goal = {
 }
 type Announcement = { id: number; body: string; is_pinned: boolean; created_at: string; author_username: string | null; author_name: string | null }
 type Benchmark = { position: number; total: number; percentile: number | null; enxame_name: string | null }
+
+/** dd/mm do dia (no fuso de Brasília), para "pago até"/"vale até". */
+function fmtDay(iso: string | null | undefined): string {
+  if (!iso) return ""
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ""
+  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })
+}
 
 function fmtBRL(cents: number): string {
   return (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
@@ -895,6 +907,14 @@ export function CommunityDetail({ id, embed }: { id: string; embed?: CommunityEm
 
   const showAsLeaderEdit = canAdminister && edit
   const isPrivate = community?.privacy === "private"
+  // Porta paga fechada pela plataforma (A13): troca o "Assinar" por um aviso (o servidor recusa do mesmo jeito).
+  const membershipUnavailable =
+    isPrivate && community?.membership_checkout && community.membership_checkout.available === false
+      ? community.membership_checkout.reason === "seller_receiving"
+        ? t("subscribeUnavailableSeller", "O líder ainda não configurou os recebimentos. Fale com ele para entrar.")
+        : t("subscribeUnavailableMin", "A mensalidade desta comunidade ainda não pode ser paga por aqui. Fale com o líder.")
+      : null
+  const escrowSub = community?.viewer_sub?.rail === "asaas_escrow" ? community.viewer_sub : null
   const feedLocked = isPrivate && !isMember
   const monthlyCents = Number(community?.monthly_cents || 0)
 
@@ -1404,22 +1424,72 @@ export function CommunityDetail({ id, embed }: { id: string; embed?: CommunityEm
   }, [editingSubject, subjectKind, carDraft.brand_code])
 
   // Comunidade privada: cria o checkout da assinatura mensal e redireciona.
+  // No trilho de custódia o Pix é da conta do líder e exige o CPF de quem paga: a conta sem CPF recebe
+  // `code: buyer_document` e a tela pede o número.
+  const [needDoc, setNeedDoc] = useState(false)
+  const [buyerDoc, setBuyerDoc] = useState("")
   const startMembershipCheckout = useCallback(async () => {
     const token = getToken()
     if (!token) { setActionMsg(t("loginToJoin", "Entre para participar")); return }
     setBusy(true); setActionMsg(null)
     try {
+      const doc = buyerDoc.replace(/\D/g, "")
       const res = await fetch(`/api/communities/${id}/membership/checkout`, {
-        method: "POST", headers: { Authorization: `Bearer ${token}` },
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(needDoc && doc ? { buyer_document: doc } : {}),
       })
       const data = await res.json()
+      if (data?.code === "buyer_document") {
+        setNeedDoc(true)
+        setActionMsg(t("buyNeedDoc", "Informe o CPF de quem vai pagar o Pix."))
+        setBusy(false)
+        return
+      }
       if (!res.ok || !data.checkout_url) throw new Error(data.error || t("subscribeError", "Não foi possível iniciar a assinatura."))
       window.location.href = data.checkout_url
     } catch (err) {
       setActionMsg(err instanceof Error ? err.message : t("subscribeError", "Não foi possível iniciar a assinatura."))
       setBusy(false)
     }
+  }, [id, t, needDoc, buyerDoc])
+
+  // Membro pagante no trilho de custódia: o Pix do mês e "cancelar no fim do ciclo".
+  const payMonthlyBill = useCallback(async () => {
+    const token = getToken()
+    if (!token) return
+    setBusy(true); setActionMsg(null)
+    try {
+      const res = await fetch(`/api/communities/${id}/membership/bill`, { headers: { Authorization: `Bearer ${token}` } })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || t("billError", "Não foi possível abrir a mensalidade."))
+      if (data?.bill?.pay_url) { window.location.href = data.bill.pay_url; return }
+      setActionMsg(t("billNone", "Nenhuma mensalidade em aberto agora. O Pix do próximo mês aparece aqui perto do vencimento."))
+    } catch (err) {
+      setActionMsg(err instanceof Error ? err.message : t("billError", "Não foi possível abrir a mensalidade."))
+    }
+    setBusy(false)
   }, [id, t])
+
+  const cancelMonthly = async () => {
+    const token = getToken()
+    if (!token) return
+    if (!window.confirm(t("cancelMonthlyConfirm", "Cancelar a mensalidade? Você para de pagar agora e continua membro até o fim do mês já pago."))) return
+    setBusy(true); setActionMsg(null)
+    try {
+      const res = await fetch(`/api/communities/${id}/membership/cancel`, { method: "POST", headers: { Authorization: `Bearer ${token}` } })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || t("cancelMonthlyError", "Não foi possível cancelar a mensalidade."))
+      setActionMsg(
+        data.access_until
+          ? t("cancelMonthlyDone", "Mensalidade cancelada. Você continua membro até {date}.").replace("{date}", fmtDay(data.access_until))
+          : t("cancelMonthlyDoneNow", "Mensalidade cancelada.")
+      )
+      await loadAll()
+    } catch (err) {
+      setActionMsg(err instanceof Error ? err.message : t("cancelMonthlyError", "Não foi possível cancelar a mensalidade."))
+    } finally { setBusy(false) }
+  }
 
   const joinOrLeave = async (action: "join" | "leave") => {
     const token = getToken()
@@ -2207,10 +2277,33 @@ export function CommunityDetail({ id, embed }: { id: string; embed?: CommunityEm
             <div className="pb-1">
               {myMembership ? (
                 myMembership.role !== "leader" ? (
-                  <button type="button" disabled={busy} onClick={() => joinOrLeave("leave")}
-                    className="border-2 border-[#0B0B0D] bg-[#15120E] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.12em] text-[#F5F1E8] disabled:opacity-60">
-                    {busy ? t("leaving", "Saindo...") : t("leave", "Sair")}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {escrowSub && (
+                      <span className="border-2 border-[#0B0B0D] bg-[#15120E] px-3 py-2 text-[11px] font-bold text-[#9A938A]">
+                        {escrowSub.status === "canceled"
+                          ? t("monthlyValidUntil", "Mensalidade cancelada · vale até {date}").replace("{date}", fmtDay(escrowSub.access_until))
+                          : escrowSub.status === "past_due"
+                            ? t("monthlyOverdue", "Mensalidade vencida · pague para continuar")
+                            : t("monthlyPaidUntil", "Mensalidade paga até {date}").replace("{date}", fmtDay(escrowSub.paid_until))}
+                      </span>
+                    )}
+                    {escrowSub && escrowSub.status !== "canceled" && (
+                      <>
+                        <button type="button" disabled={busy} onClick={payMonthlyBill}
+                          className="border-2 border-[#0B0B0D] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.12em] text-[#0B0B0D] disabled:opacity-60" style={{ background: accent }}>
+                          {t("payMonthly", "Pagar mensalidade")}
+                        </button>
+                        <button type="button" disabled={busy} onClick={cancelMonthly}
+                          className="border-2 border-[#0B0B0D] bg-[#15120E] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.12em] text-[#F5F1E8] disabled:opacity-60">
+                          {t("cancelMonthly", "Cancelar mensalidade")}
+                        </button>
+                      </>
+                    )}
+                    <button type="button" disabled={busy} onClick={() => joinOrLeave("leave")}
+                      className="border-2 border-[#0B0B0D] bg-[#15120E] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.12em] text-[#F5F1E8] disabled:opacity-60">
+                      {busy ? t("leaving", "Saindo...") : t("leave", "Sair")}
+                    </button>
+                  </div>
                 ) : null
               ) : isSubjectPlatform ? (
                 // PLATAFORMA (pet/carro, mig 262): ninguém entra — o feed já é
@@ -2231,6 +2324,10 @@ export function CommunityDetail({ id, embed }: { id: string; embed?: CommunityEm
                 // a recusa depois do clique.
                 <span className="inline-flex items-center gap-1.5 border-2 border-[#0B0B0D] bg-[#15120E] px-4 py-2 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#9A938A]">
                   <Lock className="h-3.5 w-3.5" /> {t("membersLocked", "Ainda não aceita membros")}
+                </span>
+              ) : membershipUnavailable ? (
+                <span className="inline-flex max-w-xs items-center gap-1.5 border-2 border-[#0B0B0D] bg-[#15120E] px-4 py-2 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#9A938A]">
+                  <Lock className="h-3.5 w-3.5 shrink-0" /> {membershipUnavailable}
                 </span>
               ) : (
                 <button type="button" disabled={busy} onClick={() => (isPrivate ? startMembershipCheckout() : joinOrLeave("join"))}
@@ -2852,6 +2949,29 @@ export function CommunityDetail({ id, embed }: { id: string; embed?: CommunityEm
         </div>
       )}
 
+      {needDoc && !myMembership && !isLeader && (
+        <div className="relative z-10 mx-auto mt-3 flex max-w-5xl flex-wrap items-end gap-2 px-0 md:px-10">
+          <label className="block w-full max-w-xs">
+            <span className="text-[10px] font-black uppercase tracking-[0.16em] text-[#9A938A]">
+              {t("buyDocLabel", "CPF de quem paga")}
+            </span>
+            <input
+              inputMode="numeric"
+              autoComplete="off"
+              value={buyerDoc}
+              onChange={(e) => setBuyerDoc(e.target.value.slice(0, 18))}
+              className="mt-1 w-full border-2 border-[#0B0B0D] bg-[#F5F1E8] px-3 py-2 text-sm font-bold text-[#0B0B0D] outline-none focus:border-[#F2B705]"
+              placeholder="000.000.000-00"
+            />
+          </label>
+          <button type="button" onClick={startMembershipCheckout}
+            disabled={busy || (buyerDoc.replace(/\D/g, "").length !== 11 && buyerDoc.replace(/\D/g, "").length !== 14)}
+            className="border-2 border-[#0B0B0D] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.12em] text-[#0B0B0D] disabled:opacity-60" style={{ background: accent }}>
+            {t("subscribeGeneratePix", "Gerar o Pix")}
+          </button>
+        </div>
+      )}
+
       {/* ⚠️ A GAVETA DOS NÚMEROS SAIU DAQUI (2026-09-23).
 
           Ela era um SIDEBAR com a pontinha da seta na borda direita, e
@@ -2983,11 +3103,22 @@ export function CommunityDetail({ id, embed }: { id: string; embed?: CommunityEm
                   <p className="mx-auto mt-2 max-w-sm text-sm text-[#9A938A]">
                     {t("lockedText", "O feed é exclusivo para membros. Assine para entrar e ver tudo que acontece aqui dentro.")}
                   </p>
-                  <button type="button" disabled={busy} onClick={startMembershipCheckout}
-                    className="mt-5 inline-flex items-center gap-2 border-2 border-[#0B0B0D] px-6 py-2.5 text-xs font-extrabold uppercase tracking-[0.12em] text-[#0B0B0D] disabled:opacity-60"
-                    style={{ background: accent }}>
-                    <Lock className="h-4 w-4" /> {t("subscribeJoin", "Assinar")} · {fmtBRL(monthlyCents)}/{t("perMonthShort", "mês")}
-                  </button>
+                  {membershipUnavailable ? (
+                    <p className="mx-auto mt-5 max-w-sm border-2 border-dashed border-[#9A938A]/60 px-3 py-2 text-xs font-bold text-[#9A938A]">
+                      {membershipUnavailable}
+                    </p>
+                  ) : (
+                    <button type="button" disabled={busy} onClick={startMembershipCheckout}
+                      className="mt-5 inline-flex items-center gap-2 border-2 border-[#0B0B0D] px-6 py-2.5 text-xs font-extrabold uppercase tracking-[0.12em] text-[#0B0B0D] disabled:opacity-60"
+                      style={{ background: accent }}>
+                      <Lock className="h-4 w-4" /> {t("subscribeJoin", "Assinar")} · {fmtBRL(monthlyCents)}/{t("perMonthShort", "mês")}
+                    </button>
+                  )}
+                  {community.membership_checkout?.rail === "asaas_escrow" && !membershipUnavailable && (
+                    <p className="mx-auto mt-3 max-w-sm text-[11px] text-[#9A938A]">
+                      {t("subscribeEscrowNote", "Pagamento por Pix, todo mês. Cada mensalidade fica 8 dias em garantia antes de chegar ao líder. Dá para cancelar quando quiser e continuar até o fim do mês pago.")}
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-4">
