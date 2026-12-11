@@ -109,7 +109,27 @@ const ADS = {
   useWallet: ["Usar a carteira ({valor})", "Use the wallet ({valor})", "Usar la billetera ({valor})"],
 }
 
-const GROUPS = { AdsWallet: ADS_WALLET, Ads: ADS }
+// B8: painel do afiliado na Carteira (regra fiscal dos afiliados).
+const WALLET = {
+  affFiscalGoldTitle: ["Sua comissão é paga em Gold", "Your commission is paid in Gold", "Tu comisión se paga en Gold"],
+  affFiscalPixTitle: [
+    "Sua comissão é paga em R$ com nota fiscal",
+    "Your commission is paid in R$ with an invoice",
+    "Tu comisión se paga en R$ con factura",
+  ],
+  affFiscalGoldBody: [
+    "Sem CNPJ (MEI ou empresa) nos dados de recebimento, a comissão entra como Gold na sua carteira (1 Gold = R$ 1) e não pode ser sacada. Para receber em R$, cadastre o CNPJ do seu MEI abaixo.",
+    "Without a CNPJ (MEI or company) in your payout details, the commission goes into your wallet as Gold (1 Gold = R$ 1) and cannot be withdrawn. To be paid in R$, add your MEI's CNPJ below.",
+    "Sin CNPJ (MEI o empresa) en los datos de cobro, la comisión entra como Gold en tu billetera (1 Gold = R$ 1) y no se puede retirar. Para cobrar en R$, registra el CNPJ de tu MEI abajo.",
+  ],
+  affFiscalPixBody: [
+    "Com CNPJ cadastrado, o Pix sai depois que você emitir a NFS-e da comissão para a Freelandoo. A equipe passa o valor e os dados da nota.",
+    "With a CNPJ on file, the Pix is sent after you issue the commission's NFS-e to Freelandoo. The team sends you the amount and the invoice details.",
+    "Con CNPJ registrado, el Pix sale después de que emitas la NFS-e de la comisión a Freelandoo. El equipo te pasa el monto y los datos de la factura.",
+  ],
+}
+
+const GROUPS = { AdsWallet: ADS_WALLET, Ads: ADS, Wallet: WALLET }
 // Chaves cujo valor mudou depois de publicadas (sobrescreve).
 const OVERRIDE = {}
 

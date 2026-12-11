@@ -4315,7 +4315,11 @@
     "bkBill": "fatura",
     "bkBalance": "saldo",
     "bankTag": "Banco",
-    "ofxTag": "Extrato"
+    "ofxTag": "Extrato",
+    "affFiscalGoldTitle": "Sua comissão é paga em Gold",
+    "affFiscalPixTitle": "Sua comissão é paga em R$ com nota fiscal",
+    "affFiscalGoldBody": "Sem CNPJ (MEI ou empresa) nos dados de recebimento, a comissão entra como Gold na sua carteira (1 Gold = R$ 1) e não pode ser sacada. Para receber em R$, cadastre o CNPJ do seu MEI abaixo.",
+    "affFiscalPixBody": "Com CNPJ cadastrado, o Pix sai depois que você emitir a NFS-e da comissão para a Freelandoo. A equipe passa o valor e os dados da nota."
   },
   "Polens": {
     "eyebrow": "Pacotes de Gold",

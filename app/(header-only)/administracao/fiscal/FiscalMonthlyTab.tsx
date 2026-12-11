@@ -69,6 +69,17 @@ type Report = {
     ceiling: { limitCents: number; yearToDateCents: number; rolling12Cents: number; pct: number; remainingCents: number; alert: boolean; alertAt: number }
   }
   nfse: { counts: Record<string, number>; missingDoc: number; pendingBaseCents: number; total: number }
+  // B8: comissões de afiliado pagas no mês (despesa). Ausente em resposta antiga.
+  affiliates?: {
+    available: boolean
+    pixWithNfseCents?: number
+    pixWithNfseBatches?: number
+    pixLegacyCents?: number
+    pixLegacyBatches?: number
+    goldCommissionCents?: number
+    goldAmount?: number
+    goldBatches?: number
+  }
 }
 
 const PANEL = "mt-4 border-2 border-[#0B0B0D] bg-[#15120E] p-4 shadow-[6px_6px_0_0_#F2B705]"
@@ -364,6 +375,27 @@ export default function FiscalMonthlyTab({ say }: { say: (ok: boolean, msg: stri
               <span className="border-2 border-[#0B0B0D] bg-[#3B2A10] px-2 py-1">Sem documento: <strong>{data.nfse.missingDoc}</strong></span>
             )}
           </div>
+          {data.affiliates?.available && (
+            <>
+              <h3 className="mt-5 text-sm font-bold">Comissões de afiliado pagas (despesa)</h3>
+              <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                <span className="border-2 border-[#0B0B0D] bg-[#0b0804] px-2 py-1">
+                  R$ com NFS-e do afiliado: <strong>{brl(data.affiliates.pixWithNfseCents ?? 0)}</strong> ({data.affiliates.pixWithNfseBatches ?? 0} lote(s))
+                </span>
+                <span className={`border-2 border-[#0B0B0D] px-2 py-1 ${(data.affiliates.pixLegacyBatches ?? 0) > 0 ? "bg-[#3B2A10]" : "bg-[#0b0804]"}`}>
+                  R$ fora da regra fiscal: <strong>{brl(data.affiliates.pixLegacyCents ?? 0)}</strong> ({data.affiliates.pixLegacyBatches ?? 0} lote(s))
+                </span>
+                <span className="border-2 border-[#0B0B0D] bg-[#0b0804] px-2 py-1">
+                  Gold: <strong>{data.affiliates.goldAmount ?? 0}</strong> ({brl(data.affiliates.goldCommissionCents ?? 0)}, {data.affiliates.goldBatches ?? 0} lote(s))
+                </span>
+              </div>
+              {(data.affiliates.pixLegacyBatches ?? 0) > 0 && (
+                <p className="mt-1 text-[11px] text-[#9A938A]">
+                  Pagamento em R$ sem a regra fiscal: se foi a pessoa física, conferir com o contador (RPA com INSS e IRRF).
+                </p>
+              )}
+            </>
+          )}
           {T.available && (T.obligations?.length ?? 0) > 0 && (
             <p className="mt-3 text-[11px] text-[#9A938A]">
               Guias do mês: {T.obligations!.map((o) => `${o.name} vence ${dateLabel(o.dueDate)} (${o.status === "paid" ? `paga ${dateLabel(o.paidAt)}` : "a pagar"})`).join(" · ")}

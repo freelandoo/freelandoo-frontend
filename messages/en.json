@@ -4901,7 +4901,11 @@
     "bkBill": "bill",
     "bkBalance": "balance",
     "bankTag": "Bank",
-    "ofxTag": "Statement"
+    "ofxTag": "Statement",
+    "affFiscalGoldTitle": "Your commission is paid in Gold",
+    "affFiscalPixTitle": "Your commission is paid in R$ with an invoice",
+    "affFiscalGoldBody": "Without a CNPJ (MEI or company) in your payout details, the commission goes into your wallet as Gold (1 Gold = R$ 1) and cannot be withdrawn. To be paid in R$, add your MEI's CNPJ below.",
+    "affFiscalPixBody": "With a CNPJ on file, the Pix is sent after you issue the commission's NFS-e to Freelandoo. The team sends you the amount and the invoice details."
   },
   "Polens": {
     "eyebrow": "Gold packages",

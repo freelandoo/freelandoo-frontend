@@ -115,6 +115,8 @@ export function AfiliadoPanel() {
   const [mmRows, setMmRows] = useState<MmConversion[]>([])
   const [loading, setLoading] = useState(true)
 
+  // Regra fiscal (master §12): com CNPJ recebe em R$ com nota; sem CNPJ, em Gold.
+  const [fiscal, setFiscal] = useState<{ rule_on: boolean; mode: "pix_legacy" | "pix_nfse" | "gold" } | null>(null)
   const [pixForm, setPixForm] = useState({ pix_key: "", pix_key_type: "", legal_name: "", tax_id: "" })
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -134,6 +136,7 @@ export function AfiliadoPanel() {
       const data = await res.json()
       setAffiliate(data.affiliate || null)
       setRule(data.default_rule || null)
+      setFiscal(data.fiscal || null)
       if (data.affiliate) {
         setPixForm({
           pix_key: data.affiliate.pix_key || "",
@@ -246,6 +249,30 @@ export function AfiliadoPanel() {
           <Percent className="h-3 w-3" />
           {tr("kindAffiliate", "Afiliado")} · {affiliate.status}
         </span>
+      )}
+
+      {affiliate && fiscal?.rule_on && (
+        <div className="flex items-start gap-3 border-2 border-[#F1EDE2]/25 bg-[#1D1810] p-4" data-testid="affiliate-fiscal-mode">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" style={{ color: GREEN }} />
+          <div className="text-[13px] text-[#C9C2B6]">
+            <p className="font-bold text-[#F1EDE2]">
+              {fiscal.mode === "gold"
+                ? tr("affFiscalGoldTitle", "Sua comissão é paga em Gold")
+                : tr("affFiscalPixTitle", "Sua comissão é paga em R$ com nota fiscal")}
+            </p>
+            <p>
+              {fiscal.mode === "gold"
+                ? tr(
+                    "affFiscalGoldBody",
+                    "Sem CNPJ (MEI ou empresa) nos dados de recebimento, a comissão entra como Gold na sua carteira (1 Gold = R$ 1) e não pode ser sacada. Para receber em R$, cadastre o CNPJ do seu MEI abaixo."
+                  )
+                : tr(
+                    "affFiscalPixBody",
+                    "Com CNPJ cadastrado, o Pix sai depois que você emitir a NFS-e da comissão para a Freelandoo. A equipe passa o valor e os dados da nota."
+                  )}
+            </p>
+          </div>
+        </div>
       )}
 
       {!affiliate && (
