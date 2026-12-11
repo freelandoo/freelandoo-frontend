@@ -171,25 +171,25 @@ export default function AdsWalletPage() {
       ) : (
         <>
           {/* placar */}
-          <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <motion.div className="fa-card p-4" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
               <div className="fa-label flex items-center gap-2">
                 <Wallet className="h-3.5 w-3.5" />
                 {t("balance", "Saldo")}
               </div>
-              <div className="fa-display mt-2 text-5xl" style={{ color: "var(--fa-y)" }}>
+              <div className="fa-display mt-2 text-3xl sm:text-5xl" style={{ color: "var(--fa-y)" }}>
                 <CountUp value={data.balance_cents} format={brl} />
               </div>
             </motion.div>
             <motion.div className="fa-card p-4" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
               <div className="fa-label">{t("spent", "Já gasto em anúncios")}</div>
-              <div className="fa-display mt-2 text-5xl">
+              <div className="fa-display mt-2 text-3xl sm:text-5xl">
                 <CountUp value={data.spent_cents} format={brl} />
               </div>
             </motion.div>
-            <motion.div className="fa-card p-4" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+            <motion.div className="fa-card col-span-2 p-4 sm:col-span-1" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
               <div className="fa-label">{t("refundable", "Pode voltar para você")}</div>
-              <div className="fa-display mt-2 text-5xl">
+              <div className="fa-display mt-2 text-3xl sm:text-5xl">
                 <CountUp value={data.refundable_cents} format={brl} />
               </div>
               <button type="button" onClick={refund} disabled={refunding || data.refundable_cents <= 0} className="fa-btn fa-btn-ghost mt-4 w-full">
@@ -250,7 +250,7 @@ export default function AdsWalletPage() {
           {/* campanhas da carteira */}
           <div className="mt-12 flex items-center gap-3">
             <h2 className="fa-label">{t("campaigns", "Campanhas da carteira")}</h2>
-            <Link href="/impulsionar/novo" className="fa-btn fa-btn-ghost ml-auto px-3 py-2">
+            <Link href="/impulsionar/novo" className="fa-btn fa-btn-ghost ml-auto shrink-0 whitespace-nowrap px-3 py-2">
               <Plus className="h-4 w-4" />
               {t("newCampaign", "Nova campanha")}
             </Link>
