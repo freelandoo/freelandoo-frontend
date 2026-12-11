@@ -3980,7 +3980,11 @@
     "deliveryDelivered": "{who} marcou o seu delivery como entregue — confirme o recebimento",
     "deliveryConfirmed": "Entrega confirmada — o valor foi para a sua carteira",
     "deliveryCanceled": "Quem ia levar o seu delivery desistiu — o chamado voltou a ficar aberto",
-    "deliveryProposal": "{who} fez uma proposta no seu delivery"
+    "deliveryProposal": "{who} fez uma proposta no seu delivery",
+    "escrowDisputeOpened": "Um comprador contestou uma venda sua — responda em até 48 h",
+    "escrowDisputeAnswered": "O vendedor respondeu à sua contestação — a decisão sai em breve",
+    "escrowDisputeRefunded": "Contestação decidida: o valor foi devolvido ao comprador",
+    "escrowDisputeReleased": "Contestação decidida: o valor foi liberado ao vendedor"
   },
   "Payments": {
     "statusRefundedMale": "Reembolsado",
@@ -18810,7 +18814,17 @@
     "revenue": "Faturamento mensal aproximado (R$)",
     "income": "Renda mensal aproximada (R$)",
     "submit": "Abrir conta de recebimento",
-    "dataUse": "Usamos estes dados só para abrir a sua conta de recebimento."
+    "dataUse": "Usamos estes dados só para abrir a sua conta de recebimento.",
+    "disputesTitle": "Contestações",
+    "disputesHelp": "O comprador contestou estas vendas. O valor fica parado até a equipe decidir. Conte o seu lado uma vez, em até 48 horas.",
+    "disputeOpenedOn": "Contestada em {date}",
+    "buyerReason": "Motivo do comprador",
+    "yourAnswer": "Sua resposta",
+    "answerUntil": "Sua resposta (até {date})",
+    "answerPlaceholder": "Ex.: enviei no dia 10, código de rastreio AB123...",
+    "sendAnswer": "Enviar resposta",
+    "respondError": "Não foi possível enviar a resposta.",
+    "awaitingTeam": "Aguardando a decisão da equipe."
   },
   "AdsWallet": {
     "heroScript": "saldo para anunciar",

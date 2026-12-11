@@ -4566,7 +4566,11 @@
     "deliveryDelivered": "{who} marked your delivery as delivered — confirm you received it",
     "deliveryConfirmed": "Delivery confirmed — the amount went to your wallet",
     "deliveryCanceled": "Your courier gave up — the request is open again",
-    "deliveryProposal": "{who} made a proposal on your delivery"
+    "deliveryProposal": "{who} made a proposal on your delivery",
+    "escrowDisputeOpened": "A buyer disputed one of your sales — reply within 48 h",
+    "escrowDisputeAnswered": "The seller replied to your dispute — a decision is coming soon",
+    "escrowDisputeRefunded": "Dispute decided: the money was refunded to the buyer",
+    "escrowDisputeReleased": "Dispute decided: the money was released to the seller"
   },
   "Payments": {
     "statusRefundedMale": "Refunded",
@@ -19396,7 +19400,17 @@
     "revenue": "Approximate monthly revenue (R$)",
     "income": "Approximate monthly income (R$)",
     "submit": "Open payout account",
-    "dataUse": "We use this information only to open your payout account."
+    "dataUse": "We use this information only to open your payout account.",
+    "disputesTitle": "Disputes",
+    "disputesHelp": "The buyer disputed these sales. The money stays on hold until our team decides. Tell your side once, within 48 hours.",
+    "disputeOpenedOn": "Disputed on {date}",
+    "buyerReason": "Buyer's reason",
+    "yourAnswer": "Your answer",
+    "answerUntil": "Your answer (by {date})",
+    "answerPlaceholder": "E.g.: I shipped it on the 10th, tracking code AB123...",
+    "sendAnswer": "Send answer",
+    "respondError": "Could not send your answer.",
+    "awaitingTeam": "Awaiting our team's decision."
   },
   "AdsWallet": {
     "heroScript": "balance to advertise",

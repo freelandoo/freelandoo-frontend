@@ -132,9 +132,52 @@ const RECEBIMENTOS = {
     "We use this information only to open your payout account.",
     "Usamos estos datos solo para abrir tu cuenta de cobro.",
   ],
+  // A5 — contestação (vendedor responde em /recebimentos)
+  disputesTitle: ["Contestações", "Disputes", "Reclamaciones"],
+  disputesHelp: [
+    "O comprador contestou estas vendas. O valor fica parado até a equipe decidir. Conte o seu lado uma vez, em até 48 horas.",
+    "The buyer disputed these sales. The money stays on hold until our team decides. Tell your side once, within 48 hours.",
+    "El comprador reclamó estas ventas. El dinero queda retenido hasta que el equipo decida. Cuenta tu versión una vez, en hasta 48 horas.",
+  ],
+  disputeOpenedOn: ["Contestada em {date}", "Disputed on {date}", "Reclamada el {date}"],
+  buyerReason: ["Motivo do comprador", "Buyer's reason", "Motivo del comprador"],
+  yourAnswer: ["Sua resposta", "Your answer", "Tu respuesta"],
+  answerUntil: ["Sua resposta (até {date})", "Your answer (by {date})", "Tu respuesta (hasta el {date})"],
+  answerPlaceholder: [
+    "Ex.: enviei no dia 10, código de rastreio AB123...",
+    "E.g.: I shipped it on the 10th, tracking code AB123...",
+    "Ej.: lo envié el día 10, código de seguimiento AB123...",
+  ],
+  sendAnswer: ["Enviar resposta", "Send answer", "Enviar respuesta"],
+  respondError: ["Não foi possível enviar a resposta.", "Could not send your answer.", "No se pudo enviar la respuesta."],
+  awaitingTeam: ["Aguardando a decisão da equipe.", "Awaiting our team's decision.", "Esperando la decisión del equipo."],
 }
 
-const GROUPS = { Recebimentos: RECEBIMENTOS }
+// A5 — avisos do sino da garantia de 8 dias
+const NOTIFICATIONS = {
+  escrowDisputeOpened: [
+    "Um comprador contestou uma venda sua — responda em até 48 h",
+    "A buyer disputed one of your sales — reply within 48 h",
+    "Un comprador reclamó una de tus ventas — responde en hasta 48 h",
+  ],
+  escrowDisputeAnswered: [
+    "O vendedor respondeu à sua contestação — a decisão sai em breve",
+    "The seller replied to your dispute — a decision is coming soon",
+    "El vendedor respondió a tu reclamación — la decisión saldrá pronto",
+  ],
+  escrowDisputeRefunded: [
+    "Contestação decidida: o valor foi devolvido ao comprador",
+    "Dispute decided: the money was refunded to the buyer",
+    "Reclamación decidida: el valor fue devuelto al comprador",
+  ],
+  escrowDisputeReleased: [
+    "Contestação decidida: o valor foi liberado ao vendedor",
+    "Dispute decided: the money was released to the seller",
+    "Reclamación decidida: el valor fue liberado al vendedor",
+  ],
+}
+
+const GROUPS = { Recebimentos: RECEBIMENTOS, Notifications: NOTIFICATIONS }
 // Chaves cujo valor mudou depois de publicadas (sobrescreve).
 const OVERRIDE = {}
 

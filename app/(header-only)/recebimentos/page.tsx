@@ -153,6 +153,7 @@ export default function RecebimentosPage() {
         ) : null}
 
         {view.account && <Balances b={view.balances} />}
+        {view.account && <SalesDisputes />}
       </main>
     </PageShell>
   )
@@ -296,6 +297,129 @@ function BalanceCard({ label, value, hint }: { label: string; value: string; hin
       <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#0B0B0D]/60">{label}</p>
       <p className="fl-display mt-1 text-3xl leading-none">{value}</p>
       <p className="mt-2 text-xs font-bold text-[#0B0B0D]/60">{hint}</p>
+    </div>
+  )
+}
+
+// ───────────────────────────── Contestações ─────────────────────────────────
+
+type Sale = {
+  id_hold: number
+  amount_cents: number
+  status: "HELD" | "DISPUTED" | "RELEASED" | "REFUNDED"
+  release_at: string
+  dispute_opened_at: string | null
+  dispute_reason: string | null
+  seller_response_due_at: string | null
+  seller_response: string | null
+  decision: "RELEASE" | "REFUND" | null
+  can_respond: boolean
+}
+
+const ddmmhh = (iso: string) => {
+  const d = new Date(iso)
+  return `${ddmm(iso)} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+}
+
+/** Vendas em contestação: o vendedor lê o motivo e responde uma vez, em até 48 h. Quem decide é a equipe. */
+function SalesDisputes() {
+  const t = useTranslations("Recebimentos")
+  const [sales, setSales] = useState<Sale[] | null>(null)
+
+  const load = useCallback(async () => {
+    const r = await api("/vendas")
+    if (r.ok) setSales((r.data?.items || []) as Sale[])
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const open = (sales || []).filter((s) => s.status === "DISPUTED")
+  if (!open.length) return null
+
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="fl-display text-2xl text-[#F1EDE2]">{t("disputesTitle", "Contestações")}</h2>
+      <p className="text-sm font-bold text-[#C9C2B6]">
+        {t(
+          "disputesHelp",
+          "O comprador contestou estas vendas. O valor fica parado até a equipe decidir. Conte o seu lado uma vez, em até 48 horas."
+        )}
+      </p>
+      {open.map((s) => (
+        <DisputeCard key={s.id_hold} sale={s} onChange={load} />
+      ))}
+    </section>
+  )
+}
+
+function DisputeCard({ sale, onChange }: { sale: Sale; onChange: () => void }) {
+  const t = useTranslations("Recebimentos")
+  const [text, setText] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  const send = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!text.trim()) return
+    setBusy(true)
+    setErr(null)
+    try {
+      const r = await api(`/vendas/${sale.id_hold}/responder`, { method: "POST", body: JSON.stringify({ text }) })
+      if (!r.ok) throw new Error(r.data?.error || t("respondError", "Não foi possível enviar a resposta."))
+      onChange()
+    } catch (e2) {
+      setErr((e2 as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3 border-2 border-[#F2B705] bg-[#1D1810] p-4 text-sm text-[#F1EDE2]">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="fl-display text-xl">{brl(sale.amount_cents)}</span>
+        {sale.dispute_opened_at && (
+          <span className="text-xs font-bold text-[#C9C2B6]">
+            {t("disputeOpenedOn", "Contestada em {date}").replace("{date}", ddmmhh(sale.dispute_opened_at))}
+          </span>
+        )}
+      </div>
+      <div>
+        <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#F2B705]">{t("buyerReason", "Motivo do comprador")}</p>
+        <p className="mt-1 font-bold leading-relaxed">{sale.dispute_reason}</p>
+      </div>
+      {sale.seller_response ? (
+        <div>
+          <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#C9C2B6]">{t("yourAnswer", "Sua resposta")}</p>
+          <p className="mt-1 font-bold leading-relaxed">{sale.seller_response}</p>
+          <p className="mt-2 text-xs font-bold text-[#C9C2B6]">{t("awaitingTeam", "Aguardando a decisão da equipe.")}</p>
+        </div>
+      ) : sale.can_respond ? (
+        <form onSubmit={send} className="flex flex-col gap-2">
+          <label className="text-[11px] font-black uppercase tracking-[0.14em] text-[#C9C2B6]" htmlFor={`resp-${sale.id_hold}`}>
+            {sale.seller_response_due_at
+              ? t("answerUntil", "Sua resposta (até {date})").replace("{date}", ddmmhh(sale.seller_response_due_at))
+              : t("yourAnswer", "Sua resposta")}
+          </label>
+          <textarea
+            id={`resp-${sale.id_hold}`}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={1000}
+            rows={3}
+            className="w-full border-2 border-[#F1EDE2]/30 bg-[#0B0B0D] p-3 text-sm font-bold text-[#F1EDE2] outline-none focus:border-[#F2B705]"
+            placeholder={t("answerPlaceholder", "Ex.: enviei no dia 10, código de rastreio AB123...")}
+          />
+          {err && <p className="text-xs font-bold text-[#D6453D]">{err}</p>}
+          <button type="submit" disabled={busy || !text.trim()} className={cn(TABLOID_ACTION_CLASSES, "self-start disabled:opacity-50")}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("sendAnswer", "Enviar resposta")}
+          </button>
+        </form>
+      ) : (
+        <p className="text-xs font-bold text-[#C9C2B6]">{t("awaitingTeam", "Aguardando a decisão da equipe.")}</p>
+      )}
     </div>
   )
 }

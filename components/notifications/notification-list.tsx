@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Heart, MessageSquare, UserPlus, Mail, ShieldCheck, ShieldAlert, KeyRound, Package, GraduationCap, CalendarCheck, ClipboardList, PackageSearch, Users, Gift, DollarSign, Clock, Building2, Bot, Truck } from "lucide-react"
+import { Heart, MessageSquare, UserPlus, Mail, ShieldCheck, ShieldAlert, KeyRound, Package, GraduationCap, CalendarCheck, ClipboardList, PackageSearch, Users, Gift, DollarSign, Clock, Building2, Bot, Truck, Scale } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { cn } from "@/lib/utils"
@@ -183,6 +183,15 @@ function labelFor(item: NotificationItem, t: TFn) {
       return t("deliveryCanceled", "Quem ia levar o seu delivery desistiu — o chamado voltou a ficar aberto")
     case "delivery_proposal":
       return sub("deliveryProposal", "{who} fez uma proposta no seu delivery") + priceSuffix(item.payload)
+    // Garantia de 8 dias (trilho de custódia, A5).
+    case "escrow_dispute_opened":
+      return t("escrowDisputeOpened", "Um comprador contestou uma venda sua — responda em até 48 h")
+    case "escrow_dispute_answered":
+      return t("escrowDisputeAnswered", "O vendedor respondeu à sua contestação — a decisão sai em breve")
+    case "escrow_dispute_decided":
+      return (item.payload as { outcome?: string })?.outcome === "REFUND"
+        ? t("escrowDisputeRefunded", "Contestação decidida: o valor foi devolvido ao comprador")
+        : t("escrowDisputeReleased", "Contestação decidida: o valor foi liberado ao vendedor")
     case "like_received": return sub("likeReceived", "{who} curtiu seu portfólio")
     case "comment_received": return sub("commentReceived", "{who} comentou no seu portfólio")
     case "follow_received": return sub("followReceived", "{who} começou a seguir")
@@ -208,6 +217,9 @@ function iconFor(type: string) {
     case "delivery_confirmed":
     case "delivery_canceled":
     case "delivery_proposal": return <Truck className="h-3.5 w-3.5" />
+    case "escrow_dispute_opened":
+    case "escrow_dispute_answered":
+    case "escrow_dispute_decided": return <Scale className="h-3.5 w-3.5" />
     case "like_received": return <Heart className="h-3.5 w-3.5" />
     case "comment_received": return <MessageSquare className="h-3.5 w-3.5" />
     case "follow_received": return <UserPlus className="h-3.5 w-3.5" />
@@ -288,6 +300,12 @@ function hrefFor(item: NotificationItem): string {
       return "/wallet"
     case "affiliate_commission_released":
       return "/wallet"
+    // O vendedor responde em /recebimentos; a lista de compras do comprador chega com a venda (A8).
+    case "escrow_dispute_opened":
+    case "escrow_dispute_decided":
+      return "/recebimentos"
+    case "escrow_dispute_answered":
+      return "/pagamentos"
     case "subscription_expiring":
       return "/pagamentos"
     case "premium_expiring":

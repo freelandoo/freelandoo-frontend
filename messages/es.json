@@ -4546,7 +4546,11 @@
     "deliveryDelivered": "{who} marcó tu delivery como entregado — confirma la recepción",
     "deliveryConfirmed": "Entrega confirmada — el valor fue a tu billetera",
     "deliveryCanceled": "Quien iba a llevar tu delivery desistió — la solicitud volvió a estar abierta",
-    "deliveryProposal": "{who} hizo una propuesta en tu delivery"
+    "deliveryProposal": "{who} hizo una propuesta en tu delivery",
+    "escrowDisputeOpened": "Un comprador reclamó una de tus ventas — responde en hasta 48 h",
+    "escrowDisputeAnswered": "El vendedor respondió a tu reclamación — la decisión saldrá pronto",
+    "escrowDisputeRefunded": "Reclamación decidida: el valor fue devuelto al comprador",
+    "escrowDisputeReleased": "Reclamación decidida: el valor fue liberado al vendedor"
   },
   "Payments": {
     "statusRefundedMale": "Reembolsado",
@@ -19376,7 +19380,17 @@
     "revenue": "Facturación mensual aproximada (R$)",
     "income": "Ingresos mensuales aproximados (R$)",
     "submit": "Abrir cuenta de cobro",
-    "dataUse": "Usamos estos datos solo para abrir tu cuenta de cobro."
+    "dataUse": "Usamos estos datos solo para abrir tu cuenta de cobro.",
+    "disputesTitle": "Reclamaciones",
+    "disputesHelp": "El comprador reclamó estas ventas. El dinero queda retenido hasta que el equipo decida. Cuenta tu versión una vez, en hasta 48 horas.",
+    "disputeOpenedOn": "Reclamada el {date}",
+    "buyerReason": "Motivo del comprador",
+    "yourAnswer": "Tu respuesta",
+    "answerUntil": "Tu respuesta (hasta el {date})",
+    "answerPlaceholder": "Ej.: lo envié el día 10, código de seguimiento AB123...",
+    "sendAnswer": "Enviar respuesta",
+    "respondError": "No se pudo enviar la respuesta.",
+    "awaitingTeam": "Esperando la decisión del equipo."
   },
   "AdsWallet": {
     "heroScript": "saldo para anunciar",
