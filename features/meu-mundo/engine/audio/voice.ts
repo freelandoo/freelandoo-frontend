@@ -129,10 +129,12 @@ function wire(a: HTMLAudioElement) {
 
 let shifter: AudioWorkletNode | null = null
 let shift = 1
+/** Teste do Alex (11/12): false = toda voz toca no tom do arquivo, sem descer pelo corpo. true volta o tom por corpo. */
+const BODY_TONE = false
 
 /** O tom desta fala: o degrau do corpo se for do personagem; o normal nas outras. */
 function applyTone(a: HTMLAudioElement, id: string) {
-  const t = toneOf(heroIds.has(id) ? myPitch : 1)
+  const t = toneOf(BODY_TONE && heroIds.has(id) ? myPitch : 1)
   const m = a as HTMLAudioElement & { webkitPreservesPitch?: boolean; mozPreservesPitch?: boolean }
   const keep = t.rate === 1
   m.preservesPitch = keep
