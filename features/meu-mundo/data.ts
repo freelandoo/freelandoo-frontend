@@ -1708,7 +1708,7 @@ export type CharSaleBlock =
   | "birth" | "minor" | "cpf" | "verified" | "openMax"
   // A7 (11/12/2026): comprado em R$ ainda na garantia / travado por estorno depois dela
   | "warranty" | "lockedDispute"
-export interface CharSaleRules { version: string; priceMinCents: number; priceMaxCents: number; platformFeePct: number; minAge: number; openMax: number }
+export interface CharSaleRules { version: string; priceMinCents: number; priceMaxCents: number; platformFeePct: number; minAge: number; openMax: number; payMinCents?: number; payMaxCents?: number }
 export interface CharSaleCharacter {
   id: string
   species: string
@@ -1734,3 +1734,62 @@ export interface CharSaleReceipt { receipt: { result: { op: string; listing: str
 export const postCharSaleList = (token: string, character: string, priceCents: number, key: string) => call<CharSaleReceipt>(token, "POST", "/char-sale/list", { character, priceCents, key })
 export const postCharSalePrice = (token: string, id: string, priceCents: number, key: string) => call<CharSaleReceipt>(token, "POST", `/char-sale/${encodeURIComponent(id)}/price`, { priceCents, key })
 export const postCharSaleCancel = (token: string, id: string, key: string) => call<CharSaleReceipt>(token, "POST", `/char-sale/${encodeURIComponent(id)}/cancel`, { key })
+// A6/A8 (11/12/2026): o lado do comprador — vitrine, compra por Pix (reserva de 30 min), minhas compras e vendas
+export interface CharSalePublicChar {
+  id: string
+  species: string | null
+  sex: string | null
+  petName: string | null
+  serialText: string | null
+  certCode: string | null
+  lineage: number | null
+  origin: string | null
+  rank: string | null
+}
+export interface CharSaleOffer {
+  id: string
+  priceCents: number
+  createdAt: string | null
+  seller: string | null
+  character: CharSalePublicChar
+  reserved: boolean
+  myOrder: string | null
+  payable: boolean
+}
+export interface CharSaleShop { rules: { payMinCents: number; payMaxCents: number; feePct: number | null }; buyer: { ready: boolean }; listings: CharSaleOffer[] }
+export const getCharSaleOpen = (token: string) => call<CharSaleShop>(token, "GET", "/char-sale/open")
+export type CharSaleOrderStatus = "pending" | "paid" | "expired" | "canceled" | "refunded_late" | "refunded" | "chargeback" | "chargeback_returned" | "chargeback_kept"
+export interface CharSaleOrderLite { id: string; listing: string; character: string; status: CharSaleOrderStatus; priceCents: number; expiresAt: string | null; paidAt: string | null; pix: { payload: string } | null }
+export const postCharSaleBuy = (token: string, listing: string) => call<{ order: CharSaleOrderLite }>(token, "POST", `/char-sale/${encodeURIComponent(listing)}/buy`, {})
+export const getCharSaleOrder = (token: string, id: string) => call<{ order: CharSaleOrderLite }>(token, "GET", `/char-sale/orders/${encodeURIComponent(id)}`)
+export interface CharSaleMyOrder {
+  id: string
+  role: "buyer" | "seller"
+  status: CharSaleOrderStatus
+  priceCents: number
+  feeCents: number | null
+  netCents: number | null
+  createdAt: string | null
+  paidAt: string | null
+  expiresAt: string | null
+  pix: { payload: string } | null
+  counterpart: string | null
+  character: CharSalePublicChar
+  hold: { id: number; status: "HELD" | "DISPUTED" | "RELEASED" | "REFUNDED"; releaseAt: string | null; disputed: boolean; canDispute: boolean } | null
+}
+export const getCharSaleOrders = (token: string) => call<{ orders: CharSaleMyOrder[] }>(token, "GET", "/char-sale/orders")
+// A8 — painel do admin (tela interna): faixa vigente, fila de revisão (D13) e estornos depois da garantia
+export interface CharSaleAdminParty { nick: string | null; name: string | null }
+export interface CharSaleAdmin {
+  rules: {
+    game: CharSaleRules
+    payMinCents: number
+    payMaxCents: number
+    route: { rail: string | null; feePercent: number; feeFixedCents: number; minCents: number | null; maxCents: number | null; releaseDays: number | null } | null
+  }
+  review: { id: string; priceCents: number; medianCents: number | null; createdAt: string | null; seller: CharSaleAdminParty; character: CharSalePublicChar }[]
+  chargebacks: { id: string; priceCents: number; paidAt: string | null; updatedAt: string | null; buyer: CharSaleAdminParty; seller: CharSaleAdminParty; withBuyer: boolean; character: CharSalePublicChar }[]
+}
+export const getCharSaleAdmin = (token: string) => call<CharSaleAdmin>(token, "GET", "/char-sale/admin")
+export const postCharSaleReview = (token: string, listing: string, approve: boolean) => call<{ ok: true }>(token, "POST", `/char-sale/${encodeURIComponent(listing)}/review`, { approve })
+export const postCharSaleChargeback = (token: string, order: string, decision: "return" | "keep") => call<{ ok: true; status: string }>(token, "POST", `/char-sale/orders/${encodeURIComponent(order)}/chargeback`, { decision })

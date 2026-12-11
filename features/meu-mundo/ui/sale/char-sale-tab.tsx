@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import dynamic from "next/dynamic"
 import { Loader2, Snowflake } from "lucide-react"
 import { toast } from "sonner"
 import { useTranslations } from "@/components/i18n/I18nProvider"
@@ -22,17 +23,17 @@ import { CharRankTagOf } from "../kit/rank-seal"
 import type { SlotShowcase } from "../../engine/slot-showcase"
 import { CharAr, CharPedestal } from "./char-pedestal"
 
-const bodyOf = (c: { species: string; sex: string | null; stage: string }) =>
+export const bodyOf = (c: { species: string; sex: string | null; stage: string }) =>
   (speciesBody(c.species, c.sex || "m", c.stage) as BodyId | null) ?? (speciesBody(c.species, c.sex || "m", "young") as BodyId | null)
-const portraitOf = (c: { species: string; sex: string | null; stage: string }) => {
+export const portraitOf = (c: { species: string; sex: string | null; stage: string }) => {
   const body = bodyOf(c)
   return (body && PORTRAIT[body]) || PORTRAIT.sergio
 }
-const pad2 = (n: number) => String(n).padStart(2, "0")
+export const pad2 = (n: number) => String(n).padStart(2, "0")
 
 type Tr = (key: string, fallback?: string) => string
 
-const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`)
+export const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`)
 /** "12,50" | "12.5" | "1.234,56" → centavos (null = inválido). */
 export function reaisToCents(raw: string): number | null {
   const v = raw.trim().replace(/^R\$\s*/i, "")
@@ -63,7 +64,7 @@ export function charSaleBlockText(code: CharSaleBlock, t: Tr): string {
 
 const SELLER_BLOCKS: CharSaleBlock[] = ["birth", "minor", "cpf", "verified"]
 
-export function CharSaleTab({ accent }: { accent: string }) {
+function CharSaleMineView({ accent }: { accent: string }) {
   const t = useTranslations("MeuMundo")
   const [data, setData] = useState<CharSaleMine | null>(null)
   const [state, setState] = useState<"loading" | "ready" | "off" | "error">("loading")
@@ -82,43 +83,11 @@ export function CharSaleTab({ accent }: { accent: string }) {
   useEffect(() => { void load() }, [load])
 
   // vitrine: os personagens girando nos cards (um motor para todos)
-  const showcaseRef = useRef<SlotShowcase | null>(null)
   const [viewing, setViewing] = useState<string | null>(null)
   const [ar, setAr] = useState<string | null>(null)
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
-  useEffect(() => {
-    if (!data?.characters.length) return
-    let cancelled = false
-    ;(async () => {
-      try {
-        const { SlotShowcase } = await import("../../engine/slot-showcase")
-        if (cancelled) return
-        const reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-        showcaseRef.current ??= new SlotShowcase(reduced)
-        const sc = showcaseRef.current
-        sc.clear()
-        document.querySelectorAll<HTMLCanvasElement>("canvas[data-mm-body]").forEach((cnv) => {
-          const slot = cnv.closest(".mm-slot")
-          const body = cnv.dataset.mmBody as BodyId | undefined
-          if (!slot || !body) return
-          sc.add(cnv, body, () => slot.classList.add("is-3d"))
-        })
-      } catch {
-        /* sem WebGL: fica o retrato do card */
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [data])
-  useEffect(() => () => {
-    showcaseRef.current?.dispose()
-    showcaseRef.current = null
-  }, [])
-  useEffect(() => {
-    showcaseRef.current?.setPaused(!!viewing || !!ar)
-  }, [viewing, ar])
+  useSlotShowcase(data?.characters.length ? data : null, !!viewing || !!ar)
 
   const [busy, setBusy] = useState<string | null>(null)
   const [draft, setDraft] = useState<Record<string, string>>({})
@@ -151,9 +120,12 @@ export function CharSaleTab({ accent }: { accent: string }) {
   const sellerBlock = data.seller.block && SELLER_BLOCKS.includes(data.seller.block) ? data.seller.block : null
   const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
   const rules = data.rules
+  // A8: a faixa que o Pix aceita (a rota pode ter mínimo maior que o do jogo); fora dela não dá para anunciar
+  const minC = Math.max(rules.priceMinCents, rules.payMinCents ?? 0)
+  const maxC = Math.min(rules.priceMaxCents, rules.payMaxCents ?? rules.priceMaxCents)
   const centsOf = (id: string) => {
     const c = reaisToCents(draft[id] ?? "")
-    return c != null && c >= rules.priceMinCents && c <= rules.priceMaxCents ? c : null
+    return c != null && c >= minC && c <= maxC ? c : null
   }
   const priceBox = (c: CharSaleCharacter, label: string, onGo: (cents: number) => void) => {
     const cents = centsOf(c.id)
@@ -227,8 +199,8 @@ export function CharSaleTab({ accent }: { accent: string }) {
           {t("csaleIntro", "Os personagens congelados no seu freezer. Marque quais quer vender e o preço em reais.")}{" "}
           <span className="text-white/45">
             {t("csaleRange", "De {min} a {max}; a plataforma fica com {fee}%.")
-              .replace("{min}", brl(data.rules.priceMinCents))
-              .replace("{max}", brl(data.rules.priceMaxCents))
+              .replace("{min}", brl(minC))
+              .replace("{max}", brl(maxC))
               .replace("{fee}", String(data.rules.platformFeePct))}
           </span>
         </p>
@@ -315,5 +287,79 @@ export function CharSaleTab({ accent }: { accent: string }) {
         ? createPortal(<CharAr body={arBody} name={arChar.petName || speciesName(arChar.species, t)} t={t} onClose={() => setAr(null)} />, document.body)
         : null}
     </section>
+  )
+}
+
+/** A vitrine dos cards: um motor Babylon fora da tela desenha os personagens de todos os `canvas[data-mm-body]`
+ *  dentro de `.mm-slot` (refaz quando `dep` muda; `dep` nulo = nada a desenhar). */
+export function useSlotShowcase(dep: unknown, paused: boolean) {
+  const showcaseRef = useRef<SlotShowcase | null>(null)
+  useEffect(() => {
+    if (!dep) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const { SlotShowcase } = await import("../../engine/slot-showcase")
+        if (cancelled) return
+        const reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+        showcaseRef.current ??= new SlotShowcase(reduced)
+        const sc = showcaseRef.current
+        sc.clear()
+        document.querySelectorAll<HTMLCanvasElement>("canvas[data-mm-body]").forEach((cnv) => {
+          const slot = cnv.closest(".mm-slot")
+          const body = cnv.dataset.mmBody as BodyId | undefined
+          if (!slot || !body) return
+          sc.add(cnv, body, () => slot.classList.add("is-3d"))
+        })
+      } catch {
+        /* sem WebGL: fica o retrato do card */
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [dep])
+  useEffect(() => () => {
+    showcaseRef.current?.dispose()
+    showcaseRef.current = null
+  }, [])
+  useEffect(() => {
+    showcaseRef.current?.setPaused(paused)
+  }, [paused])
+}
+
+const CharSaleShopView = dynamic(() => import("./char-sale-shop").then((m) => m.CharSaleShopView), { ssr: false })
+const CharSaleOrdersView = dynamic(() => import("./char-sale-shop").then((m) => m.CharSaleOrdersView), { ssr: false })
+
+/** A8 (11/12/2026): a aba da plataforma games com três partes — comprar, vender os meus e o histórico privado. */
+export function CharSaleTab({ accent }: { accent: string }) {
+  const t = useTranslations("MeuMundo")
+  const [part, setPart] = useState<"shop" | "mine" | "orders">("shop")
+  const parts: { id: typeof part; label: string }[] = [
+    { id: "shop", label: t("cshopTabShop", "Comprar") },
+    { id: "mine", label: t("cshopTabMine", "Vender os meus") },
+    { id: "orders", label: t("cshopTabOrders", "Compras e vendas") },
+  ]
+  return (
+    <div className="space-y-4">
+      <div role="tablist" aria-label={t("cshopTabs", "Personagens à venda")} className="flex flex-wrap gap-2">
+        {parts.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            role="tab"
+            aria-selected={part === p.id}
+            onClick={() => setPart(p.id)}
+            className="fl-sharp border px-3 py-1.5 text-xs font-bold uppercase tracking-[0.08em]"
+            style={part === p.id
+              ? { background: accent, color: "#0B0B0D", borderColor: "#0B0B0D", boxShadow: "2px 2px 0 #0B0B0D" }
+              : { background: "#15120E", color: "#F5F1E8", borderColor: "rgba(255,255,255,0.15)" }}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      {part === "shop" ? <CharSaleShopView accent={accent} /> : part === "mine" ? <CharSaleMineView accent={accent} /> : <CharSaleOrdersView accent={accent} />}
+    </div>
   )
 }

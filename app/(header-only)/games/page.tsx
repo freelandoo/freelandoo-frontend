@@ -229,7 +229,7 @@ export default function GamesPage() {
               className="border-2 border-[#0B0B0D] px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.12em]"
               style={view === "charSale" ? { background: PURPLE, color: "#F5F1E8" } : { background: "#15120E", color: "#F5F1E8" }}
             >
-              {tr("feedScopeCharSale", "Meus personagens à venda")}
+              {tr("feedScopeCharSale", "Personagens à venda")}
             </button>
           )}
         </div>
