@@ -192,6 +192,9 @@ function labelFor(item: NotificationItem, t: TFn) {
       return (item.payload as { outcome?: string })?.outcome === "REFUND"
         ? t("escrowDisputeRefunded", "Contestação decidida: o valor foi devolvido ao comprador")
         : t("escrowDisputeReleased", "Contestação decidida: o valor foi liberado ao vendedor")
+    // Habitualidade do vendedor pessoa física (fiscal, B9).
+    case "fiscal_habituality_alert":
+      return t("fiscalHabitualityAlert", "Você vendeu bastante este mês como pessoa física. Se vender sempre, pode precisar abrir um MEI.")
     case "like_received": return sub("likeReceived", "{who} curtiu seu portfólio")
     case "comment_received": return sub("commentReceived", "{who} comentou no seu portfólio")
     case "follow_received": return sub("followReceived", "{who} começou a seguir")
@@ -219,7 +222,8 @@ function iconFor(type: string) {
     case "delivery_proposal": return <Truck className="h-3.5 w-3.5" />
     case "escrow_dispute_opened":
     case "escrow_dispute_answered":
-    case "escrow_dispute_decided": return <Scale className="h-3.5 w-3.5" />
+    case "escrow_dispute_decided":
+    case "fiscal_habituality_alert": return <Scale className="h-3.5 w-3.5" />
     case "like_received": return <Heart className="h-3.5 w-3.5" />
     case "comment_received": return <MessageSquare className="h-3.5 w-3.5" />
     case "follow_received": return <UserPlus className="h-3.5 w-3.5" />
@@ -306,6 +310,8 @@ function hrefFor(item: NotificationItem): string {
       return "/recebimentos"
     case "escrow_dispute_answered":
       return "/pagamentos"
+    case "fiscal_habituality_alert":
+      return "/recebimentos"
     case "subscription_expiring":
       return "/pagamentos"
     case "premium_expiring":

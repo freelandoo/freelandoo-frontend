@@ -4550,7 +4550,8 @@
     "escrowDisputeOpened": "Un comprador reclamó una de tus ventas — responde en hasta 48 h",
     "escrowDisputeAnswered": "El vendedor respondió a tu reclamación — la decisión saldrá pronto",
     "escrowDisputeRefunded": "Reclamación decidida: el valor fue devuelto al comprador",
-    "escrowDisputeReleased": "Reclamación decidida: el valor fue liberado al vendedor"
+    "escrowDisputeReleased": "Reclamación decidida: el valor fue liberado al vendedor",
+    "fiscalHabitualityAlert": "Vendiste mucho este mes como persona física. Si vendes siempre, puede que necesites abrir un MEI."
   },
   "Payments": {
     "statusRefundedMale": "Reembolsado",

@@ -4570,7 +4570,8 @@
     "escrowDisputeOpened": "A buyer disputed one of your sales — reply within 48 h",
     "escrowDisputeAnswered": "The seller replied to your dispute — a decision is coming soon",
     "escrowDisputeRefunded": "Dispute decided: the money was refunded to the buyer",
-    "escrowDisputeReleased": "Dispute decided: the money was released to the seller"
+    "escrowDisputeReleased": "Dispute decided: the money was released to the seller",
+    "fiscalHabitualityAlert": "You sold a lot this month as an individual. If you sell regularly, you may need to register as a small business (MEI)."
   },
   "Payments": {
     "statusRefundedMale": "Refunded",

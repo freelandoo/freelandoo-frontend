@@ -3984,7 +3984,8 @@
     "escrowDisputeOpened": "Um comprador contestou uma venda sua — responda em até 48 h",
     "escrowDisputeAnswered": "O vendedor respondeu à sua contestação — a decisão sai em breve",
     "escrowDisputeRefunded": "Contestação decidida: o valor foi devolvido ao comprador",
-    "escrowDisputeReleased": "Contestação decidida: o valor foi liberado ao vendedor"
+    "escrowDisputeReleased": "Contestação decidida: o valor foi liberado ao vendedor",
+    "fiscalHabitualityAlert": "Você vendeu bastante este mês como pessoa física. Se vender sempre, pode precisar abrir um MEI."
   },
   "Payments": {
     "statusRefundedMale": "Reembolsado",

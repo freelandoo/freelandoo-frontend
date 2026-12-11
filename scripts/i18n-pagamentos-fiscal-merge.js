@@ -129,7 +129,16 @@ const WALLET = {
   ],
 }
 
-const GROUPS = { AdsWallet: ADS_WALLET, Ads: ADS, Wallet: WALLET }
+// B9: aviso de habitualidade ao vendedor pessoa física (master §11).
+const NOTIFICATIONS = {
+  fiscalHabitualityAlert: [
+    "Você vendeu bastante este mês como pessoa física. Se vender sempre, pode precisar abrir um MEI.",
+    "You sold a lot this month as an individual. If you sell regularly, you may need to register as a small business (MEI).",
+    "Vendiste mucho este mes como persona física. Si vendes siempre, puede que necesites abrir un MEI.",
+  ],
+}
+
+const GROUPS = { AdsWallet: ADS_WALLET, Ads: ADS, Wallet: WALLET, Notifications: NOTIFICATIONS }
 // Chaves cujo valor mudou depois de publicadas (sobrescreve).
 const OVERRIDE = {}
 

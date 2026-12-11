@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { AlertTriangle, Download, Loader2 } from "lucide-react"
 import { getToken } from "@/lib/auth"
 import { TabloidField, TabloidSelect, TABLOID_ACTION_CLASSES } from "@/components/tabloide"
+import FiscalHabitualityPanel, { type Habituality } from "./FiscalHabitualityPanel"
 
 type StreamRow = {
   revenueStream: string
@@ -28,7 +29,7 @@ type Obligation = { idObligation: string; name: string; status: string; dueDate:
 type Report = {
   month: string
   revenue: {
-    totals: { saleGrossCents: number; saleBaseCents: number; returnsBaseCents: number; netBaseCents: number; taxProvisionCents: number; sales: number }
+    totals: { saleGrossCents: number; saleBaseCents: number; returnsBaseCents: number; netBaseCents: number; taxProvisionCents: number; sales: number; cbsCents?: number; ibsCents?: number }
     byStream: StreamRow[]
     byAnexo: Rollup[]
     byLc116: Rollup[]
@@ -80,6 +81,9 @@ type Report = {
     goldAmount?: number
     goldBatches?: number
   }
+  // B9: Reforma 2027 (CBS/IBS, zerados enquanto a empresa recolhe pelo DAS) e habitualidade do vendedor PF.
+  reform?: { regime: string | null; inDas: boolean; cbsCents: number; ibsCents: number; nonZeroLines: number; warning: string | null }
+  habituality?: Habituality
 }
 
 const PANEL = "mt-4 border-2 border-[#0B0B0D] bg-[#15120E] p-4 shadow-[6px_6px_0_0_#F2B705]"
@@ -91,6 +95,7 @@ const ymLabel = (ym: string) => `${ym.slice(4)}/${ym.slice(0, 4)}`
 const dateLabel = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—")
 const KIND: Record<string, string> = { REFUND: "Estornos", CHARGEBACK: "Contestações", ADS_REFUND: "Reembolsos de anúncio" }
 const NFSE: Record<string, string> = { PENDING: "Pendentes", EXPORTED: "Exportadas", ISSUED: "Emitidas", ERROR: "Com erro", CANCELED: "Canceladas" }
+const REGIME: Record<string, string> = { SIMPLES_NACIONAL: "Simples Nacional", LUCRO_PRESUMIDO: "Lucro Presumido", LUCRO_REAL: "Lucro Real" }
 const PAYER: Record<string, string> = { platform: "paga por nós", seller: "paga pelo vendedor" }
 const COMPANY_KEY = "fl_fiscal_company"
 
@@ -195,7 +200,7 @@ export default function FiscalMonthlyTab({ say }: { say: (ok: boolean, msg: stri
       <p className="mt-1 text-[11px] text-[#9A938A]">
         Tudo sai do livro fiscal: receita separada como no PGDAS-D, imposto reservado contra o DAS pago (lançado no painel
         de contabilidade), dinheiro de terceiros que só passou pelo split, tarifas, devoluções, Fator R e teto do Simples.
-        O ZIP leva o resumo, o livro linha a linha e as notas, em CSV e XLSX, com CPF/CNPJ: só para o contador.
+        O ZIP leva o resumo, o livro linha a linha (com CBS e IBS) e as notas, em CSV e XLSX, com CPF/CNPJ: só para o contador.
       </p>
 
       <div className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-[160px_1fr_auto]">
@@ -309,6 +314,26 @@ export default function FiscalMonthlyTab({ say }: { say: (ok: boolean, msg: stri
             )}
           </div>
 
+          {data.reform && (
+            <>
+              <h3 className="mt-5 text-sm font-bold">Reforma 2027 (CBS e IBS)</h3>
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <Stat
+                  label="Regime do mês"
+                  value={data.reform.regime ? REGIME[data.reform.regime] ?? data.reform.regime : "sem perfil"}
+                  hint={data.reform.inDas ? "recolhe pelo DAS: CBS e IBS ficam zerados" : "destacar CBS e IBS conforme o contador"}
+                />
+                <Stat label="CBS" value={brl(data.reform.cbsCents)} warn={!!data.reform.warning} />
+                <Stat label="IBS" value={brl(data.reform.ibsCents)} warn={!!data.reform.warning} />
+              </div>
+              {data.reform.warning && (
+                <p className="mt-1 text-[11px] text-[#F2B705]">
+                  {data.reform.nonZeroLines} linha(s) do livro com CBS/IBS dentro do Simples: conferir com o contador.
+                </p>
+              )}
+            </>
+          )}
+
           <h3 className="mt-5 text-sm font-bold">Terceiros, tarifas e devoluções</h3>
           <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
             <div className={BOX}>
@@ -396,6 +421,7 @@ export default function FiscalMonthlyTab({ say }: { say: (ok: boolean, msg: stri
               )}
             </>
           )}
+          {data.habituality && <FiscalHabitualityPanel ym={ym} data={data.habituality} reload={load} say={say} />}
           {T.available && (T.obligations?.length ?? 0) > 0 && (
             <p className="mt-3 text-[11px] text-[#9A938A]">
               Guias do mês: {T.obligations!.map((o) => `${o.name} vence ${dateLabel(o.dueDate)} (${o.status === "paid" ? `paga ${dateLabel(o.paidAt)}` : "a pagar"})`).join(" · ")}
