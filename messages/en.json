@@ -2333,7 +2333,13 @@
     "manageCourseButton": "Manage course",
     "shareDescription": "Check out this course on Freelandoo.",
     "redirectingButton": "Redirecting...",
-    "buyCourseButton": "Buy course"
+    "buyCourseButton": "Buy course",
+    "buyNeedDoc": "Enter the CPF of whoever is paying the Pix.",
+    "buyDocLabel": "Payer's CPF",
+    "buyEscrowNote": "The payment is held in escrow for 8 days before it reaches the seller. If something goes wrong, you can dispute it within that time.",
+    "buyUnavailableMin": "This course can't be paid for here yet. Talk to the seller.",
+    "buyUnavailableClan": "This course doesn't take payments through the platform yet. Talk to the seller.",
+    "buyUnavailableSeller": "The seller of this course hasn't set up payouts yet. Talk to them."
   },
   "Courses": {},
   "Quiz": {},
@@ -6095,7 +6101,10 @@
     "pixTypeCnpj": "CNPJ",
     "pixTypeEmail": "Email",
     "pixTypePhone": "Phone",
-    "pixTypeRandom": "Random key"
+    "pixTypeRandom": "Random key",
+    "payoutsEscrowExplain": "New payments go straight to your payout account: Freelandoo keeps only {fee} per monthly fee, and the amount is held in escrow for 8 days before it's released.",
+    "payoutsEscrowMissing": "Set up your payout account so students can pay.",
+    "payoutsEscrowLink": "Open payouts"
   },
   "Fitness": {
     "eyebrow": "Fitness Panel",

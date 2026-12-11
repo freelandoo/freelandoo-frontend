@@ -316,7 +316,49 @@ const COMMUNITY = {
   ],
 }
 
+// A12 — Cursos e mensalidade da Academia no trilho de custódia (namespaces "Course" e "Academies").
+const COURSE = {
+  buyNeedDoc: ["Informe o CPF de quem vai pagar o Pix.", "Enter the CPF of whoever is paying the Pix.", "Informa el CPF de quien va a pagar el Pix."],
+  buyDocLabel: ["CPF de quem paga", "Payer's CPF", "CPF de quien paga"],
+  buyEscrowNote: [
+    "O pagamento fica 8 dias em garantia antes de chegar a quem vende. Se algo der errado, dá para contestar nesse prazo.",
+    "The payment is held in escrow for 8 days before it reaches the seller. If something goes wrong, you can dispute it within that time.",
+    "El pago queda 8 días en garantía antes de llegar a quien vende. Si algo sale mal, puedes reclamar en ese plazo.",
+  ],
+  buyUnavailableMin: [
+    "Este curso ainda não pode ser pago por aqui. Fale com quem vende.",
+    "This course can't be paid for here yet. Talk to the seller.",
+    "Este curso todavía no se puede pagar aquí. Habla con quien lo vende.",
+  ],
+  buyUnavailableClan: [
+    "Este curso ainda não recebe pagamento pela plataforma. Fale com quem vende.",
+    "This course doesn't take payments through the platform yet. Talk to the seller.",
+    "Este curso todavía no recibe pagos por la plataforma. Habla con quien lo vende.",
+  ],
+  buyUnavailableSeller: [
+    "Quem vende este curso ainda não configurou os recebimentos. Fale com essa pessoa.",
+    "The seller of this course hasn't set up payouts yet. Talk to them.",
+    "Quien vende este curso todavía no configuró los cobros. Habla con esa persona.",
+  ],
+}
+
+const ACADEMIES = {
+  payoutsEscrowExplain: [
+    "Os pagamentos novos caem direto na sua conta de recebimentos: a Freelandoo fica só com {fee} por mensalidade, e o valor fica 8 dias em garantia antes de liberar.",
+    "New payments go straight to your payout account: Freelandoo keeps only {fee} per monthly fee, and the amount is held in escrow for 8 days before it's released.",
+    "Los pagos nuevos caen directo en tu cuenta de cobros: Freelandoo se queda solo con {fee} por mensualidad, y el valor queda 8 días en garantía antes de liberarse.",
+  ],
+  payoutsEscrowMissing: [
+    "Configure sua conta de recebimentos para os alunos poderem pagar.",
+    "Set up your payout account so students can pay.",
+    "Configura tu cuenta de cobros para que los alumnos puedan pagar.",
+  ],
+  payoutsEscrowLink: ["Abrir recebimentos", "Open payouts", "Abrir cobros"],
+}
+
 const GROUPS = {
+  Course: COURSE,
+  Academies: ACADEMIES,
   Community: COMMUNITY,
   Recebimentos: RECEBIMENTOS,
   Notifications: NOTIFICATIONS,

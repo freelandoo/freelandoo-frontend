@@ -7,10 +7,15 @@
 // para a chave cadastrada aqui (pode ser uma chave do Asaas). O "Pagar" só
 // aparece para os alunos quando há chave E a API da academia sabe dar baixa.
 //
+// No trilho de custódia (rota `academy_fee` em `asaas_escrow`), as mensalidades
+// novas caem na conta de recebimento do dono (/recebimentos), com 8 dias de
+// garantia: o card avisa e o "Pagar" depende dessa conta, não da chave.
+//
 // A chave e o documento voltam SEMPRE mascarados (o back guarda selado); o
 // titular tem que ser o CPF da conta do dono ou o CNPJ da academia.
 
 import { useCallback, useEffect, useMemo, useState } from "react"
+import Link from "next/link"
 import { toast } from "sonner"
 import { motion } from "framer-motion"
 import { Banknote, CheckCircle2, Loader2, Pencil, Wallet, XCircle } from "lucide-react"
@@ -81,6 +86,8 @@ export function PayoutsCard({ academyId }: { academyId: string }) {
     pay_callback: boolean
     platform_fee_cents: number
     holdback_days: number
+    escrow_rail?: boolean
+    receiving_ready?: boolean | null
   } | null>(null)
   const [editing, setEditing] = useState(false)
   const [payouts, setPayouts] = useState<Payout[] | null>(null)
@@ -106,7 +113,8 @@ export function PayoutsCard({ academyId }: { academyId: string }) {
   }, [load])
 
   const fmt = useMemo(() => (n: number) => money(n), [money])
-  const ready = !!info?.account && !!info?.pay_callback
+  const escrow = info?.escrow_rail === true
+  const ready = escrow ? !!info?.receiving_ready && !!info?.pay_callback : !!info?.account && !!info?.pay_callback
 
   return (
     <section className={`${PANEL} mt-4 p-4`} style={{ boxShadow: `6px 6px 0 0 ${SP.room.academy}` }}>
@@ -125,14 +133,34 @@ export function PayoutsCard({ academyId }: { academyId: string }) {
           </span>
         )}
       </div>
-      <p className="mt-2 text-xs text-[#9A938A]">
-        {t(
-          "payoutsExplain",
-          "Seus alunos pagam a mensalidade pelo app. A Freelandoo fica com a tarifa do Mercado Pago + {fee} por pagamento e manda o resto por PIX para a chave abaixo, {days} dias depois do pagamento."
-        )
-          .replace("{fee}", money(info?.platform_fee_cents ?? 250))
-          .replace("{days}", String(info?.holdback_days ?? 8))}
-      </p>
+      {escrow && (
+        <div className="mt-2 border-2 border-[#0B0B0D] px-3 py-2 text-[11px]" style={{ background: SP.panel }}>
+          <p>
+            {t(
+              "payoutsEscrowExplain",
+              "Os pagamentos novos caem direto na sua conta de recebimentos: a Freelandoo fica só com {fee} por mensalidade, e o valor fica 8 dias em garantia antes de liberar."
+            ).replace("{fee}", money(info?.platform_fee_cents ?? 250))}
+          </p>
+          {!info?.receiving_ready && (
+            <p className="mt-1 font-extrabold">
+              {t("payoutsEscrowMissing", "Configure sua conta de recebimentos para os alunos poderem pagar.")}
+            </p>
+          )}
+          <Link href="/recebimentos" className="mt-1 inline-block font-extrabold uppercase tracking-[0.1em] text-[#FB923C] underline">
+            {t("payoutsEscrowLink", "Abrir recebimentos")}
+          </Link>
+        </div>
+      )}
+      {!escrow && (
+        <p className="mt-2 text-xs text-[#9A938A]">
+          {t(
+            "payoutsExplain",
+            "Seus alunos pagam a mensalidade pelo app. A Freelandoo fica com a tarifa do Mercado Pago + {fee} por pagamento e manda o resto por PIX para a chave abaixo, {days} dias depois do pagamento."
+          )
+            .replace("{fee}", money(info?.platform_fee_cents ?? 250))
+            .replace("{days}", String(info?.holdback_days ?? 8))}
+        </p>
+      )}
       {info && !info.pay_callback && (
         <p className="mt-2 border-2 border-dashed border-[#9A938A]/60 px-3 py-2 text-[11px] text-[#9A938A]">
           {t(

@@ -2333,7 +2333,13 @@
     "manageCourseButton": "Gestionar curso",
     "shareDescription": "Mira este curso en Freelandoo.",
     "redirectingButton": "Redirigiendo...",
-    "buyCourseButton": "Comprar curso"
+    "buyCourseButton": "Comprar curso",
+    "buyNeedDoc": "Informa el CPF de quien va a pagar el Pix.",
+    "buyDocLabel": "CPF de quien paga",
+    "buyEscrowNote": "El pago queda 8 días en garantía antes de llegar a quien vende. Si algo sale mal, puedes reclamar en ese plazo.",
+    "buyUnavailableMin": "Este curso todavía no se puede pagar aquí. Habla con quien lo vende.",
+    "buyUnavailableClan": "Este curso todavía no recibe pagos por la plataforma. Habla con quien lo vende.",
+    "buyUnavailableSeller": "Quien vende este curso todavía no configuró los cobros. Habla con esa persona."
   },
   "Courses": {},
   "Quiz": {},
@@ -6075,7 +6081,10 @@
     "pixTypeCnpj": "CNPJ",
     "pixTypeEmail": "Correo",
     "pixTypePhone": "Celular",
-    "pixTypeRandom": "Clave aleatoria"
+    "pixTypeRandom": "Clave aleatoria",
+    "payoutsEscrowExplain": "Los pagos nuevos caen directo en tu cuenta de cobros: Freelandoo se queda solo con {fee} por mensualidad, y el valor queda 8 días en garantía antes de liberarse.",
+    "payoutsEscrowMissing": "Configura tu cuenta de cobros para que los alumnos puedan pagar.",
+    "payoutsEscrowLink": "Abrir cobros"
   },
   "Fitness": {
     "eyebrow": "Panel Fitness",
