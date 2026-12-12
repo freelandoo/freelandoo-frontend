@@ -284,6 +284,35 @@ export type SectorView = {
   actions: SectorAction[]
   actions_available: boolean
   alerts: CityAlert[]
+  /** RPG A3 (só acréscimo; ausente até a A3 publicar). */
+  summary?: SectorSummary | null
+  cards?: InvestCard[]
+}
+
+export type SectorIndicator = { key: string; label_key: string; label?: string; value: number | null; max: number | null; unit: "pontos" | "cents" | "pct" | "texto"; trend: "melhorando" | "estavel" | "piorando" | null }
+export type SectorSummary = {
+  indicators: SectorIndicator[]
+  budget_cents_year: number | null
+  invested_cents: number | null
+  debt_cents: number | null
+  trend: "melhorando" | "estavel" | "piorando" | null
+  priority: { kind: "problema" | "oportunidade"; severity: string; text_key: string; text_fallback: string } | null
+  development: { points: number; level_start: number; next_level: number | null; level: number; label: string; last_change: { dir: "sobe" | "cai"; cause_key: string; month: number } | null } | null
+}
+export type InvestCard = {
+  key: string
+  label: string
+  illustration_key: string | null
+  cost_initial_cents: number
+  cost_recurring_cents: number
+  impact: { metric: string; delta: number; projecao: true; label?: string }[]
+  months_to_effect: number | null
+  locked: boolean
+  locked_reason: string | null
+  free_budget_cents: number | null
+  competence?: { allowed: boolean; reason: string | null }
+  requires_law: boolean
+  active?: boolean
 }
 
 // ── POST /me/preview ─────────────────────────────────────────────────────────

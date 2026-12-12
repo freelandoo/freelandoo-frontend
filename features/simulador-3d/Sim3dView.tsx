@@ -27,12 +27,16 @@ import { useFeatureStrict } from "@/components/feature-flags/FeatureFlagsProvide
 import { RpgRoot, GameButton } from "./rpg"
 import { GameHUD, GameNavigation, GameNavigationMobile, ObjectivesCard } from "./rpg/hud"
 import { WorldBubbles } from "./rpg/WorldBubbles"
+import { SectorDrawer } from "./rpg/SectorDrawer"
 import { roleLabel } from "./ui/CareerCard"
 
 type Tr = (key: string, fallback: string) => string
 
 const PANEL = "fl-sharp border-2 border-[#0B0B0D] bg-[#111A26]/95 text-[#F5F1E8] shadow-[4px_4px_0_0_#0B0B0D]"
 const GOLD = "#F2B705"
+
+/** B4: prédios que abrem o painel lateral RPG (setores de gestão). Os outros seguem no painel completo até a B9. */
+const RPG_DRAWER = new Set<BuildingId>(["prefeitura", "hospital", "escola", "bairros", "polo_industrial", "centro_comercial", "transporte", "seguranca", "saneamento", "rural"])
 
 export const BUILDING_PT: Record<string, string> = {
   prefeitura: "Prefeitura",
@@ -113,6 +117,9 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   })
   const rpg = rpgDev ?? rpgFlag
   const [objectivesOpen, setObjectivesOpen] = useState(true)
+  // B4: painel lateral RPG; "painel completo" volta ao painel com todas as tabelas
+  const [fullPanel, setFullPanel] = useState(false)
+  useEffect(() => setFullPanel(false), [selected])
   // B3: acontecimentos do mundo (balões); só no modo RPG
   const [world, setWorld] = useState<WorldEvent[]>([])
   useEffect(() => {
@@ -517,7 +524,21 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
         />
       )}
 
-      {selected && (
+      {selected && rpg && !fullPanel && panelTab === "setor" && RPG_DRAWER.has(selected) && (
+        <SectorDrawer
+          key={selected}
+          id={selected}
+          name={nameOf(selected)}
+          building={data?.buildings.find((b) => b.id === selected)}
+          fixture={fixture}
+          city={city}
+          onClose={() => go(null)}
+          onFull={() => setFullPanel(true)}
+          onDraft={leg.onDraft}
+          tr={tr}
+        />
+      )}
+      {selected && !(rpg && !fullPanel && panelTab === "setor" && RPG_DRAWER.has(selected)) && (
         <BuildingPanel
           key={`${selected}-${panelTab}`}
           initialTab={panelTab}

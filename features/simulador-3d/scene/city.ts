@@ -8,6 +8,7 @@
 // desenho por tipo. Nada é baixado: zero bytes de arte.
 
 import { reducedMotion } from "../ui/prefs"
+import { CreateScreenshotUsingRenderTargetAsync } from "@babylonjs/core/Misc/screenshotTools.pure"
 import { Engine } from "@babylonjs/core/Engines/engine"
 import { Scene } from "@babylonjs/core/scene"
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera"
@@ -21,7 +22,7 @@ import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent"
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial"
 import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration"
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color"
-import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector"
+import { Matrix, Quaternion, Vector2, Vector3 } from "@babylonjs/core/Maths/math.vector"
 import { PointerEventTypes } from "@babylonjs/core/Events/pointerEvents"
 import { Ray } from "@babylonjs/core/Culling/ray"
 import "@babylonjs/core/Meshes/thinInstanceMesh"
@@ -53,6 +54,10 @@ export type CityHandle = {
   select: (id: BuildingId | null) => void
   /** RPG B2: moldura dourada (clássica) ou contorno azul luminoso (ref. 01). */
   setSelectStyle: (style: "gold" | "blue") => void
+  /** RPG B4: painel lateral cobre `px` à direita; a câmera centra o alvo no que sobra. */
+  setViewInset: (px: number) => void
+  /** RPG B4: foto da vista atual (JPEG data URL) para o topo do painel. */
+  snapshot: (w: number, h: number) => Promise<string | null>
   /** Onde cada âncora de alerta cai na tela agora (chamar a cada quadro). */
   anchors: () => AnchorOnScreen[]
   /** `projectId` = clicou num projeto de empresa ganho (B8). */
@@ -677,7 +682,32 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
   }
   setLevels({})
 
+  // ── RPG B4: deslocamento do alvo na tela (painel lateral) ──
+  let insetPx = 0
+  cam.targetScreenOffset = new Vector2(0, 0)
+  scene.onBeforeRenderObservable.add(() => {
+    const w = canvas.clientWidth || 1
+    if (!insetPx) {
+      if (cam.targetScreenOffset.x !== 0) cam.targetScreenOffset.x = 0
+      return
+    }
+    const visW = 2 * cam.radius * Math.tan(cam.fov / 2) * (w / (canvas.clientHeight || 1))
+    cam.targetScreenOffset.x = (insetPx / 2 / w) * visW
+  })
+  const setViewInset = (px: number) => {
+    insetPx = Math.max(0, px)
+  }
+  const snapshot = async (w: number, h: number) => {
+    try {
+      return await CreateScreenshotUsingRenderTargetAsync(engine, cam, { width: w, height: h }, "image/jpeg", 1, true, undefined, false, false, false, 0.85)
+    } catch {
+      return null
+    }
+  }
+
   return {
+    setViewInset,
+    snapshot,
     setLife: (t, c) => life.set(t, c),
     lifeCounts: () => life.counts(),
     setLevels,
