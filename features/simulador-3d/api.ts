@@ -6,7 +6,7 @@
 
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { getToken } from "@/lib/auth"
-import type { MeCity, PreviewChanges, PreviewResult, SectorView } from "./types"
+import type { MeCity, PreviewChanges, PreviewResult, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
 
 export const FIXTURES = ["pequena", "industrial"] as const
 export type FixtureKey = (typeof FIXTURES)[number]
@@ -27,16 +27,16 @@ async function loadFixture(key: FixtureKey): Promise<MeCity> {
 
 export type ApiError = Error & { status?: number; code?: string }
 
-async function call<T>(path: string, init?: { method: "POST"; body: unknown; signal?: AbortSignal }): Promise<T> {
+async function call<T>(path: string, init?: { method: "POST" | "GET"; body?: unknown; signal?: AbortSignal }): Promise<T> {
   const token = getToken()
   const r = await fetch(`${getPublicBackendUrl()}/politics/simulator${path}`, {
     method: init?.method ?? "GET",
     headers: {
       Accept: "application/json",
-      ...(init ? { "Content-Type": "application/json" } : {}),
+      ...(init?.body !== undefined ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: init ? JSON.stringify(init.body) : undefined,
+    body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
     signal: init?.signal,
     cache: "no-store",
   })
@@ -91,4 +91,48 @@ export async function postPreview(
     return structuredClone(mod.default) as PreviewResult
   }
   return call<PreviewResult>("/me/preview", { method: "POST", body: { changes, months }, signal })
+}
+
+export type RankingQuery = { scope: RankingScope; uf?: string | null; ibge?: number | null; season?: string | null; page?: number; limit?: number }
+
+/** Ranking público da temporada (cache de 60 s no back). Filtro inválido = 400. */
+export async function getRanking(q: RankingQuery, fixture: FixtureKey | null, signal?: AbortSignal): Promise<RankingPage> {
+  if (process.env.NODE_ENV !== "production" && fixture) {
+    const mod = await import("./fixtures/ranking.json")
+    const all = structuredClone(mod.default) as RankingPage
+    const items = all.items.filter((i) =>
+      q.scope === "uf" ? i.municipio.uf === q.uf : q.scope === "cidade" ? i.municipio.cod === q.ibge : true,
+    )
+    const limit = q.limit ?? 50
+    const page = q.page ?? 1
+    const slice = items.slice((page - 1) * limit, page * limit).map((i, k) => ({ ...i, position: (page - 1) * limit + k + 1 }))
+    return { ...all, scope: q.scope, uf: q.uf ?? null, ibge: q.ibge ?? null, season: q.season ?? all.season, page, limit, has_more: page * limit < items.length, items: slice }
+  }
+  const p = new URLSearchParams({ scope: q.scope, page: String(q.page ?? 1), limit: String(q.limit ?? 50) })
+  if (q.scope === "uf" && q.uf) p.set("uf", q.uf)
+  if (q.scope === "cidade" && q.ibge) p.set("ibge", String(q.ibge))
+  if (q.season) p.set("season", q.season)
+  return call<RankingPage>(`/ranking?${p}`, signal ? { method: "GET", signal } : undefined)
+}
+
+/** Resultado do jogador numa temporada (padrão: a atual). Não jogou = 404. */
+export async function getMyResult(season: string | null, fixture: FixtureKey | null): Promise<SeasonResult | null> {
+  if (process.env.NODE_ENV !== "production" && fixture) {
+    const mod = await import("./fixtures/result.json")
+    const all = structuredClone(mod.default) as { current: SeasonResult; previous: SeasonResult }
+    if (!season || season === all.current.season.id) return all.current
+    return season === all.previous.season.id ? all.previous : null
+  }
+  try {
+    return await call<SeasonResult>(season ? `/me/result?season=${encodeURIComponent(season)}` : "/me/result")
+  } catch (e) {
+    if ((e as ApiError).status === 404) return null
+    throw e
+  }
+}
+
+/** Temporada anterior a "AAAA-MM". */
+export function prevSeason(id: string): string {
+  const [y, m] = id.split("-").map(Number)
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`
 }

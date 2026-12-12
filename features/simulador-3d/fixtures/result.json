@@ -1,0 +1,97 @@
+{
+ "current": {
+  "municipio": {
+   "cod": 3550803,
+   "nome": "Cidade Pequena (fixture)",
+   "uf": "SP"
+  },
+  "model_version": "2027.2",
+  "seed": "918273",
+  "components": {
+   "educacao": 0.42,
+   "saude": 0.81,
+   "seguranca": -0.2,
+   "saneamento": 0.1,
+   "emprego_renda": 0.33,
+   "crescimento_economico": 0.05,
+   "produtividade": 0.02,
+   "sustentabilidade_fiscal": -0.35,
+   "capacidade_investimento": null,
+   "reducao_pobreza": 0.18
+  },
+  "season": {
+   "id": "2027-01",
+   "model_version": "2027.2"
+  },
+  "final": false,
+  "month": 7,
+  "months": 48,
+  "score": 1.94,
+  "gross": 1.94,
+  "penalty": 0.0,
+  "penalties": {
+   "total": 0,
+   "kinds": {}
+  },
+  "auditHash": "c6f877186d76b07e881ed162ae2eb1547f15052434b9b5df9e7769b10f4205b4",
+  "positions": {
+   "nacional": 5,
+   "uf": 3,
+   "cidade": 2
+  },
+  "totals": {
+   "nacional": 12,
+   "uf": 6,
+   "cidade": 3
+  }
+ },
+ "previous": {
+  "municipio": {
+   "cod": 3550803,
+   "nome": "Cidade Pequena (fixture)",
+   "uf": "SP"
+  },
+  "model_version": "2027.1",
+  "seed": "918273",
+  "components": {
+   "educacao": 0.42,
+   "saude": 0.81,
+   "seguranca": -0.2,
+   "saneamento": 0.1,
+   "emprego_renda": 0.33,
+   "crescimento_economico": 0.05,
+   "produtividade": 0.02,
+   "sustentabilidade_fiscal": -0.35,
+   "capacidade_investimento": null,
+   "reducao_pobreza": 0.18
+  },
+  "season": {
+   "id": "2026-12",
+   "model_version": "2027.1"
+  },
+  "final": true,
+  "month": 48,
+  "months": 48,
+  "score": 21.37,
+  "gross": 25.37,
+  "penalty": 4,
+  "penalties": {
+   "total": 4,
+   "kinds": {
+    "piso_saude": 3,
+    "deficit": 1
+   }
+  },
+  "auditHash": "aa19031782ee173c2f0017f394938a869d4bfbb399a4d5f146fb9701721a09e4",
+  "positions": {
+   "nacional": 57,
+   "uf": 14,
+   "cidade": 1
+  },
+  "totals": {
+   "nacional": 812,
+   "uf": 203,
+   "cidade": 1
+  }
+ }
+}

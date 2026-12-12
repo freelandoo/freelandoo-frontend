@@ -4,15 +4,16 @@
 // botão "modo lista". O Babylon entra por `import()` aqui dentro, só nesta rota.
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { List, Loader2, MapPin, Maximize2 } from "lucide-react"
+import { List, Loader2, MapPin, Maximize2, Trophy } from "lucide-react"
 import { PageBackLink } from "@/components/tabloide"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import type { BuildingId, MeCity } from "./types"
-import { FIXTURES, fixtureFromUrl, fixturesAllowed, getMeCity, type FixtureKey } from "./api"
+import { FIXTURES, fixtureFromUrl, fixturesAllowed, getMeCity, getMyResult, prevSeason, type FixtureKey } from "./api"
 import { SCENE_REGISTRY } from "./scene/registry"
 import type { CityHandle, CityStats } from "./scene/city"
 import { AlertMarkers } from "./ui/AlertMarkers"
 import { BuildingPanel, brl } from "./ui/BuildingPanel"
+import { RankingPanel } from "./ui/RankingPanel"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -61,6 +62,9 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   const [showStats, setShowStats] = useState(false)
   const [placesOpen, setPlacesOpen] = useState(false)
   const [city, setCity] = useState<CityHandle | null>(null)
+  // ranking: null = fechado; string = temporada aberta ("" = a atual)
+  const [rankSeason, setRankSeason] = useState<string | null>(null)
+  const [seasonEnd, setSeasonEnd] = useState<string | null>(null)
 
   // dados: fixture (só fora de produção) ou a API
   useEffect(() => {
@@ -73,6 +77,37 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
       cancelled = true
     }
   }, [fixture])
+
+  // fim de temporada: a anterior fechou e o jogador ainda não viu o resultado
+  const seasonId = data?.session?.season_id ?? null
+  useEffect(() => {
+    if (!seasonId) return
+    const prev = prevSeason(seasonId)
+    const key = `sim3d_season_end_seen_${prev}`
+    try {
+      if (window.localStorage.getItem(key)) return
+    } catch {
+      return
+    }
+    let cancelled = false
+    getMyResult(prev, fixture)
+      .then((r) => !cancelled && r?.final && setSeasonEnd(prev))
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [seasonId, fixture])
+
+  const openRanking = useCallback((season: string) => setRankSeason(season), [])
+  const closeRanking = useCallback(() => setRankSeason(null), [])
+  const dismissSeasonEnd = useCallback(() => {
+    if (seasonEnd) {
+      try {
+        window.localStorage.setItem(`sim3d_season_end_seen_${seasonEnd}`, "1")
+      } catch {}
+    }
+    setSeasonEnd(null)
+  }, [seasonEnd])
 
   // cena: monta uma vez; a troca de cidade NÃO toca a geometria
   useEffect(() => {
@@ -121,14 +156,16 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
     cityRef.current?.focus(id)
   }, [])
 
-  // Esc volta ao panorama
+  // Esc fecha o ranking; sem ranking aberto, volta ao panorama
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") go(null)
+      if (e.key !== "Escape") return
+      if (rankSeason != null) setRankSeason(null)
+      else go(null)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [go])
+  }, [go, rankSeason])
 
   const hud = data?.hud ?? null
   const alertsOf = (id: BuildingId) => data?.buildings.find((b) => b.id === id)?.alerts.length ?? 0
@@ -183,7 +220,15 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           />
           <HudCell label={tr("sim3dPopularity", "Popularidade")} value={pct(hud?.popularity)} />
           <HudCell label={tr("sim3dTrust", "Confiança")} value={pct(hud?.trust)} />
-          <HudCell label={tr("sim3dRank", "Ranking")} value={hud?.rank ? `#${hud.rank}` : "—"} />
+          <button
+            type="button"
+            onClick={() => openRanking("")}
+            className="fl-sharp -m-0.5 min-w-0 p-0.5 text-left outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#F2B705]"
+            aria-label={tr("sim3dRankOpen", "Abrir o ranking")}
+            data-sim3d="hud-rank"
+          >
+            <HudCell label={tr("sim3dRank", "Ranking")} value={hud?.rank ? `#${hud.rank}` : "—"} />
+          </button>
         </div>
         {hud?.pending_results && (
           <div className="fl-sharp pointer-events-auto border-2 border-[#0B0B0D] px-2 py-1 text-[11px] font-extrabold text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D]" style={{ background: GOLD }}>
@@ -202,6 +247,44 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           building={data?.buildings.find((b) => b.id === selected)}
           fixture={fixture}
           onClose={() => go(null)}
+          tr={tr}
+        />
+      )}
+
+      {seasonEnd && rankSeason == null && (
+        <div className={`${PANEL} absolute left-1/2 top-24 z-20 w-[min(92vw,360px)] -translate-x-1/2 p-3 text-sm`} role="status" data-sim3d="season-end">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em]" style={{ color: GOLD }}>
+            {tr("sim3dSeasonClosed", "Temporada encerrada")} · {seasonEnd}
+          </p>
+          <p className="mt-1 font-bold">{tr("sim3dSeasonEndText", "O mandato da temporada passada fechou. Veja a nota final, as posições e o selo de auditoria.")}</p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const s = seasonEnd
+                dismissSeasonEnd()
+                openRanking(s)
+              }}
+              className="fl-sharp flex items-center gap-1 border-2 border-[#0B0B0D] px-3 py-1 text-xs font-extrabold text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D]"
+              style={{ background: GOLD }}
+            >
+              <Trophy className="h-3.5 w-3.5" /> {tr("sim3dSeasonEndSee", "Ver resultado")}
+            </button>
+            <button type="button" onClick={dismissSeasonEnd} className="fl-sharp border border-[#0B0B0D] px-3 py-1 text-xs font-bold hover:bg-white/10">
+              {tr("sim3dLater", "Depois")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {rankSeason != null && (
+        <RankingPanel
+          key={`${rankSeason}-${fixture ?? "api"}`}
+          session={data?.session ?? null}
+          pending={!!hud?.pending_results}
+          fixture={fixture}
+          initialSeason={rankSeason || null}
+          onClose={closeRanking}
           tr={tr}
         />
       )}
@@ -279,6 +362,14 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
         <span className="fl-sharp hidden border border-[#0B0B0D] bg-white/80 px-1.5 sm:inline py-0.5 text-[10px] font-bold text-[#0B0B0D]">
           {tr("sim3dPrototype", "Protótipo: prédios em código, arte final em produção")}
         </span>
+        <button
+          type="button"
+          onClick={() => openRanking("")}
+          className="fl-sharp flex items-center gap-1.5 border-2 border-[#0B0B0D] bg-[#F5F1E8] px-3 py-1.5 text-sm font-extrabold text-[#0B0B0D] shadow-[4px_4px_0_0_#0B0B0D]"
+          data-sim3d="open-ranking"
+        >
+          <Trophy className="h-4 w-4" /> {tr("sim3dRank", "Ranking")}
+        </button>
         <button
           type="button"
           onClick={onListMode}

@@ -152,3 +152,50 @@ export type PreviewResult = {
   violations: { code: string; severity: "bloqueia" | "penaliza" | "aviso"; message: string; months?: number }[]
   assumptions?: unknown
 }
+
+// ── GET /ranking e GET /me/result (A2) ───────────────────────────────────────
+
+export type RankingScope = "nacional" | "uf" | "cidade"
+
+export type RankingItem = {
+  position: number
+  score: number
+  /** Nota antes das penalidades; pode vir null em sessões antigas. */
+  gross: number | null
+  month: number
+  model_version: string
+  audit_hash: string
+  municipio: { cod: number; nome: string; uf: string }
+  player: { username: string; display_name: string; avatar_url: string | null }
+}
+
+export type RankingPage = {
+  season: string
+  scope: RankingScope
+  uf: string | null
+  ibge: number | null
+  page: number
+  limit: number
+  has_more: boolean
+  tiebreak: string[]
+  items: RankingItem[]
+}
+
+export type SeasonResult = {
+  season: { id: string; starts_at?: string; ends_at?: string; model_version?: string }
+  final: boolean
+  month: number
+  months: number
+  municipio: { cod: number; nome: string; uf: string }
+  model_version: string
+  seed: string
+  score: number
+  gross: number | null
+  penalty: number
+  penalties: { total: number; kinds: Record<string, number> }
+  /** Componente → impacto em faixas (null = sem dado, não pontua). */
+  components: Record<string, number | null>
+  auditHash: string
+  positions: Record<RankingScope, number | null>
+  totals: Record<RankingScope, number>
+}
