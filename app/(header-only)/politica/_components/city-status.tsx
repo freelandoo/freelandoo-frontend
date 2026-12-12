@@ -162,12 +162,18 @@ function CityStatusBody({ data }: { data: CityStatus }) {
         <div className={`${CARD} divide-y-2 divide-[#0B0B0D]`}>
           {spending.items.map((s) => {
             const w = s.pct_receita != null ? Math.max(1, Math.min(100, s.pct_receita)) : 0
+            const money = !s.unit || s.unit === "brl"
             return (
               <div key={s.key} className="px-3 py-2.5">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="text-sm font-bold">{s.label}</span>
                   <span className="shrink-0 text-sm tabular-nums">
-                    {s.value != null ? (
+                    {s.value != null && !money ? (
+                      <>
+                        {fmtValue(s.value, "people", locale)} <span className="text-[#9AA6B5]">{tr("spendingPeople", "pessoas")}</span>
+                        {s.year != null && <span className="ml-1 text-[11px] text-[#9AA6B5]">{s.year}</span>}
+                      </>
+                    ) : s.value != null ? (
                       <>
                         {brlCompact(s.value, locale)} <span className="text-[#9AA6B5]">· {fmtPct(s.pct_receita, locale)}</span>
                       </>
@@ -183,7 +189,7 @@ function CityStatusBody({ data }: { data: CityStatus }) {
                   </span>
                 </div>
                 <div className="mt-1.5 h-2 bg-[#0A1018]">
-                  {s.value != null && <div className="h-2" style={{ width: `${w}%`, background: GOLD }} />}
+                  {s.value != null && money && <div className="h-2" style={{ width: `${w}%`, background: GOLD }} />}
                 </div>
                 {(s.note || (!s.available && s.source)) && (
                   <p className="mt-1 text-[11px] text-[#9AA6B5]">

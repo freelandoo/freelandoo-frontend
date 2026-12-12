@@ -19194,7 +19194,8 @@
     "needsCityProfileCta": "Edit profile",
     "simNoCityProfile": "Add the municipality where you live to your profile — that's where your game starts.",
     "sourceNoNational": "No national source",
-    "sourceNoNationalHint": "there is no national database; only each city's own document"
+    "sourceNoNationalHint": "there is no national database; only each city's own document",
+    "spendingPeople": "people"
   },
   "HomeV2": {
     "navCity": "Your city",

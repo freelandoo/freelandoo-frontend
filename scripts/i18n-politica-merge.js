@@ -145,6 +145,7 @@ const POLITICA = {
   noValue: ["Sem dados", "No data", "Sin datos"],
   sourcePending: ["Fonte pendente", "Source pending", "Fuente pendiente"],
   sourceNoNational: ["Sem fonte nacional", "No national source", "Sin fuente nacional"],
+  spendingPeople: ["pessoas", "people", "personas"],
   sourceNoNationalHint: [
     "não existe base nacional; só o documento de cada cidade",
     "there is no national database; only each city's own document",

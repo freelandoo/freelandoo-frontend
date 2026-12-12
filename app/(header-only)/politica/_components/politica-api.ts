@@ -68,6 +68,9 @@ export type AreaView = {
 export type SpendingItem = {
   key: string
   label: string
+  /** "brl" (despesa liquidada) ou outra unidade (ex.: "people", contagem da MUNIC), com ano próprio. */
+  unit?: string
+  year?: number | null
   value: number | null
   pct_receita: number | null
   emendas: { value: number | null; reason: string }

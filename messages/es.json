@@ -19174,7 +19174,8 @@
     "needsCityProfileCta": "Editar perfil",
     "simNoCityProfile": "Pon el municipio donde vives en tu perfil: ahí empieza tu juego.",
     "sourceNoNational": "Sin fuente nacional",
-    "sourceNoNationalHint": "no existe base nacional; solo el documento de cada ciudad"
+    "sourceNoNationalHint": "no existe base nacional; solo el documento de cada ciudad",
+    "spendingPeople": "personas"
   },
   "HomeV2": {
     "navCity": "Tu ciudad",
