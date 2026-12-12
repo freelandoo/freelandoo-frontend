@@ -1,12 +1,13 @@
 // Peças comuns dos prédios do Simulador 3D (espaço local, metros, fachada para −Z).
 
-import { Geo, mul, type RGB } from "../scene/geo"
+import { Geo, rng, type RGB } from "../scene/geo"
+import { CAR_COLORS, type Prop } from "./props"
 
 export const C = {
-  conc: [0.86, 0.855, 0.83] as RGB,
+  conc: [0.9, 0.895, 0.875] as RGB,
   concDk: [0.68, 0.67, 0.65] as RGB,
-  white: [0.95, 0.95, 0.94] as RGB,
-  roof: [0.6, 0.6, 0.58] as RGB,
+  white: [0.98, 0.98, 0.97] as RGB,
+  roof: [0.7, 0.7, 0.68] as RGB,
   glass: [0.42, 0.58, 0.68] as RGB,
   glassDk: [0.24, 0.34, 0.43] as RGB,
   pave: [0.8, 0.78, 0.74] as RGB,
@@ -26,8 +27,8 @@ export const C = {
   green: [0.1, 0.55, 0.28] as RGB,
 }
 
-export type Parts = { body: Geo; glass: Geo }
-export const parts = (): Parts => ({ body: new Geo(), glass: new Geo() })
+export type Parts = { body: Geo; glass: Geo; props: Prop[] }
+export const parts = (): Parts => ({ body: new Geo(), glass: new Geo(), props: [] })
 
 /** Só as quatro paredes de uma caixa (sem teto nem fundo). */
 export function walls(g: Geo, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, col: RGB) {
@@ -62,11 +63,14 @@ export function banded(
   return top + slab * 1.4
 }
 
-/** Árvore copada simples (dois cones) — a arte final de vegetação é a fatia B2. */
-export function tree(g: Geo, x: number, z: number, h = 7, r = 2.6) {
-  g.prism(x, z, 0, h * 0.45, 0.22, 5, C.trunk, { r1: 0.16 })
-  g.prism(x, z, h * 0.3, h * 0.75, r, 7, C.leaf, { r1: r * 0.75 })
-  g.prism(x, z, h * 0.75, h, r * 0.75, 7, mul(C.leaf, 1.08), { r1: 0.2, top: C.leaf })
+/** Árvore copada (instância): `h` = altura em metros. */
+export function tree(P: Parts, x: number, z: number, h = 7, _r?: number) {
+  P.props.push({ k: "arvore", x, z, rot: (x * 7.1 + z * 3.3) % 6.28, s: h / 7 })
+}
+
+/** Palmeira (instância): `h` = altura em metros. */
+export function palm(P: Parts, x: number, z: number, h = 9) {
+  P.props.push({ k: "palmeira", x, z, rot: (x * 5.3 + z * 2.9) % 6.28, s: h / 9 })
 }
 
 /** Poste de luz. */
@@ -75,11 +79,24 @@ export function lamp(g: Geo, x: number, z: number, h = 6) {
   g.box(x - 0.3, h - 0.15, z - 0.15, x + 0.3, h, z + 0.15, C.white)
 }
 
-/** Estacionamento: asfalto com vagas pintadas, fileiras ao longo de X. */
-export function parking(g: Geo, x0: number, z0: number, x1: number, z1: number, y = 0.06) {
+/**
+ * Estacionamento: asfalto com vagas pintadas, duas fileiras ao longo de X, e carros
+ * sorteados (semente fixa) em `fill` das vagas.
+ */
+export function parking(P: Parts, x0: number, z0: number, x1: number, z1: number, o: { y?: number; fill?: number; seed?: number } = {}) {
+  const g = P.body
+  const y = o.y ?? 0.06
+  const r = rng(o.seed ?? Math.round(x0 * 13 + z0 * 7))
   g.rect(x0, z0, x1, z1, y, C.asphalt)
-  const rows = [z0 + 0.4, z1 - 5.4]
-  for (const rz of rows) {
-    for (let x = x0 + 1; x <= x1 - 1; x += 2.6) g.rect(x - 0.06, rz, x + 0.06, rz + 5, y + 0.01, C.stripe)
+  const rows: [number, number][] = [[z0 + 0.4, 1], [z1 - 5.4, -1]]
+  for (const [rz, face] of rows) {
+    for (let x = x0 + 1; x <= x1 - 1; x += 2.6) {
+      g.rect(x - 0.06, rz, x + 0.06, rz + 5, y + 0.01, C.stripe)
+      if (x + 2.6 <= x1 - 1 + 0.01 && r() < (o.fill ?? 0.7)) {
+        const col = CAR_COLORS[Math.floor(r() * CAR_COLORS.length)]
+        // carro de frente para o corredor, com um pouco de folga torta
+        P.props.push({ k: "carro", x: x + 1.3 + (r() - 0.5) * 0.25, z: rz + 2.5, y, rot: face * (Math.PI / 2) + (r() - 0.5) * 0.08, col })
+      }
+    }
   }
 }

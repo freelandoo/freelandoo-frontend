@@ -1,10 +1,10 @@
-// Os prédios do Simulador 3D, feitos em código (protótipo procedural da fatia B1).
+// Os prédios do Simulador 3D, feitos em código (B1; vegetação e carros instanciados na B2).
 // Cada construtor devolve o corpo (concreto, cor por vértice) e o vidro, no espaço
 // local: centro do lote na origem, fachada principal voltada para −Z.
 
 import type { BuildingId } from "../types"
 import { mul } from "../scene/geo"
-import { C, banded, lamp, parking, parts, tree, walls, type Parts } from "./kit"
+import { C, banded, lamp, palm, parking, parts, tree, walls, type Parts } from "./kit"
 
 function prefeitura(): Parts {
   const P = parts()
@@ -38,14 +38,16 @@ function prefeitura(): Parts {
     B.prism(x, -17, 0, 12, 0.07, 5, C.white)
     B.box(x + 0.07, 10.2, -17.02, x + 2.6, 11.8, -16.98, flags[k])
   }
-  for (const x of [-12, 12]) tree(B, x, -18, 6, 1.8)
+  // fileira de palmeiras na esplanada (como no Paço da referência)
+  for (const x of [-14, -10.5, 10.5, 14]) palm(P, x, -20.5, 9 + (x > 0 ? 0.6 : 0))
+  for (const z of [-12, -4, 4]) for (const x of [-17, 17]) palm(P, x, z, 10)
   return P
 }
 
 function hospital(): Parts {
   const P = parts()
   const { body: B, glass: G } = P
-  parking(B, -30, -36, 30, -14)
+  parking(P, -30, -36, 30, -14)
   B.rect(-32, -14, 32, 12, 0.12, C.pave)
   const top = banded(P, -29, -9, 29, 9, 5, { fh: 3.8 })
   // empenas cegas nas pontas
@@ -61,7 +63,9 @@ function hospital(): Parts {
   B.prism(14, 0, top, top + 0.3, 5, 16, C.concDk, { top: C.asphalt })
   B.box(-14, top, -4, -4, top + 3, 4, C.conc, C.roof)
   G.rect(-29, -9, 29, 9, 0.02, C.glassDk) // sombra de vidro no chão sob o térreo
-  for (const x of [-26, -13, 0, 13, 26]) tree(B, x, -38.5, 6.5, 2)
+  // palmeiras na beira do estacionamento e na frente do prédio
+  for (const x of [-27, -17, -7, 3, 13, 23]) palm(P, x + 2, -38.3, 9.5)
+  for (const x of [-26, -19, 19, 26]) palm(P, x, -12.2, 8.5)
   return P
 }
 
@@ -94,7 +98,8 @@ function escola(): Parts {
   B.rect(-21, -15.08, -1, -14.92, 0.14, C.stripe)
   B.rect(-21, -4.08, -1, -3.92, 0.14, C.stripe)
   for (const x of [-22, -16.5, -11, -5.5, 0]) for (const z of [-16, -3]) B.prism(x, z, 0, 3.2, 0.05, 4, C.concDk)
-  for (const x of [-14, 12]) tree(B, x, -17, 6, 2)
+  for (const x of [-14, 12]) tree(P, x, -17, 6, 2)
+  for (const x of [4, 9, 14, 19]) palm(P, x, -16.5, 8)
   return P
 }
 
@@ -125,7 +130,8 @@ function legislativo(): Parts {
   B.prism(cx, cz, 8.8, 12, 9.5, 28, C.conc, { r1: 3.5, top: C.white })
   // escadaria
   for (let s = 0; s < 4; s++) B.box(-6, 0, -12 - s * 0.6, 6, 0.5 - s * 0.12, -10, C.conc)
-  for (const x of [-26, -16, 16, 28]) tree(B, x, -16, 7, 2.4)
+  for (const x of [-26, -16, 16, 28]) tree(P, x, -16, 7, 2.4)
+  for (const z of [-20, -16, -12]) for (const x of [-7.5, 7.5]) palm(P, x, z, 9)
   return P
 }
 
@@ -153,7 +159,7 @@ function praca(): Parts {
   // bancos
   for (const [x, z] of [[-4, -6], [4, -6], [-4, 6], [4, 6]] as const) B.box(x - 1.2, 0, z - 0.3, x + 1.2, 0.45, z + 0.3, C.trunk)
   // árvores e postes
-  for (const [x, z] of [[-17, -15], [-8, -15], [8, -15], [17, -15], [17, 7], [8, 15], [17, 15], [-17, -5]] as const) tree(B, x, z, 7.5, 2.6)
+  for (const [x, z] of [[-17, -15], [-8, -15], [8, -15], [17, -15], [17, 7], [8, 15], [17, 15], [-17, -5]] as const) tree(P, x, z, 7.5, 2.6)
   for (const [x, z] of [[-2, -12], [2, 12], [-12, 2], [12, -2]] as const) lamp(B, x, z, 4.5)
   return P
 }
@@ -198,7 +204,7 @@ function bairros(): Parts {
   torreRes(P, 10, -6, 8, [0.9, 0.88, 0.85])
   const walls4 = [C.white, C.yellow, [0.85, 0.6, 0.55] as const, [0.7, 0.8, 0.86] as const]
   for (let k = 0; k < 4; k++) casa(P, -26 + k * 8.4, -10, walls4[k] as (typeof C)[keyof typeof C])
-  for (const x of [-28, -10, 6, 26]) tree(B, x, -20, 6, 2)
+  for (const x of [-28, -10, 6, 26]) tree(P, x, -20, 6, 2)
   return P
 }
 

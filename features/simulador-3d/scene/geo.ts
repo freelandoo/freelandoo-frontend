@@ -13,6 +13,22 @@ export type RGB = readonly [number, number, number]
 export const mul = (c: RGB, f: number): RGB => [c[0] * f, c[1] * f, c[2] * f]
 export const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
+/** Sorteio com semente (mulberry32): o cenário é igual em toda partida. */
+export function rng(seed: number) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** Ruído suave barato (soma de senos) em [−1, 1], para variar cor de grama. */
+export const wave = (x: number, z: number) =>
+  (Math.sin(x * 0.031 + z * 0.017) + Math.sin(x * 0.011 - z * 0.043 + 1.7) + 0.6 * Math.sin(x * 0.083 + z * 0.071 + 4.1)) / 2.6
+
 /** Sombra de forma assada: faces viradas para o sol um pouco mais claras. */
 const SUN: V3 = [0.45, 0.8, -0.4]
 const shadeOf = (n: V3) => 0.9 + 0.16 * Math.max(0, n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2])
@@ -54,6 +70,24 @@ export class Geo {
   /** Retângulo horizontal (chão, faixa, vaga). */
   rect(x0: number, z0: number, x1: number, z1: number, y: number, col: RGB) {
     this.quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], col, [0, 1, 0])
+  }
+  /** Chão em grade n×n com vértices compartilhados: a cor varia suave por vértice. */
+  grid(x0: number, z0: number, x1: number, z1: number, n: number, y: number, col: (x: number, z: number) => RGB) {
+    const s = this.count
+    for (let j = 0; j <= n; j++) {
+      for (let i = 0; i <= n; i++) {
+        const x = x0 + ((x1 - x0) * i) / n, z = z0 + ((z1 - z0) * j) / n
+        this.v([x, y, z], [0, 1, 0], mul(col(x, z), shadeOf([0, 1, 0])))
+      }
+    }
+    const row = n + 1
+    for (let j = 0; j < n; j++) {
+      for (let i = 0; i < n; i++) {
+        const a = s + j * row + i
+        // mesma volta do quad() virado para cima
+        this.i.push(a, a + 1, a + row, a + 1, a + row + 1, a + row)
+      }
+    }
   }
   /** Prisma de `n` lados (coluna, rotunda, tronco). r1 = raio no topo. */
   prism(cx: number, cz: number, y0: number, y1: number, r0: number, n: number, col: RGB, o: { r1?: number; top?: RGB; a0?: number; a1?: number } = {}) {

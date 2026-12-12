@@ -4,14 +4,14 @@
 // só os números do HUD, os alertas e (fatia B7) a variante de nível do prédio.
 // Escala: 1 unidade = 1 metro. Y para cima. A avenida principal corre no eixo X.
 //
-// Arte: protótipo PROCEDURAL (prédios feitos em código, sem GLB, sem textura).
-// Nenhum arquivo externo é carregado: `paths` fica vazio de propósito até
-// existir arte licenciada; o trabalho de arte pendente está em `pendingArt`.
+// Arte: PROCEDURAL (prédios, palmeiras, árvores, carros e torres de fundo feitos
+// em código; céu pintado em canvas). Nenhum arquivo externo é carregado: `paths`
+// fica vazio e `bytes` = 0 até existir arte licenciada; o pendente está em `pendingArt`.
 
 import type { BuildingId } from "../types"
 
-export const SCENE_VERSION = "sim3d-scene-1"
-export const MANIFEST_VERSION = "sim3d-assets-1"
+export const SCENE_VERSION = "sim3d-scene-2"
+export const MANIFEST_VERSION = "sim3d-assets-2"
 
 export type CameraPreset = {
   /** Ângulo horizontal (rad) do ArcRotateCamera. */
@@ -126,16 +126,17 @@ export type AssetManifest = {
 export const ASSET_MANIFEST: AssetManifest = {
   version: MANIFEST_VERSION,
   scene: SCENE_VERSION,
-  assets: SCENE_REGISTRY.map((e) => ({
-    id: e.buildingId,
-    kind: "procedural" as const,
-    paths: [],
-    bytes: 0,
-    license: "código próprio",
-  })),
+  assets: [
+    ...SCENE_REGISTRY.map((e) => e.buildingId),
+    "palmeira",
+    "arvore",
+    "carro",
+    "torre-fundo-A",
+    "torre-fundo-B",
+    "ceu-canvas",
+  ].map((id) => ({ id, kind: "procedural" as const, paths: [], bytes: 0, license: "código próprio" })),
   pendingArt: [
-    "B2: PBR de concreto e vidro com reflexo (env map), sombras suaves",
-    "B2: palmeiras, estacionamento com carros, prédios de fundo",
+    "Pedestres (peça orgânica: biblioteca CC0 com manifesto de licença) — fatia B9",
     "B7: demais prédios (polo industrial, comércio, imprensa, fiscalização, transporte, segurança, saneamento, rural, residência) e 5 níveis",
   ],
 }

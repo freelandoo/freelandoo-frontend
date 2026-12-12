@@ -1,8 +1,11 @@
 // A cena da cidade do Simulador 3D (Babylon). Importado só por `dynamic import`
 // na rota /politica/simulador: o Babylon não entra no bundle das outras páginas.
 //
-// Uma malha de terreno (chão, vias, quadras) + duas malhas por prédio (corpo e
-// vidro). Tudo estático: matriz congelada, sem textura, cor por vértice.
+// B1: terreno (chão, vias, quadras) + duas malhas por prédio (corpo e vidro).
+// B2 (direção de arte): materiais PBR (concreto fosco, vidro refletindo o céu),
+// céu pintado em canvas + sonda de reflexo, sombra suave, e as peças repetidas
+// (palmeiras, árvores, carros, torres de fundo) em thin instances: uma chamada de
+// desenho por tipo. Nada é baixado: zero bytes de arte.
 
 import { Engine } from "@babylonjs/core/Engines/engine"
 import { Scene } from "@babylonjs/core/scene"
@@ -14,18 +17,22 @@ import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight"
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight"
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator"
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent"
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial"
+import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial"
+import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration"
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color"
-import { Vector3 } from "@babylonjs/core/Maths/math.vector"
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector"
 import { PointerEventTypes } from "@babylonjs/core/Events/pointerEvents"
 import "@babylonjs/core/Culling/ray"
+import "@babylonjs/core/Meshes/thinInstanceMesh"
 import { SceneInstrumentation } from "@babylonjs/core/Instrumentation/sceneInstrumentation"
 import type { Mesh } from "@babylonjs/core/Meshes/mesh"
 
 import type { BuildingId } from "../types"
 import { BUILDERS } from "../buildings"
-import { C } from "../buildings/kit"
-import { Geo } from "./geo"
+import { C, lamp } from "../buildings/kit"
+import { CAR_COLORS, carGeo, palmGeo, towerGeo, treeGeo, type Prop, type PropKind } from "../buildings/props"
+import { Geo, mix, rng, wave, type RGB } from "./geo"
+import { HORIZON, createSky } from "./env"
 import { PANORAMA, SCENE_REGISTRY, WORLD, entryOf, type CameraPreset } from "./registry"
 
 export type CityStats = { fps: number; drawCalls: number; meshes: number; triangles: number; heapMB: number | null }
@@ -37,34 +44,59 @@ export type CityHandle = {
   dispose: () => void
 }
 
-const SKY = new Color3(0.72, 0.83, 0.93)
-
 /** Vias: [centro, largura]. A avenida principal é a de z = 0. */
 const ROADS_Z: [number, number][] = [[-85, 10], [0, 18], [85, 10]]
 const ROADS_X: [number, number][] = [[-80, 10], [0, 14], [80, 10]]
 const FAR = 320
 const LOT_Y = 0.17
+const H = WORLD.half
+
+/** Quadras (faixas entre as vias) e a calçada de 3 m em volta do miolo. */
+const BANDS_X: [number, number][] = [[-H, -85], [-75, -7], [7, 75], [85, H]]
+const BANDS_Z: [number, number][] = [[-H, -90], [-80, -9], [9, 80], [90, H]]
+function blocks(): [number, number, number, number][] {
+  const out: [number, number, number, number][] = []
+  for (const [z0, z1] of BANDS_Z) {
+    const xs = z0 >= 90 ? [BANDS_X[0], [-75, 75] as [number, number], BANDS_X[3]] : BANDS_X
+    for (const [x0, x1] of xs) out.push([x0, z0, x1, z1])
+  }
+  return out
+}
+
+/** Grama da maquete: verde claro com manchas mais secas (varia suave por vértice). */
+const GRASS: RGB = [0.25, 0.47, 0.2]
+const GRASS_DRY: RGB = [0.42, 0.52, 0.27]
+const grassAt = (x: number, z: number): RGB => mix(GRASS, GRASS_DRY, 0.5 + 0.5 * wave(x, z) * 0.9)
 
 /** Campo além da cidade: não recebe sombra (fica fora do mapa de sombra). */
 function outerField(): Geo {
   const g = new Geo()
-  const R = FAR + 400, H = WORLD.half
-  g.rect(-R, -R, R, -H, 0, C.grass)
-  g.rect(-R, H, R, R, 0, C.grass)
-  g.rect(-R, -H, -H, H, 0, C.grass)
-  g.rect(H, -H, R, H, 0, C.grass)
+  const R = FAR + 900
+  // anel em quatro faixas, cada uma em grade para a cor variar
+  g.grid(-R, -R, R, -H, 24, 0, grassAt)
+  g.grid(-R, H, R, R, 24, 0, grassAt)
+  g.grid(-R, -H, -H, H, 12, 0, grassAt)
+  g.grid(H, -H, R, H, 12, 0, grassAt)
+  // vias seguem até o horizonte
+  for (const [z, w] of ROADS_Z) {
+    g.rect(-R, z - w / 2, -H, z + w / 2, 0.03, C.asphalt)
+    g.rect(H, z - w / 2, R, z + w / 2, 0.03, C.asphalt)
+  }
+  for (const [x, w] of ROADS_X) {
+    g.rect(x - w / 2, -R, x + w / 2, -H, 0.031, C.asphalt)
+    if (x !== 0) g.rect(x - w / 2, H, x + w / 2, R, 0.031, C.asphalt)
+  }
   return g
 }
 
 function terrain(): Geo {
   const g = new Geo()
-  const H = WORLD.half
-  g.rect(-H, -H, H, H, 0, C.grass)
+  g.grid(-H, -H, H, H, 34, 0, grassAt)
   // vias (mesma cor onde se cruzam: sem briga de profundidade visível)
-  for (const [z, w] of ROADS_Z) g.rect(-FAR, z - w / 2, FAR, z + w / 2, 0.03, C.asphalt)
-  for (const [x, w] of ROADS_X) g.rect(x - w / 2, -FAR, x + w / 2, x === 0 ? 80 : FAR, 0.031, C.asphalt)
+  for (const [z, w] of ROADS_Z) g.rect(-H, z - w / 2, H, z + w / 2, 0.03, C.asphalt)
+  for (const [x, w] of ROADS_X) g.rect(x - w / 2, -H, x + w / 2, x === 0 ? 80 : H, 0.031, C.asphalt)
   // canteiro central da avenida e faixas
-  for (const [a, b] of [[-FAR, -7], [7, FAR]] as const) {
+  for (const [a, b] of [[-H, -7], [7, H]] as const) {
     g.box(a, 0, -1.2, b, 0.22, 1.2, C.concDk, C.grassDk)
     g.dashes(a, -4.6, b, -4.6, 0.04, C.stripe)
     g.dashes(a, 4.6, b, 4.6, 0.04, C.stripe)
@@ -73,16 +105,91 @@ function terrain(): Geo {
   for (const zc of [-11, 11]) for (let x = -6; x <= 6; x += 1.2) g.rect(x - 0.35, zc - 1.6, x + 0.35, zc + 1.6, 0.045, C.stripe)
   for (const xc of [-9, 9]) for (let z = -8; z <= 8; z += 1.2) g.rect(xc - 1.6, z - 0.35, xc + 1.6, z + 0.35, 0.045, C.stripe)
   // quadras: calçada elevada (3 m) e miolo de grama
-  const bandsX: [number, number][] = [[-H, -85], [-75, -7], [7, 75], [85, H]]
-  const bandsZ: [number, number][] = [[-H, -90], [-80, -9], [9, 80], [90, H]]
-  for (const [z0, z1] of bandsZ) {
-    const xs = z0 >= 90 ? [bandsX[0], [-75, 75] as [number, number], bandsX[3]] : bandsX
-    for (const [x0, x1] of xs) {
-      g.box(x0, 0, z0, x1, 0.15, z1, C.pave, C.pave)
-      g.rect(x0 + 3, z0 + 3, x1 - 3, z1 - 3, 0.16, C.grass)
-    }
+  for (const [x0, z0, x1, z1] of blocks()) {
+    g.box(x0, 0, z0, x1, 0.15, z1, C.pave, C.pave)
+    g.grid(x0 + 3, z0 + 3, x1 - 3, z1 - 3, 4, 0.16, grassAt)
+  }
+  // postes nas duas calçadas da avenida
+  for (let x = -H + 10; x < H; x += 26) {
+    if (Math.abs(x) < 12) continue
+    lamp(g, x, -10.4, 8)
+    lamp(g, x, 10.4, 8)
   }
   return g
+}
+
+/** Ocupa algum prédio esta quadra? (a quadra vazia ganha bosque até a fatia B7). */
+function occupied(b: [number, number, number, number]) {
+  return SCENE_REGISTRY.some((e) => e.anchor[0] > b[0] && e.anchor[0] < b[2] && e.anchor[2] > b[1] && e.anchor[2] < b[3])
+}
+
+/** Peças da cidade fora dos lotes: palmeiras no canteiro, árvores de rua, carros, bosques e o anel de fundo. */
+function cityProps(): Prop[] {
+  const out: Prop[] = []
+  const r = rng(2026)
+  // palmeiras no canteiro central da avenida
+  for (let x = -H + 6; x < H; x += 13) if (Math.abs(x) > 12) out.push({ k: "palmeira", x, z: 0, y: 0.22, rot: r() * 6.28, s: 0.95 + r() * 0.2 })
+  // árvores e palmeiras de calçada, por quadra (1,6 m para dentro do meio-fio)
+  for (const b of blocks()) {
+    const [x0, z0, x1, z1] = b
+    const onAvenue = z0 === 9 || z1 === -9
+    for (let x = x0 + 6; x <= x1 - 6; x += 15) {
+      for (const z of [z0 + 1.6, z1 - 1.6]) {
+        const avenueSide = (z0 === 9 && z < 10) || (z1 === -9 && z > -10)
+        out.push(avenueSide || onAvenue ? { k: "palmeira", x, z, y: 0.15, rot: r() * 6.28, s: 0.85 + r() * 0.25 } : { k: "arvore", x, z, y: 0.15, rot: r() * 6.28, s: 0.75 + r() * 0.3 })
+      }
+    }
+    if (!occupied(b)) {
+      // bosque solto com algumas palmeiras
+      const n = Math.round(((x1 - x0) * (z1 - z0)) / 480)
+      for (let i = 0; i < n; i++) {
+        const x = x0 + 6 + r() * (x1 - x0 - 12), z = z0 + 6 + r() * (z1 - z0 - 12)
+        out.push({ k: r() < 0.18 ? "palmeira" : "arvore", x, z, y: 0.16, rot: r() * 6.28, s: 0.8 + r() * 0.5 })
+      }
+    }
+  }
+  // carros parados nas vias (o trânsito animado é da fatia B9)
+  const nearCross = (v: number, roads: [number, number][]) => roads.some(([c, w]) => Math.abs(v - c) < w / 2 + 6)
+  for (const [zc, w] of ROADS_Z) {
+    const lanes = w > 12 ? [-6.8, -3.2, 3.2, 6.8] : [-2.5, 2.5]
+    for (let x = -H; x < H; x += 9) {
+      if (r() > 0.32 || nearCross(x, ROADS_X)) continue
+      const lane = lanes[Math.floor(r() * lanes.length)]
+      out.push({ k: "carro", x: x + r() * 4, z: zc + lane, y: 0.03, rot: lane < 0 ? 0 : Math.PI, col: CAR_COLORS[Math.floor(r() * CAR_COLORS.length)] })
+    }
+  }
+  for (const [xc] of ROADS_X) {
+    for (let z = -H; z < (xc === 0 ? 80 : H); z += 9) {
+      if (r() > 0.28 || nearCross(z, ROADS_Z)) continue
+      const lane = r() < 0.5 ? -2.5 : 2.5
+      out.push({ k: "carro", x: xc + lane, z: z + r() * 4, y: 0.03, rot: lane < 0 ? -Math.PI / 2 : Math.PI / 2, col: CAR_COLORS[Math.floor(r() * CAR_COLORS.length)] })
+    }
+  }
+  // cinturão verde logo além da cidade
+  for (let i = 0; i < 260; i++) {
+    const a = r() * Math.PI * 2, d = H + 8 + r() * 38
+    const x = Math.cos(a) * d * 1.05, z = Math.sin(a) * d * 1.05
+    if (nearCross(z, ROADS_Z) || nearCross(x, ROADS_X)) continue
+    out.push({ k: "arvore", x, z, rot: r() * 6.28, s: 0.9 + r() * 0.6 })
+  }
+  // anel de prédios ao fundo (bairros vizinhos), entre 230 e 520 m
+  const TOWER_COLS: RGB[] = [
+    [0.96, 0.95, 0.92],
+    [0.93, 0.9, 0.84],
+    [0.88, 0.88, 0.87],
+    [0.95, 0.93, 0.9],
+    [0.82, 0.86, 0.9],
+  ]
+  for (let i = 0; i < 170; i++) {
+    const a = r() * Math.PI * 2, d = 230 + Math.pow(r(), 0.8) * 290
+    const x = Math.cos(a) * d, z = Math.sin(a) * d
+    if (nearCross(z, ROADS_Z) || nearCross(x, ROADS_X)) continue
+    const tall = r() < 0.35
+    const h = tall ? 45 + r() * 45 : 14 + r() * 26
+    const w = 12 + r() * 12, dp = 12 + r() * 10
+    out.push({ k: r() < 0.68 ? "torreA" : "torreB", x, z, rot: Math.round(r() * 3) * (Math.PI / 2) + (r() - 0.5) * 0.15, s: [w, h, dp], col: TOWER_COLS[Math.floor(r() * TOWER_COLS.length)] })
+  }
+  return out
 }
 
 export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boolean } = {}): Promise<CityHandle> {
@@ -90,38 +197,65 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
   const engine = new Engine(canvas, !lite, { stencil: false, preserveDrawingBuffer: false, powerPreference: "high-performance" }, false)
   engine.setHardwareScalingLevel(lite ? 1 : 1 / Math.min(window.devicePixelRatio || 1, 2))
   const scene = new Scene(engine)
-  scene.clearColor = new Color4(SKY.r, SKY.g, SKY.b, 1)
+  scene.clearColor = new Color4(HORIZON.r, HORIZON.g, HORIZON.b, 1)
   scene.skipPointerMovePicking = true
   scene.fogMode = Scene.FOGMODE_LINEAR
-  scene.fogColor = SKY
-  scene.fogStart = 240
-  scene.fogEnd = 620
+  scene.fogColor = HORIZON
+  scene.fogStart = 420
+  scene.fogEnd = 1250
+
+  // luz de dia claro: o tone mapping ACES segura o branco do concreto sem estourar
+  const ip = scene.imageProcessingConfiguration
+  ip.toneMappingEnabled = true
+  ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES
+  ip.exposure = 0.95
+  ip.contrast = 1.25
 
   const hemi = new HemisphericLight("ceu", new Vector3(0, 1, 0), scene)
-  hemi.intensity = 0.62
-  hemi.groundColor = new Color3(0.55, 0.52, 0.46)
+  hemi.intensity = 0.42
+  hemi.diffuse = new Color3(0.86, 0.92, 1)
+  hemi.groundColor = new Color3(0.5, 0.48, 0.42)
   const sun = new DirectionalLight("sol", new Vector3(-0.45, -0.8, 0.4), scene)
   sun.position = new Vector3(180, 320, -160)
-  sun.intensity = 1.05
+  sun.intensity = 3.1
+  sun.diffuse = new Color3(1, 0.97, 0.9)
 
-  const body = new StandardMaterial("sim3d-corpo", scene)
-  body.diffuseColor = new Color3(1, 1, 1)
-  body.specularColor = new Color3(0.06, 0.06, 0.06)
-  const glass = new StandardMaterial("sim3d-vidro", scene)
-  glass.diffuseColor = new Color3(0.85, 0.9, 0.95)
-  glass.specularColor = new Color3(0.9, 0.9, 0.9)
-  glass.specularPower = 96
-  glass.emissiveColor = new Color3(0.05, 0.08, 0.11)
+  const pbr = (name: string, o: { rough: number; metal?: number; env?: number; twoSided?: boolean }) => {
+    const m = new PBRMaterial(name, scene)
+    m.albedoColor = new Color3(1, 1, 1)
+    m.metallic = o.metal ?? 0
+    m.roughness = o.rough
+    m.environmentIntensity = o.env ?? 0.6
+    // sem a textura BRDF padrão (RGBD): em parte das GPUs ela chega como NaN e o
+    // ACES pinta tudo de preto; a aproximação analítica basta para a maquete
+    m.environmentBRDFTexture = null
+    if (o.twoSided) {
+      m.backFaceCulling = false
+      m.twoSidedLighting = true
+    }
+    return m
+  }
+  // concreto claro fosco (a cor vem do vértice)
+  const body = pbr("sim3d-corpo", { rough: 0.86, env: 0.5 })
+  // vidro: liso e meio espelhado; reflete o céu e o anel de prédios
+  const glass = pbr("sim3d-vidro", { rough: 0.06, metal: 0.55, env: 1.25 })
+  const veg = pbr("sim3d-vegetacao", { rough: 0.92, env: 0.35, twoSided: true })
+  const car = pbr("sim3d-carro", { rough: 0.38, metal: 0.08, env: 0.8 })
+  const bg = pbr("sim3d-fundo", { rough: 0.7, metal: 0.1, env: 0 })
+  // o que aparece no reflexo (campo e prédios de fundo) não pode ler a própria sonda
+  // (laço de realimentação no WebGL): material sem reflexo
+  const far = pbr("sim3d-longe", { rough: 0.9, env: 0 })
 
   const ground = terrain().build("sim3d-terreno", scene, body)
   ground.isPickable = false
   ground.receiveShadows = true
   ground.freezeWorldMatrix()
-  const field = outerField().build("sim3d-campo", scene, body)
+  const field = outerField().build("sim3d-campo", scene, far)
   field.isPickable = false
   field.freezeWorldMatrix()
 
   const casters: Mesh[] = []
+  const props: Prop[] = cityProps()
   for (const e of SCENE_REGISTRY) {
     const build = BUILDERS[e.buildingId]
     if (!build) continue
@@ -137,26 +271,81 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
       m.freezeWorldMatrix()
       if (kind === "corpo") casters.push(m)
     }
+    // peças do lote: do espaço local para o mundo (mesma rotação do prédio)
+    const c = Math.cos(e.rotY), s = Math.sin(e.rotY)
+    for (const p of P.props) {
+      props.push({ ...p, x: e.anchor[0] + p.x * c + p.z * s, z: e.anchor[2] - p.x * s + p.z * c, y: (p.y ?? 0) + LOT_Y, rot: (p.rot ?? 0) + e.rotY })
+    }
   }
+
+  // ── peças repetidas: uma malha por tipo, thin instances ──
+  // receive: false = só projeta (peça pequena demais para o texel de 0,2 m: daria acne)
+  const KINDS: Record<PropKind, { geo: () => Geo; mat: PBRMaterial; shadow: boolean; receive?: boolean }> = {
+    palmeira: { geo: palmGeo, mat: veg, shadow: true },
+    arvore: { geo: treeGeo, mat: veg, shadow: true },
+    carro: { geo: carGeo, mat: car, shadow: true, receive: false },
+    torreA: { geo: () => towerGeo("A"), mat: bg, shadow: false },
+    torreB: { geo: () => towerGeo("B"), mat: bg, shadow: false },
+  }
+  const bgMeshes: Mesh[] = []
+  const tmpQ = new Quaternion(), tmpS = new Vector3(), tmpT = new Vector3(), tmpM = new Matrix()
+  for (const kind of Object.keys(KINDS) as PropKind[]) {
+    const list = props.filter((p) => p.k === kind)
+    if (!list.length) continue
+    const def = KINDS[kind]
+    const mesh = def.geo().build(`sim3d-${kind}`, scene, def.mat)
+    const mats = new Float32Array(list.length * 16)
+    const cols = new Float32Array(list.length * 4)
+    list.forEach((p, i) => {
+      const sc = p.s ?? 1
+      if (typeof sc === "number") tmpS.set(sc, sc, sc)
+      else tmpS.set(sc[0], sc[1], sc[2])
+      Quaternion.RotationYawPitchRollToRef(p.rot ?? 0, 0, 0, tmpQ)
+      tmpT.set(p.x, p.y ?? 0, p.z)
+      Matrix.ComposeToRef(tmpS, tmpQ, tmpT, tmpM)
+      tmpM.copyToArray(mats, i * 16)
+      const col = p.col ?? [1, 1, 1]
+      cols.set([col[0], col[1], col[2], 1], i * 4)
+    })
+    mesh.thinInstanceSetBuffer("matrix", mats, 16, true)
+    mesh.thinInstanceSetBuffer("color", cols, 4, true)
+    mesh.thinInstanceRefreshBoundingInfo(false)
+    mesh.isPickable = false
+    mesh.receiveShadows = def.receive ?? def.shadow
+    mesh.freezeWorldMatrix()
+    if (def.shadow) casters.push(mesh)
+    else bgMeshes.push(mesh)
+  }
+
+  const sky = createSky(scene, [field, ...bgMeshes], lite)
+  for (const m of [body, glass, veg, car]) m.reflectionTexture = sky.probe.cubeTexture
 
   let shadows: ShadowGenerator | null = null
   if (!lite) {
     shadows = new ShadowGenerator(2048, sun)
     shadows.usePercentageCloserFiltering = true
+    shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM
+    shadows.darkness = 0.32
     shadows.bias = 0.0015
     shadows.normalBias = 0.02
     for (const m of casters) shadows.addShadowCaster(m, false)
     sun.autoUpdateExtends = false
     sun.shadowMinZ = 1
     sun.shadowMaxZ = 700
-    sun.orthoLeft = -WORLD.half - 30
-    sun.orthoRight = WORLD.half + 30
-    sun.orthoTop = WORLD.half + 30
-    sun.orthoBottom = -WORLD.half - 30
+    sun.orthoLeft = -H - 30
+    sun.orthoRight = H + 30
+    sun.orthoTop = H + 30
+    sun.orthoBottom = -H - 30
     // cena estática: o mapa de sombra é desenhado uma vez só
     const map = shadows.getShadowMap()
     if (map) map.refreshRate = 0
   }
+  // o PBR compila em paralelo: a sombra e o reflexo tirados no 1º quadro saem sem
+  // as malhas que ainda não estavam prontas. Com tudo pronto, tira de novo (uma vez).
+  scene.executeWhenReady(() => {
+    shadows?.getShadowMap()?.resetRefreshCounter()
+    sky.probe.cubeTexture.resetRefreshCounter()
+  })
 
   // ── câmera oblíqua: zoom, pan no plano do chão, rotação com inclinação limitada ──
   const cam = new ArcRotateCamera("sim3d-cam", PANORAMA.alpha, PANORAMA.beta, PANORAMA.radius, new Vector3(...PANORAMA.target), scene)
@@ -170,7 +359,7 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
   cam.mapPanning = true
   cam.panningInertia = 0.85
   cam.minZ = 1
-  cam.maxZ = 1600
+  cam.maxZ = 2400
   cam.fov = 0.75
   cam.attachControl(canvas, true)
 
@@ -229,6 +418,7 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
   const instr = new SceneInstrumentation(scene)
   instr.captureFrameTime = false
 
+  if (process.env.NODE_ENV !== "production") (window as unknown as { __sim3d?: Scene }).__sim3d = scene
   engine.runRenderLoop(() => scene.render())
   const ro = new ResizeObserver(() => engine.resize())
   ro.observe(canvas)
@@ -257,6 +447,7 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
       canvas.removeEventListener("wheel", stopFly)
       instr.dispose()
       shadows?.dispose()
+      sky.dispose()
       scene.dispose()
       engine.dispose()
     },
