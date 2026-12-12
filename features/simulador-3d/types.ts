@@ -942,3 +942,21 @@ export type PublicCareer = {
   achievements: { code: string; kind: "conquista" | "trofeu"; label: string | null; season_id: string | null; at: string }[]
   mandates: { season_id: string; role: CareerRole; municipio: { cod: number; nome: string; uf: string }; model_version: string; score: number | null; position: number | null; total: number | null; selo: string }[]
 }
+
+// ── RPG A2: acontecimentos do mundo (balões) ─────────────────────────────────
+export type WorldSeverity = "grave" | "atencao" | "melhora" | "info"
+export type WorldEvent = {
+  id: string
+  group_key: string
+  building: BuildingId
+  sector: string | null
+  severity: WorldSeverity
+  kind: string
+  text_key: string
+  text_fallback: string | null
+  params: Record<string, string | number | null> & { title?: string; cause?: string }
+  since_month: number | null
+  valid_until_month: number | null
+  href_sector: string | null
+}
+export type WorldEvents = { model_version?: string; month?: number; pending_results?: boolean; events: WorldEvent[] }

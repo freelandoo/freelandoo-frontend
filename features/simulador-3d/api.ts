@@ -6,7 +6,7 @@
 
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { getToken } from "@/lib/auth"
-import type { CareerRole, RegionView, CareerView, CareerVisibility, Offices, PublicCareer, ShareCard, ShareKind, Cosmetic, Dilemma, DilemmaChoice, DilemmaList, FiscalView, PatrimonioView, Wallet, LazerView, NewsView, MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
+import type { CareerRole, RegionView, CareerView, CareerVisibility, Offices, PublicCareer, ShareCard, ShareKind, Cosmetic, Dilemma, DilemmaChoice, DilemmaList, FiscalView, PatrimonioView, Wallet, LazerView, NewsView, MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult, WorldEvents } from "./types"
 
 export const FIXTURES = ["pequena", "industrial"] as const
 export type FixtureKey = (typeof FIXTURES)[number]
@@ -103,6 +103,16 @@ async function withCargo(v: SectorView): Promise<SectorView> {
   const reg = await import("./fixtures/region")
   reg.sectorPatch(v, reg.cargoFromUrl())
   return v
+}
+
+/** RPG A2: balões sobre os prédios. Fixture = derivada dos alertas da cidade de exemplo. */
+export async function getWorldEvents(fixture: FixtureKey | null, city: MeCity | null): Promise<WorldEvents> {
+  if (fixture && devFixture(fixture)) return (await import("./fixtures/world")).worldFixture(city)
+  try {
+    return await call<WorldEvents>("/me/world-events")
+  } catch {
+    return { events: [] }
+  }
 }
 
 /** Painel de um setor (A3: só `saude`). 404 `setor_em_breve` = setor fechado. */

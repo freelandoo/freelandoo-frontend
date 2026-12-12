@@ -45,7 +45,7 @@ import type { MarketProjectWon } from "../types"
 export type CityStats = { fps: number; drawCalls: number; meshes: number; triangles: number; heapMB: number | null }
 
 /** Âncora do alerta na tela (px CSS do canvas). */
-export type AnchorOnScreen = { id: BuildingId; x: number; y: number; depth: number; onScreen: boolean; occluded: boolean }
+export type AnchorOnScreen = { id: BuildingId; x: number; y: number; depth: number; onScreen: boolean; occluded: boolean; /** RPG B3: distância da câmera em metros */ dist: number }
 
 export type CityHandle = {
   focus: (id: BuildingId | null) => void
@@ -640,7 +640,7 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
     return anchorWorld.map(({ id, p }) => {
       Vector3.ProjectToRef(p, Matrix.IdentityReadOnly, tm, vp, tmp)
       const onScreen = tmp.z > 0 && tmp.z < 1 && tmp.x >= 0 && tmp.x <= rw && tmp.y >= 0 && tmp.y <= rh
-      return { id, x: tmp.x * sx, y: tmp.y * sy, depth: tmp.z, onScreen, occluded: occluded.get(id) ?? false }
+      return { id, x: tmp.x * sx, y: tmp.y * sy, depth: tmp.z, onScreen, occluded: occluded.get(id) ?? false, dist: Vector3.Distance(cam.globalPosition, p) }
     })
   }
 

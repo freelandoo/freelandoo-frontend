@@ -7,8 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { Footprints, GraduationCap, List, Loader2, MapPin, Maximize2, Trophy, Volume2, VolumeX } from "lucide-react"
 import { PageBackLink } from "@/components/tabloide"
 import { useTranslations } from "@/components/i18n/I18nProvider"
-import type { BuildingId, Dilemma, LastTick, MeCity, NewsEdition, Proposal } from "./types"
-import { FIXTURES, fixtureFromUrl, fixturesAllowed, setLabMode, getDilemmas, getMeCity, getMyResult, getWallet, prevSeason, type FixtureKey } from "./api"
+import type { BuildingId, Dilemma, LastTick, MeCity, NewsEdition, Proposal, WorldEvent } from "./types"
+import { FIXTURES, fixtureFromUrl, fixturesAllowed, setLabMode, getDilemmas, getWorldEvents, getMeCity, getMyResult, getWallet, prevSeason, type FixtureKey } from "./api"
 import { SCENE_REGISTRY } from "./scene/registry"
 import type { CityHandle, CityStats } from "./scene/city"
 import { AlertMarkers } from "./ui/AlertMarkers"
@@ -26,6 +26,7 @@ import { cue, setMuted, setReducedMotion, useSim3dPrefs } from "./ui/prefs"
 import { useFeatureStrict } from "@/components/feature-flags/FeatureFlagsProvider"
 import { RpgRoot, GameButton } from "./rpg"
 import { GameHUD, GameNavigation, GameNavigationMobile, ObjectivesCard } from "./rpg/hud"
+import { WorldBubbles } from "./rpg/WorldBubbles"
 import { roleLabel } from "./ui/CareerCard"
 
 type Tr = (key: string, fallback: string) => string
@@ -112,6 +113,16 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   })
   const rpg = rpgDev ?? rpgFlag
   const [objectivesOpen, setObjectivesOpen] = useState(true)
+  // B3: acontecimentos do mundo (balões); só no modo RPG
+  const [world, setWorld] = useState<WorldEvent[]>([])
+  useEffect(() => {
+    if (!rpg || !data) return
+    let cancelled = false
+    getWorldEvents(fixture, data).then((w) => !cancelled && setWorld(w.events ?? []))
+    return () => {
+      cancelled = true
+    }
+  }, [rpg, data, fixture])
   useEffect(() => {
     city?.setSelectStyle(rpg ? "blue" : "gold")
   }, [city, rpg])
@@ -365,13 +376,10 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   const name = officeLine(data?.session)
 
   const Root = rpg ? RpgRoot : "div"
-  const worst = (() => {
-    const rank = (sv: string) => (sv === "critico" ? 3 : sv === "aviso" ? 2 : 1)
-    let best: { id: BuildingId; r: number } | null = null
-    for (const b of data?.buildings ?? []) for (const a of b.alerts) if (!best || rank(a.severity) > best.r) best = { id: b.id, r: rank(a.severity) }
-    return best?.id ?? null
-  })()
-  const alertTotal = (data?.buildings ?? []).reduce((n, b) => n + b.alerts.length, 0)
+  // objetivos: o acontecimento mais grave primeiro (a lista já vem ordenada)
+  const urgent = world.filter((e) => e.severity === "grave" || e.severity === "atencao")
+  const worst = urgent[0]?.building ?? null
+  const alertTotal = urgent.length
   return (
     <Root className="fl-root relative h-[100dvh] w-full overflow-hidden bg-[#B8D4ED]">
       <canvas
@@ -493,7 +501,8 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
         <DilemmaChip count={hud?.open_dilemmas ?? 0} fixture={fixture} onOpen={setDilemma} tr={tr} />
       </div>
 
-      {ready && data && <AlertMarkers city={city} buildings={data.buildings} selected={selected} onSelect={go} tr={tr} />}
+      {rpg && ready && <WorldBubbles city={city} events={world} selected={selected} onSelect={go} tr={tr} />}
+      {!rpg && ready && data && <AlertMarkers city={city} buildings={data.buildings} selected={selected} onSelect={go} tr={tr} />}
       {ready && (data?.market_projects?.length ?? 0) > 0 && (
         <ProjectChips
           city={city}
