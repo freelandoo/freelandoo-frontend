@@ -1,39 +1,131 @@
 {
-  "session": { "id": "fixture-industrial", "cod_municipio": 3548708, "municipio": { "nome": "Cidade Industrial (fixture)", "uf": "SP" } },
-  "hud": {
-    "role": "prefeito",
-    "month": 23,
-    "monthsTotal": 48,
-    "treasury_cents": 2731200000,
-    "popularity": 0.38,
-    "trust": 0.61,
-    "rank": 57,
-    "xp": 2210,
-    "level": 6,
-    "pending_results": true
+ "session": {
+  "id": "fixture-industrial",
+  "cod_municipio": 3548708,
+  "municipio": {
+   "nome": "Cidade Industrial (fixture)",
+   "uf": "SP"
   },
-  "buildings": [
-    {
-      "id": "prefeitura",
-      "sector": "administracao",
-      "level": 4,
-      "status": "atencao",
-      "alerts": [
-        { "id": "a-p1", "severity": "aviso", "title": "Folha acima de 51%", "cause": "Limite prudencial da LRF", "deadline_month": 24 }
-      ]
-    },
-    { "id": "hospital", "sector": "saude", "level": 4, "status": "ok", "alerts": [] },
-    {
-      "id": "escola",
-      "sector": "educacao",
-      "level": 3,
-      "status": "atencao",
-      "alerts": [
-        { "id": "a-e1", "severity": "info", "title": "Fila de creche", "cause": "1.240 crianças esperando vaga", "deadline_month": null }
-      ]
-    },
-    { "id": "legislativo", "sector": "legislativo", "level": 4, "status": "ok", "alerts": [] },
-    { "id": "praca", "sector": "lazer", "level": 3, "status": "ok", "alerts": [] },
-    { "id": "bairros", "sector": "habitacao", "level": 4, "status": "ok", "alerts": [] }
-  ]
+  "season_id": "2026-12",
+  "model_version": "2027.1"
+ },
+ "hud": {
+  "role": "prefeito",
+  "month": 23,
+  "monthsTotal": 48,
+  "treasury_cents": null,
+  "popularity": null,
+  "trust": null,
+  "rank": 57,
+  "xp": 0,
+  "level": 1,
+  "pending_results": false
+ },
+ "buildings": [
+  {
+   "id": "prefeitura",
+   "sector": "administracao",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "hospital",
+   "sector": "saude",
+   "level": 4,
+   "status": "ok",
+   "alerts": []
+  },
+  {
+   "id": "escola",
+   "sector": "educacao",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "legislativo",
+   "sector": "legislativo",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "praca",
+   "sector": "lazer",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "bairros",
+   "sector": "habitacao",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "polo_industrial",
+   "sector": "industria",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "centro_comercial",
+   "sector": "comercio",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "imprensa",
+   "sector": "comunicacao",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "fiscalizacao",
+   "sector": "controle",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "transporte",
+   "sector": "transporte",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "seguranca",
+   "sector": "seguranca",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "saneamento",
+   "sector": "saneamento",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "rural",
+   "sector": "agro",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "residencia",
+   "sector": "residencia",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  }
+ ]
 }

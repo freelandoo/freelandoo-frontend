@@ -6,7 +6,7 @@
 
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { getToken } from "@/lib/auth"
-import type { MeCity } from "./types"
+import type { MeCity, PreviewChanges, PreviewResult, SectorView } from "./types"
 
 export const FIXTURES = ["pequena", "industrial"] as const
 export type FixtureKey = (typeof FIXTURES)[number]
@@ -25,16 +25,26 @@ async function loadFixture(key: FixtureKey): Promise<MeCity> {
   return structuredClone(mod.default) as MeCity
 }
 
-async function call<T>(path: string): Promise<T> {
+export type ApiError = Error & { status?: number; code?: string }
+
+async function call<T>(path: string, init?: { method: "POST"; body: unknown; signal?: AbortSignal }): Promise<T> {
   const token = getToken()
   const r = await fetch(`${getPublicBackendUrl()}/politics/simulator${path}`, {
-    headers: { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    method: init?.method ?? "GET",
+    headers: {
+      Accept: "application/json",
+      ...(init ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: init ? JSON.stringify(init.body) : undefined,
+    signal: init?.signal,
     cache: "no-store",
   })
   const data = await r.json().catch(() => ({}))
   if (!r.ok) {
-    const err = new Error((data as { error?: string })?.error || `HTTP ${r.status}`) as Error & { status?: number }
+    const err = new Error((data as { error?: string })?.error || `HTTP ${r.status}`) as ApiError
     err.status = r.status
+    err.code = (data as { code?: string })?.code
     throw err
   }
   return data as T
@@ -52,4 +62,33 @@ export async function getMeCity(fixture: FixtureKey | null): Promise<MeCity> {
   } catch {
     return { session: null, hud: null, buildings: [] }
   }
+}
+
+/** Painel de um setor (A3: só `saude`). 404 `setor_em_breve` = setor fechado. */
+export async function getSector(sector: string, fixture: FixtureKey | null): Promise<SectorView> {
+  if (process.env.NODE_ENV !== "production" && fixture) {
+    if (sector !== "saude") {
+      const err = new Error("setor_em_breve") as ApiError
+      err.status = 404
+      err.code = "setor_em_breve"
+      throw err
+    }
+    const mod = fixture === "industrial" ? await import("./fixtures/industrial-saude.json") : await import("./fixtures/pequena-saude.json")
+    return structuredClone(mod.default) as SectorView
+  }
+  return call<SectorView>(`/me/sector/${encodeURIComponent(sector)}`)
+}
+
+/** Projeção sem gravar nada (não sorteia imprevisto nem ruído). */
+export async function postPreview(
+  changes: PreviewChanges,
+  months: number,
+  fixture: FixtureKey | null,
+  signal?: AbortSignal,
+): Promise<PreviewResult> {
+  if (process.env.NODE_ENV !== "production" && fixture) {
+    const mod = await import("./fixtures/preview.json")
+    return structuredClone(mod.default) as PreviewResult
+  }
+  return call<PreviewResult>("/me/preview", { method: "POST", body: { changes, months }, signal })
 }

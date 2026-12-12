@@ -11,6 +11,8 @@ import type { BuildingId, MeCity } from "./types"
 import { FIXTURES, fixtureFromUrl, fixturesAllowed, getMeCity, type FixtureKey } from "./api"
 import { SCENE_REGISTRY } from "./scene/registry"
 import type { CityHandle, CityStats } from "./scene/city"
+import { AlertMarkers } from "./ui/AlertMarkers"
+import { BuildingPanel, brl } from "./ui/BuildingPanel"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -24,17 +26,18 @@ export const BUILDING_PT: Record<string, string> = {
   legislativo: "Câmara Municipal",
   praca: "Praça",
   bairros: "Bairros",
+  polo_industrial: "Polo Industrial",
+  centro_comercial: "Centro Comercial",
+  imprensa: "Imprensa",
+  fiscalizacao: "Fiscalização",
+  transporte: "Transporte",
+  seguranca: "Segurança",
+  saneamento: "Saneamento",
+  rural: "Zona Rural",
+  residencia: "Residência",
 }
 
-function brl(cents: number) {
-  const v = cents / 100
-  const abs = Math.abs(v)
-  if (abs >= 1e9) return `R$ ${(v / 1e9).toFixed(1).replace(".", ",")} bi`
-  if (abs >= 1e6) return `R$ ${(v / 1e6).toFixed(1).replace(".", ",")} mi`
-  if (abs >= 1e3) return `R$ ${(v / 1e3).toFixed(0)} mil`
-  return `R$ ${v.toFixed(0)}`
-}
-const pct = (x: number) => `${Math.round(x * 100)}%`
+const pct = (x: number | null | undefined) => (x == null ? "—" : `${Math.round(x * 100)}%`)
 
 function webglOk() {
   try {
@@ -57,6 +60,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   const [stats, setStats] = useState<CityStats | null>(null)
   const [showStats, setShowStats] = useState(false)
   const [placesOpen, setPlacesOpen] = useState(false)
+  const [city, setCity] = useState<CityHandle | null>(null)
 
   // dados: fixture (só fora de produção) ou a API
   useEffect(() => {
@@ -90,8 +94,10 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
         cityRef.current = city
         city.onPick((id) => {
           setSelected(id)
+          city.select(id)
           city.focus(id)
         })
+        setCity(city)
         setReady(true)
       })
       .catch(() => !disposed && setFailed(true))
@@ -99,6 +105,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
       disposed = true
       cityRef.current?.dispose()
       cityRef.current = null
+      setCity(null)
     }
   }, [])
 
@@ -110,6 +117,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
 
   const go = useCallback((id: BuildingId | null) => {
     setSelected(id)
+    cityRef.current?.select(id)
     cityRef.current?.focus(id)
   }, [])
 
@@ -124,6 +132,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
 
   const hud = data?.hud ?? null
   const alertsOf = (id: BuildingId) => data?.buildings.find((b) => b.id === id)?.alerts.length ?? 0
+  const nameOf = (id: BuildingId) => tr(`sim3dB_${id}`, BUILDING_PT[id] ?? id)
   const name = data?.session?.municipio ? `${data.session.municipio.nome} · ${data.session.municipio.uf}` : null
 
   return (
@@ -167,9 +176,13 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
         </div>
         <div className={`${PANEL} pointer-events-auto grid grid-cols-3 gap-x-3 gap-y-0.5 px-3 py-2 text-[11px] sm:grid-cols-5`}>
           <HudCell label={tr("sim3dMonth", "Mês")} value={hud ? `${hud.month}/${hud.monthsTotal}` : "—"} />
-          <HudCell label={tr("sim3dTreasury", "Caixa")} value={hud ? brl(hud.treasury_cents) : "—"} />
-          <HudCell label={tr("sim3dPopularity", "Popularidade")} value={hud ? pct(hud.popularity) : "—"} />
-          <HudCell label={tr("sim3dTrust", "Confiança")} value={hud ? pct(hud.trust) : "—"} />
+          <HudCell
+            label={tr("sim3dTreasury", "Caixa")}
+            value={hud ? brl(hud.treasury_cents) : "—"}
+            hint={hud && hud.treasury_cents == null ? tr("sim3dTreasuryLater", "O caixa do mandato aparece a partir da temporada de janeiro") : undefined}
+          />
+          <HudCell label={tr("sim3dPopularity", "Popularidade")} value={pct(hud?.popularity)} />
+          <HudCell label={tr("sim3dTrust", "Confiança")} value={pct(hud?.trust)} />
           <HudCell label={tr("sim3dRank", "Ranking")} value={hud?.rank ? `#${hud.rank}` : "—"} />
         </div>
         {hud?.pending_results && (
@@ -178,6 +191,20 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           </div>
         )}
       </div>
+
+      {ready && data && <AlertMarkers city={city} buildings={data.buildings} selected={selected} onSelect={go} tr={tr} />}
+
+      {selected && (
+        <BuildingPanel
+          key={selected}
+          id={selected}
+          name={nameOf(selected)}
+          building={data?.buildings.find((b) => b.id === selected)}
+          fixture={fixture}
+          onClose={() => go(null)}
+          tr={tr}
+        />
+      )}
 
       {/* lista de locais (teclado e leitor de tela) */}
       <nav aria-label={tr("sim3dPlaces", "Locais")} className={`${PANEL} absolute bottom-20 left-2 w-48 p-2 md:bottom-3 md:left-16 md:w-52`}>
@@ -203,7 +230,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
                   className={`fl-sharp flex w-full items-center justify-between px-2 py-1 text-left text-xs font-bold outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] ${on ? "text-[#0B0B0D]" : "hover:bg-white/10"}`}
                   style={on ? { background: GOLD } : undefined}
                 >
-                  <span>{tr(`sim3dB_${e.buildingId}`, BUILDING_PT[e.buildingId] ?? e.buildingId)}</span>
+                  <span>{nameOf(e.buildingId)}</span>
                   {n > 0 && (
                     <span className="fl-sharp border border-[#0B0B0D] bg-[#C0392B] px-1 text-[10px] font-black text-white" aria-label={tr("sim3dAlerts", "Alertas")}>
                       {n}
@@ -226,7 +253,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
       </nav>
 
       {/* canto direito: modo lista, selo de protótipo, fixture (dev) e medição */}
-      <div className="absolute bottom-20 right-2 flex flex-col items-end gap-2 md:bottom-3 md:right-3">
+      <div className={`pointer-events-none absolute bottom-20 right-2 flex-col items-end gap-2 md:bottom-3 [&>*]:pointer-events-auto ${selected ? "hidden md:flex md:right-[400px]" : "flex md:right-3"}`}>
         {showStats && stats && (
           <div className={`${PANEL} px-2 py-1 font-mono text-[10px]`}>
             {stats.fps} fps · {stats.drawCalls} draw · {stats.meshes} malhas · {(stats.triangles / 1000).toFixed(1)}k tri
@@ -265,9 +292,9 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   )
 }
 
-function HudCell({ label, value }: { label: string; value: string }) {
+function HudCell({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0" title={hint}>
       <p className="truncate text-[9px] font-bold uppercase tracking-wider opacity-70">{label}</p>
       <p className="truncate font-black tabular-nums">{value}</p>
     </div>

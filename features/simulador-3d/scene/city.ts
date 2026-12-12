@@ -22,8 +22,9 @@ import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imagePro
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color"
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector"
 import { PointerEventTypes } from "@babylonjs/core/Events/pointerEvents"
-import "@babylonjs/core/Culling/ray"
+import { Ray } from "@babylonjs/core/Culling/ray"
 import "@babylonjs/core/Meshes/thinInstanceMesh"
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial"
 import { SceneInstrumentation } from "@babylonjs/core/Instrumentation/sceneInstrumentation"
 import type { Mesh } from "@babylonjs/core/Meshes/mesh"
 
@@ -37,8 +38,15 @@ import { PANORAMA, SCENE_REGISTRY, WORLD, entryOf, type CameraPreset } from "./r
 
 export type CityStats = { fps: number; drawCalls: number; meshes: number; triangles: number; heapMB: number | null }
 
+/** Âncora do alerta na tela (px CSS do canvas). */
+export type AnchorOnScreen = { id: BuildingId; x: number; y: number; depth: number; onScreen: boolean; occluded: boolean }
+
 export type CityHandle = {
   focus: (id: BuildingId | null) => void
+  /** Moldura dourada em volta do lote escolhido (null = some). */
+  select: (id: BuildingId | null) => void
+  /** Onde cada âncora de alerta cai na tela agora (chamar a cada quadro). */
+  anchors: () => AnchorOnScreen[]
   onPick: (cb: (id: BuildingId | null) => void) => void
   stats: () => CityStats
   dispose: () => void
@@ -415,6 +423,66 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
     pickCb((hit?.pickedMesh?.metadata?.buildingId as BuildingId | undefined) ?? null)
   })
 
+  // ── moldura de seleção: 4 réguas douradas no chão do lote, sem luz e sem sombra ──
+  const selMat = new StandardMaterial("sim3d-selecao", scene)
+  selMat.disableLighting = true
+  selMat.emissiveColor = new Color3(0.95, 0.72, 0.02)
+  let selMesh: Mesh | null = null
+  const select = (id: BuildingId | null) => {
+    selMesh?.dispose()
+    selMesh = null
+    const e = id ? entryOf(id) : null
+    if (!e) return
+    const g = new Geo()
+    const w = e.bounds.w / 2 + 3, d = e.bounds.d / 2 + 3, t = 0.9, y0 = 0.02, y1 = 0.12
+    const gold: RGB = [1, 1, 1]
+    g.box(-w, y0, -d, w, y1, -d + t, gold)
+    g.box(-w, y0, d - t, w, y1, d, gold)
+    g.box(-w, y0, -d, -w + t, y1, d, gold)
+    g.box(w - t, y0, -d, w, y1, d, gold)
+    const m = g.build(`sim3d-selecao-${e.buildingId}`, scene, selMat)
+    m.position.set(e.anchor[0], e.anchor[1] + LOT_Y, e.anchor[2])
+    m.rotation.y = e.rotY
+    m.isPickable = false
+    m.freezeWorldMatrix()
+    selMesh = m
+  }
+
+  // ── âncoras de alerta: mundo → tela; oclusão por raio a cada 8 quadros ──
+  const anchorWorld = SCENE_REGISTRY.map((e) => {
+    const [ax, ay, az] = e.alertAnchor
+    const c = Math.cos(e.rotY), s = Math.sin(e.rotY)
+    return { id: e.buildingId, p: new Vector3(e.anchor[0] + ax * c + az * s, e.anchor[1] + LOT_Y + ay, e.anchor[2] - ax * s + az * c) }
+  })
+  const occluded = new Map<BuildingId, boolean>()
+  const ray = new Ray(Vector3.Zero(), new Vector3(0, 0, 1), 1)
+  let occFrame = 0
+  scene.onAfterRenderObservable.add(() => {
+    if (++occFrame % 8) return
+    const eye = cam.globalPosition
+    for (const a of anchorWorld) {
+      const dir = a.p.subtract(eye)
+      const dist = dir.length()
+      ray.origin.copyFrom(eye)
+      ray.direction.copyFrom(dir.scaleInPlace(1 / dist))
+      ray.length = dist
+      const hit = scene.pickWithRay(ray, (m) => !!m.metadata?.buildingId && m.metadata.buildingId !== a.id)
+      occluded.set(a.id, !!hit?.hit && hit.distance < dist - 1)
+    }
+  })
+  const tmp = new Vector3()
+  const anchors = () => {
+    const rw = engine.getRenderWidth(), rh = engine.getRenderHeight()
+    const sx = canvas.clientWidth / rw, sy = canvas.clientHeight / rh
+    const vp = cam.viewport.toGlobal(rw, rh)
+    const tm = scene.getTransformMatrix()
+    return anchorWorld.map(({ id, p }) => {
+      Vector3.ProjectToRef(p, Matrix.IdentityReadOnly, tm, vp, tmp)
+      const onScreen = tmp.z > 0 && tmp.z < 1 && tmp.x >= 0 && tmp.x <= rw && tmp.y >= 0 && tmp.y <= rh
+      return { id, x: tmp.x * sx, y: tmp.y * sy, depth: tmp.z, onScreen, occluded: occluded.get(id) ?? false }
+    })
+  }
+
   const instr = new SceneInstrumentation(scene)
   instr.captureFrameTime = false
 
@@ -431,6 +499,8 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
     onPick(cb) {
       pickCb = cb
     },
+    select,
+    anchors,
     stats() {
       const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory
       return {
@@ -445,6 +515,7 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
       ro.disconnect()
       canvas.removeEventListener("pointerdown", stopFly)
       canvas.removeEventListener("wheel", stopFly)
+      selMesh?.dispose()
       instr.dispose()
       shadows?.dispose()
       sky.dispose()

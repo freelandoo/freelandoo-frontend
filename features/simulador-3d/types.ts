@@ -33,7 +33,9 @@ export type CityAlert = {
 export type CityBuilding = {
   id: BuildingId
   sector: string
-  level: 1 | 2 | 3 | 4 | 5
+  /** null até o setor abrir (A6); hoje só o hospital tem nível. */
+  level: 1 | 2 | 3 | 4 | 5 | null
+  /** Hospital: ok|atencao|saturado|sem_dados; setor ainda fechado: em_breve. */
   status: string
   alerts: CityAlert[]
 }
@@ -42,9 +44,11 @@ export type CityHud = {
   role: "prefeito" | "governador" | "presidente"
   month: number
   monthsTotal: number
-  treasury_cents: number
-  popularity: number
-  trust: number
+  /** Resultado acumulado do mandato; null nas sessões do modelo 2027.1 (sem ledger). */
+  treasury_cents: number | null
+  /** null até a A8. */
+  popularity: number | null
+  trust: number | null
   rank: number | null
   xp: number
   level: number
@@ -55,10 +59,96 @@ export type CitySession = {
   id: string
   cod_municipio: number
   municipio: { nome: string; uf: string }
+  season_id?: string
+  model_version?: string
 }
 
 export type MeCity = {
   session: CitySession | null
   hud: CityHud | null
   buildings: CityBuilding[]
+}
+
+// ── GET /me/sector/:sector (A3: só "saude") ──────────────────────────────────
+
+export type MetricColor = "green" | "yellow" | "red" | "gray"
+
+export type SectorMetric = {
+  key: string
+  label: string
+  unit: string | null
+  value: number | null
+  start: number | null
+  origin: "oficial" | "simulado" | null
+  color: MetricColor
+  direction: "higher" | "lower" | null
+  rule: { green: number; yellow: number } | null
+  period: number | string | null
+  source: string | null
+}
+
+export type SectorAction = {
+  key: string
+  label: string
+  cost_initial_cents: number
+  cost_recurring_cents: number
+  setup_months: number
+  lag_months: number
+  effects: { metric: string; bands?: number; pct?: number; lag_months: number; ramp_months: number; capacity_bound: boolean }[]
+  requires_law: boolean
+  active: boolean
+  since_month: number | null
+}
+
+export type SectorView = {
+  month: number
+  model_version: string
+  sector: string
+  building: BuildingId
+  level: 1 | 2 | 3 | 4 | 5 | null
+  status: string
+  metrics: SectorMetric[]
+  capacity: {
+    beds: number | null
+    beds_per_1000: number | null
+    origin: string | null
+    aps_coverage_pct: number | null
+    aps_people: number | null
+    factor: number | null
+  }
+  demand: {
+    admissions_year: number | null
+    admissions_origin: string | null
+    avg_stay_days: number | null
+    beds_needed: number | null
+    occupancy: number | null
+    target_occupancy: number
+    origin: "estimado" | "simulado"
+  }
+  budget: { share_pct: number; floor_pct: number; monthly_cents: number; base_estimated: boolean }
+  actions: SectorAction[]
+  actions_available: boolean
+  alerts: CityAlert[]
+}
+
+// ── POST /me/preview ─────────────────────────────────────────────────────────
+
+export type PreviewChanges = {
+  shares?: Record<string, number>
+  taxDelta?: number
+  programs?: string[]
+  actions?: string[]
+}
+
+export type PreviewResult = {
+  model_version: string
+  months: number
+  month_from: number
+  month_to: number
+  deltas: { key: string; unit: string | null; baseline: number | null; scenario: number | null; delta: number | null }[]
+  score: { baseline: number; scenario: number; delta: number }
+  treasury_after_cents: number | null
+  treasury_baseline_cents: number | null
+  violations: { code: string; severity: "bloqueia" | "penaliza" | "aviso"; message: string; months?: number }[]
+  assumptions?: unknown
 }

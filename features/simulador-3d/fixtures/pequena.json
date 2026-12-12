@@ -1,39 +1,146 @@
 {
-  "session": { "id": "fixture-pequena", "cod_municipio": 3550803, "municipio": { "nome": "Cidade Pequena (fixture)", "uf": "SP" } },
-  "hud": {
-    "role": "prefeito",
-    "month": 7,
-    "monthsTotal": 48,
-    "treasury_cents": 184500000,
-    "popularity": 0.54,
-    "trust": 0.47,
-    "rank": 812,
-    "xp": 340,
-    "level": 2,
-    "pending_results": false
+ "session": {
+  "id": "fixture-pequena",
+  "cod_municipio": 3550803,
+  "municipio": {
+   "nome": "Cidade Pequena (fixture)",
+   "uf": "SP"
   },
-  "buildings": [
-    { "id": "prefeitura", "sector": "administracao", "level": 2, "status": "ok", "alerts": [] },
+  "season_id": "2027-01",
+  "model_version": "2027.2"
+ },
+ "hud": {
+  "role": "prefeito",
+  "month": 7,
+  "monthsTotal": 48,
+  "treasury_cents": 184500000,
+  "popularity": null,
+  "trust": null,
+  "rank": 812,
+  "xp": 0,
+  "level": 1,
+  "pending_results": false
+ },
+ "buildings": [
+  {
+   "id": "prefeitura",
+   "sector": "administracao",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "hospital",
+   "sector": "saude",
+   "level": 2,
+   "status": "saturado",
+   "alerts": [
     {
-      "id": "hospital",
-      "sector": "saude",
-      "level": 2,
-      "status": "saturado",
-      "alerts": [
-        { "id": "a-h1", "severity": "critico", "title": "Leitos lotados", "cause": "Demanda 118% da capacidade", "deadline_month": 9 }
-      ]
+     "id": "saude.leitos_lotados",
+     "severity": "critico",
+     "title": "Leitos lotados",
+     "cause": "Demanda em 118% da capacidade",
+     "deadline_month": null
     },
-    { "id": "escola", "sector": "educacao", "level": 2, "status": "ok", "alerts": [] },
-    { "id": "legislativo", "sector": "legislativo", "level": 2, "status": "ok", "alerts": [] },
-    { "id": "praca", "sector": "lazer", "level": 1, "status": "ok", "alerts": [] },
     {
-      "id": "bairros",
-      "sector": "habitacao",
-      "level": 1,
-      "status": "atencao",
-      "alerts": [
-        { "id": "a-b1", "severity": "aviso", "title": "Esgoto a céu aberto", "cause": "Cobertura de coleta 41%", "deadline_month": null }
-      ]
+     "id": "saude.atencao_basica",
+     "severity": "aviso",
+     "title": "Atenção básica baixa",
+     "cause": "Cobertura de 61,2%",
+     "deadline_month": null
     }
-  ]
+   ]
+  },
+  {
+   "id": "escola",
+   "sector": "educacao",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "legislativo",
+   "sector": "legislativo",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "praca",
+   "sector": "lazer",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "bairros",
+   "sector": "habitacao",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "polo_industrial",
+   "sector": "industria",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "centro_comercial",
+   "sector": "comercio",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "imprensa",
+   "sector": "comunicacao",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "fiscalizacao",
+   "sector": "controle",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "transporte",
+   "sector": "transporte",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "seguranca",
+   "sector": "seguranca",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "saneamento",
+   "sector": "saneamento",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "rural",
+   "sector": "agro",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  },
+  {
+   "id": "residencia",
+   "sector": "residencia",
+   "level": null,
+   "status": "em_breve",
+   "alerts": []
+  }
+ ]
 }

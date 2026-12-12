@@ -1,0 +1,384 @@
+"use client"
+
+// Painel sobreposto do prédio escolhido. Hospital (setor saúde): estado, nível,
+// indicadores com a cor da régua, lotação, orçamento e as ações com custo; marcar
+// ações e "Simular" chama a PRÉVIA do back (nada é gravado). Os outros prédios
+// abrem na fatia de setores e mostram "em breve".
+
+import { useEffect, useMemo, useRef, useState } from "react"
+import { AlertTriangle, Loader2, Scale, X } from "lucide-react"
+import { getSector, postPreview, type ApiError, type FixtureKey } from "../api"
+import type { BuildingId, CityAlert, CityBuilding, MetricColor, PreviewResult, SectorView } from "../types"
+import { SEV_BG, SEV_FG } from "./AlertMarkers"
+
+type Tr = (key: string, fallback: string) => string
+
+const PANEL = "fl-sharp border-2 border-[#0B0B0D] bg-[#111A26]/95 text-[#F5F1E8] shadow-[4px_4px_0_0_#0B0B0D]"
+const GOLD = "#F2B705"
+const DOT: Record<MetricColor, string> = { green: "#2ECC71", yellow: "#F2B705", red: "#E74C3C", gray: "#7F8C8D" }
+/** Setor de cada prédio no back (A3: só a saúde abriu). */
+const OPEN_SECTOR: Partial<Record<BuildingId, string>> = { hospital: "saude" }
+const PREVIEW_MONTHS = 12
+
+export function brl(cents: number | null | undefined) {
+  if (cents == null) return "—"
+  const v = cents / 100
+  const abs = Math.abs(v)
+  if (abs >= 1e9) return `R$ ${(v / 1e9).toFixed(1).replace(".", ",")} bi`
+  if (abs >= 1e6) return `R$ ${(v / 1e6).toFixed(1).replace(".", ",")} mi`
+  if (abs >= 1e3) return `R$ ${(v / 1e3).toFixed(0)} mil`
+  return `R$ ${v.toFixed(0)}`
+}
+const num = (v: number | null | undefined, d = 1) => (v == null ? "—" : v.toLocaleString("pt-BR", { maximumFractionDigits: d }))
+
+export function statusLabel(tr: Tr, s: string | undefined) {
+  switch (s) {
+    case "ok":
+      return tr("sim3dStOk", "Funcionando bem")
+    case "atencao":
+      return tr("sim3dStAtencao", "Atenção")
+    case "saturado":
+      return tr("sim3dStSaturado", "Lotado")
+    case "sem_dados":
+      return tr("sim3dStSemDados", "Sem dados")
+    case "em_breve":
+      return tr("sim3dStEmBreve", "Em breve")
+    default:
+      return s ?? "—"
+  }
+}
+
+export function BuildingPanel({
+  id,
+  name,
+  building,
+  fixture,
+  onClose,
+  tr,
+}: {
+  id: BuildingId
+  name: string
+  building: CityBuilding | undefined
+  fixture: FixtureKey | null
+  onClose: () => void
+  tr: Tr
+}) {
+  const sector = OPEN_SECTOR[id]
+  const [view, setView] = useState<SectorView | null>(null)
+  const [err, setErr] = useState<ApiError | null>(null)
+  const [loading, setLoading] = useState(false)
+  const headRef = useRef<HTMLHeadingElement | null>(null)
+
+  useEffect(() => {
+    headRef.current?.focus({ preventScroll: true })
+  }, [id])
+
+  useEffect(() => {
+    setView(null)
+    setErr(null)
+    if (!sector) return
+    let cancelled = false
+    setLoading(true)
+    getSector(sector, fixture)
+      .then((v) => !cancelled && setView(v))
+      .catch((e: ApiError) => !cancelled && setErr(e))
+      .finally(() => !cancelled && setLoading(false))
+    return () => {
+      cancelled = true
+    }
+  }, [sector, fixture])
+
+  const status = view?.status ?? building?.status
+  const level = view?.level ?? building?.level ?? null
+  const alerts = view?.alerts ?? building?.alerts ?? []
+
+  return (
+    <section
+      role="region"
+      aria-label={name}
+      data-sim3d-panel={id}
+      className={`${PANEL} absolute inset-x-2 bottom-20 z-20 flex max-h-[55dvh] flex-col md:inset-x-auto md:bottom-3 md:right-3 md:top-[92px] md:max-h-none md:w-[380px]`}
+    >
+      <header className="flex items-start gap-2 border-b-2 border-[#0B0B0D] px-3 py-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em]" style={{ color: GOLD }}>
+            {sector ? tr("sim3dSector_saude", "Saúde") : tr("sim3dBuilding", "Prédio")}
+          </p>
+          <h2 ref={headRef} tabIndex={-1} className="truncate text-base font-black leading-tight outline-none">
+            {name}
+          </h2>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+            <span className="fl-sharp border border-[#0B0B0D] bg-white/10 px-1.5">{statusLabel(tr, status)}</span>
+            {level != null && (
+              <span className="fl-sharp border border-[#0B0B0D] px-1.5 text-[#0B0B0D]" style={{ background: GOLD }}>
+                {tr("sim3dLevel", "Nível")} {level}/5
+              </span>
+            )}
+            {view && <span className="opacity-60">{tr("sim3dMonth", "Mês")} {view.month} · {view.model_version}</span>}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={tr("sim3dClose", "Fechar")}
+          data-sim3d-close
+          className="fl-sharp border-2 border-[#0B0B0D] bg-[#F5F1E8] p-1 text-[#0B0B0D] outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </header>
+
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-2 text-xs">
+        {alerts.length > 0 && <AlertList alerts={alerts} tr={tr} />}
+
+        {!sector && (
+          <p className="opacity-80">
+            {tr("sim3dSoon", "Este setor abre numa próxima fase do simulador. Por enquanto, o hospital é o prédio que você administra.")}
+          </p>
+        )}
+        {sector && loading && (
+          <p className="flex items-center gap-2 opacity-80">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: GOLD }} /> {tr("sim3dLoadingSector", "Lendo o hospital…")}
+          </p>
+        )}
+        {sector && err && (
+          <p className="opacity-90">
+            {err.status === 401 || err.status === 404
+              ? tr("sim3dNoSession", "Entre na temporada pelo modo lista para ver o hospital da sua cidade.")
+              : tr("sim3dSectorError", "Não deu para ler o hospital agora. Tente de novo em instantes.")}
+          </p>
+        )}
+        {view && <HealthBody view={view} fixture={fixture} tr={tr} />}
+      </div>
+    </section>
+  )
+}
+
+function AlertList({ alerts, tr }: { alerts: CityAlert[]; tr: Tr }) {
+  return (
+    <ul className="space-y-1" aria-label={tr("sim3dAlerts", "Alertas")}>
+      {alerts.map((a) => (
+        <li key={a.id} className="fl-sharp flex gap-2 border-2 border-[#0B0B0D] px-2 py-1" style={{ background: SEV_BG[a.severity], color: SEV_FG[a.severity] }}>
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <div className="min-w-0">
+            <p className="font-black">{a.title}</p>
+            <p className="opacity-90">{a.cause}</p>
+            {a.deadline_month != null && (
+              <p className="font-bold">
+                {tr("sim3dDeadline", "Prazo: mês")} {a.deadline_month}
+              </p>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.18em]" style={{ color: GOLD }}>
+        {title}
+      </p>
+      {children}
+    </div>
+  )
+}
+
+function HealthBody({ view, fixture, tr }: { view: SectorView; fixture: FixtureKey | null; tr: Tr }) {
+  const occ = view.demand.occupancy
+  const labelOf = useMemo(() => new Map(view.metrics.map((m) => [m.key, m.label])), [view.metrics])
+  return (
+    <>
+      <Section title={tr("sim3dIndicators", "Indicadores")}>
+        <ul className="space-y-1">
+          {view.metrics.map((m) => (
+            <li key={m.key} className="flex items-center gap-2">
+              <span className="fl-sharp h-2.5 w-2.5 shrink-0 border border-[#0B0B0D]" style={{ background: DOT[m.color] }} aria-hidden />
+              <span className="min-w-0 flex-1 truncate" title={[m.source, m.period].filter(Boolean).join(" · ")}>
+                {m.label}
+              </span>
+              <span className="font-black tabular-nums">
+                {num(m.value)} <span className="font-bold opacity-60">{m.unit}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title={tr("sim3dBeds", "Leitos e lotação")}>
+        <div className="grid grid-cols-3 gap-2">
+          <Fact label={tr("sim3dBedsCount", "Leitos")} value={num(view.capacity.beds, 0)} />
+          <Fact label={tr("sim3dBedsNeeded", "Necessários")} value={num(view.demand.beds_needed, 0)} />
+          <Fact label={tr("sim3dAps", "Atenção básica")} value={view.capacity.aps_coverage_pct == null ? "—" : `${num(view.capacity.aps_coverage_pct)}%`} />
+        </div>
+        {occ != null && (
+          <div className="mt-2">
+            <div className="flex justify-between text-[10px] font-bold">
+              <span>
+                {tr("sim3dOccupancy", "Ocupação")} {Math.round(occ * 100)}%
+              </span>
+              <span className="opacity-60">
+                {tr("sim3dTarget", "meta")} {Math.round(view.demand.target_occupancy * 100)}%
+              </span>
+            </div>
+            <div className="fl-sharp relative mt-0.5 h-2.5 border border-[#0B0B0D] bg-white/10">
+              <div className="h-full" style={{ width: `${Math.min(100, (occ / 1.5) * 100)}%`, background: occ > 1 ? DOT.red : occ > view.demand.target_occupancy ? DOT.yellow : DOT.green }} />
+              <div className="absolute inset-y-0 w-0.5 bg-[#F5F1E8]" style={{ left: `${(view.demand.target_occupancy / 1.5) * 100}%` }} aria-hidden />
+            </div>
+            {view.demand.origin === "estimado" && <p className="mt-0.5 text-[10px] opacity-60">{tr("sim3dEstimated", "Demanda estimada (sem retrato do SIH para esta temporada)")}</p>}
+          </div>
+        )}
+      </Section>
+
+      <Section title={tr("sim3dBudget", "Orçamento da saúde")}>
+        <div className="grid grid-cols-3 gap-2">
+          <Fact label={tr("sim3dShare", "Da receita")} value={`${num(view.budget.share_pct)}%`} />
+          <Fact label={tr("sim3dFloor", "Piso")} value={`${num(view.budget.floor_pct)}%`} />
+          <Fact label={tr("sim3dPerMonth", "Por mês")} value={brl(view.budget.monthly_cents)} />
+        </div>
+      </Section>
+
+      <Section title={tr("sim3dActions", "Ações do hospital")}>
+        {view.actions_available ? (
+          <ActionsPreview view={view} fixture={fixture} labelOf={labelOf} tr={tr} />
+        ) : (
+          <p className="opacity-80">{tr("sim3dActionsSoon", "As ações do hospital começam na temporada de janeiro. Nesta temporada, a saúde se mexe pelo orçamento, no modo lista.")}</p>
+        )}
+      </Section>
+    </>
+  )
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="fl-sharp min-w-0 border border-[#0B0B0D] bg-white/5 px-1.5 py-1">
+      <p className="truncate text-[9px] font-bold uppercase tracking-wider opacity-70">{label}</p>
+      <p className="truncate font-black tabular-nums">{value}</p>
+    </div>
+  )
+}
+
+function ActionsPreview({ view, fixture, labelOf, tr }: { view: SectorView; fixture: FixtureKey | null; labelOf: Map<string, string>; tr: Tr }) {
+  const initial = useMemo(() => view.actions.filter((a) => a.active).map((a) => a.key), [view.actions])
+  const [picked, setPicked] = useState<string[]>(initial)
+  const [res, setRes] = useState<PreviewResult | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const abortRef = useRef<AbortController | null>(null)
+  useEffect(() => () => abortRef.current?.abort(), [])
+
+  const changed = picked.length !== initial.length || picked.some((k) => !initial.includes(k))
+  const toggle = (k: string) => {
+    setRes(null)
+    setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))
+  }
+  const simulate = async () => {
+    abortRef.current?.abort()
+    const ac = new AbortController()
+    abortRef.current = ac
+    setBusy(true)
+    setFailed(false)
+    try {
+      // `actions` substitui a lista inteira: vai o conjunto marcado
+      const r = await postPreview({ actions: picked }, PREVIEW_MONTHS, fixture, ac.signal)
+      if (!ac.signal.aborted) setRes(r)
+    } catch {
+      if (!ac.signal.aborted) setFailed(true)
+    } finally {
+      if (!ac.signal.aborted) setBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <ul className="space-y-1">
+        {view.actions.map((a) => {
+          const on = picked.includes(a.key)
+          return (
+            <li key={a.key}>
+              <label className={`fl-sharp flex cursor-pointer gap-2 border-2 px-2 py-1 ${on ? "border-[#F2B705] bg-[#F2B705]/10" : "border-[#0B0B0D] bg-white/5"}`}>
+                <input type="checkbox" checked={on} onChange={() => toggle(a.key)} className="mt-0.5 accent-[#F2B705]" />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1 font-black">
+                    {a.label}
+                    {a.requires_law && <Scale className="h-3 w-3 shrink-0" style={{ color: GOLD }} aria-label={tr("sim3dNeedsLaw", "Precisa de lei")} />}
+                  </span>
+                  <span className="block opacity-70">
+                    {brl(a.cost_initial_cents)} {tr("sim3dUpfront", "de entrada")} · {brl(a.cost_recurring_cents)}/{tr("sim3dMonthShort", "mês")} · {tr("sim3dEffectIn", "efeito em")} {a.lag_months}{" "}
+                    {tr("sim3dMonthsShort", "meses")}
+                  </span>
+                  {a.active && a.since_month != null && (
+                    <span className="block font-bold" style={{ color: GOLD }}>
+                      {tr("sim3dActiveSince", "Ligada desde o mês")} {a.since_month}
+                    </span>
+                  )}
+                </span>
+              </label>
+            </li>
+          )
+        })}
+      </ul>
+      <button
+        type="button"
+        onClick={simulate}
+        disabled={busy}
+        data-sim3d-simulate
+        className="fl-sharp flex w-full items-center justify-center gap-1.5 border-2 border-[#0B0B0D] px-3 py-1.5 text-sm font-extrabold text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D] disabled:opacity-60"
+        style={{ background: GOLD }}
+      >
+        {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+        {tr("sim3dSimulate", "Simular 12 meses")}
+      </button>
+      <p className="text-[10px] opacity-60">
+        {changed
+          ? tr("sim3dPreviewNote", "Prévia: nada é gravado. Ligar a ação de verdade passa pela Câmara (ações com balança precisam de lei).")
+          : tr("sim3dPreviewSame", "Sem mudança: a prévia mostra o caminho atual.")}
+      </p>
+      {failed && <p className="font-bold text-[#E74C3C]">{tr("sim3dPreviewError", "A prévia falhou. Tente de novo.")}</p>}
+      {res && <PreviewBox res={res} labelOf={labelOf} tr={tr} />}
+    </div>
+  )
+}
+
+function PreviewBox({ res, labelOf, tr }: { res: PreviewResult; labelOf: Map<string, string>; tr: Tr }) {
+  const health = res.deltas.filter((d) => d.key.startsWith("sau.") && d.delta != null)
+  const up = res.score.delta >= 0
+  return (
+    <div data-sim3d-preview className="fl-sharp space-y-1.5 border-2 border-[#F2B705] bg-black/30 p-2">
+      <p className="font-black">
+        {tr("sim3dPreviewTitle", "Em 12 meses (mês {a} → {b})").replace("{a}", String(res.month_from)).replace("{b}", String(res.month_to))}
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <Fact label={tr("sim3dScore", "Nota")} value={`${num(res.score.scenario)} (${up ? "+" : ""}${num(res.score.delta)})`} />
+        <Fact label={tr("sim3dTreasury", "Caixa")} value={res.treasury_after_cents == null ? "—" : `${brl(res.treasury_after_cents)}`} />
+      </div>
+      {res.treasury_after_cents != null && res.treasury_baseline_cents != null && (
+        <p className="text-[10px] opacity-70">
+          {tr("sim3dVsBaseline", "Sem mudança seria")} {brl(res.treasury_baseline_cents)}
+        </p>
+      )}
+      <ul className="space-y-0.5">
+        {health.map((d) => (
+          <li key={d.key} className="flex justify-between gap-2">
+            <span className="min-w-0 truncate opacity-80">{labelOf.get(d.key) ?? d.key}</span>
+            <span className="font-black tabular-nums">
+              {d.delta! > 0 ? "+" : ""}
+              {num(d.delta, 2)} {d.unit}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {res.violations.length > 0 && (
+        <ul className="space-y-0.5">
+          {res.violations.map((v) => (
+            <li key={v.code} className="font-bold" style={{ color: v.severity === "aviso" ? GOLD : "#E74C3C" }}>
+              {v.message}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
