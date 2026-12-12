@@ -41,7 +41,7 @@ function edition(date: string, month: number, head: string, body: string, pop: n
     paper: "Gazeta do Vale",
     date,
     month,
-    city: "Cidade Pequena (fixture)",
+    city: "Cidade Pequena (exemplo)",
     headline: { title: head, body, kind: "crise", source: { kind: "proposta", ref: "2", href: null }, event_key: "votacao:2" },
     items: [
       { id: "n1", event_key: "alerta:hospital", kind: "crise", sector: "saude", building: "hospital", priority: 3, title: "Crise: fila no pronto-socorro passa de 6 horas", body: "Leitos lotados há três meses. A prefeitura acompanha o caso.", quote: { npc: "Dona Cida", role: "aposentada", place: "Bairro 3", text: "A gente espera resposta rápida.", ficticio: true }, source: { kind: "alerta", ref: "lotacao", href: null }, month },

@@ -7,6 +7,7 @@
 // (palmeiras, árvores, carros, torres de fundo) em thin instances: uma chamada de
 // desenho por tipo. Nada é baixado: zero bytes de arte.
 
+import { reducedMotion } from "../ui/prefs"
 import { Engine } from "@babylonjs/core/Engines/engine"
 import { Scene } from "@babylonjs/core/scene"
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera"
@@ -427,14 +428,15 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
     let a = to.alpha
     while (a - from.alpha > Math.PI) a -= Math.PI * 2
     while (a - from.alpha < -Math.PI) a += Math.PI * 2
-    fly = { from, to: { ...to, alpha: a }, t0: performance.now(), dur: 900 }
+    // B13: movimento reduzido = a câmera pula, sem voo
+    fly = { from, to: { ...to, alpha: a }, t0: performance.now(), dur: reducedMotion() ? 0 : 900 }
   }
   const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
   const L = (a: number, b: number, t: number) => a + (b - a) * t
 
   scene.onBeforeRenderObservable.add(() => {
     if (fly) {
-      const t = Math.min(1, (performance.now() - fly.t0) / fly.dur)
+      const t = fly.dur <= 0 ? 1 : Math.min(1, (performance.now() - fly.t0) / fly.dur)
       const k = ease(t)
       cam.alpha = L(fly.from.alpha, fly.to.alpha, k)
       cam.beta = L(fly.from.beta, fly.to.beta, k)

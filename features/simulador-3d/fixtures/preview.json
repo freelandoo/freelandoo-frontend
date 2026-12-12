@@ -44,7 +44,7 @@
   {
    "code": "caixa_negativo",
    "severity": "aviso",
-   "message": "(fixture) exemplo de aviso da prévia."
+   "message": "Exemplo de aviso da prévia."
   }
  ],
  "assumptions": [

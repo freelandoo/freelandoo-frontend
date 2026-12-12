@@ -3,7 +3,7 @@
   "id": "fixture-pequena",
   "cod_municipio": 3550803,
   "municipio": {
-   "nome": "Cidade Pequena (fixture)",
+   "nome": "Cidade Pequena (exemplo)",
    "uf": "SP"
   },
   "season_id": "2027-01",

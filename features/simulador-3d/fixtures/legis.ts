@@ -19,7 +19,7 @@ const brl = (c: number) => `R$ ${(c / 100).toLocaleString("pt-BR", { minimumFrac
 
 const ACTIONS = (pequenaSaude as { actions: SectorAction[] }).actions
 const SEASON = "2027-01"
-const MUNI = "Cidade Pequena (fixture) · SP"
+const MUNI = "Cidade Pequena (exemplo) · SP"
 const T0 = Date.parse("2027-01-08T15:00:00-03:00")
 
 function items(c: ProposalChanges): ProposalItem[] {

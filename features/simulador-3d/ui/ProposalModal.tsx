@@ -4,6 +4,7 @@
 // Câmara" bate o carimbo PROTOCOLADO e devolve a proposta para a câmera ir ao
 // Legislativo. Ato de rotina já chega AUTORIZADO (ou indeferido).
 
+import { cue, reducedMotion } from "./prefs"
 import { useEffect, useRef, useState } from "react"
 import { Loader2, Stamp, X } from "lucide-react"
 import { proposalAction, type ApiError, type FixtureKey } from "../api"
@@ -53,8 +54,10 @@ export function ProposalModal({
       setP(np)
       onChanged(np)
       if (action === "submit") {
-        setAnimate(true)
-        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+        // B13: carimbo com som; movimento reduzido = carimbo parado
+        const reduce = reducedMotion()
+        setAnimate(!reduce)
+        cue("stamp")
         timer.current = window.setTimeout(() => onProtocolled(np), reduce ? 300 : STAMP_HOLD_MS)
         return
       }

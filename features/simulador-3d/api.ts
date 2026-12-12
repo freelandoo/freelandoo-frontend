@@ -13,6 +13,18 @@ export type FixtureKey = (typeof FIXTURES)[number]
 
 export const fixturesAllowed = process.env.NODE_ENV !== "production"
 
+// B13: o tutorial roda em LABORATÓRIO com a cidade de exemplo em memória
+// (fixture `pequena`), também em produção: nada vai para a API nem conta para
+// ranking ou temporada. Fora do laboratório, a fixture continua só em dev.
+let labMode = false
+export const setLabMode = (on: boolean) => {
+  labMode = on
+}
+export const isLabMode = () => labMode
+function devFixture(f: FixtureKey | null): boolean {
+  return !!f && (process.env.NODE_ENV !== "production" || labMode)
+}
+
 /** Lê `?fixture=` do endereço; null em produção ou quando não há. */
 export function fixtureFromUrl(): FixtureKey | null {
   if (!fixturesAllowed || typeof window === "undefined") return null
@@ -78,8 +90,8 @@ async function call<T>(path: string, init?: { method: "POST" | "GET" | "PUT"; bo
  * devolve a cidade vazia: o cenário aparece igual, só sem números.
  */
 export async function getMeCity(fixture: FixtureKey | null): Promise<MeCity> {
-  // em produção nunca carrega fixture, mesmo que alguém chame com uma
-  if (process.env.NODE_ENV !== "production" && fixture) return loadFixture(fixture)
+  // em produção só carrega a cidade de exemplo no laboratório do tutorial
+  if (fixture && devFixture(fixture)) return loadFixture(fixture)
   try {
     return await call<MeCity>("/me/city")
   } catch {
@@ -95,7 +107,7 @@ async function withCargo(v: SectorView): Promise<SectorView> {
 
 /** Painel de um setor (A3: só `saude`). 404 `setor_em_breve` = setor fechado. */
 export async function getSector(sector: string, fixture: FixtureKey | null): Promise<SectorView> {
-  if (process.env.NODE_ENV !== "production" && fixture) {
+  if (devFixture(fixture)) {
     if (sector !== "saude") {
       const v = (await import("./fixtures/sectors")).sectorFixture(sector, fixture === "industrial" ? "2027.1" : "2027.2", fixture === "industrial" ? 23 : 7)
       if (v) return withCargo(v)
@@ -117,7 +129,7 @@ export async function postPreview(
   fixture: FixtureKey | null,
   signal?: AbortSignal,
 ): Promise<PreviewResult> {
-  if (process.env.NODE_ENV !== "production" && fixture) {
+  if (devFixture(fixture)) {
     const mod = await import("./fixtures/preview.json")
     return structuredClone(mod.default) as PreviewResult
   }
@@ -128,7 +140,7 @@ export type RankingQuery = { role?: CareerRole; scope: RankingScope; uf?: string
 
 /** Ranking público da temporada (cache de 60 s no back). Filtro inválido = 400. */
 export async function getRanking(q: RankingQuery, fixture: FixtureKey | null, signal?: AbortSignal): Promise<RankingPage> {
-  if (process.env.NODE_ENV !== "production" && fixture) {
+  if (devFixture(fixture)) {
     const mod = await import("./fixtures/ranking.json")
     const all = structuredClone(mod.default) as RankingPage
     const items = all.items.filter((i) =>
@@ -151,7 +163,7 @@ export async function getRanking(q: RankingQuery, fixture: FixtureKey | null, si
 
 /** Resultado do jogador numa temporada (padrão: a atual). Não jogou = 404. */
 export async function getMyResult(season: string | null, fixture: FixtureKey | null): Promise<SeasonResult | null> {
-  if (process.env.NODE_ENV !== "production" && fixture) {
+  if (devFixture(fixture)) {
     const mod = await import("./fixtures/result.json")
     const all = structuredClone(mod.default) as { current: SeasonResult; previous: SeasonResult }
     if (!season || season === all.current.season.id) return all.current
@@ -173,7 +185,6 @@ export function prevSeason(id: string): string {
 
 // ── Legislativo (A4) ─────────────────────────────────────────────────────────
 
-const devFixture = (f: FixtureKey | null) => process.env.NODE_ENV !== "production" && !!f
 
 /** Propostas do jogador (mais nova primeiro) e a reserva de caixa. */
 export async function getProposals(fixture: FixtureKey | null): Promise<ProposalList> {

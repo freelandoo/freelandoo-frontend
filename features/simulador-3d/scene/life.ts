@@ -3,6 +3,7 @@
 // e na praça. Quantidade pelo estado agregado: `traffic` e `crowd` de 0 a 1.
 // Não projeta sombra (o mapa de sombra é estático) e para no movimento reduzido.
 
+import { onPrefsChange, reducedMotion } from "../ui/prefs"
 import type { Scene } from "@babylonjs/core/scene"
 import type { Mesh } from "@babylonjs/core/Meshes/mesh"
 import type { Material } from "@babylonjs/core/Materials/material"
@@ -42,7 +43,9 @@ export type LifeOpts = {
 
 export function createLife(scene: Scene, o: LifeOpts) {
   const r = rng(4242)
-  const reduce = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  // B13: segue a preferência do jogador (ou do sistema) e muda sem remontar
+  let reduce = reducedMotion()
+  const offPrefs = onPrefsChange(() => (reduce = reducedMotion()))
   const span = o.half + 70
 
   // carros: faixas nas duas direções de cada via
@@ -151,6 +154,7 @@ export function createLife(scene: Scene, o: LifeOpts) {
     counts: () => ({ cars: nCars, peds: nPeds }),
     dispose() {
       scene.onBeforeRenderObservable.remove(obs)
+      offPrefs()
       carMesh.dispose()
       pedMesh.dispose()
     },

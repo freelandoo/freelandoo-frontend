@@ -21,7 +21,7 @@
    "audit_hash": "953f48f1a09f76b5a170b33839263059f28c105d1fb17c2390c192cfd3ac94af",
    "municipio": {
     "cod": 3550803,
-    "nome": "Cidade Pequena (fixture)",
+    "nome": "Cidade Pequena (exemplo)",
     "uf": "SP"
    },
    "player": {
@@ -93,12 +93,12 @@
    "audit_hash": "c6f877186d76b07e881ed162ae2eb1547f15052434b9b5df9e7769b10f4205b4",
    "municipio": {
     "cod": 3550803,
-    "nome": "Cidade Pequena (fixture)",
+    "nome": "Cidade Pequena (exemplo)",
     "uf": "SP"
    },
    "player": {
     "username": "voce",
-    "display_name": "Você (fixture)",
+    "display_name": "Você (exemplo)",
     "avatar_url": null
    }
   },
@@ -165,7 +165,7 @@
    "audit_hash": "92b1d3f28ede0d7ac3baea9e13deef86ab1031d0f646e1f40a097c976bf46c69",
    "municipio": {
     "cod": 3550803,
-    "nome": "Cidade Pequena (fixture)",
+    "nome": "Cidade Pequena (exemplo)",
     "uf": "SP"
    },
    "player": {

@@ -4,11 +4,11 @@
 // botão "modo lista". O Babylon entra por `import()` aqui dentro, só nesta rota.
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { List, Loader2, MapPin, Maximize2, Trophy } from "lucide-react"
+import { Footprints, GraduationCap, List, Loader2, MapPin, Maximize2, Trophy, Volume2, VolumeX } from "lucide-react"
 import { PageBackLink } from "@/components/tabloide"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import type { BuildingId, Dilemma, LastTick, MeCity, NewsEdition, Proposal } from "./types"
-import { FIXTURES, fixtureFromUrl, fixturesAllowed, getDilemmas, getMeCity, getMyResult, getWallet, prevSeason, type FixtureKey } from "./api"
+import { FIXTURES, fixtureFromUrl, fixturesAllowed, setLabMode, getDilemmas, getMeCity, getMyResult, getWallet, prevSeason, type FixtureKey } from "./api"
 import { SCENE_REGISTRY } from "./scene/registry"
 import type { CityHandle, CityStats } from "./scene/city"
 import { AlertMarkers } from "./ui/AlertMarkers"
@@ -21,6 +21,8 @@ import { NewspaperModal } from "./ui/Newspaper"
 import { DilemmaChip, DilemmaSheet } from "./ui/Ethics"
 import { CareerChip, CareerPanel } from "./ui/Career"
 import { RegionChip, RegionPanel, casaName, officeLine } from "./ui/RegionPanel"
+import { Tutorial } from "./ui/Tutorial"
+import { cue, setMuted, setReducedMotion, useSim3dPrefs } from "./ui/prefs"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -92,6 +94,11 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   const [careerOpen, setCareerOpen] = useState(false)
   // B12: panorama regional (cargo, ente, 27 UFs, competências)
   const [regionOpen, setRegionOpen] = useState(false)
+  // B13: tutorial em laboratório (cidade de exemplo em memória) e preferências
+  const [lab, setLab] = useState(false)
+  const [tutStep, setTutStep] = useState(0)
+  const [tutOffer, setTutOffer] = useState(false)
+  const prefs = useSim3dPrefs()
 
   // dados: fixture (só fora de produção) ou a API
   useEffect(() => {
@@ -149,8 +156,9 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   const sessionId = data?.session?.id ?? null
   const lastTick = data?.last_tick ?? null
   useEffect(() => {
+    if (lab) return
     if (sessionId && lastTick && !tickSeen(sessionId, lastTick.date)) setDay(lastTick)
-  }, [sessionId, lastTick])
+  }, [sessionId, lastTick, lab])
   const closeDay = useCallback(() => {
     if (sessionId && day) markTickSeen(sessionId, day)
     setDay(null)
@@ -229,11 +237,51 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   }, [showStats, ready])
 
   const go = useCallback((id: BuildingId | null) => {
+    if (id) cue("select")
     setPanelTab("setor")
     setSelected(id)
     cityRef.current?.select(id)
     cityRef.current?.focus(id)
   }, [])
+
+  // B13: laboratório liga a cidade de exemplo (também em produção) e desliga ao sair
+  const startTutorial = useCallback(() => {
+    setLabMode(true)
+    setLab(true)
+    setTutStep(0)
+    setTutOffer(false)
+    setDay(null)
+    setFixture("pequena")
+    setCityReload((n) => n + 1)
+    go(null)
+  }, [go])
+  const exitTutorial = useCallback(() => {
+    setLabMode(false)
+    setLab(false)
+    setDay(null)
+    setDoc(null)
+    try {
+      window.localStorage.setItem("sim3d_tutorial_done", "1")
+    } catch {}
+    setFixture(fixtureFromUrl())
+    setCityReload((n) => n + 1)
+    go(null)
+  }, [go])
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search)
+    if (sp.get("tutorial") === "1") {
+      startTutorial()
+      return
+    }
+    try {
+      if (!window.localStorage.getItem("sim3d_tutorial_done")) setTutOffer(true)
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => () => setLabMode(false), [])
+  useEffect(() => {
+    if (day) cue("day")
+  }, [day])
 
   // Esc fecha a folha, depois o ranking; sem nada aberto, volta ao panorama
   useEffect(() => {
@@ -354,10 +402,22 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           <HudCell
             label={tr("sim3dTreasury", "Caixa")}
             value={hud ? brl(hud.treasury_cents) : "—"}
-            hint={hud && hud.treasury_cents == null ? tr("sim3dTreasuryLater", "O caixa do mandato aparece a partir da temporada de janeiro") : undefined}
+            hint={
+              hud && hud.treasury_cents == null
+                ? tr("sim3dTreasuryLater", "O caixa do mandato aparece a partir da temporada de janeiro")
+                : tr("sim3dTreasuryHint", "Caixa: dinheiro em conta do mandato (receitas menos despesas). PIB é o tamanho da economia da cidade e não é caixa da prefeitura.")
+            }
           />
-          <HudCell label={tr("sim3dPopularity", "Popularidade")} value={pct(hud?.popularity)} />
-          <HudCell label={tr("sim3dTrust", "Confiança")} value={pct(hud?.trust)} />
+          <HudCell
+            label={tr("sim3dPopularity", "Popularidade")}
+            value={pct(hud?.popularity)}
+            hint={tr("sim3dPopularityHint", "Popularidade: aprovação simulada da gestão (0 a 100). Fictícia, não é pesquisa real.")}
+          />
+          <HudCell
+            label={tr("sim3dTrust", "Confiança")}
+            value={pct(hud?.trust)}
+            hint={tr("sim3dTrustHint", "Confiança: quanto a população simulada acredita nas promessas e nas contas (0 a 100).")}
+          />
           <button
             type="button"
             onClick={() => openRanking("")}
@@ -535,6 +595,44 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
 
       {regionOpen && <RegionPanel key={fixture ?? "api"} fixture={fixture} session={data?.session ?? null} onClose={() => setRegionOpen(false)} tr={tr} />}
 
+      {lab && (
+        <Tutorial
+          step={tutStep}
+          setStep={setTutStep}
+          selected={selected}
+          docOpen={!!doc}
+          onGo={go}
+          onOpenDay={() => data?.last_tick && setDay(data.last_tick)}
+          onExit={exitTutorial}
+          tr={tr}
+        />
+      )}
+      {!lab && tutOffer && ready && (
+        <div className={`${PANEL} absolute bottom-32 left-2 z-20 w-[min(92vw,300px)] p-3 text-xs md:bottom-auto md:left-16 md:top-36`} data-sim3d="tutorial-offer">
+          <p className="flex items-center gap-1 text-sm font-black">
+            <GraduationCap className="h-4 w-4" style={{ color: GOLD }} /> {tr("sim3dTutOfferTitle", "Primeira vez aqui?")}
+          </p>
+          <p className="mt-1 opacity-90">{tr("sim3dTutOfferBody", "Faça o tutorial em laboratório: uma cidade de exemplo, sem gravar nada nem contar para o ranking.")}</p>
+          <div className="mt-2 flex gap-1.5">
+            <button type="button" onClick={startTutorial} className="fl-sharp border-2 border-[#0B0B0D] px-2.5 py-1 font-extrabold text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D]" style={{ background: GOLD }}>
+              {tr("sim3dTutOfferGo", "Fazer o tutorial")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTutOffer(false)
+                try {
+                  window.localStorage.setItem("sim3d_tutorial_done", "1")
+                } catch {}
+              }}
+              className="fl-sharp border border-[#0B0B0D] px-2 py-1 font-bold hover:bg-white/10"
+            >
+              {tr("sim3dLater", "Depois")}
+            </button>
+          </div>
+        </div>
+      )}
+
       {careerOpen && <CareerPanel key={fixture ?? "api"} fixture={fixture} onClose={() => setCareerOpen(false)} tr={tr} />}
 
       {/* lista de locais (teclado e leitor de tela) */}
@@ -610,6 +708,41 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
         <span className="fl-sharp hidden border border-[#0B0B0D] bg-white/80 px-1.5 sm:inline py-0.5 text-[10px] font-bold text-[#0B0B0D]">
           {tr("sim3dPrototype", "Protótipo: prédios em código, arte final em produção")}
         </span>
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => setMuted(!prefs.mute)}
+            aria-pressed={prefs.mute}
+            aria-label={prefs.mute ? tr("sim3dSoundOn", "Ligar o som") : tr("sim3dSoundOff", "Silenciar")}
+            title={prefs.mute ? tr("sim3dSoundOn", "Ligar o som") : tr("sim3dSoundOff", "Silenciar")}
+            data-sim3d="mute"
+            className="fl-sharp border-2 border-[#0B0B0D] bg-[#F5F1E8] p-1.5 text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D]"
+          >
+            {prefs.mute ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setReducedMotion(!prefs.reduce)}
+            aria-pressed={prefs.reduce}
+            aria-label={tr("sim3dReduceMotion", "Movimento reduzido")}
+            title={prefs.reduce ? tr("sim3dReduceMotionOn", "Movimento reduzido: ligado") : tr("sim3dReduceMotionOff", "Movimento reduzido: desligado")}
+            data-sim3d="motion"
+            className={`fl-sharp border-2 border-[#0B0B0D] p-1.5 text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D] ${prefs.reduce ? "" : "bg-[#F5F1E8]"}`}
+            style={prefs.reduce ? { background: GOLD } : undefined}
+          >
+            <Footprints className="h-4 w-4" />
+          </button>
+          {!lab && (
+            <button
+              type="button"
+              onClick={startTutorial}
+              data-sim3d="start-tutorial"
+              className="fl-sharp flex items-center gap-1 border-2 border-[#0B0B0D] bg-[#F5F1E8] px-2 py-1.5 text-xs font-extrabold text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D]"
+            >
+              <GraduationCap className="h-4 w-4" /> {tr("sim3dTutorial", "Tutorial")}
+            </button>
+          )}
+        </div>
         <button
           type="button"
           onClick={() => openRanking("")}

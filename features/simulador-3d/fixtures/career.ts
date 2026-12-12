@@ -128,7 +128,7 @@ export function career(industrial: boolean): CareerView {
         role: "prefeito",
         role_label: "Prefeito(a)",
         period: industrial ? { starts_at: "2026-12-01", ends_at: "2026-12-31", months: 48 } : { starts_at: "2027-01-01", ends_at: "2027-01-31", months: 48 },
-        municipio: industrial ? { cod: 3548708, nome: "Cidade Industrial (fixture)", uf: "SP" } : { cod: 3550803, nome: "Cidade Pequena (fixture)", uf: "SP" },
+        municipio: industrial ? { cod: 3548708, nome: "Cidade Industrial (exemplo)", uf: "SP" } : { cod: 3550803, nome: "Cidade Pequena (exemplo)", uf: "SP" },
         model_version: industrial ? "2027.1" : "2027.2",
         final: false,
         month: industrial ? 23 : 7,
@@ -147,7 +147,7 @@ export function career(industrial: boolean): CareerView {
               role: "prefeito" as const,
               role_label: "Prefeito(a)",
               period: { starts_at: "2026-12-01", ends_at: "2026-12-31", months: 48 },
-              municipio: { cod: 3550803, nome: "Cidade Pequena (fixture)", uf: "SP" },
+              municipio: { cod: 3550803, nome: "Cidade Pequena (exemplo)", uf: "SP" },
               model_version: "2027.1",
               final: true,
               month: 48,
@@ -193,7 +193,7 @@ export function share(body: { kind: ShareKind; season?: string; code?: string })
   const lv = levelOf(xpTotal())
   const ach = ACH.find((a) => a.code === body.code)
   const title =
-    body.kind === "temporada" ? `Mandato ${body.season} — Cidade Pequena (fixture)/SP` : body.kind === "conquista" ? `Conquista: ${ach?.label ?? body.code}` : "Carreira no Simulador de Governo"
+    body.kind === "temporada" ? `Mandato ${body.season} — Cidade Pequena (exemplo)/SP` : body.kind === "conquista" ? `Conquista: ${ach?.label ?? body.code}` : "Carreira no Simulador de Governo"
   const lines = body.kind === "temporada" ? ["Nota final: 64.2", "Posição nacional: 812º de 5021"] : body.kind === "conquista" ? [ach?.description ?? ""] : []
   lines.push(`Nível ${lv.level} · ${lv.xp} XP`)
   const card: ShareCard = {
