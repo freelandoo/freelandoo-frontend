@@ -19934,7 +19934,8 @@
     "sim3dReduceMotion": "Reduced motion",
     "sim3dReduceMotionOn": "Reduced motion: on",
     "sim3dReduceMotionOff": "Reduced motion: off",
-    "sim3dTutorial": "Tutorial"
+    "sim3dTutorial": "Tutorial",
+    "sim3dRpgClose": "Close"
   },
   "HomeV2": {
     "navCity": "Your city",

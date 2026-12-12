@@ -1250,6 +1250,8 @@ const POLITICA = {
   sim3dReduceMotionOn: ["Movimento reduzido: ligado", "Reduced motion: on", "Movimiento reducido: activado"],
   sim3dReduceMotionOff: ["Movimento reduzido: desligado", "Reduced motion: off", "Movimiento reducido: desactivado"],
   sim3dTutorial: ["Tutorial", "Tutorial", "Tutorial"],
+  // RPG B1 (design system)
+  sim3dRpgClose: ["Fechar", "Close", "Cerrar"],
 };
 
 const SPACES = {

@@ -76,7 +76,7 @@ export function onPrefsChange(f: () => void) {
 
 // ── som ──────────────────────────────────────────────────────────────────────
 
-export type Cue = "select" | "stamp" | "vote" | "day" | "step"
+export type Cue = "select" | "stamp" | "vote" | "day" | "step" | "open" | "close" | "coin" | "success" | "error" | "levelup" | "down"
 
 let ctx: AudioContext | null = null
 let played = 0
@@ -118,6 +118,20 @@ export function cue(kind: Cue) {
     } else if (kind === "day") {
       tone(440, 0, 0.15)
       tone(554, 0.12, 0.2)
+    } else if (kind === "open") tone(392, 0, 0.1, "triangle", 587)
+    else if (kind === "close") tone(587, 0, 0.08, "triangle", 392)
+    else if (kind === "coin") {
+      tone(988, 0, 0.06, "square")
+      tone(1319, 0.05, 0.12, "square")
+    } else if (kind === "success") {
+      tone(659, 0, 0.1)
+      tone(988, 0.08, 0.16)
+    } else if (kind === "error") tone(220, 0, 0.18, "sawtooth", 160)
+    else if (kind === "levelup") {
+      ;[523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.2, "triangle"))
+    } else if (kind === "down") {
+      tone(392, 0, 0.14, "sine", 330)
+      tone(330, 0.12, 0.2, "sine", 247)
     }
     played++
     document.documentElement.dataset.sim3dCues = String(played)

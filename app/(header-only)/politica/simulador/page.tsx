@@ -40,16 +40,21 @@ type Tr = (key: string, fallback: string) => string
 // com a flag ligada. Flag desligada = a tela de sempre, intacta (o "modo lista").
 const ProposalModal = dynamic(() => import("@/features/simulador-3d/ui/ProposalModal").then((m) => m.ProposalModal), { ssr: false })
 const Sim3dView = dynamic(() => import("@/features/simulador-3d/Sim3dView").then((m) => m.Sim3dView), { ssr: false })
+// Vitrine do design system RPG (só em desenvolvimento, `?ds=1`).
+const DsShowcase = dynamic(() => import("@/features/simulador-3d/rpg/DsShowcase").then((m) => m.DsShowcase), { ssr: false })
 
 export default function PoliticaSimuladorPage() {
   const flag3d = useFeatureStrict("politics_sim_3d")
   const [devFixture, setDevFixture] = useState(false)
   const [lista, setLista] = useState(false)
+  const [ds, setDs] = useState(false)
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search)
     if (process.env.NODE_ENV !== "production" && sp.has("fixture")) setDevFixture(true)
+    if (process.env.NODE_ENV !== "production" && sp.get("ds") === "1") setDs(true)
     if (sp.get("modo") === "lista") setLista(true)
   }, [])
+  if (ds) return <DsShowcase />
   if ((flag3d || devFixture) && !lista) return <Sim3dView onListMode={() => setLista(true)} />
   return <SimuladorLista />
 }
