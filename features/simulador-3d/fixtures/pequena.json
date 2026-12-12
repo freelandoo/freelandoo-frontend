@@ -1,0 +1,39 @@
+{
+  "session": { "id": "fixture-pequena", "cod_municipio": 3550803, "municipio": { "nome": "Cidade Pequena (fixture)", "uf": "SP" } },
+  "hud": {
+    "role": "prefeito",
+    "month": 7,
+    "monthsTotal": 48,
+    "treasury_cents": 184500000,
+    "popularity": 0.54,
+    "trust": 0.47,
+    "rank": 812,
+    "xp": 340,
+    "level": 2,
+    "pending_results": false
+  },
+  "buildings": [
+    { "id": "prefeitura", "sector": "administracao", "level": 2, "status": "ok", "alerts": [] },
+    {
+      "id": "hospital",
+      "sector": "saude",
+      "level": 2,
+      "status": "saturado",
+      "alerts": [
+        { "id": "a-h1", "severity": "critico", "title": "Leitos lotados", "cause": "Demanda 118% da capacidade", "deadline_month": 9 }
+      ]
+    },
+    { "id": "escola", "sector": "educacao", "level": 2, "status": "ok", "alerts": [] },
+    { "id": "legislativo", "sector": "legislativo", "level": 2, "status": "ok", "alerts": [] },
+    { "id": "praca", "sector": "lazer", "level": 1, "status": "ok", "alerts": [] },
+    {
+      "id": "bairros",
+      "sector": "habitacao",
+      "level": 1,
+      "status": "atencao",
+      "alerts": [
+        { "id": "a-b1", "severity": "aviso", "title": "Esgoto a céu aberto", "cause": "Cobertura de coleta 41%", "deadline_month": null }
+      ]
+    }
+  ]
+}

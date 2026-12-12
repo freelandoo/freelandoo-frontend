@@ -11,6 +11,8 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { AlertCircle, ArrowDown, ArrowUp, Gamepad, Loader2, LogIn, Minus, Siren } from "lucide-react"
 import { useMeProfile } from "@/hooks/use-me-profile"
+import { useFeatureStrict } from "@/components/feature-flags/FeatureFlagsProvider"
+import dynamic from "next/dynamic"
 import { useLocale, useTranslations } from "@/components/i18n/I18nProvider"
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { PoliticaShell } from "../_components/politica-shell"
@@ -29,6 +31,23 @@ import {
 import { CARD, GOLD, STEEL, StateBox, StatusDot, brlCompact, fmtValue, type StatusColor } from "../_components/politica-ui"
 
 type Tr = (key: string, fallback: string) => string
+
+// Cidade 3D (flag global `politics_sim_3d`): o Babylon só baixa nesta rota e só
+// com a flag ligada. Flag desligada = a tela de sempre, intacta (o "modo lista").
+const Sim3dView = dynamic(() => import("@/features/simulador-3d/Sim3dView").then((m) => m.Sim3dView), { ssr: false })
+
+export default function PoliticaSimuladorPage() {
+  const flag3d = useFeatureStrict("politics_sim_3d")
+  const [devFixture, setDevFixture] = useState(false)
+  const [lista, setLista] = useState(false)
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search)
+    if (process.env.NODE_ENV !== "production" && sp.has("fixture")) setDevFixture(true)
+    if (sp.get("modo") === "lista") setLista(true)
+  }, [])
+  if ((flag3d || devFixture) && !lista) return <Sim3dView onListMode={() => setLista(true)} />
+  return <SimuladorLista />
+}
 type Labels = Record<string, { label: string; unit: string }>
 
 const ENV_ORDER = ["educacao", "saude", "saneamento", "seguranca", "transporte", "assistencia", "economia", "obras", "maquina"]
@@ -132,7 +151,7 @@ const SLIDER =
 
 const BTN = "inline-flex items-center gap-2 border-2 border-[#0B0B0D] font-extrabold uppercase tracking-[0.12em] shadow-[3px_3px_0_0_#0B0B0D] disabled:opacity-50"
 
-export default function PoliticaSimuladorPage() {
+function SimuladorLista() {
   const tr = useTranslations("Politica") as Tr
   const { perfil } = useMeProfile()
   const [me, setMe] = useState<SimMe | null>(null)

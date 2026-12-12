@@ -531,6 +531,37 @@ const POLITICA = {
   ],
   simModelJson: ["Ver o modelo inteiro (JSON)", "See the whole model (JSON)", "Ver el modelo completo (JSON)"],
   simAudit: ["Selo de auditoria", "Audit seal", "Sello de auditoría"],
+  // Simulador 3D (cidade navegável, flag politics_sim_3d)
+  sim3dTitle: ["Simulador de Governo", "Government Simulator", "Simulador de Gobierno"],
+  sim3dSubtitle: ["Da Prefeitura à Presidência", "From City Hall to the Presidency", "De la Alcaldía a la Presidencia"],
+  sim3dCanvasAria: ["Cidade 3D do Simulador de Governo", "3D city of the Government Simulator", "Ciudad 3D del Simulador de Gobierno"],
+  sim3dLoading: ["Montando a cidade…", "Building the city…", "Armando la ciudad…"],
+  sim3dNoWebgl: [
+    "Seu aparelho não conseguiu abrir a cidade em 3D. O jogo inteiro funciona no modo lista.",
+    "Your device couldn't open the 3D city. The whole game works in list mode.",
+    "Tu dispositivo no pudo abrir la ciudad en 3D. Todo el juego funciona en modo lista.",
+  ],
+  sim3dListMode: ["Modo lista", "List mode", "Modo lista"],
+  sim3dPlaces: ["Locais", "Places", "Lugares"],
+  sim3dPanorama: ["Panorama", "Overview", "Panorama"],
+  sim3dMonth: ["Mês", "Month", "Mes"],
+  sim3dTreasury: ["Caixa", "Treasury", "Caja"],
+  sim3dPopularity: ["Popularidade", "Popularity", "Popularidad"],
+  sim3dTrust: ["Confiança", "Trust", "Confianza"],
+  sim3dRank: ["Ranking", "Ranking", "Ranking"],
+  sim3dPending: ["Resultados pendentes", "Pending results", "Resultados pendientes"],
+  sim3dAlerts: ["Alertas", "Alerts", "Alertas"],
+  sim3dPrototype: [
+    "Protótipo: prédios em código, arte final em produção",
+    "Prototype: buildings made in code, final art in production",
+    "Prototipo: edificios hechos en código, arte final en producción",
+  ],
+  sim3dB_prefeitura: ["Prefeitura", "City Hall", "Alcaldía"],
+  sim3dB_hospital: ["Hospital", "Hospital", "Hospital"],
+  sim3dB_escola: ["Escola", "School", "Escuela"],
+  sim3dB_legislativo: ["Câmara Municipal", "City Council", "Concejo Municipal"],
+  sim3dB_praca: ["Praça", "Square", "Plaza"],
+  sim3dB_bairros: ["Bairros", "Neighborhoods", "Barrios"],
 };
 
 const SPACES = {

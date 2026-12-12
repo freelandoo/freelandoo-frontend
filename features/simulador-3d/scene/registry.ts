@@ -1,0 +1,141 @@
+// SceneRegistry + AssetManifest do Simulador 3D (versionados).
+//
+// Cenário único para todos os municípios: a geometria NUNCA muda com a cidade,
+// só os números do HUD, os alertas e (fatia B7) a variante de nível do prédio.
+// Escala: 1 unidade = 1 metro. Y para cima. A avenida principal corre no eixo X.
+//
+// Arte: protótipo PROCEDURAL (prédios feitos em código, sem GLB, sem textura).
+// Nenhum arquivo externo é carregado: `paths` fica vazio de propósito até
+// existir arte licenciada; o trabalho de arte pendente está em `pendingArt`.
+
+import type { BuildingId } from "../types"
+
+export const SCENE_VERSION = "sim3d-scene-1"
+export const MANIFEST_VERSION = "sim3d-assets-1"
+
+export type CameraPreset = {
+  /** Ângulo horizontal (rad) do ArcRotateCamera. */
+  alpha: number
+  /** Ângulo vertical (rad); 0 = de cima. */
+  beta: number
+  radius: number
+  /** Ponto olhado (m). */
+  target: [number, number, number]
+}
+
+export type SceneEntry = {
+  buildingId: BuildingId
+  sectorId: string
+  /** Centro do lote no chão (m). */
+  anchor: [number, number, number]
+  /** Rotação do prédio em Y (rad): a fachada olha para −Z local. */
+  rotY: number
+  /** Volume de seleção/oclusão: caixa (largura X, altura Y, profundidade Z) no espaço local. */
+  bounds: { w: number; h: number; d: number }
+  /** Onde o alerta fica ancorado (local, m). */
+  alertAnchor: [number, number, number]
+  cameraPreset: CameraPreset
+  /** Variantes por nível 1–5 (fatia B7); hoje todas usam o mesmo construtor. */
+  levelVariants: Record<1 | 2 | 3 | 4 | 5, string>
+}
+
+const lv = (base: string) => ({ 1: base, 2: base, 3: base, 4: base, 5: base }) as SceneEntry["levelVariants"]
+
+// Fachada voltada para a avenida (alpha −π/2 = câmera no lado −Z olhando para +Z).
+const FRONT = -Math.PI / 2
+
+export const SCENE_REGISTRY: SceneEntry[] = [
+  {
+    buildingId: "prefeitura",
+    sectorId: "administracao",
+    anchor: [38, 0, 42],
+    rotY: 0,
+    bounds: { w: 30, h: 46, d: 22 },
+    alertAnchor: [0, 50, 0],
+    cameraPreset: { alpha: FRONT - 0.35, beta: 1.15, radius: 95, target: [38, 16, 42] },
+    levelVariants: lv("prefeitura"),
+  },
+  {
+    buildingId: "praca",
+    sectorId: "lazer",
+    anchor: [-34, 0, 40],
+    rotY: 0,
+    bounds: { w: 44, h: 10, d: 40 },
+    alertAnchor: [0, 12, 0],
+    cameraPreset: { alpha: FRONT + 0.3, beta: 0.95, radius: 80, target: [-34, 2, 40] },
+    levelVariants: lv("praca"),
+  },
+  {
+    buildingId: "hospital",
+    sectorId: "saude",
+    anchor: [44, 0, -52],
+    rotY: Math.PI,
+    bounds: { w: 64, h: 24, d: 24 },
+    alertAnchor: [0, 28, 0],
+    cameraPreset: { alpha: Math.PI / 2 - 0.4, beta: 1.12, radius: 105, target: [44, 9, -52] },
+    levelVariants: lv("hospital"),
+  },
+  {
+    buildingId: "escola",
+    sectorId: "educacao",
+    anchor: [-42, 0, -50],
+    rotY: Math.PI,
+    bounds: { w: 50, h: 14, d: 34 },
+    alertAnchor: [0, 18, 0],
+    cameraPreset: { alpha: Math.PI / 2 + 0.4, beta: 1.05, radius: 95, target: [-42, 5, -50] },
+    levelVariants: lv("escola"),
+  },
+  {
+    buildingId: "legislativo",
+    sectorId: "legislativo",
+    anchor: [0, 0, 114],
+    rotY: 0,
+    bounds: { w: 64, h: 16, d: 34 },
+    alertAnchor: [0, 20, 0],
+    cameraPreset: { alpha: FRONT, beta: 1.0, radius: 110, target: [0, 5, 114] },
+    levelVariants: lv("legislativo"),
+  },
+  {
+    buildingId: "bairros",
+    sectorId: "habitacao",
+    anchor: [-125, 0, -47],
+    rotY: Math.PI,
+    bounds: { w: 60, h: 48, d: 48 },
+    alertAnchor: [0, 50, 0],
+    cameraPreset: { alpha: Math.PI / 2 + 0.45, beta: 1.05, radius: 130, target: [-125, 16, -47] },
+    levelVariants: lv("bairros"),
+  },
+]
+
+export const PANORAMA: CameraPreset = { alpha: FRONT - 0.55, beta: 0.95, radius: 260, target: [0, 0, 10] }
+
+/** Limites do mundo para o pan da câmera (m). */
+export const WORLD = { half: 170, panHalf: 120 }
+
+export function entryOf(id: BuildingId): SceneEntry | undefined {
+  return SCENE_REGISTRY.find((e) => e.buildingId === id)
+}
+
+export type AssetManifest = {
+  version: string
+  scene: string
+  assets: { id: string; kind: "procedural" | "glb" | "texture"; paths: string[]; bytes: number; license: string }[]
+  pendingArt: string[]
+}
+
+export const ASSET_MANIFEST: AssetManifest = {
+  version: MANIFEST_VERSION,
+  scene: SCENE_VERSION,
+  assets: SCENE_REGISTRY.map((e) => ({
+    id: e.buildingId,
+    kind: "procedural" as const,
+    paths: [],
+    bytes: 0,
+    license: "código próprio",
+  })),
+  pendingArt: [
+    "B2: PBR de concreto e vidro com reflexo (env map), sombras suaves",
+    "B2: palmeiras, estacionamento com carros, prédios de fundo",
+    "B7: demais prédios (polo industrial, comércio, imprensa, fiscalização, transporte, segurança, saneamento, rural, residência) e 5 níveis",
+  ],
+}
