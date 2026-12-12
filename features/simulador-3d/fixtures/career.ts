@@ -64,12 +64,16 @@ export function hudPatch(industrial: boolean) {
 export function tickCareer(industrial: boolean): LastTick["career"] {
   if (industrial) return null
   const lv = levelOf(xpTotal())
+  // RPG B8 (dev): `?levelup=1` faz o tique cruzar o começo do nível atual (modal de novo nível)
+  const up = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("levelup") === "1"
+  const gained = up ? Math.max(145, lv.xp - lv.level_start_xp + 25) : 145
   return {
-    xp_gained: 85,
+    xp_gained: gained,
     items: [
+      { kind: "marco", code: "setor_subiu", xp: 60, label: "Setor subiu de nível" },
       { kind: "marco", code: "entrega_concluida", xp: 30, label: "Entrega concluída" },
       { kind: "marco", code: "alerta_resolvido", xp: 15, label: "Alerta resolvido" },
-      { kind: "marco", code: "lei_aprovada", xp: 40, label: "Lei aprovada na Câmara" },
+      { kind: "marco", code: "lei_aprovada", xp: gained - 105, label: "Lei aprovada na Câmara" },
     ],
     xp: lv.xp,
     level: lv.level,

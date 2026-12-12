@@ -529,7 +529,10 @@ export type LastTick = {
   ethics?: { salary_cents: number; dilemmas: { id: string; title: string; building: BuildingId; deadline_month: number }[]; expired: number; audits: { id: string; status: AccountStatus }[] } | null
   /** A10: XP ganho no tique (marcos validados) e o total da carreira. */
   career?: { xp_gained: number; items: { kind: CareerXpKind; code: string; xp: number; label: string }[]; xp: number; level: number } | null
+  /** RPG A4: setores que mudaram de nível de desenvolvimento no tique (efeito da B8). */
+  development?: DevelopmentChange[] | null
 }
+export type DevelopmentChange = { building: BuildingId; from: number; to: number; dir: "sobe" | "cai"; cause_key: string | null }
 
 export type TickStatus = {
   season_id: string

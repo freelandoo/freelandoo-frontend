@@ -28,6 +28,7 @@ import { RpgRoot, GameButton } from "./rpg"
 import { GameHUD, GameNavigation, GameNavigationMobile, ObjectivesCard } from "./rpg/hud"
 import { WorldBubbles } from "./rpg/WorldBubbles"
 import { SectorDrawer } from "./rpg/SectorDrawer"
+import { ProgressionFx } from "./rpg/Progression"
 import { LegislativeDocument } from "./rpg/LegislativeDocument"
 import { MayorSheet } from "./rpg/MayorSheet"
 import { roleLabel } from "./ui/CareerCard"
@@ -196,10 +197,14 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
     if (lab) return
     if (sessionId && lastTick && !tickSeen(sessionId, lastTick.date)) setDay(lastTick)
   }, [sessionId, lastTick, lab])
+  // RPG B8: o resumo do dia fechou → XP, novo nível, setores e atributos em fila
+  const [fxTick, setFxTick] = useState<LastTick | null>(null)
   const closeDay = useCallback(() => {
     if (sessionId && day) markTickSeen(sessionId, day)
+    if (rpg && day && !lab) setFxTick(day)
     setDay(null)
-  }, [sessionId, day])
+  }, [sessionId, day, rpg, lab])
+  const endFx = useCallback(() => setFxTick(null), [])
 
   const openRanking = useCallback((season: string) => setRankSeason(season), [])
   const closeRanking = useCallback(() => setRankSeason(null), [])
@@ -748,6 +753,18 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
             go("residencia")
           }}
           onWealthChanged={() => setCityReload((n) => n + 1)}
+        />
+      )}
+      {rpg && fxTick && !day && (
+        <ProgressionFx
+          key={fxTick.date}
+          tick={fxTick}
+          hud={hud}
+          fixture={fixture}
+          city={city}
+          nameOf={nameOf}
+          canFly={!selected && !doc && !mayorOpen && !careerOpen}
+          onDone={endFx}
         />
       )}
       {careerOpen && <CareerPanel key={fixture ?? "api"} fixture={fixture} onClose={() => setCareerOpen(false)} tr={tr} />}

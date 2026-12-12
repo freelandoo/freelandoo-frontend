@@ -54,6 +54,8 @@ async function loadFixture(key: FixtureKey): Promise<MeCity> {
   const car = await import("./fixtures/career")
   if (city.hud) Object.assign(city.hud, car.hudPatch(key === "industrial"))
   if (city.last_tick) city.last_tick.career = car.tickCareer(key === "industrial")
+  // RPG B8: setores que subiram/caíram no tique (`?dev=sobe|cai|0`)
+  if (city.last_tick) city.last_tick.development = (await import("./fixtures/progression")).tickDevelopment(key === "industrial")
   // B12: cargo da sessão (`?cargo=governador|presidente`)
   const reg = await import("./fixtures/region")
   if (city.session) reg.cityPatch(city.session, city.hud, reg.cargoFromUrl())

@@ -71,6 +71,8 @@ export type CityHandle = {
   focusProject: (id: string) => void
   /** Onde o rótulo de cada projeto cai na tela. */
   projectAnchors: () => { id: string; x: number; y: number; onScreen: boolean }[]
+  /** RPG B8: anel de luz no chão do lote (+ coluna dourada na subida), ~1,8 s; nada com movimento reduzido. */
+  celebrate: (id: BuildingId, dir: "sobe" | "cai") => void
   /** B9: trânsito e gente na rua (0–1; null = metade). */
   setLife: (traffic: number | null, crowd: number | null) => void
   lifeCounts: () => { cars: number; peds: number }
@@ -731,6 +733,63 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
       shot.dispose()
     }
   }
+  // ── RPG B8: subida/queda de nível do setor — anel que abre (sobe) ou fecha (cai) e
+  // uma coluna de luz dourada só na subida. Duas malhas temporárias, sem luz e sem sombra.
+  const celebrate = (id: BuildingId, dir: "sobe" | "cai") => {
+    const e = entryOf(id)
+    if (!e || reducedMotion()) return
+    const up = dir === "sobe"
+    const r = Math.max(e.bounds.w, e.bounds.d) / 2 + 5
+    const n = 56
+    const white: RGB = [1, 1, 1]
+    const ringG = new Geo()
+    const colG = new Geo()
+    const rc = r * 0.78, hc = 30
+    for (let i = 0; i < n; i++) {
+      const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2
+      const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1)
+      ringG.quad([c0 * r * 0.9, 0, s0 * r * 0.9], [c1 * r * 0.9, 0, s1 * r * 0.9], [c1 * r, 0, s1 * r], [c0 * r, 0, s0 * r], white, [0, 1, 0])
+      if (up) colG.quad([c0 * rc, 0, s0 * rc], [c1 * rc, 0, s1 * rc], [c1 * rc, hc, s1 * rc], [c0 * rc, hc, s0 * rc], white)
+    }
+    const mat = (name: string, c: Color3) => {
+      const m = new StandardMaterial(name, scene)
+      m.disableLighting = true
+      m.emissiveColor = c
+      m.backFaceCulling = false
+      m.alpha = 0
+      return m
+    }
+    const tint = up ? new Color3(1, 0.82, 0.36) : new Color3(0.95, 0.4, 0.3)
+    const ring = ringG.build(`sim3d-fx-anel-${id}`, scene, mat("sim3d-fx-anel", tint))
+    const col = up ? colG.build(`sim3d-fx-coluna-${id}`, scene, mat("sim3d-fx-coluna", new Color3(1, 0.86, 0.45))) : null
+    const base = new Vector3(e.anchor[0], e.anchor[1] + LOT_Y + 0.25, e.anchor[2])
+    for (const m of col ? [ring, col] : [ring]) {
+      m.position.copyFrom(base)
+      m.isPickable = false
+    }
+    const t0 = performance.now()
+    const D = 1800
+    const ease = (x: number) => 1 - Math.pow(1 - x, 3)
+    const obs = scene.onBeforeRenderObservable.add(() => {
+      const t = Math.min(1, (performance.now() - t0) / D)
+      const k = ease(t)
+      const sc = up ? 0.55 + 0.6 * k : 1.15 - 0.5 * k
+      ring.scaling.set(sc, 1, sc)
+      ring.material!.alpha = (t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85) * (up ? 0.9 : 0.65)
+      if (col) {
+        col.scaling.set(1, 0.25 + 0.75 * k, 1)
+        col.material!.alpha = (t < 0.25 ? t / 0.25 : 1 - (t - 0.25) / 0.75) * 0.26
+      }
+      if (t >= 1) {
+        scene.onBeforeRenderObservable.remove(obs)
+        for (const m of col ? [ring, col] : [ring]) {
+          m.material?.dispose()
+          m.dispose()
+        }
+      }
+    })
+  }
+
   const setPaused = (on: boolean) => {
     if (on === paused) return
     paused = on
@@ -743,6 +802,7 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
     snapshot,
     snapshotOf,
     setPaused,
+    celebrate,
     setLife: (t, c) => life.set(t, c),
     lifeCounts: () => life.counts(),
     setLevels,
