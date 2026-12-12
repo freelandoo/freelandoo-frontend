@@ -747,6 +747,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
             setMayorOpen(false)
             go("residencia")
           }}
+          onWealthChanged={() => setCityReload((n) => n + 1)}
         />
       )}
       {careerOpen && <CareerPanel key={fixture ?? "api"} fixture={fixture} onClose={() => setCareerOpen(false)} tr={tr} />}

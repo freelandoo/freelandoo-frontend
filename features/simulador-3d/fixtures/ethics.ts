@@ -223,6 +223,18 @@ export function buy(item: string): { item: Cosmetic; balance_cents?: number; ide
   return { item: { ...c, owned: true }, balance_cents: bal - c.price_cents }
 }
 
+/** RPG B7: compra do guarda-roupa debita o patrimônio legítimo (o mesmo saldo dos bens). */
+export function legitBalance(): number {
+  return sum("legitimo")
+}
+export function spendLegit(cents: number, meta: Record<string, unknown>): number {
+  const s = state()
+  const bal = sum("legitimo")
+  if (bal < cents) throw Object.assign(new Error("Patrimônio legítimo insuficiente."), { status: 409, code: "saldo_insuficiente" })
+  s.entries.unshift({ id: `w${++s.seq}`, kind: "compra", class: "legitimo", cents: -cents, month: null, season_id: SEASON, meta, created_at: new Date().toISOString() })
+  return bal - cents
+}
+
 /** Para a cidade de fixture: o HUD e os dois prédios seguem o estado em memória. */
 export function cityPatch(industrial: boolean) {
   if (industrial) return null

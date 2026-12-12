@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { useSim3dPrefs } from "../ui/prefs"
-import type { CharacterHandle, CharacterStats } from "./character3d"
+import type { CharacterHandle, CharacterLook, CharacterStats } from "./character3d"
 import { GameIcon } from "./GameIcon"
 import s from "./rpg.module.css"
 
@@ -19,9 +19,12 @@ export function devAvatarParts(): string[] | undefined {
 export function CharacterPreview3D({
   parts,
   backdrop,
+  look,
   className = "",
   onStats,
 }: {
+  /** Visual por slot (B7): a troca aparece na hora, sem recriar a cena. */
+  look?: CharacterLook
   /** URLs dos GLB (corpo primeiro). Sem nada = manequim provisório. */
   parts?: string[]
   /** Foto do fundo (prédio institucional). */
@@ -36,6 +39,8 @@ export function CharacterPreview3D({
   const [ready, setReady] = useState(false)
   const reduceRef = useRef(reduce)
   reduceRef.current = reduce
+  const lookRef = useRef(look)
+  lookRef.current = look
   const partsKey = (parts ?? []).join("|")
 
   useEffect(() => {
@@ -44,7 +49,7 @@ export function CharacterPreview3D({
     const canvas = canvasRef.current
     if (!canvas) return
     import("./character3d")
-      .then(({ createCharacter }) => createCharacter(canvas, { parts: partsKey ? partsKey.split("|") : undefined, reduced: reduceRef.current }))
+      .then(({ createCharacter }) => createCharacter(canvas, { parts: partsKey ? partsKey.split("|") : undefined, reduced: reduceRef.current, look: lookRef.current }))
       .then((c) => {
         if (!alive) return c.dispose()
         h = c
@@ -62,6 +67,15 @@ export function CharacterPreview3D({
   useEffect(() => {
     handle.current?.setReduced(reduce)
   }, [reduce, ready])
+
+  // troca de visual: aplica na hora e vira de frente para a pessoa ver a peça
+  const firstLook = useRef(true)
+  useEffect(() => {
+    if (!look || !handle.current) return
+    handle.current.setLook(look)
+    if (firstLook.current) firstLook.current = false
+    else handle.current.faceFront()
+  }, [look, ready])
 
   useEffect(() => {
     if (!ready || !onStats) return

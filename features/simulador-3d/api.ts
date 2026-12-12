@@ -6,7 +6,7 @@
 
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { getToken } from "@/lib/auth"
-import type { AttributesView, CityHud, CareerRole, RegionView, CareerView, CareerVisibility, Offices, PublicCareer, ShareCard, ShareKind, Cosmetic, Dilemma, DilemmaChoice, DilemmaList, FiscalView, PatrimonioView, Wallet, LazerView, NewsView, MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult, WorldEvents } from "./types"
+import type { AttributesView, CityHud, CareerRole, RegionView, CareerView, CareerVisibility, Offices, PublicCareer, ShareCard, ShareKind, Cosmetic, Dilemma, DilemmaChoice, DilemmaList, FiscalView, PatrimonioView, Wallet, LazerView, NewsView, MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult, WorldEvents, Appearance, WardrobeItem, WardrobeSlot, WardrobeView } from "./types"
 
 export const FIXTURES = ["pequena", "industrial"] as const
 export type FixtureKey = (typeof FIXTURES)[number]
@@ -123,6 +123,31 @@ export async function getAttributes(fixture: FixtureKey | null, hud: CityHud | n
   } catch {
     return null
   }
+}
+
+// ── RPG A8: guarda-roupa (sem a rota no back = erro; a aba mostra "em breve") ──
+
+export async function getWardrobe(fixture: FixtureKey | null): Promise<WardrobeView> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/wardrobe")).wardrobe(fixture === "industrial"))
+  return call<WardrobeView>("/me/wardrobe")
+}
+
+/** Compra com o patrimônio pessoal legítimo (já tinha = idempotente; sem saldo = 409 `saldo_insuficiente`). */
+export async function buyWardrobeItem(item: string, fixture: FixtureKey | null): Promise<{ item: WardrobeItem; balance_cents: number | null; idempotent?: boolean }> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/wardrobe")).buy(item, fixture === "industrial"))
+  return call("/me/wardrobe/purchases", { method: "POST", body: { item, client_key: `roupa-${item}` } })
+}
+
+/** Veste (ou tira, com `item: null`) a peça de um slot. */
+export async function equipWardrobe(slot: WardrobeSlot, item: string | null, fixture: FixtureKey | null): Promise<{ equipped: WardrobeView["equipped"] }> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/wardrobe")).equip(slot, item))
+  return call("/me/wardrobe/equipped", { method: "PUT", body: { slot, item } })
+}
+
+/** Aparência (pele, cabelo, barba, rosto): grátis. */
+export async function putAppearance(patch: Partial<Appearance>, fixture: FixtureKey | null): Promise<{ appearance: Appearance }> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/wardrobe")).setAppearance(patch))
+  return call("/me/appearance", { method: "PUT", body: patch })
 }
 
 /** Painel de um setor (A3: só `saude`). 404 `setor_em_breve` = setor fechado. */

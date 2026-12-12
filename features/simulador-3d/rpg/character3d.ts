@@ -26,9 +26,45 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh"
 
 export type CharacterStats = { fps: number; drawCalls: number; meshes: number; mode: "manequim" | "glb" }
 
+/** Visual do manequim provisório por slot (B7). Cores em hex; null = peça tirada. */
+export type CharacterLook = {
+  skin: string
+  hair: string
+  hairStyle: "curto" | "raspado" | "ondulado" | "longo" | "topete" | string
+  beard: "nenhuma" | "bigode" | "curta" | "cheia" | string
+  face: "padrao" | "oval" | "quadrado" | string
+  shirt: string
+  shirtStyle: "social" | "polo" | "camiseta" | string
+  blazer: string | null
+  pants: string
+  shoes: string
+  watch: string | null
+  accessory: { kind: "broche" | "oculos" | "oculos_sol" | string; color: string } | null
+}
+
+/** O que o manequim veste ao abrir (ref. 03). */
+export const DEFAULT_LOOK: CharacterLook = {
+  skin: "#c99a7a",
+  hair: "#3a2a20",
+  hairStyle: "curto",
+  beard: "nenhuma",
+  face: "padrao",
+  shirt: "#e9e5dc",
+  shirtStyle: "social",
+  blazer: "#2b3754",
+  pants: "#bfa982",
+  shoes: "#efefea",
+  watch: null,
+  accessory: { kind: "broche", color: "#d9aa48" },
+}
+
 export type CharacterHandle = {
+  /** Troca imediata do visual (manequim). No modo GLB fica guardado até o catálogo trazer as peças. */
+  setLook: (look: CharacterLook) => void
   /** Giro do personagem (rad), somado ao giro automático. */
   rotate: (dRad: number) => void
+  /** Vira o personagem de frente (prova de peça) e segura o giro automático uns segundos. */
+  faceFront: () => void
   setAutoRotate: (on: boolean) => void
   /** Idle e giro automático parados (movimento reduzido). */
   setReduced: (on: boolean) => void
@@ -148,7 +184,7 @@ function buildPlatform(scene: Scene, glow: GlowLayer) {
 
 type Rig = { hips: TransformNode; spine: TransformNode; neck: TransformNode; armL: TransformNode; armR: TransformNode; foreL: TransformNode; foreR: TransformNode }
 
-function buildMannequin(scene: Scene, parent: TransformNode): Rig {
+function buildMannequin(scene: Scene, parent: TransformNode): { rig: Rig; apply: (l: CharacterLook) => void } {
   const M = {
     skin: mat(scene, "mq-skin", "#c99a7a", 0.18),
     hair: mat(scene, "mq-hair", "#3a2a20", 0.25),
@@ -214,8 +250,9 @@ function buildMannequin(scene: Scene, parent: TransformNode): Rig {
     lapel.rotation.z = side * 0.24
     put(lapel, spine, M.lapel, side * 0.045, 0.3, -0.122)
   }
-  const pin = MeshBuilder.CreateSphere("mq-pin", { diameter: 0.02, segments: 8 }, scene)
+  const pin = MeshBuilder.CreateSphere("mq-pin", { diameter: 0.024, segments: 8 }, scene)
   put(pin, spine, M.pin, 0.11, 0.34, -0.124)
+  const lapels = spine.getChildMeshes(true).filter((m) => m.name.startsWith("mq-lapel"))
 
   const neck = node("mq-neck", spine, 0, 0.43, 0)
   put(cap("mq-neckm", 0.14, 0.05), neck, M.skin, 0, 0.04, 0)
@@ -235,13 +272,49 @@ function buildMannequin(scene: Scene, parent: TransformNode): Rig {
   const hair = MeshBuilder.CreateSphere("mq-hairm", { diameter: 1, segments: 20 }, scene)
   hair.scaling.set(0.198, 0.205, 0.222)
   put(hair, head, M.hair, 0, 0.04, 0.014)
+  // cortes (B7): topete na frente, cabelo longo atrás até a nuca
+  const quiff = MeshBuilder.CreateSphere("mq-quiff", { diameter: 1, segments: 14 }, scene)
+  quiff.scaling.set(0.15, 0.08, 0.12)
+  put(quiff, head, M.hair, 0, 0.125, -0.05)
+  const long = MeshBuilder.CreateCapsule("mq-hairlong", { height: 0.26, radius: 0.1, tessellation: 16 }, scene)
+  long.scaling.set(1, 1, 0.55)
+  put(long, head, M.hair, 0, -0.04, 0.07)
+  // barba e bigode (cor do cabelo; barba curta mistura com a pele)
+  const beardM = mat(scene, "mq-beard", "#3a2a20", 0.1)
+  const beard = MeshBuilder.CreateSphere("mq-beardm", { diameter: 1, segments: 14 }, scene)
+  put(beard, head, beardM, 0, -0.075, -0.026)
+  const stache = MeshBuilder.CreateCapsule("mq-stache", { height: 0.075, radius: 0.012, tessellation: 8 }, scene)
+  stache.rotation.z = Math.PI / 2
+  put(stache, head, M.hair, 0, -0.04, -0.1)
+  // óculos: dois aros + ponte (lente escura nos de sol)
+  const frameM = mat(scene, "mq-frame", "#2a2622", 0.5)
+  const lensM = mat(scene, "mq-lens", "#101418", 0.9)
+  lensM.alpha = 0.85
+  const glasses = new TransformNode("mq-glasses", scene)
+  glasses.parent = head
+  glasses.position.set(0, 0.012, -0.104)
+  const lenses: Mesh[] = []
+  for (const side of [-1, 1]) {
+    const rim = MeshBuilder.CreateTorus(`mq-rim${side}`, { diameter: 0.05, thickness: 0.006, tessellation: 20 }, scene)
+    rim.rotation.x = Math.PI / 2
+    put(rim, glasses, frameM, side * 0.036, 0, 0)
+    const lens = MeshBuilder.CreateDisc(`mq-lensm${side}`, { radius: 0.024, tessellation: 18 }, scene)
+    lens.rotation.y = Math.PI
+    put(lens, glasses, lensM, side * 0.036, 0, 0.001)
+    lenses.push(lens)
+    const arm = MeshBuilder.CreateBox(`mq-temple${side}`, { width: 0.004, height: 0.004, depth: 0.1 }, scene)
+    put(arm, glasses, frameM, side * 0.088, 0, 0.05)
+  }
+  put(MeshBuilder.CreateBox("mq-bridge", { width: 0.024, height: 0.004, depth: 0.004 }, scene), glasses, frameM)
   for (const side of [-1, 1]) {
     const ear = MeshBuilder.CreateSphere(`mq-ear${side}`, { diameter: 1, segments: 8 }, scene)
     ear.scaling.set(0.02, 0.055, 0.035)
     put(ear, head, M.skin, side * 0.097, -0.005, 0.005)
   }
 
-  // braços
+  // braços (relógio no pulso esquerdo)
+  const watchM = mat(scene, "mq-watch", "#c9ccd2", 0.8)
+  let watch: Mesh | null = null
   const arms: TransformNode[] = []
   const fores: TransformNode[] = []
   for (const side of [-1, 1]) {
@@ -259,10 +332,63 @@ function buildMannequin(scene: Scene, parent: TransformNode): Rig {
     const hand = MeshBuilder.CreateSphere(`mq-hand${side}`, { diameter: 1, segments: 10 }, scene)
     hand.scaling.set(0.06, 0.1, 0.08)
     put(hand, el, M.skin, 0, -0.33, 0)
+    if (side === -1) {
+      watch = MeshBuilder.CreateCylinder("mq-watch", { diameter: 0.09, height: 0.026, tessellation: 18 }, scene)
+      put(watch, el, watchM, 0, -0.255, 0)
+      const face = MeshBuilder.CreateCylinder("mq-watchface", { diameter: 0.034, height: 0.012, tessellation: 16 }, scene)
+      face.rotation.z = Math.PI / 2
+      put(face, watch, watchM, -0.045, 0, 0)
+    }
     arms.push(sh)
     fores.push(el)
   }
-  return { hips, spine, neck, armL: arms[0], armR: arms[1], foreL: fores[0], foreR: fores[1] }
+  const rig = { hips, spine, neck, armL: arms[0], armR: arms[1], foreL: fores[0], foreR: fores[1] }
+
+  const apply = (l: CharacterLook) => {
+    M.skin.diffuseColor = hex(l.skin)
+    M.hair.diffuseColor = hex(l.hair)
+    // corte de cabelo
+    const hs = l.hairStyle
+    hair.scaling.set(hs === "raspado" ? 0.192 : hs === "ondulado" ? 0.21 : 0.198, hs === "raspado" ? 0.19 : hs === "ondulado" ? 0.222 : 0.205, hs === "raspado" ? 0.214 : hs === "ondulado" ? 0.236 : 0.222)
+    hair.position.y = hs === "raspado" ? 0.03 : hs === "ondulado" ? 0.05 : 0.04
+    quiff.setEnabled(hs === "topete")
+    long.setEnabled(hs === "longo")
+    // rosto e barba
+    jaw.scaling.set(l.face === "oval" ? 0.135 : l.face === "quadrado" ? 0.168 : 0.15, l.face === "oval" ? 0.108 : 0.1, l.face === "quadrado" ? 0.17 : 0.16)
+    beard.setEnabled(l.beard === "curta" || l.beard === "cheia")
+    const full = l.beard === "cheia"
+    beard.scaling.set(jaw.scaling.x * (full ? 1.12 : 1.05), full ? 0.115 : 0.095, jaw.scaling.z * (full ? 1.08 : 1.03))
+    beardM.diffuseColor = full ? hex(l.hair) : Color3.Lerp(hex(l.hair), hex(l.skin), 0.45)
+    stache.setEnabled(l.beard !== "nenhuma")
+    // camisa (gola some na camiseta) e blazer (sem blazer, o tronco e as mangas viram camisa)
+    M.shirt.diffuseColor = hex(l.shirt)
+    collar.setEnabled(l.shirtStyle !== "camiseta")
+    const hasBlazer = !!l.blazer
+    M.blazer.diffuseColor = hex(l.blazer ?? l.shirt)
+    M.blazer.specularColor = hasBlazer ? new Color3(0.16, 0.16, 0.16) : new Color3(0.08, 0.08, 0.08)
+    M.lapel.diffuseColor = hex(l.blazer ?? l.shirt).scale(0.72)
+    lapels.forEach((m) => m.setEnabled(hasBlazer))
+    shirt.setEnabled(hasBlazer)
+    M.pants.diffuseColor = hex(l.pants)
+    M.shoes.diffuseColor = hex(l.shoes)
+    M.shoes.specularColor = l.shoes === "#efefea" ? new Color3(0.3, 0.3, 0.3) : new Color3(0.5, 0.5, 0.5)
+    // relógio
+    watch?.setEnabled(!!l.watch)
+    if (l.watch) watchM.diffuseColor = hex(l.watch)
+    watchM.emissiveColor = l.watch === "#d9aa48" ? new Color3(0.25, 0.17, 0.04) : Color3.Black()
+    // acessório: broche no peito (ou na camisa) ou óculos
+    const acc = l.accessory
+    pin.setEnabled(acc?.kind === "broche")
+    if (acc?.kind === "broche") {
+      M.pin.diffuseColor = hex(acc.color)
+      M.pin.emissiveColor = hex(acc.color).scale(0.55)
+    }
+    glasses.setEnabled(acc?.kind === "oculos" || acc?.kind === "oculos_sol")
+    if (acc && acc.kind.startsWith("oculos")) frameM.diffuseColor = hex(acc.color)
+    lenses.forEach((m) => m.setEnabled(acc?.kind === "oculos_sol"))
+  }
+  apply(DEFAULT_LOOK)
+  return { rig, apply }
 }
 
 /** Respiração, peso trocando de perna, cabeça olhando em volta. */
@@ -348,7 +474,7 @@ async function loadGlbCharacter(scene: Scene, parent: TransformNode, urls: strin
 
 // ── cena ─────────────────────────────────────────────────────────────────────
 
-export async function createCharacter(canvas: HTMLCanvasElement, opts: { parts?: string[]; reduced?: boolean } = {}): Promise<CharacterHandle> {
+export async function createCharacter(canvas: HTMLCanvasElement, opts: { parts?: string[]; reduced?: boolean; look?: CharacterLook } = {}): Promise<CharacterHandle> {
   const engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, premultipliedAlpha: false, alpha: true, powerPreference: "high-performance" }, false)
   engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 2))
   const scene = new Scene(engine)
@@ -384,18 +510,28 @@ export async function createCharacter(canvas: HTMLCanvasElement, opts: { parts?:
   pivot.rotation.y = -0.38
   let mode: CharacterStats["mode"] = "manequim"
   let rig: Rig | null = null
+  let apply: ((l: CharacterLook) => void) | null = null
   if (opts.parts?.length && (await loadGlbCharacter(scene, pivot, opts.parts).catch(() => false))) mode = "glb"
-  else rig = buildMannequin(scene, pivot)
+  else ({ rig, apply } = buildMannequin(scene, pivot))
+  if (opts.look) apply?.(opts.look)
 
   let auto = true
   let reduced = !!opts.reduced
   let t = 0
+  const FRONT = -0.38
+  let turnTo: number | null = null
+  let holdUntil = 0
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(engine.getDeltaTime(), 50) / 1000
-    if (reduced) return
     t += dt
+    if (turnTo !== null) {
+      const d = turnTo - pivot.rotation.y
+      pivot.rotation.y += Math.abs(d) < 0.004 || reduced ? d : d * Math.min(1, dt * 7)
+      if (pivot.rotation.y === turnTo) turnTo = null
+    }
+    if (reduced) return
     if (rig) idle(rig, t)
-    if (auto) pivot.rotation.y += dt * 0.22
+    if (auto && turnTo === null && t > holdUntil) pivot.rotation.y += dt * 0.22
   })
 
   const instr = new SceneInstrumentation(scene)
@@ -405,8 +541,18 @@ export async function createCharacter(canvas: HTMLCanvasElement, opts: { parts?:
   if (process.env.NODE_ENV !== "production") (window as unknown as { __sim3dChar?: Scene }).__sim3dChar = scene
 
   return {
+    setLook(l) {
+      apply?.(l)
+    },
     rotate(d) {
+      turnTo = null
       pivot.rotation.y += d
+    },
+    faceFront() {
+      // caminho mais curto até a frente
+      const cur = pivot.rotation.y
+      turnTo = FRONT + Math.round((cur - FRONT) / (Math.PI * 2)) * Math.PI * 2
+      holdUntil = t + 5
     },
     setAutoRotate(on) {
       auto = on

@@ -995,3 +995,34 @@ export type AttributeKey = "popularidade" | "confianca" | "gestao_financeira" | 
 export type MandateAttribute = { key: AttributeKey; label_key: string; value: number | null; bar: number | null; delta_recent: number | null }
 export type AttributeLedgerRow = { key: AttributeKey; delta: number; reason_key: string; text_fallback: string; params?: Record<string, unknown> | null; event_id: string | null; month: number }
 export type AttributesView = { model_version?: string; month?: number; attributes: MandateAttribute[]; ledger: AttributeLedgerRow[] }
+
+// ── RPG A8: guarda-roupa (forma do contrato; o back ainda não publicou) ──────
+export type WardrobeSlot = "cabelo" | "rosto" | "camisa" | "blazer" | "calca" | "sapatos" | "relogio" | "acessorio"
+export type WardrobeStyle = "casual" | "social" | "esportivo" | "executivo"
+export type WardrobeItem = {
+  key: string
+  slot: WardrobeSlot
+  style: WardrobeStyle
+  label: string
+  label_key?: string | null
+  price_cents: number
+  glb_url: string | null
+  glb_hash: string | null
+  thumb_url: string | null
+  owned: boolean
+  /** Prévia no manequim provisório até o GLB (pedido ao A): cor da peça e variante (corte de cabelo, óculos/broche). */
+  color?: string | null
+  variant?: string | null
+}
+export type AppearanceKey = "skin" | "hair_color" | "beard" | "face"
+export type Appearance = Record<AppearanceKey, string>
+export type AppearanceOption = { key: string; label: string; color?: string | null }
+export type WardrobeView = {
+  /** Patrimônio pessoal legítimo (o mesmo da carteira); null = sem carteira. */
+  balance_cents: number | null
+  items: WardrobeItem[]
+  /** Item equipado por slot (null = vazio; "rosto" é a aparência, não item). */
+  equipped: Partial<Record<WardrobeSlot, string | null>>
+  appearance: Appearance
+  appearance_options: Record<AppearanceKey, AppearanceOption[]>
+}

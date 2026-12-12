@@ -2,25 +2,27 @@
 // RPG B6: ficha do prefeito (ref. 03). Modal com placa "PERFIL DO PREFEITO",
 // personagem 3D à esquerda entre os 8 slots de equipamento, e à direita as abas
 // Atributos / Guarda-roupa / Conquistas. Atributos = GET /me/attributes (A5);
+// guarda-roupa = GET /me/wardrobe (A8; B7: prévia e troca na hora no personagem);
 // XP e nível = hud (A1); patrimônio = hud.wealth_cents. Enquanto a ficha está
 // aberta a cidade fica pausada (um contexto WebGL desenhando por vez).
 import { useEffect, useMemo, useState } from "react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
-import { getAttributes, getCareer, type FixtureKey } from "../api"
+import { buyWardrobeItem, equipWardrobe, getAttributes, getCareer, getWardrobe, putAppearance, type ApiError, type FixtureKey } from "../api"
 import type { CityHandle } from "../scene/city"
-import type { AttributeKey, AttributesView, CareerAchievement, CityHud, MandateAttribute } from "../types"
+import type { Appearance, AttributeKey, AttributesView, CareerAchievement, CityHud, MandateAttribute, WardrobeItem, WardrobeSlot, WardrobeView } from "../types"
 import { GameModal } from "./frame"
 import { AttributeBar, GameButton, LevelEmblem, XPBar } from "./controls"
 import { GameIcon, type IconName } from "./GameIcon"
 import { CharacterPreview3D, devAvatarParts } from "./CharacterPreview3D"
 import type { CharacterStats } from "./character3d"
 import { brlShort } from "./hud"
+import { WardrobeInventory, lookOf } from "./WardrobeInventory"
 import { levelBar } from "../ui/CareerCard"
 import { feedback } from "./feedback"
 import { RPG } from "./tokens"
 import s from "./rpg.module.css"
 
-export type SlotKey = "cabelo" | "rosto" | "camisa" | "blazer" | "calca" | "sapatos" | "relogio" | "acessorio"
+export type SlotKey = WardrobeSlot
 type Tab = "atributos" | "guarda_roupa" | "conquistas"
 
 /** Ordem do prompt §11: 4 à esquerda do personagem, 4 à direita. */
@@ -35,7 +37,7 @@ export const SLOTS: { key: SlotKey; icon: IconName; label: string }[] = [
   { key: "acessorio", icon: "oculos", label: "Acessórios" },
 ]
 
-/** O que o manequim provisório veste (até o catálogo da A8). null = slot vazio. */
+/** Sem o guarda-roupa (rota da A8 fora do ar): o que o manequim veste. null = slot vazio. */
 const MANNEQUIN_ITEM: Record<SlotKey, string | null> = {
   cabelo: "Castanho curto",
   rosto: "Padrão",
@@ -76,6 +78,7 @@ export function MayorSheet({
   onClose,
   onOpenCareer,
   onWealth,
+  onWealthChanged,
   onStats,
 }: {
   hud: CityHud | null
@@ -84,6 +87,8 @@ export function MayorSheet({
   onClose: () => void
   onOpenCareer: () => void
   onWealth: () => void
+  /** Compra no guarda-roupa: o HUD relê o patrimônio. */
+  onWealthChanged?: () => void
   onStats?: (s: CharacterStats) => void
 }) {
   const t = useTranslations("Politica")
@@ -92,6 +97,62 @@ export function MayorSheet({
   const [attrs, setAttrs] = useState<AttributesView | null>(null)
   const [backdrop, setBackdrop] = useState<string | null>(null)
   const parts = useMemo(() => devAvatarParts(), [])
+  const [wr, setWr] = useState<WardrobeView | null>(null)
+  const [wrErr, setWrErr] = useState(false)
+  const [trying, setTrying] = useState<WardrobeItem | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    getWardrobe(fixture)
+      .then((v) => alive && setWr(v))
+      .catch(() => alive && setWrErr(true))
+    return () => {
+      alive = false
+    }
+  }, [fixture])
+
+  // visual do personagem: o que está vestido + a peça em prova (só na aba do guarda-roupa)
+  const look = useMemo(() => {
+    if (!wr) return undefined
+    const eq = trying && tab === "guarda_roupa" ? { ...wr.equipped, [trying.slot]: trying.key } : wr.equipped
+    return lookOf(wr, eq, wr.appearance)
+  }, [wr, trying, tab])
+
+  const errText = (e: unknown) => {
+    const ae = e as ApiError
+    return ae.code === "saldo_insuficiente" ? t("sim3dWr_noFunds", "Patrimônio pessoal insuficiente.") : ae.message || t("sim3dErrAction", "Não deu certo agora. Tente de novo.")
+  }
+  const equip = async (slot: WardrobeSlot, key: string | null): Promise<string | null> => {
+    try {
+      const r = await equipWardrobe(slot, key, fixture)
+      setWr((v) => (v ? { ...v, equipped: r.equipped } : v))
+      setTrying(null)
+      feedback("equip")
+      return null
+    } catch (e) {
+      feedback("error")
+      return errText(e)
+    }
+  }
+  const buy = async (item: WardrobeItem): Promise<string | null> => {
+    try {
+      const r = await buyWardrobeItem(item.key, fixture)
+      setWr((v) => (v ? { ...v, balance_cents: r.balance_cents, items: v.items.map((i) => (i.key === item.key ? { ...i, owned: true } : i)) } : v))
+      feedback("coin")
+      onWealthChanged?.()
+    } catch (e) {
+      feedback("error")
+      return errText(e)
+    }
+    // comprou = já veste (é o que a pessoa estava provando)
+    return equip(item.slot, item.key)
+  }
+  const appearance = (patch: Partial<Appearance>) => {
+    if (!wr) return
+    const prev = wr.appearance
+    setWr({ ...wr, appearance: { ...prev, ...patch } })
+    putAppearance(patch, fixture).catch(() => setWr((v) => (v ? { ...v, appearance: prev } : v)))
+  }
 
   useEffect(() => {
     let alive = true
@@ -129,26 +190,32 @@ export function MayorSheet({
   const openSlot = (k: SlotKey) => {
     feedback("select")
     setSlot(k)
+    setTrying(null)
     setTab("guarda_roupa")
   }
 
   const slotBtn = (k: (typeof SLOTS)[number]) => {
-    const item = MANNEQUIN_ITEM[k.key]
+    const worn = wr && k.key !== "rosto" ? wr.items.find((i) => i.key === wr.equipped[k.key]) ?? null : null
+    const item = wr ? (k.key === "rosto" ? t("sim3dWr_ap_title", "Aparência") : worn ? t(worn.label_key ?? `sim3dWrItem_${worn.key}`, worn.label) : null) : MANNEQUIN_ITEM[k.key] ? t(`sim3dMayor_item_${k.key}`, MANNEQUIN_ITEM[k.key] as string) : null
+    const swatch = k.key === "rosto" ? wr?.appearance_options.skin.find((o) => o.key === wr.appearance.skin)?.color : k.key === "cabelo" ? wr?.appearance_options.hair_color.find((o) => o.key === wr.appearance.hair_color)?.color : worn?.color
     return (
       <button
         key={k.key}
         type="button"
         className={`${s.slot} h-[96px] w-[96px] lg:h-[104px] lg:w-[104px]`}
         data-empty={item ? undefined : "1"}
+        data-active={tab === "guarda_roupa" && slot === k.key ? "1" : undefined}
         data-rpg-slot={k.key}
+        data-worn={worn?.key ?? ""}
         onClick={() => openSlot(k.key)}
-        title={item ? t(`sim3dMayor_item_${k.key}`, item) : t("sim3dMayor_slotEmpty", "Vazio")}
+        title={item ?? t("sim3dMayor_slotEmpty", "Vazio")}
       >
         <GameIcon name={k.icon} size={42} />
         <span className="max-w-full truncate px-1 text-[14px] font-semibold text-[#F5EFDF]">{t(`sim3dMayor_slot_${k.key}`, k.label)}</span>
         <span className={s.slotPen} aria-hidden>
           <GameIcon name="lapis" size={13} />
         </span>
+        {swatch && <span className="absolute bottom-1.5 left-1.5 h-3 w-3 rounded-full" style={{ background: swatch, boxShadow: "0 0 0 1.5px #081521, 0 0 0 2.5px rgba(255,215,122,.7)" }} aria-hidden />}
       </button>
     )
   }
@@ -165,7 +232,7 @@ export function MayorSheet({
       <div className="grid gap-4 p-4 pt-2 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:p-6 md:pt-3" data-rpg-mayor>
         {/* esquerda: personagem entre os slots */}
         <div className="relative min-h-[420px] md:h-[min(66vh,640px)]">
-          <CharacterPreview3D parts={parts} backdrop={backdrop} onStats={onStats} className="absolute inset-0" />
+          <CharacterPreview3D parts={parts} backdrop={backdrop} look={look} onStats={onStats} className="absolute inset-0" />
           <div className="pointer-events-none absolute inset-y-0 left-2 flex flex-col justify-center gap-3">
             <div className="pointer-events-auto flex flex-col gap-3">{SLOTS.slice(0, 4).map(slotBtn)}</div>
           </div>
@@ -194,6 +261,7 @@ export function MayorSheet({
                 data-rpg-tab={k}
                 onClick={() => {
                   feedback("select")
+                  setTrying(null)
                   setTab(k)
                 }}
               >
@@ -240,7 +308,24 @@ export function MayorSheet({
             </div>
           )}
 
-          {tab === "guarda_roupa" && <WardrobeSoon slot={slot} onSlot={setSlot} />}
+          {tab === "guarda_roupa" && (
+            <WardrobeInventory
+              view={wr}
+              error={wrErr}
+              slots={SLOTS}
+              slot={slot}
+              onSlot={(k) => {
+                feedback("select")
+                setSlot(k)
+                setTrying(null)
+              }}
+              previewKey={trying?.key ?? null}
+              onPreview={setTrying}
+              onBuy={buy}
+              onEquip={equip}
+              onAppearance={appearance}
+            />
+          )}
           {tab === "conquistas" && <Achievements fixture={fixture} onOpenCareer={onOpenCareer} />}
         </div>
       </div>
@@ -287,31 +372,6 @@ function Skyline() {
         <path d="M120 50V30h8v20zM132 52V18h10v34zM146 50V26h7v24zM157 48V10h12v38zM173 47V22h8v25zM185 46V30h7v16z" />
       </g>
     </svg>
-  )
-}
-
-function WardrobeSoon({ slot, onSlot }: { slot: SlotKey | null; onSlot: (k: SlotKey) => void }) {
-  const t = useTranslations("Politica")
-  return (
-    <div className="mt-4 flex flex-col gap-4" role="tabpanel" data-rpg-wardrobe>
-      <div className="grid grid-cols-4 gap-3">
-        {SLOTS.map((k) => (
-          <button key={k.key} type="button" className={`${s.slot} aspect-square`} data-active={slot === k.key ? "1" : undefined} style={slot === k.key ? { boxShadow: "0 0 0 2px #FFD77A, 0 0 18px rgba(255,200,90,.5)" } : undefined} onClick={() => onSlot(k.key)} data-rpg-wslot={k.key}>
-            <GameIcon name={k.icon} size={40} />
-            <span className="text-[13px] font-semibold text-[#F5EFDF]">{t(`sim3dMayor_slot_${k.key}`, k.label)}</span>
-          </button>
-        ))}
-      </div>
-      <div className="rounded-xl border border-[#D9AA48]/40 bg-[#081521]/80 p-4">
-        {slot && (
-          <div className={`${s.serif} mb-1 text-[22px] font-semibold text-[#FFD77A]`}>
-            {t(`sim3dMayor_slot_${slot}`, SLOTS.find((x) => x.key === slot)?.label ?? "")}
-            <span className="ml-2 text-[16px] font-normal text-[#E9E2D0]">· {MANNEQUIN_ITEM[slot] ? t(`sim3dMayor_item_${slot}`, MANNEQUIN_ITEM[slot] as string) : t("sim3dMayor_slotEmpty", "Vazio")}</span>
-          </div>
-        )}
-        <p className="text-[15px] leading-snug text-[#E9E2D0]">{t("sim3dMayor_wardrobeSoon", "O guarda-roupa abre em breve: peças para cada slot, compradas só com o patrimônio pessoal. Roupa não dá vantagem no jogo.")}</p>
-      </div>
-    </div>
   )
 }
 
