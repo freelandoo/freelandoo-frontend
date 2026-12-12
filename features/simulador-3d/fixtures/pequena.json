@@ -10,6 +10,7 @@
   "model_version": "2027.2"
  },
  "hud": {
+  "player": { "username": "prefeito.exemplo", "display_name": "Alex", "avatar_url": null },
   "role": "prefeito",
   "month": 7,
   "monthsTotal": 48,

@@ -6,7 +6,7 @@
 
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { getToken } from "@/lib/auth"
-import type { CareerRole, RegionView, CareerView, CareerVisibility, Offices, PublicCareer, ShareCard, ShareKind, Cosmetic, Dilemma, DilemmaChoice, DilemmaList, FiscalView, PatrimonioView, Wallet, LazerView, NewsView, MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult, WorldEvents } from "./types"
+import type { AttributesView, CityHud, CareerRole, RegionView, CareerView, CareerVisibility, Offices, PublicCareer, ShareCard, ShareKind, Cosmetic, Dilemma, DilemmaChoice, DilemmaList, FiscalView, PatrimonioView, Wallet, LazerView, NewsView, MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult, WorldEvents } from "./types"
 
 export const FIXTURES = ["pequena", "industrial"] as const
 export type FixtureKey = (typeof FIXTURES)[number]
@@ -112,6 +112,16 @@ export async function getWorldEvents(fixture: FixtureKey | null, city: MeCity | 
     return await call<WorldEvents>("/me/world-events")
   } catch {
     return { events: [] }
+  }
+}
+
+/** RPG A5: atributos do mandato (404 sem inscrição → null). */
+export async function getAttributes(fixture: FixtureKey | null, hud: CityHud | null): Promise<AttributesView | null> {
+  if (devFixture(fixture)) return (await import("./fixtures/attributes")).attributesFixture(hud, fixture === "industrial")
+  try {
+    return await call<AttributesView>("/me/attributes")
+  } catch {
+    return null
   }
 }
 

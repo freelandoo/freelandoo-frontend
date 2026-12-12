@@ -989,3 +989,9 @@ export type WorldEvent = {
   href_sector: string | null
 }
 export type WorldEvents = { model_version?: string; month?: number; pending_results?: boolean; events: WorldEvent[] }
+
+// ── RPG A5: atributos do mandato ─────────────────────────────────────────────
+export type AttributeKey = "popularidade" | "confianca" | "gestao_financeira" | "gestao_pessoas" | "eficiencia" | "negociacao" | "governabilidade"
+export type MandateAttribute = { key: AttributeKey; label_key: string; value: number | null; bar: number | null; delta_recent: number | null }
+export type AttributeLedgerRow = { key: AttributeKey; delta: number; reason_key: string; text_fallback: string; params?: Record<string, unknown> | null; event_id: string | null; month: number }
+export type AttributesView = { model_version?: string; month?: number; attributes: MandateAttribute[]; ledger: AttributeLedgerRow[] }

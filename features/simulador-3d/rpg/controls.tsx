@@ -128,6 +128,8 @@ export function AttributeBar({
   height = 14,
   compact = false,
   delta,
+  labelWidth = 130,
+  labelSize = 18,
 }: {
   label?: ReactNode
   value: number | null
@@ -138,6 +140,8 @@ export function AttributeBar({
   compact?: boolean
   /** variação recente, mostrada como +n/−n que sobe e some */
   delta?: number | null
+  labelWidth?: number
+  labelSize?: number
 }) {
   const p = value == null ? 0 : clamp01(value / max)
   const bar = (
@@ -149,12 +153,14 @@ export function AttributeBar({
   return (
     <div className="flex items-center gap-3" data-rpg-attr={typeof label === "string" ? label : undefined}>
       {icon && <GameIcon name={icon} size={28} />}
-      {label && <span className="w-[130px] shrink-0 text-[18px] font-semibold text-[#F5EFDF]">{label}</span>}
+      {label && <span className="shrink-0 truncate font-semibold text-[#F5EFDF]" style={{ width: labelWidth, fontSize: labelSize }}>{label}</span>}
       {bar}
       {delta ? (
         <span key={`${delta}-${value}`} className={`${s.delta} w-10 text-right text-[14px]`} style={{ color: delta > 0 ? RPG.green : RPG.red }}>
           {delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`}
         </span>
+      ) : delta === 0 ? (
+        <span className="w-10" aria-hidden />
       ) : null}
     </div>
   )

@@ -29,6 +29,7 @@ import { GameHUD, GameNavigation, GameNavigationMobile, ObjectivesCard } from ".
 import { WorldBubbles } from "./rpg/WorldBubbles"
 import { SectorDrawer } from "./rpg/SectorDrawer"
 import { LegislativeDocument } from "./rpg/LegislativeDocument"
+import { MayorSheet } from "./rpg/MayorSheet"
 import { roleLabel } from "./ui/CareerCard"
 
 type Tr = (key: string, fallback: string) => string
@@ -102,6 +103,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   const [owned, setOwned] = useState<string[]>([])
   // B11: painel da carreira
   const [careerOpen, setCareerOpen] = useState(false)
+  const [mayorOpen, setMayorOpen] = useState(false)
   // B12: panorama regional (cargo, ente, 27 UFs, competências)
   const [regionOpen, setRegionOpen] = useState(false)
   // B13: tutorial em laboratório (cidade de exemplo em memória) e preferências
@@ -424,7 +426,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
             placeName={hud?.place?.nome ?? data?.session?.municipio?.nome ?? tr("sim3dTitle", "Simulador de Governo")}
             roleName={hud?.role_label ?? roleLabel(tr, hud?.role ?? data?.session?.role)}
             tr={tr}
-            onLevel={() => setCareerOpen(true)}
+            onLevel={() => setMayorOpen(true)}
             onPlace={() => data?.session && setRegionOpen(true)}
             onTreasury={() => go("prefeitura")}
             onWealth={() => go("residencia")}
@@ -730,6 +732,23 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
         </div>
       )}
 
+      {rpg && mayorOpen && (
+        <MayorSheet
+          key={fixture ?? "api"}
+          hud={hud}
+          fixture={fixture}
+          city={cityRef.current}
+          onClose={() => setMayorOpen(false)}
+          onOpenCareer={() => {
+            setMayorOpen(false)
+            setCareerOpen(true)
+          }}
+          onWealth={() => {
+            setMayorOpen(false)
+            go("residencia")
+          }}
+        />
+      )}
       {careerOpen && <CareerPanel key={fixture ?? "api"} fixture={fixture} onClose={() => setCareerOpen(false)} tr={tr} />}
 
       {rpg && (

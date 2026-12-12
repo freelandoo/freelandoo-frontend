@@ -335,6 +335,91 @@
     linear-gradient(180deg, rgba(255, 215, 122, 0.85), rgba(138, 100, 32, 0.7)) border-box;
 }
 
+/* ── abas e slots (B6, ref. 03) ──────────────────────────────────── */
+.tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 10px;
+  min-width: 0;
+  border-radius: 10px 10px 4px 4px;
+  font-family: var(--rpg-serif), Georgia, serif;
+  font-size: 19px;
+  font-weight: 600;
+  color: #e9e2d0;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(20, 38, 58, 0.92), rgba(9, 20, 33, 0.95)) padding-box,
+    linear-gradient(180deg, rgba(217, 170, 72, 0.6), rgba(138, 100, 32, 0.35)) border-box;
+  transition: filter 140ms ease, transform 140ms ease;
+}
+.tab:hover {
+  filter: brightness(1.15);
+}
+.tab:focus-visible,
+.slot:focus-visible {
+  outline: 2px solid #ffd77a;
+  outline-offset: 2px;
+}
+.tab[data-active="1"] {
+  color: #fff6dc;
+  text-shadow: 0 1px 0 #5c3d0e;
+  background:
+    linear-gradient(180deg, rgba(160, 115, 40, 0.55), rgba(90, 62, 18, 0.55)) padding-box,
+    linear-gradient(135deg, #7a5518, #ffe39a 30%, #c8963a 55%, #ffe9b0 75%, #b07c25) border-box;
+  box-shadow: 0 0 14px rgba(255, 200, 90, 0.35), inset 0 1px 0 rgba(255, 233, 176, 0.35);
+}
+.slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(46, 70, 98, 0.95), rgba(9, 20, 33, 0.97) 75%) padding-box,
+    linear-gradient(135deg, #7a5518, #ffe39a 30%, #c8963a 55%, #ffe9b0 75%, #b07c25) border-box;
+  box-shadow: 0 0 12px rgba(255, 200, 90, 0.18), 0 6px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+.slot:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 18px rgba(255, 200, 90, 0.4), 0 8px 18px rgba(0, 0, 0, 0.5);
+}
+.slot[data-empty="1"] {
+  opacity: 0.72;
+}
+.slotPen {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #13263b, #0a1626);
+  border: 1.5px solid #c8963a;
+}
+.stage {
+  overflow: hidden;
+  border-radius: 12px;
+}
+.stage canvas {
+  touch-action: pan-y;
+  cursor: grab;
+}
+.stage canvas:active {
+  cursor: grabbing;
+}
+[data-reduce="1"] .tab,
+[data-reduce="1"] .slot {
+  transition: none;
+}
+
 /* ── animações ───────────────────────────────────────────────────── */
 @keyframes fadeIn {
   from {

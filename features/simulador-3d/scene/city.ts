@@ -58,6 +58,10 @@ export type CityHandle = {
   setViewInset: (px: number) => void
   /** RPG B4: foto da vista atual (JPEG data URL) para o topo do painel. */
   snapshot: (w: number, h: number) => Promise<string | null>
+  /** RPG B6: foto de um prédio pela câmera dele (sem esperar o voo); `low` = mais perto do chão. */
+  snapshotOf: (id: BuildingId, w: number, h: number, low?: boolean) => Promise<string | null>
+  /** RPG B6: para de desenhar a cidade (o último quadro fica na tela) enquanto outra cena 3D está aberta. */
+  setPaused: (on: boolean) => void
   /** Onde cada âncora de alerta cai na tela agora (chamar a cada quadro). */
   anchors: () => AnchorOnScreen[]
   /** `projectId` = clicou num projeto de empresa ganho (B8). */
@@ -653,8 +657,14 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
   instr.captureFrameTime = false
 
   if (process.env.NODE_ENV !== "production") (window as unknown as { __sim3d?: Scene }).__sim3d = scene
-  engine.runRenderLoop(() => scene.render())
-  const ro = new ResizeObserver(() => engine.resize())
+  const frame = () => scene.render()
+  engine.runRenderLoop(frame)
+  let paused = false
+  const ro = new ResizeObserver(() => {
+    engine.resize()
+    // pausada, o redimensionamento limpa a tela: redesenha um quadro
+    if (paused) scene.render()
+  })
   ro.observe(canvas)
 
   const ZERO = new Float32Array(16)
@@ -705,9 +715,34 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
     }
   }
 
+  const snapshotOf = async (id: BuildingId, w: number, h: number, low = false) => {
+    const e = entryOf(id)
+    if (!e) return snapshot(w, h)
+    const p = e.cameraPreset
+    const shot = new ArcRotateCamera("sim3d-shot", p.alpha, low ? Math.min(1.42, p.beta + 0.22) : p.beta, low ? p.radius * 0.82 : p.radius, new Vector3(...p.target), scene)
+    shot.minZ = cam.minZ
+    shot.maxZ = cam.maxZ
+    shot.fov = cam.fov
+    try {
+      return await CreateScreenshotUsingRenderTargetAsync(engine, shot, { width: w, height: h }, "image/jpeg", 1, true, undefined, false, false, false, 0.85)
+    } catch {
+      return null
+    } finally {
+      shot.dispose()
+    }
+  }
+  const setPaused = (on: boolean) => {
+    if (on === paused) return
+    paused = on
+    if (on) engine.stopRenderLoop(frame)
+    else engine.runRenderLoop(frame)
+  }
+
   return {
     setViewInset,
     snapshot,
+    snapshotOf,
+    setPaused,
     setLife: (t, c) => life.set(t, c),
     lifeCounts: () => life.counts(),
     setLevels,
