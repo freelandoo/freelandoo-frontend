@@ -173,7 +173,11 @@ function CityStatusBody({ data }: { data: CityStatus }) {
                       </>
                     ) : (
                       <span className="text-[#9AA6B5]">
-                        {s.available ? tr("noValue", "Sem dados") : tr("sourcePending", "Fonte pendente")}
+                        {s.available
+                          ? tr("noValue", "Sem dados")
+                          : s.source?.status === "no_national_source"
+                            ? tr("sourceNoNational", "Sem fonte nacional")
+                            : tr("sourcePending", "Fonte pendente")}
                       </span>
                     )}
                   </span>
@@ -336,7 +340,11 @@ function IndicatorRow({ ind }: { ind: IndicatorView }) {
           <span className="text-sm">{ind.label}</span>
         </span>
         <span className="shrink-0 text-right text-sm font-bold tabular-nums">
-          {ind.value != null ? fmtValue(ind.value, ind.unit, locale) : <span className="text-[#9AA6B5]">{pending ? tr("sourcePending", "Fonte pendente") : tr("noValue", "Sem dados")}</span>}
+          {ind.value != null ? fmtValue(ind.value, ind.unit, locale) : <span className="text-[#9AA6B5]">{pending
+                ? ind.source?.status === "no_national_source"
+                  ? tr("sourceNoNational", "Sem fonte nacional")
+                  : tr("sourcePending", "Fonte pendente")
+                : tr("noValue", "Sem dados")}</span>}
           {ind.year != null && <span className="ml-1 text-[11px] text-[#9AA6B5]">{ind.year}</span>}
         </span>
       </div>
@@ -375,6 +383,7 @@ function IndicatorRow({ ind }: { ind: IndicatorView }) {
               </a>
               {ind.source.status === "needs_key" && ` · ${tr("sourceNeedsKey", "aguardando credencial")}`}
               {ind.source.status === "pending" && ` · ${tr("sourceNotConnected", "ainda não conectada")}`}
+              {ind.source.status === "no_national_source" && ` · ${tr("sourceNoNationalHint", "não existe base nacional; só o documento de cada cidade")}`}
             </p>
           )}
         </div>

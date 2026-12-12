@@ -19192,7 +19192,9 @@
     "needsCityProfileTitle": "Your profile has no municipality yet.",
     "needsCityProfileDesc": "Your city in Politics is the one in your profile. Pick the State and Municipality in Edit profile.",
     "needsCityProfileCta": "Edit profile",
-    "simNoCityProfile": "Add the municipality where you live to your profile — that's where your game starts."
+    "simNoCityProfile": "Add the municipality where you live to your profile — that's where your game starts.",
+    "sourceNoNational": "No national source",
+    "sourceNoNationalHint": "there is no national database; only each city's own document"
   },
   "HomeV2": {
     "navCity": "Your city",

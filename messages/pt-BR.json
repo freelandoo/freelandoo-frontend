@@ -18606,7 +18606,9 @@
     "needsCityProfileTitle": "Seu perfil ainda não tem município.",
     "needsCityProfileDesc": "A sua cidade na Política é a do seu perfil. Escolha o Estado e o Município em Editar perfil.",
     "needsCityProfileCta": "Editar perfil",
-    "simNoCityProfile": "Coloque o município onde você mora no seu perfil — é ali que o seu jogo começa."
+    "simNoCityProfile": "Coloque o município onde você mora no seu perfil — é ali que o seu jogo começa.",
+    "sourceNoNational": "Sem fonte nacional",
+    "sourceNoNationalHint": "não existe base nacional; só o documento de cada cidade"
   },
   "HomeV2": {
     "navCity": "Sua cidade",
