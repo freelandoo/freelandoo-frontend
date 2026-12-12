@@ -81,7 +81,14 @@ export function MarketBody({ building, fixture, onChanged, tr }: { building: "po
         <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: GOLD }} /> {tr("sim3dLoadingMarket", "Lendo a vitrine de empresas…")}
       </p>
     )
-  if (!mv.market_available) return <p className="opacity-80">{tr("sim3dMarketSoon", "O mercado de empresas começa na temporada de janeiro.")}</p>
+  if (!mv.market_available)
+    return mv.reason === "mercado_indisponivel_no_cargo" ? (
+      <p className="fl-sharp border border-[#0B0B0D] bg-white/5 px-2 py-1 opacity-90" data-sim3d="market-off-role">
+        {tr("sim3dMarketNoRole", "O mercado de empresas é municipal: quem disputa as fábricas e lojas são as prefeituras. No seu cargo, este prédio mostra só o setor.")}
+      </p>
+    ) : (
+      <p className="opacity-80">{tr("sim3dMarketSoon", "O mercado de empresas começa na temporada de janeiro.")}</p>
+    )
 
   const mine = mv.my_projects.filter((p) => p.building === building)
   const projects = mv.projects.filter((p) => p.building === building)

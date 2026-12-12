@@ -6,7 +6,7 @@
 // abrem na fatia de setores e mostram "em breve".
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { AlertTriangle, FilePen, Loader2, Scale, X } from "lucide-react"
+import { AlertTriangle, FilePen, Loader2, Lock, Scale, X } from "lucide-react"
 import { getSector, postPreview, postProposal, type ApiError, type FixtureKey } from "../api"
 import type { BuildingId, CityAlert, Dilemma, CityBuilding, MetricColor, NewsEdition, PreviewResult, Proposal, SectorView } from "../types"
 import { LegislativoBody } from "./LegislativoPanel"
@@ -403,7 +403,9 @@ export function ActionsPreview({
       setDraftErr(
         ae.code === "legislativo_indisponivel_no_modelo"
           ? tr("sim3dLegSoon", "A Câmara começa a votar na temporada de janeiro. Nesta temporada, as decisões são tomadas direto no modo lista.")
-          : ae.message || tr("sim3dErrAction", "Não deu certo agora. Tente de novo."),
+          : ae.code === "fora_da_competencia"
+            ? tr("sim3dOutOfScopeErr", "Uma das ações marcadas não é da competência do seu cargo. Desmarque as travadas e tente de novo.")
+            : ae.message || tr("sim3dErrAction", "Não deu certo agora. Tente de novo."),
       )
     } finally {
       setDrafting(false)
@@ -435,10 +437,16 @@ export function ActionsPreview({
       <ul className="space-y-1">
         {view.actions.map((a) => {
           const on = picked.includes(a.key)
+          // A11: fora da esfera do cargo = travada (desligar sempre pode)
+          const locked = a.competence?.allowed === false && !on
           return (
             <li key={a.key}>
-              <label className={`fl-sharp flex cursor-pointer gap-2 border-2 px-2 py-1 ${on ? "border-[#F2B705] bg-[#F2B705]/10" : "border-[#0B0B0D] bg-white/5"}`}>
-                <input type="checkbox" checked={on} onChange={() => toggle(a.key)} className="mt-0.5 accent-[#F2B705]" />
+              <label
+                className={`fl-sharp flex gap-2 border-2 px-2 py-1 ${locked ? "cursor-not-allowed border-[#0B0B0D] bg-black/30 opacity-70" : on ? "cursor-pointer border-[#F2B705] bg-[#F2B705]/10" : "cursor-pointer border-[#0B0B0D] bg-white/5"}`}
+                data-sim3d-action={a.key}
+                data-sim3d-locked={locked ? "1" : undefined}
+              >
+                <input type="checkbox" checked={on} disabled={locked} onChange={() => toggle(a.key)} className="mt-0.5 accent-[#F2B705]" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1 font-black">
                     {a.label}
@@ -448,6 +456,12 @@ export function ActionsPreview({
                     {brl(a.cost_initial_cents)} {tr("sim3dUpfront", "de entrada")} · {brl(a.cost_recurring_cents)}/{tr("sim3dMonthShort", "mês")} · {tr("sim3dEffectIn", "efeito em")} {a.lag_months}{" "}
                     {tr("sim3dMonthsShort", "meses")}
                   </span>
+                  {locked && (
+                    <span className="flex items-center gap-1 font-bold text-[#F5B7B1]">
+                      <Lock className="h-3 w-3 shrink-0" />
+                      {a.competence?.reason ?? tr("sim3dOutOfScope", "Fora da competência do seu cargo.")}
+                    </span>
+                  )}
                   {a.active && a.since_month != null && (
                     <span className="block font-bold" style={{ color: GOLD }}>
                       {tr("sim3dActiveSince", "Ligada desde o mês")} {a.since_month}

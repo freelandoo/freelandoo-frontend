@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Check, Copy, Loader2, Trophy, X } from "lucide-react"
-import type { CitySession, RankingItem, RankingScope, SeasonResult } from "../types"
+import type { CareerRole, CitySession, RankingItem, RankingScope, SeasonResult } from "../types"
 import { getMyResult, getRanking, prevSeason, type FixtureKey } from "../api"
 
 type Tr = (key: string, fallback: string) => string
@@ -61,6 +61,8 @@ export function RankingPanel({
   const seasons = current ? [current, prevSeason(current)] : []
   const [season, setSeason] = useState<string | null>(initialSeason ?? current)
   const [scope, setScope] = useState<RankingScope>("nacional")
+  // A11: ranking por cargo; abre no cargo da sessão
+  const [role, setRole] = useState<CareerRole>(session?.role ?? "prefeito")
   const [items, setItems] = useState<RankingItem[]>([])
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
@@ -94,7 +96,7 @@ export function RankingPanel({
     setLoading(true)
     setError(false)
     getRanking(
-      { scope, uf: session?.municipio.uf, ibge: session?.cod_municipio, season, page: 1, limit: PAGE },
+      { role, scope, uf: session?.municipio.uf, ibge: session?.cod_municipio, season, page: 1, limit: PAGE },
       fixture,
       ac.signal,
     )
@@ -109,11 +111,11 @@ export function RankingPanel({
       })
       .finally(() => !ac.signal.aborted && setLoading(false))
     return () => ac.abort()
-  }, [scope, season, fixture, session])
+  }, [role, scope, season, fixture, session])
 
   const more = () => {
     setLoading(true)
-    getRanking({ scope, uf: session?.municipio.uf, ibge: session?.cod_municipio, season, page: page + 1, limit: PAGE }, fixture)
+    getRanking({ role, scope, uf: session?.municipio.uf, ibge: session?.cod_municipio, season, page: page + 1, limit: PAGE }, fixture)
       .then((r) => {
         setItems((xs) => [...xs, ...r.items])
         setPage(r.page)
@@ -126,9 +128,18 @@ export function RankingPanel({
   const mine = result?.auditHash ?? null
   const scopes: { key: RankingScope; label: string; disabled: boolean }[] = [
     { key: "nacional", label: tr("sim3dRankNational", "Brasil"), disabled: false },
-    { key: "uf", label: session?.municipio.uf ?? "UF", disabled: !session },
-    { key: "cidade", label: session?.municipio.nome ?? tr("sim3dRankCity", "Cidade"), disabled: !session },
+    { key: "uf", label: session?.municipio.uf ?? "UF", disabled: !session || role === "presidente" },
+    { key: "cidade", label: session?.municipio.nome ?? tr("sim3dRankCity", "Cidade"), disabled: !session || role === "presidente" },
   ]
+  const roles: { key: CareerRole; label: string }[] = [
+    { key: "prefeito", label: tr("sim3dRankRolePrefeito", "Prefeitos") },
+    { key: "governador", label: tr("sim3dRankRoleGovernador", "Governadores") },
+    { key: "presidente", label: tr("sim3dRankRolePresidente", "Presidente") },
+  ]
+  const pickRole = (r: CareerRole) => {
+    setRole(r)
+    if (r === "presidente") setScope("nacional")
+  }
 
   return (
     <div
@@ -187,6 +198,21 @@ export function RankingPanel({
 
           {/* lista */}
           <div className="flex min-h-0 flex-col p-3 md:overflow-hidden">
+            <div className="mb-1 flex gap-1" role="tablist" aria-label={tr("sim3dRankRole", "Cargo")} data-sim3d="ranking-roles">
+              {roles.map((r) => (
+                <button
+                  key={r.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={role === r.key}
+                  onClick={() => pickRole(r.key)}
+                  data-sim3d={`ranking-role-${r.key}`}
+                  className={`fl-sharp min-w-0 flex-1 truncate border-2 border-[#0B0B0D] px-2 py-0.5 text-[11px] font-extrabold ${role === r.key ? "bg-[#F5F1E8] text-[#0B0B0D]" : "hover:bg-white/10"}`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
             <div className="mb-2 flex gap-1" role="tablist" aria-label={tr("sim3dRankScope", "Recorte")}>
               {scopes.map((s) => (
                 <button
@@ -223,7 +249,8 @@ export function RankingPanel({
                         {me && <span className="ml-1 text-[10px] font-black uppercase">· {tr("sim3dRankYou", "você")}</span>}
                       </span>
                       <span className={`block truncate text-[10px] ${me ? "opacity-80" : "opacity-60"}`}>
-                        {it.municipio.nome} · {it.municipio.uf} · {tr("sim3dMonth", "Mês")} {it.month}
+                        {it.ente ? `${it.ente.nome} · ${tr("sim3dRankFrom", "origem")} ${it.municipio.nome}` : `${it.municipio.nome} · ${it.municipio.uf}`} · {tr("sim3dMonth", "Mês")}{" "}
+                        {it.month}
                       </span>
                     </span>
                     <span className="shrink-0 text-right">

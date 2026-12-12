@@ -6,7 +6,7 @@
 
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { getToken } from "@/lib/auth"
-import type { CareerView, CareerVisibility, Offices, PublicCareer, ShareCard, ShareKind, Cosmetic, Dilemma, DilemmaChoice, DilemmaList, FiscalView, PatrimonioView, Wallet, LazerView, NewsView, MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
+import type { CareerRole, RegionView, CareerView, CareerVisibility, Offices, PublicCareer, ShareCard, ShareKind, Cosmetic, Dilemma, DilemmaChoice, DilemmaList, FiscalView, PatrimonioView, Wallet, LazerView, NewsView, MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
 
 export const FIXTURES = ["pequena", "industrial"] as const
 export type FixtureKey = (typeof FIXTURES)[number]
@@ -42,6 +42,9 @@ async function loadFixture(key: FixtureKey): Promise<MeCity> {
   const car = await import("./fixtures/career")
   if (city.hud) Object.assign(city.hud, car.hudPatch(key === "industrial"))
   if (city.last_tick) city.last_tick.career = car.tickCareer(key === "industrial")
+  // B12: cargo da sessão (`?cargo=governador|presidente`)
+  const reg = await import("./fixtures/region")
+  if (city.session) reg.cityPatch(city.session, city.hud, reg.cargoFromUrl())
   return city
 }
 
@@ -84,19 +87,25 @@ export async function getMeCity(fixture: FixtureKey | null): Promise<MeCity> {
   }
 }
 
+async function withCargo(v: SectorView): Promise<SectorView> {
+  const reg = await import("./fixtures/region")
+  reg.sectorPatch(v, reg.cargoFromUrl())
+  return v
+}
+
 /** Painel de um setor (A3: só `saude`). 404 `setor_em_breve` = setor fechado. */
 export async function getSector(sector: string, fixture: FixtureKey | null): Promise<SectorView> {
   if (process.env.NODE_ENV !== "production" && fixture) {
     if (sector !== "saude") {
       const v = (await import("./fixtures/sectors")).sectorFixture(sector, fixture === "industrial" ? "2027.1" : "2027.2", fixture === "industrial" ? 23 : 7)
-      if (v) return v
+      if (v) return withCargo(v)
       const err = new Error("setor_em_breve") as ApiError
       err.status = 404
       err.code = "setor_em_breve"
       throw err
     }
     const mod = fixture === "industrial" ? await import("./fixtures/industrial-saude.json") : await import("./fixtures/pequena-saude.json")
-    return structuredClone(mod.default) as SectorView
+    return withCargo(structuredClone(mod.default) as SectorView)
   }
   return call<SectorView>(`/me/sector/${encodeURIComponent(sector)}`)
 }
@@ -115,7 +124,7 @@ export async function postPreview(
   return call<PreviewResult>("/me/preview", { method: "POST", body: { changes, months }, signal })
 }
 
-export type RankingQuery = { scope: RankingScope; uf?: string | null; ibge?: number | null; season?: string | null; page?: number; limit?: number }
+export type RankingQuery = { role?: CareerRole; scope: RankingScope; uf?: string | null; ibge?: number | null; season?: string | null; page?: number; limit?: number }
 
 /** Ranking público da temporada (cache de 60 s no back). Filtro inválido = 400. */
 export async function getRanking(q: RankingQuery, fixture: FixtureKey | null, signal?: AbortSignal): Promise<RankingPage> {
@@ -127,10 +136,13 @@ export async function getRanking(q: RankingQuery, fixture: FixtureKey | null, si
     )
     const limit = q.limit ?? 50
     const page = q.page ?? 1
-    const slice = items.slice((page - 1) * limit, page * limit).map((i, k) => ({ ...i, position: (page - 1) * limit + k + 1 }))
-    return { ...all, scope: q.scope, uf: q.uf ?? null, ibge: q.ibge ?? null, season: q.season ?? all.season, page, limit, has_more: page * limit < items.length, items: slice }
+    const role = q.role ?? "prefeito"
+    const byRole = (await import("./fixtures/region")).rankingPatch(items, role)
+    const slice = byRole.slice((page - 1) * limit, page * limit).map((i, k) => ({ ...i, position: (page - 1) * limit + k + 1 }))
+    return { ...all, role, has_more: page * limit < byRole.length, scope: q.scope, uf: q.uf ?? null, ibge: q.ibge ?? null, season: q.season ?? all.season, page, limit, items: slice }
   }
   const p = new URLSearchParams({ scope: q.scope, page: String(q.page ?? 1), limit: String(q.limit ?? 50) })
+  if (q.role && q.role !== "prefeito") p.set("role", q.role)
   if (q.scope === "uf" && q.uf) p.set("uf", q.uf)
   if (q.scope === "cidade" && q.ibge) p.set("ibge", String(q.ibge))
   if (q.season) p.set("season", q.season)
@@ -204,7 +216,12 @@ export async function getTick(fixture: FixtureKey | null): Promise<TickStatus> {
 // ── Mercado de empresas (A7) ─────────────────────────────────────────────────
 
 export async function getMarket(fixture: FixtureKey | null): Promise<MarketView> {
-  if (devFixture(fixture)) return structuredClone((await import("./fixtures/market")).view(fixture === "industrial"))
+  if (devFixture(fixture)) {
+    const v = structuredClone((await import("./fixtures/market")).view(fixture === "industrial"))
+    const reg = await import("./fixtures/region")
+    reg.marketPatch(v, reg.cargoFromUrl())
+    return v
+  }
   return call<MarketView>("/me/market")
 }
 
@@ -305,4 +322,15 @@ export async function getPublicCareer(username: string): Promise<PublicCareer> {
 /** Governador e presidente da temporada (NPC até haver promovido). */
 export async function getOffices(season?: string): Promise<Offices> {
   return call<Offices>(season ? `/offices?season=${encodeURIComponent(season)}` : "/offices")
+}
+
+// ── Governador e presidente (A11) ────────────────────────────────────────────
+
+/** Panorama do ente (oficial × cinza) e as 27 UFs; trocar a UF muda os dados, não a cena. */
+export async function getRegion(uf: string | null, fixture: FixtureKey | null, signal?: AbortSignal): Promise<RegionView> {
+  if (devFixture(fixture)) {
+    const reg = await import("./fixtures/region")
+    return reg.region(reg.cargoFromUrl(), "SP", uf)
+  }
+  return call<RegionView>(uf ? `/me/region?uf=${encodeURIComponent(uf)}` : "/me/region", signal ? { method: "GET", signal } : undefined)
 }

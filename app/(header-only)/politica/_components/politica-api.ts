@@ -153,7 +153,7 @@ export const politicsApi = {
     }>("/simulator"),
   simModel: () => call<SimModel>("/simulator/model"),
   simMe: () => call<SimMe>("/simulator/me"),
-  simEnroll: () => call<SimMe>("/simulator/enroll", { method: "POST", body: "{}" }),
+  simEnroll: (role?: SimRole) => call<SimMe>("/simulator/enroll", { method: "POST", body: JSON.stringify(role ? { role } : {}) }),
   simDecide: (d: SimDecisions) => call<SimMe>("/simulator/me/decisions", { method: "PUT", body: JSON.stringify(d) }),
 }
 
@@ -201,11 +201,20 @@ export type SimSession = {
 
 export type SimSeason = { id: string; starts_at: string; ends_at: string; model_version: string }
 
+export type SimRole = "prefeito" | "governador" | "presidente"
+
 export type SimMe = {
   season: SimSeason
   session: SimSession | null
   can_enroll?: boolean
   starting_municipio?: Residence | null
+  /** A11: cargo da temporada (sem sessão): o padrão, os que pode escolher e por quê. */
+  role?: {
+    default: SimRole
+    available: SimRole[]
+    granted: { role: SimRole; by: "promocao" | "mandato_anterior" | "ex_presidente" } | null
+    ente: { cod: number; uf: string; nome: string; label: string; esfera: string } | null
+  }
 }
 
 export type SimProgramEffect = { to: string; bands: number; lag: number; ramp: number }

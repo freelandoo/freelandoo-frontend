@@ -69,6 +69,99 @@ export type CitySession = {
   municipio: { nome: string; uf: string }
   season_id?: string
   model_version?: string
+  /** A11: cargo da sessão, o órgão dele e (governador/presidente) o ente e o que é oficial × laboratório. */
+  role?: CareerRole
+  office?: SimOffice | null
+  ente?: EnteRef | null
+  coverage?: SimCoverage | null
+}
+
+// ── Governador e presidente (A11) ────────────────────────────────────────────
+
+export type Esfera = "municipal" | "estadual" | "distrital" | "federal"
+
+export type EnteRef = { cod: number; uf: string; nome: string; label: string; esfera: string }
+
+export type SimOffice = {
+  role: CareerRole
+  label: string
+  esfera: Esfera
+  ente: EnteRef | null
+  casa: string
+  autor: string
+  ato: string
+  tributo: string
+  market: boolean
+  restricoes: string[]
+  selo: string
+}
+
+export type SimCoverage = { official: string[]; missing: string[]; estimated_envelopes: string[]; lab: boolean; note: string }
+
+export type RegionMetric = {
+  key: string
+  label: string
+  unit: string | null
+  value: number | null
+  period: number | string | null
+  origin: "oficial" | null
+  color: MetricColor
+  source: string | null
+  source_ref: string | null
+}
+
+export type RegionUf = {
+  cod: number
+  uf: string
+  nome: string
+  regiao: string
+  status: "ok" | "sem_dados" | "nao_carregado"
+  populacao: number | null
+  receita_total: { value: number; period: number | string } | null
+  resultado: { value: number; period: number | string } | null
+  pessoal_rcl: { value: number; period: number | string } | null
+  origin: "oficial" | null
+}
+
+export type RegionCompetence = {
+  role: CareerRole
+  label: string
+  esfera: Esfera
+  areas: string[]
+  casa: string
+  ato: string
+  tributo: string
+  market: boolean
+  restricoes: string[]
+  forbidden_actions: { key: string; label: string }[]
+  forbidden_programs: { key: string; label: string }[]
+  df?: unknown
+}
+
+export type RegionView = {
+  selo: string
+  disclaimer: string
+  season: string
+  model_version: string
+  role: CareerRole
+  role_label: string
+  office: SimOffice
+  own_ente: EnteRef | null
+  selected: {
+    ente: EnteRef & { regiao: string }
+    year: number | string | null
+    fetched_at: string | null
+    metrics: RegionMetric[]
+    status: "ok" | "sem_dados" | "indisponivel"
+    error?: { code?: string; message: string }
+    governs: boolean
+    can_act: boolean
+  }
+  selector: { enabled: boolean; note: string; ufs: RegionUf[] }
+  coverage: SimCoverage | null
+  mutations: { allowed: boolean; scope: string; note: string }
+  competences: RegionCompetence[]
+  rules?: unknown
 }
 
 export type MeCity = {
@@ -129,6 +222,8 @@ export type SectorAction = {
   requires_law: boolean
   active: boolean
   since_month: number | null
+  /** A11: fora da esfera do cargo = bloqueada (aparece, não some). */
+  competence?: { allowed: boolean; reason: string | null }
 }
 
 export type SectorInfo = { key: string; label: string; unit: string | null; value: number | null; origin: string | null; color: "gray"; period: number | string | null; source: string | null }
@@ -217,10 +312,14 @@ export type RankingItem = {
   audit_hash: string
   municipio: { cod: number; nome: string; uf: string }
   player: { username: string; display_name: string; avatar_url: string | null }
+  /** A11: governador/presidente trazem o ente governado. */
+  ente?: { cod: number; nome: string; uf: string } | null
 }
 
 export type RankingPage = {
   season: string
+  /** A11: ranking por cargo (padrão prefeito). */
+  role?: CareerRole
   scope: RankingScope
   uf: string | null
   ibge: number | null
@@ -490,6 +589,8 @@ export type MarketView = {
   month: number
   months: number
   market_available: boolean
+  /** A11: governador/presidente → "mercado_indisponivel_no_cargo". */
+  reason?: string
   legal: { iss_base_pct: number; iss_min_pct: number; iptu_years_max: number; infra_max_capex_pct: number; training_max_capex_pct: number; local_hiring_max_pct: number }
   limits: { max_open_bids: number; max_revisions: number }
   projects: MarketProject[]

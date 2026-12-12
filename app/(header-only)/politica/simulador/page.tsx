@@ -17,6 +17,7 @@ import { useLocale, useTranslations } from "@/components/i18n/I18nProvider"
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { postProposal } from "@/features/simulador-3d/api"
 import type { Proposal } from "@/features/simulador-3d/types"
+import { roleLabel } from "@/features/simulador-3d/ui/CareerCard"
 import { PoliticaShell } from "../_components/politica-shell"
 import { PoliticaHeadcard } from "../_components/politica-headcard"
 import { NoCityBox } from "../_components/no-city-box"
@@ -27,6 +28,7 @@ import {
   type SimEventOption,
   type SimIndicator,
   type SimMe,
+  type SimRole,
   type SimModel,
   type SimSession,
 } from "../_components/politica-api"
@@ -154,6 +156,39 @@ const SLIDER =
 
 const BTN = "inline-flex items-center gap-2 border-2 border-[#0B0B0D] font-extrabold uppercase tracking-[0.12em] shadow-[3px_3px_0_0_#0B0B0D] disabled:opacity-50"
 
+/** A11: quem ganhou cargo (promoção, mandato anterior, ex-presidente) escolhe com que cargo joga; pode descer. */
+function RolePicker({ role, picked, onPick, tr }: { role: NonNullable<SimMe["role"]>; picked: SimRole; onPick: (r: SimRole) => void; tr: Tr }) {
+  const why =
+    role.granted?.by === "promocao"
+      ? tr("simRoleByPromo", "Você foi promovido(a) no fecho da temporada passada.")
+      : role.granted?.by === "ex_presidente"
+        ? tr("simRoleByExPres", "Depois da Presidência, você volta ao grupo de governadores com o título.")
+        : role.granted?.by === "mandato_anterior"
+          ? tr("simRoleByPrev", "O cargo acumula: você governou na temporada passada.")
+          : null
+  return (
+    <fieldset className="mt-4 space-y-2" data-sim3d="role-picker">
+      <legend className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#F2B705]">{tr("simRolePick", "Com que cargo você joga")}</legend>
+      {why && <p className="text-sm text-[#C9D2DD]">{why}</p>}
+      <div className="flex flex-wrap gap-2">
+        {role.available.map((r) => (
+          <label
+            key={r}
+            className={`fl-sharp flex cursor-pointer items-center gap-2 border-2 px-3 py-1.5 text-sm font-extrabold ${picked === r ? "border-[#F2B705] bg-[#F2B705]/10" : "border-[#0B0B0D] bg-white/5"}`}
+          >
+            <input type="radio" name="sim-role" checked={picked === r} onChange={() => onPick(r)} className="accent-[#F2B705]" />
+            {roleLabel(tr, r)}
+            {r !== "prefeito" && role.ente && r === role.granted?.role && <span className="text-xs font-bold opacity-70">· {role.ente.label}</span>}
+          </label>
+        ))}
+      </div>
+      <p className="text-[12px] text-[#C9D2DD]">
+        {tr("simRoleNote", "Governador(a) e Presidente jogam com os números oficiais do próprio ente (SICONFI). O que não tem base oficial fica cinza e não pontua.")}
+      </p>
+    </fieldset>
+  )
+}
+
 function SimuladorLista() {
   const tr = useTranslations("Politica") as Tr
   const { perfil } = useMeProfile()
@@ -164,6 +199,8 @@ function SimuladorLista() {
   const [error, setError] = useState<{ msg: string; status?: number } | null>(null)
   const [enrolling, setEnrolling] = useState(false)
   const [enrollError, setEnrollError] = useState<{ msg: string; code?: string } | null>(null)
+  // A11: cargo escolhido na inscrição (null = o padrão da temporada)
+  const [pickedRole, setPickedRole] = useState<SimRole | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -203,11 +240,25 @@ function SimuladorLista() {
   const enroll = async () => {
     setEnrolling(true)
     setEnrollError(null)
+    const role = pickedRole ?? me?.role?.default ?? null
     try {
-      setMe(await politicsApi.simEnroll())
+      setMe(await politicsApi.simEnroll(me?.role && role ? role : undefined))
     } catch (e) {
       const err = e as Error & { status?: number }
-      setEnrollError({ msg: err.message, code: err.status === 422 ? "sem_dados_fiscais" : err.status === 409 ? "sem_cidade" : undefined })
+      const higher = role != null && role !== "prefeito"
+      setEnrollError({
+        msg: err.message,
+        code:
+          err.status === 422
+            ? higher
+              ? "sem_dados_ente"
+              : "sem_dados_fiscais"
+            : err.status === 409
+              ? "sem_cidade"
+              : err.status === 503
+                ? "siconfi_indisponivel"
+                : undefined,
+      })
     } finally {
       setEnrolling(false)
     }
@@ -271,12 +322,23 @@ function SimuladorLista() {
                         "simNoFiscal",
                         "Sua cidade ainda não tem receita ou população publicada, então não dá para montar o orçamento dela. Tente de novo quando o observatório tiver esses dados."
                       )
-                    : enrollError.msg}
+                    : enrollError.code === "sem_dados_ente"
+                      ? tr("simNoEnte", "O ente do cargo não tem população ou receita publicada no SICONFI. Jogue como prefeito(a) enquanto o dado não sai.")
+                      : enrollError.code === "siconfi_indisponivel"
+                        ? tr("simSiconfiDown", "O SICONFI não respondeu agora. Tente de novo em alguns minutos.")
+                        : enrollError.msg}
                 </p>
+              )}
+              {me.role && me.role.available.length > 1 && (
+                <RolePicker role={me.role} picked={pickedRole ?? me.role.default} onPick={setPickedRole} tr={tr} />
               )}
               <button type="button" onClick={enroll} disabled={enrolling} className={`${BTN} mt-4 px-5 py-2.5 text-sm`} style={{ background: GOLD, color: "#0B0B0D" }}>
                 {enrolling && <Loader2 className="h-4 w-4 animate-spin" />}
-                {tr("simEnroll", "Assumir a prefeitura")}
+                {(pickedRole ?? me.role?.default ?? "prefeito") === "governador"
+                  ? tr("simEnrollGov", "Assumir o governo do estado")
+                  : (pickedRole ?? me.role?.default) === "presidente"
+                    ? tr("simEnrollPres", "Assumir a Presidência")
+                    : tr("simEnroll", "Assumir a prefeitura")}
               </button>
             </div>
           ) : (
