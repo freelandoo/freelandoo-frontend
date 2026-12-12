@@ -874,3 +874,57 @@
   border-right: 7px solid transparent;
   border-top: 9px solid #6cc8ff;
 }
+
+/* ── B10: telas estreitas (celular, tablet) ─────────────────────────── */
+.drawer {
+  container-type: inline-size;
+}
+.tabs {
+  container-type: inline-size;
+}
+/* abas da ficha: ícone em cima do nome quando a coluna estreita (sem "…") */
+@container (max-width: 470px) {
+  .tab {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 4px;
+    font-size: 15px;
+    line-height: 1.1;
+  }
+}
+/* cards do painel de setor: tamanho segue a largura do painel */
+.stat {
+  gap: 12px;
+  padding: 12px;
+}
+.statLabel {
+  font-size: 16px;
+}
+.statValue {
+  font-size: 26px;
+}
+@container (max-width: 470px) {
+  .stat {
+    gap: 8px;
+    padding: 10px 8px;
+  }
+  .statIcon svg {
+    width: 28px;
+    height: 28px;
+  }
+  .statLabel {
+    font-size: 13.5px;
+  }
+  .statValue {
+    font-size: 19px;
+  }
+}
+/* placa do título cabe em 390 px */
+@media (max-width: 480px) {
+  .plaque {
+    padding: 7px 26px;
+  }
+  .plaqueText {
+    letter-spacing: 0.07em;
+  }
+}

@@ -5,7 +5,7 @@
 // guarda-roupa = GET /me/wardrobe (A8; B7: prévia e troca na hora no personagem);
 // XP e nível = hud (A1); patrimônio = hud.wealth_cents. Enquanto a ficha está
 // aberta a cidade fica pausada (um contexto WebGL desenhando por vez).
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { buyWardrobeItem, equipWardrobe, getAttributes, getCareer, getWardrobe, putAppearance, type ApiError, type FixtureKey } from "../api"
 import type { CityHandle } from "../scene/city"
@@ -24,6 +24,7 @@ import s from "./rpg.module.css"
 
 export type SlotKey = WardrobeSlot
 type Tab = "atributos" | "guarda_roupa" | "conquistas"
+const TABS: Tab[] = ["atributos", "guarda_roupa", "conquistas"]
 
 /** Ordem do prompt §11: 4 à esquerda do personagem, 4 à direita. */
 export const SLOTS: { key: SlotKey; icon: IconName; label: string }[] = [
@@ -93,6 +94,18 @@ export function MayorSheet({
 }) {
   const t = useTranslations("Politica")
   const [tab, setTab] = useState<Tab>("atributos")
+  // abas no padrão WAI-ARIA: setas trocam e focam, Home/End vão às pontas
+  const onTabKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const i = TABS.indexOf(tab)
+    const to = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : null
+    if (to == null) return
+    e.preventDefault()
+    const k = TABS[(to + TABS.length) % TABS.length]
+    feedback("select")
+    setTrying(null)
+    setTab(k)
+    e.currentTarget.querySelector<HTMLButtonElement>(`#rpg-mayor-tab-${k}`)?.focus()
+  }
   const [slot, setSlot] = useState<SlotKey | null>(null)
   const [attrs, setAttrs] = useState<AttributesView | null>(null)
   const [backdrop, setBackdrop] = useState<string | null>(null)
@@ -243,7 +256,7 @@ export function MayorSheet({
 
         {/* direita: abas */}
         <div className="flex min-w-0 flex-col">
-          <div className="grid grid-cols-3 gap-2" role="tablist">
+          <div className={`${s.tabs} grid grid-cols-3 gap-2`} role="tablist" aria-label={sheetTitle} onKeyDown={onTabKey}>
             {(
               [
                 ["atributos", "usuario", t("sim3dMayor_tab_atributos", "Atributos")],
@@ -255,7 +268,10 @@ export function MayorSheet({
                 key={k}
                 type="button"
                 role="tab"
+                id={`rpg-mayor-tab-${k}`}
                 aria-selected={tab === k}
+                aria-controls="rpg-mayor-panel"
+                tabIndex={tab === k ? 0 : -1}
                 className={s.tab}
                 data-active={tab === k ? "1" : undefined}
                 data-rpg-tab={k}
@@ -271,8 +287,9 @@ export function MayorSheet({
             ))}
           </div>
 
+          <div role="tabpanel" id="rpg-mayor-panel" aria-labelledby={`rpg-mayor-tab-${tab}`} className="flex min-w-0 flex-col">
           {tab === "atributos" && (
-            <div className="mt-4 flex flex-col gap-4" role="tabpanel">
+            <div className="mt-4 flex flex-col gap-4">
               <div className="flex items-center gap-4">
                 <LevelEmblem level={hud?.level ?? 1} variant="crest" size={0.95} label={t("sim3dRpgLevel", "Nível")} />
                 <div className="min-w-0 flex-1">
@@ -327,6 +344,7 @@ export function MayorSheet({
             />
           )}
           {tab === "conquistas" && <Achievements fixture={fixture} onOpenCareer={onOpenCareer} />}
+          </div>
         </div>
       </div>
     </GameModal>
@@ -390,7 +408,7 @@ function Achievements({ fixture, onOpenCareer }: { fixture: FixtureKey | null; o
   }, [fixture])
   const sorted = (items ?? []).slice().sort((a, b) => Number(b.earned) - Number(a.earned))
   return (
-    <div className="mt-4 flex min-h-0 flex-col gap-3" role="tabpanel" data-rpg-achievements={items ? items.length : ""}>
+    <div className="mt-4 flex min-h-0 flex-col gap-3" data-rpg-achievements={items ? items.length : ""}>
       {!items && !err && <div className="h-10 w-10 animate-spin self-center rounded-full border-2 border-[#D9AA48]/30 border-t-[#FFD77A]" />}
       {err && <p className="text-[15px] text-[#E9E2D0]">{t("sim3dMayor_achErr", "Não deu para carregar as conquistas agora.")}</p>}
       {items && (

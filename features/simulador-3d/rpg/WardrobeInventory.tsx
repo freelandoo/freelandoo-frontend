@@ -107,13 +107,13 @@ export function WardrobeInventory({
 
   if (error)
     return (
-      <div className="mt-4 rounded-xl border border-[#D9AA48]/40 bg-[#081521]/80 p-4" role="tabpanel" data-rpg-wardrobe="soon">
+      <div className="mt-4 rounded-xl border border-[#D9AA48]/40 bg-[#081521]/80 p-4" data-rpg-wardrobe="soon">
         <p className="text-[15px] leading-snug text-[#E9E2D0]">{t("sim3dMayor_wardrobeSoon", "O guarda-roupa abre em breve: peças para cada slot, compradas só com o patrimônio pessoal. Roupa não dá vantagem no jogo.")}</p>
       </div>
     )
   if (!view)
     return (
-      <div className="mt-6 grid place-items-center" role="tabpanel" data-rpg-wardrobe="loading">
+      <div className="mt-6 grid place-items-center" data-rpg-wardrobe="loading">
         <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#D9AA48]/30 border-t-[#FFD77A]" />
       </div>
     )
@@ -134,7 +134,7 @@ export function WardrobeInventory({
   }
 
   return (
-    <div className="mt-3 flex min-h-0 flex-col gap-2.5" role="tabpanel" data-rpg-wardrobe="1">
+    <div className="mt-3 flex min-h-0 flex-col gap-2.5" data-rpg-wardrobe="1">
       {/* filtro por slot */}
       <div className="flex gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label={t("sim3dWr_filterSlot", "Filtrar por slot")}>
         <button type="button" className={s.wrFilter} data-active={!slot ? "1" : undefined} onClick={() => onSlot(null)} data-rpg-wslot="todos">

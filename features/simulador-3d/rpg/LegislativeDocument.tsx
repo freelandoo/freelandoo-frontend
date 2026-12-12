@@ -169,9 +169,9 @@ export function LegislativeDocument({
             </div>
             <dl className="mt-4 divide-y divide-[#B8862E]/30 text-[19px] text-[#2A2116]">
               <Row icon="moedas" label={tr("sim3dRpgDocBudget", "Verba destinada")} value={brlShort(verba)} />
-              {items.length > 0 && <Row icon="seta_cima" label={tr("sim3dRpgDocImpact", "Impacto")} value={`+${items.length} ${items.length === 1 ? tr("sim3dRpgDocAction", "ação") : tr("sim3dRpgDocActions", "ações")} · ${sectorName}`} tone="#2E8B1E" />}
+              {items.length > 0 && <Row icon="seta_cima" label={tr("sim3dRpgDocImpact", "Impacto")} value={`+${items.length} ${items.length === 1 ? tr("sim3dRpgDocAction", "ação") : tr("sim3dRpgDocActions", "ações")} · ${sectorName}`} tone="#1F6B17" />}
               <Row icon="seta_baixo" label={tr("sim3dRpgDocCost", "Custo")} value={`−${brlShort(custo)}`} tone="#B03A2E" />
-              {p.approval_chance != null && <Row icon="martelo" label={tr("sim3dRpgDocChance", "Chance de aprovação")} value={`${Math.round(p.approval_chance * 100)}%`} tone="#2E8B1E" />}
+              {p.approval_chance != null && <Row icon="martelo" label={tr("sim3dRpgDocChance", "Chance de aprovação")} value={`${Math.round(p.approval_chance * 100)}%`} tone="#1F6B17" />}
             </dl>
             <OrnateRule className="my-3" />
             <p className={`${s.serif} text-[18px] italic leading-snug text-[#3A2E1E]`}>{d.ementa}</p>

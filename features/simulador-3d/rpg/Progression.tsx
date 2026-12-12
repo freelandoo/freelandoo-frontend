@@ -163,10 +163,11 @@ export function AchievementToast({ step, tr, onDone }: { step: Extract<ProgressS
   )
 }
 
-/** `bottom` = embaixo, para não cobrir o prédio que a câmera mostra no centro. */
+/** `bottom` = embaixo, para não cobrir o prédio que a câmera mostra no centro. Só a partir de 1280 px:
+ *  abaixo disso os botões do canto (Tutorial, Panorama) e o menu do celular ocupam a faixa de baixo. */
 function Toast({ children, onClick, wide = false, bottom = false, ...rest }: { children: React.ReactNode; onClick: () => void; wide?: boolean; bottom?: boolean } & Record<`data-${string}`, string>) {
   return (
-    <div className={`pointer-events-none fixed inset-x-0 z-[70] flex justify-center px-3 ${bottom ? "bottom-[204px] md:bottom-[84px]" : "top-[92px] md:top-[108px]"}`} role="status" aria-live="polite">
+    <div className={`pointer-events-none fixed inset-x-0 z-[70] flex justify-center px-3 md:pl-[232px] xl:pl-3 ${bottom ? "top-[92px] md:top-[108px] xl:top-auto xl:bottom-[84px]" : "top-[92px] md:top-[108px]"}`} role="status" aria-live="polite">
       <button type="button" onClick={onClick} className={`${s.toastIn} pointer-events-auto block w-full text-left`} style={{ maxWidth: wide ? 520 : 420 }} {...rest}>
         <GoldenFrame ornate className="px-4 py-3">
           {children}

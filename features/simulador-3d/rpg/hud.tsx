@@ -1,7 +1,7 @@
 "use client"
 // HUD e navegação RPG (B2, ref. 01): barra superior horizontal, menu lateral
 // dos locais, cartão de objetivos com retrato e os botões do canto.
-import type { ReactNode } from "react"
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react"
 import { PageBackLink } from "@/components/tabloide"
 import type { BuildingId, CityHud, CitySession } from "../types"
 import { levelBar } from "../ui/CareerCard"
@@ -125,19 +125,21 @@ export function GameHUD({
       data-rpg-hud
     >
       {/* logo + voltar */}
-      <div className="relative flex shrink-0 flex-col items-start justify-center pl-3 pr-7" style={{ background: "linear-gradient(90deg,#07111C,#0E1E30)", clipPath: "polygon(0 0,100% 0,88% 100%,0 100%)" }}>
+      <div className="relative flex shrink-0 flex-col items-start justify-center pl-2 pr-5 sm:pl-3 sm:pr-7" style={{ background: "linear-gradient(90deg,#07111C,#0E1E30)", clipPath: "polygon(0 0,100% 0,88% 100%,0 100%)" }}>
         <PageBackLink href="/politica" className="!m-0 !p-0 text-[11px] !text-[#FFD77A] opacity-80 hover:opacity-100" />
         <span className={`${s.serif} -mt-0.5 flex items-end gap-1 text-[30px] font-bold italic leading-none text-white`} style={{ textShadow: "0 2px 6px rgba(0,0,0,.7)" }}>
           <GameIcon name="residencial" size={22} />
-          Freelando
+          <span className="hidden sm:inline">Freelando</span>
         </span>
       </div>
 
       {/* cidade (abre o panorama regional) e mês (abre a linha do tempo) */}
-      <div className="flex min-w-[150px] shrink items-center gap-2 pl-1 pr-3">
-        <CityCrest seed={session?.cod_municipio ?? 0} size={38} />
+      <div className="flex min-w-[120px] shrink items-center gap-2 pl-1 pr-2 sm:min-w-[150px] sm:pr-3">
+        <span className="hidden shrink-0 sm:block">
+          <CityCrest seed={session?.cod_municipio ?? 0} size={38} />
+        </span>
         <div className="min-w-0 max-w-[260px] leading-tight">
-          <button type="button" onClick={onPlace} className={`${s.serif} flex max-w-full items-center gap-1 truncate text-[22px] font-semibold text-white hover:brightness-125`} data-sim3d="hud-place" aria-label={tr("sim3dRpgPlaceOpen", "Abrir o panorama do território")}>
+          <button type="button" onClick={onPlace} className={`${s.serif} flex max-w-full items-center gap-1 truncate text-[18px] font-semibold text-white hover:brightness-125 sm:text-[22px]`} data-sim3d="hud-place" aria-label={tr("sim3dRpgPlaceOpen", "Abrir o panorama do território")}>
             <span className="truncate">{placeName}</span>
             <span className="text-[12px] text-[#FFD77A]">▾</span>
           </button>
@@ -149,13 +151,13 @@ export function GameHUD({
       {SEP}
 
       {/* cargo + nível + XP (abre a ficha do personagem) */}
-      <button type="button" onClick={onLevel} className="flex shrink-0 items-center gap-3 px-3 hover:brightness-125" data-sim3d="hud-level" aria-label={tr("sim3dRpgProfileOpen", "Abrir o perfil do personagem")}>
-        <span className="flex items-center gap-1.5 text-[18px] font-semibold text-white">
+      <button type="button" onClick={onLevel} className="flex shrink-0 items-center gap-2 px-2 hover:brightness-125 sm:gap-3 sm:px-3" data-sim3d="hud-level" aria-label={tr("sim3dRpgProfileOpen", "Abrir o perfil do personagem")}>
+        <span className="flex items-center gap-1.5 text-[18px] font-semibold text-white" title={roleName}>
           <GameIcon name="usuario" size={24} />
-          {roleName}
+          <span className="hidden md:inline">{roleName}</span>
         </span>
-        {SEP}
-        <span className="w-[150px] text-left">
+        <span className="hidden md:contents">{SEP}</span>
+        <span className="w-[118px] text-left sm:w-[150px]">
           <span className={`${s.serif} block text-[20px] font-bold leading-tight text-[#FFD77A]`}>
             {tr("sim3dRpgLevel", "Nível")} {hud?.level ?? "—"}
           </span>
@@ -215,6 +217,15 @@ export function GameNavigation({
   onGo: (id: BuildingId | null) => void
   tr: Tr
 }) {
+  // setas, Home e End andam pelo menu
+  const onKey = (e: ReactKeyboardEvent<HTMLUListElement>) => {
+    const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button[data-rpg-place]")]
+    const i = items.indexOf(document.activeElement as HTMLButtonElement)
+    const to = e.key === "ArrowDown" ? i + 1 : e.key === "ArrowUp" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : null
+    if (to == null || !items.length) return
+    e.preventDefault()
+    items[(to + items.length) % items.length].focus()
+  }
   const row = (key: string, icon: IconName, label: string, on: boolean, n: number, onClick: () => void) => (
     <li key={key}>
       <button
@@ -222,7 +233,8 @@ export function GameNavigation({
         onClick={onClick}
         aria-pressed={on}
         data-rpg-place={key}
-        className="group relative flex h-[38px] w-full items-center gap-3 pl-4 pr-3 text-left text-[16px] font-medium text-[#F5EFDF] outline-none transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] [@media(max-height:820px)]:h-[32px] [@media(max-height:820px)]:text-[14px]"
+        title={label}
+        className="group relative flex min-h-[38px] w-full items-center gap-3 py-1 pl-4 pr-3 text-left text-[16px] font-medium leading-[1.15] text-[#F5EFDF] outline-none transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:shadow-[inset_0_0_0_2px_#FFD77A] [@media(max-height:820px)]:min-h-[32px] [@media(max-height:820px)]:text-[14px]"
         style={
           on
             ? {
@@ -233,9 +245,11 @@ export function GameNavigation({
         }
       >
         <GameIcon name={icon} size={22} />
-        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <span className={`${label.length > 30 ? "line-clamp-3 text-[14px]" : "line-clamp-2"} min-w-0 flex-1 break-words`} data-rpg-label>
+          {label}
+        </span>
         {n > 0 && (
-          <span className="grid h-[20px] min-w-[20px] place-items-center rounded-full px-1 text-[11px] font-bold text-white" style={{ background: "#C8402F", boxShadow: "0 0 0 1.5px #FFD77A" }} aria-label={`${n} ${tr("sim3dAlerts", "Alertas")}`}>
+          <span className="grid h-[20px] min-w-[20px] shrink-0 place-items-center rounded-full px-1 text-[11px] font-bold text-white" style={{ background: "#C8402F", boxShadow: "0 0 0 1.5px #FFD77A" }} aria-label={`${n} ${tr("sim3dAlerts", "Alertas")}`}>
             {n}
           </span>
         )}
@@ -246,7 +260,7 @@ export function GameNavigation({
   return (
     <nav aria-label={tr("sim3dPlaces", "Locais")} className="pointer-events-none absolute bottom-[78px] left-3 top-[206px] z-20 hidden w-[208px] flex-col justify-end md:flex" data-rpg-nav>
       <div className={`${s.frame} pointer-events-auto min-h-0 overflow-y-auto py-2 [scrollbar-width:thin]`} data-tone="plain">
-        <ul className="divide-y divide-white/[0.06]">
+        <ul className="divide-y divide-white/[0.06]" onKeyDown={onKey}>
           {places.map((id) =>
             row(id, id as IconName, nameOf(id), selected === id, alertsOf(id), () => {
               onGo(id)

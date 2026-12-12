@@ -237,14 +237,16 @@ export function SectorStatCard({
   return (
     <GoldenFrame
       tone="plain"
-      className="flex min-w-0 items-center gap-3 px-3 py-3"
+      className={`${s.stat} flex min-w-0 items-center`}
       data-rpg-stat={label}
     >
-      <GameIcon name={icon} size={40} />
+      <span className={s.statIcon}>
+        <GameIcon name={icon} size={40} />
+      </span>
       <div className="min-w-0">
-        <div className="truncate text-[16px] text-[#E9E1CC]">{label}</div>
+        <div className={`${s.statLabel} truncate text-[#E9E1CC]`}>{label}</div>
         <div
-          className="truncate text-[26px] font-bold leading-tight"
+          className={`${s.statValue} truncate font-bold leading-tight`}
           style={{ color: tone ?? "#fff" }}
         >
           {value}

@@ -153,7 +153,7 @@ export function GameModal({
       if (e.key === "Escape") {
         e.stopImmediatePropagation()
         close()
-      }
+      } else if (e.key === "Tab" && box.current) trapTab(e, box.current)
     }
     window.addEventListener("keydown", onKey, true)
     return () => {
@@ -171,13 +171,13 @@ export function GameModal({
         aria-label={label ?? (typeof title === "string" ? title : undefined)}
         tabIndex={-1}
         className={`${s.modal} w-full outline-none ${className}`}
-        style={{ maxWidth: width, marginTop: variant === "none" ? 0 : 24 }}
+        style={{ maxWidth: width, marginTop: variant === "none" ? 0 : 24, maxHeight: `calc(100dvh - ${variant === "none" ? 32 : 56}px)` }}
       >
         <GoldenFrame ornate glow className="flex min-h-0 flex-1 flex-col">
           {variant === "plaque" && title && (
             <div className={s.plaque}>
               <div className={s.plaqueInner} />
-              <span className={`${s.plaqueText} flex items-center gap-3 text-[22px] sm:text-[26px]`}>
+              <span className={`${s.plaqueText} flex items-center gap-2 text-[19px] sm:gap-3 sm:text-[26px]`}>
                 {crest}
                 {title}
               </span>
@@ -207,6 +207,29 @@ export function GameModal({
   )
 }
 
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+
+/** Tab e Shift+Tab ficam dentro da caixa (modal). */
+function trapTab(e: KeyboardEvent, root: HTMLElement) {
+  const els = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null)
+  if (!els.length) {
+    e.preventDefault()
+    root.focus()
+    return
+  }
+  const first = els[0]
+  const last = els[els.length - 1]
+  const cur = document.activeElement as HTMLElement | null
+  const inside = !!cur && root.contains(cur)
+  if (e.shiftKey && (!inside || cur === first || cur === root)) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && (!inside || cur === last)) {
+    e.preventDefault()
+    first.focus()
+  }
+}
+
 function Diamond({ flip = false }: { flip?: boolean }) {
   return (
     <svg width="64" height="10" viewBox="0 0 64 10" aria-hidden style={{ transform: flip ? "scaleX(-1)" : undefined }}>
@@ -233,7 +256,7 @@ export function OrnateRule({ className = "" }: { className?: string }) {
 export function GameDrawer({
   onClose,
   children,
-  width = "min(30vw, 520px)",
+  width = "min(max(30vw, 420px), 520px)",
   label,
 }: {
   onClose: () => void
@@ -242,15 +265,27 @@ export function GameDrawer({
   label?: string
 }) {
   const { closing, close } = useClosing(onClose)
+  const root = useRef<HTMLElement>(null)
   useEffect(() => {
     feedback("open")
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close()
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [close])
+  // teclado: o foco entra no painel ao abrir e volta para quem abriu ao fechar
+  useEffect(() => {
+    const el = root.current
+    const prev = document.activeElement as HTMLElement | null
+    el?.focus({ preventScroll: true })
+    return () => {
+      if (prev?.isConnected && (!document.activeElement || document.activeElement === document.body || el?.contains(document.activeElement))) prev.focus({ preventScroll: true })
+    }
+  }, [])
   return (
     <aside
-      className={`${s.drawer} pointer-events-auto absolute bottom-3 right-3 top-[84px] z-40 flex max-w-[calc(100vw-24px)]`}
+      ref={root}
+      tabIndex={-1}
+      className={`${s.drawer} pointer-events-auto absolute bottom-[76px] right-3 top-[84px] z-40 flex max-w-[calc(100vw-24px)] outline-none md:bottom-3`}
       style={{ width, minWidth: 320 }}
       data-closing={closing ? "1" : undefined}
       aria-label={label}
