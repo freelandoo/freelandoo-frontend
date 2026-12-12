@@ -428,7 +428,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           <GameHUD
             hud={hud}
             session={data?.session ?? null}
-            placeName={hud?.place?.nome ?? data?.session?.municipio?.nome ?? tr("sim3dTitle", "Simulador de Governo")}
+            placeName={(data?.session?.role && data.session.role !== "prefeito" ? officeLine(data.session) : null) ?? hud?.place?.nome ?? data?.session?.municipio?.nome ?? tr("sim3dTitle", "Simulador de Governo")}
             roleName={hud?.role_label ?? roleLabel(tr, hud?.role ?? data?.session?.role)}
             tr={tr}
             onLevel={() => setMayorOpen(true)}

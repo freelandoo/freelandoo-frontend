@@ -66,7 +66,7 @@ function Cell({
       </span>
     </>
   )
-  const cls = "flex h-full min-w-0 items-center gap-2 px-3 xl:px-4"
+  const cls = "flex h-full shrink-0 items-center gap-2 px-2.5 2xl:px-4"
   return onClick ? (
     <button type="button" onClick={onClick} aria-label={aria} title={hint} data-sim3d={data} className={`${cls} transition-[filter] hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#22B9F5]`}>
       {body}
@@ -125,7 +125,7 @@ export function GameHUD({
       data-rpg-hud
     >
       {/* logo + voltar */}
-      <div className="relative flex shrink-0 flex-col items-start justify-center pl-3 pr-8" style={{ background: "linear-gradient(90deg,#07111C,#0E1E30)", clipPath: "polygon(0 0,100% 0,88% 100%,0 100%)" }}>
+      <div className="relative flex shrink-0 flex-col items-start justify-center pl-3 pr-7" style={{ background: "linear-gradient(90deg,#07111C,#0E1E30)", clipPath: "polygon(0 0,100% 0,88% 100%,0 100%)" }}>
         <PageBackLink href="/politica" className="!m-0 !p-0 text-[11px] !text-[#FFD77A] opacity-80 hover:opacity-100" />
         <span className={`${s.serif} -mt-0.5 flex items-end gap-1 text-[30px] font-bold italic leading-none text-white`} style={{ textShadow: "0 2px 6px rgba(0,0,0,.7)" }}>
           <GameIcon name="residencial" size={22} />
@@ -134,10 +134,10 @@ export function GameHUD({
       </div>
 
       {/* cidade (abre o panorama regional) e mês (abre a linha do tempo) */}
-      <div className="flex shrink-0 items-center gap-2 pl-1 pr-3">
+      <div className="flex min-w-[150px] shrink items-center gap-2 pl-1 pr-3">
         <CityCrest seed={session?.cod_municipio ?? 0} size={38} />
-        <div className="min-w-0 leading-tight">
-          <button type="button" onClick={onPlace} className={`${s.serif} flex max-w-[260px] items-center gap-1 truncate text-[22px] font-semibold text-white hover:brightness-125`} data-sim3d="hud-place" aria-label={tr("sim3dRpgPlaceOpen", "Abrir o panorama do território")}>
+        <div className="min-w-0 max-w-[260px] leading-tight">
+          <button type="button" onClick={onPlace} className={`${s.serif} flex max-w-full items-center gap-1 truncate text-[22px] font-semibold text-white hover:brightness-125`} data-sim3d="hud-place" aria-label={tr("sim3dRpgPlaceOpen", "Abrir o panorama do território")}>
             <span className="truncate">{placeName}</span>
             <span className="text-[12px] text-[#FFD77A]">▾</span>
           </button>
