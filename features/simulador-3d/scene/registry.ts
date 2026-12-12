@@ -197,10 +197,31 @@ export const SCENE_REGISTRY: SceneEntry[] = [
   },
 ]
 
+/**
+ * Lotes dos projetos de empresa ganhos (B8): fora do miolo, na saída leste da
+ * cidade, à beira das vias. Indústria ao sul da avenida, comércio ao norte.
+ * Lote de 36 × 56 m; a fachada olha para a via mais próxima.
+ */
+export const PROJECT_SITES: Record<"polo_industrial" | "centro_comercial", { x: number; z: number; rotY: number }[]> = {
+  polo_industrial: [
+    { x: 196, z: -44, rotY: Math.PI },
+    { x: 238, z: -44, rotY: Math.PI },
+    { x: 196, z: -126, rotY: Math.PI },
+    { x: 238, z: -126, rotY: Math.PI },
+  ],
+  centro_comercial: [
+    { x: 196, z: 44, rotY: 0 },
+    { x: 238, z: 44, rotY: 0 },
+    { x: 196, z: 126, rotY: 0 },
+    { x: 238, z: 126, rotY: 0 },
+  ],
+}
+export const SITE_HALF = { w: 18, d: 28 }
+
 export const PANORAMA: CameraPreset = { alpha: FRONT - 0.55, beta: 0.95, radius: 330, target: [0, 0, 0] }
 
 /** Limites do mundo para o pan da câmera (m). */
-export const WORLD = { half: 170, panHalf: 150 }
+export const WORLD = { half: 170, panHalf: 240 }
 
 export function entryOf(id: BuildingId): SceneEntry | undefined {
   return SCENE_REGISTRY.find((e) => e.buildingId === id)

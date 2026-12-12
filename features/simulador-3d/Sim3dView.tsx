@@ -16,6 +16,7 @@ import { BuildingPanel, brl } from "./ui/BuildingPanel"
 import { RankingPanel } from "./ui/RankingPanel"
 import { ProposalModal } from "./ui/ProposalModal"
 import { DaySummary, PendingBadge, Timeline, markTickSeen, tickSeen } from "./ui/DayAfter"
+import { ProjectChips } from "./ui/MarketPanel"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -76,6 +77,8 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   // Dia seguinte (B6): cartão do último tique e linha do tempo
   const [day, setDay] = useState<LastTick | null>(null)
   const [timelineOpen, setTimelineOpen] = useState(false)
+  // B8: painel do polo/comércio aberto direto na aba de empresas
+  const [panelTab, setPanelTab] = useState<"setor" | "empresas">("setor")
 
   // dados: fixture (só fora de produção) ou a API
   useEffect(() => {
@@ -149,10 +152,12 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           return
         }
         cityRef.current = city
-        city.onPick((id) => {
+        city.onPick((id, projectId) => {
+          setPanelTab(projectId ? "empresas" : "setor")
           setSelected(id)
           city.select(id)
-          city.focus(id)
+          if (projectId) city.focusProject(projectId)
+          else city.focus(id)
         })
         setCity(city)
         setReady(true)
@@ -174,6 +179,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
     for (const b of data?.buildings ?? []) lv[b.id] = b.level
     if (force) for (const e of SCENE_REGISTRY) lv[e.buildingId] = force
     city.setLevels(lv)
+    city.setProjects(data?.market_projects ?? [])
   }, [city, data])
 
   useEffect(() => {
@@ -183,6 +189,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   }, [showStats, ready])
 
   const go = useCallback((id: BuildingId | null) => {
+    setPanelTab("setor")
     setSelected(id)
     cityRef.current?.select(id)
     cityRef.current?.focus(id)
@@ -302,10 +309,24 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
       </div>
 
       {ready && data && <AlertMarkers city={city} buildings={data.buildings} selected={selected} onSelect={go} tr={tr} />}
+      {ready && (data?.market_projects?.length ?? 0) > 0 && (
+        <ProjectChips
+          city={city}
+          projects={data!.market_projects!}
+          onSelect={(p) => {
+            setPanelTab("empresas")
+            setSelected(p.building)
+            cityRef.current?.select(p.building)
+            cityRef.current?.focusProject(p.id)
+          }}
+          tr={tr}
+        />
+      )}
 
       {selected && (
         <BuildingPanel
-          key={selected}
+          key={`${selected}-${panelTab}`}
+          initialTab={panelTab}
           id={selected}
           name={nameOf(selected)}
           building={data?.buildings.find((b) => b.id === selected)}

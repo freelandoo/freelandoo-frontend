@@ -59,6 +59,19 @@ export class Geo {
     for (const q of [a, b, c, d]) this.v(q, [nx, ny, nz], k)
     this.i.push(s, s + 2, s + 1, s, s + 3, s + 2)
   }
+  /** Copia outra geometria para dentro desta, deslocada (e tingida). */
+  append(o: Geo, dx: number, dy: number, dz: number, tint: RGB = [1, 1, 1], rotY = 0) {
+    const base = this.count
+    const c = Math.cos(rotY), sn = Math.sin(rotY)
+    for (let k = 0; k < o.p.length; k += 3) {
+      const x = o.p[k], z = o.p[k + 2]
+      this.p.push(x * c + z * sn + dx, o.p[k + 1] + dy, -x * sn + z * c + dz)
+      const nx = o.n[k], nz = o.n[k + 2]
+      this.n.push(nx * c + nz * sn, o.n[k + 1], -nx * sn + nz * c)
+    }
+    for (let k = 0; k < o.c.length; k += 4) this.c.push(o.c[k] * tint[0], o.c[k + 1] * tint[1], o.c[k + 2] * tint[2], o.c[k + 3])
+    for (const i of o.i) this.i.push(i + base)
+  }
   /** Caixa alinhada aos eixos, sem fundo. `top` = cor do teto. */
   box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, col: RGB, top: RGB = col) {
     this.quad([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], top, [0, 1, 0])

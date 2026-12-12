@@ -15,7 +15,7 @@ const SOIL: RGB = [0.5, 0.38, 0.27]
 const NAVY: RGB = [0.13, 0.22, 0.42]
 
 /** Galpão com cobertura em dente de serra (claraboias para o sul). */
-function shed(P: Parts, x0: number, z0: number, x1: number, z1: number, h: number, col: RGB = C.conc) {
+export function shed(P: Parts, x0: number, z0: number, x1: number, z1: number, h: number, col: RGB = C.conc) {
   const B = P.body
   B.box(x0, 0, z0, x1, h, z1, col, C.roof)
   for (let x = x0; x < x1 - 0.1; x += 6) {

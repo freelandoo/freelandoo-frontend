@@ -6,7 +6,7 @@
 
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { getToken } from "@/lib/auth"
-import type { TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
+import type { MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
 
 export const FIXTURES = ["pequena", "industrial"] as const
 export type FixtureKey = (typeof FIXTURES)[number]
@@ -182,4 +182,22 @@ export async function getTick(fixture: FixtureKey | null): Promise<TickStatus> {
     return { season_id: "2027-01", date: "2027-01-12", status, phase: status === "publicado" ? "publicado" : status === "processando" ? "sessoes" : null, started_at: null, finished_at: null, deadline_at: "2027-01-12T05:00:00.000Z", late: q === "atrasado", counts: {} }
   }
   return call<TickStatus>("/tick")
+}
+
+// ── Mercado de empresas (A7) ─────────────────────────────────────────────────
+
+export async function getMarket(fixture: FixtureKey | null): Promise<MarketView> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/market")).view(fixture === "industrial"))
+  return call<MarketView>("/me/market")
+}
+
+/** Candidatura (mesma sessão × projeto = revisão). A empresa responde na hora. */
+export async function postBid(project_id: string, offer: MarketOffer, fixture: FixtureKey | null, client_key?: string): Promise<MarketBid> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/market")).bid(project_id, offer))
+  return (await call<{ bid: MarketBid }>("/me/market/bids", { method: "POST", body: { project_id, offer, ...(client_key ? { client_key } : {}) } })).bid
+}
+
+export async function withdrawBid(id: string, fixture: FixtureKey | null): Promise<MarketBid> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/market")).withdraw(id))
+  return (await call<{ bid: MarketBid }>(`/me/market/bids/${encodeURIComponent(id)}/withdraw`, { method: "POST", body: {} })).bid
 }

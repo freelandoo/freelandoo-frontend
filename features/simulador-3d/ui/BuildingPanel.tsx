@@ -11,6 +11,7 @@ import { getSector, postPreview, postProposal, type ApiError, type FixtureKey } 
 import type { BuildingId, CityAlert, CityBuilding, MetricColor, PreviewResult, Proposal, SectorView } from "../types"
 import { LegislativoBody } from "./LegislativoPanel"
 import { SectorBody } from "./SectorBody"
+import { MarketBody } from "./MarketPanel"
 import { SEV_BG, SEV_FG } from "./AlertMarkers"
 
 type Tr = (key: string, fallback: string) => string
@@ -100,6 +101,7 @@ export function BuildingPanel({
   fixture,
   onClose,
   leg,
+  initialTab,
   tr,
 }: {
   id: BuildingId
@@ -108,9 +110,13 @@ export function BuildingPanel({
   fixture: FixtureKey | null
   onClose: () => void
   leg: LegHooks
+  /** B8: abrir direto na aba de empresas (clique no projeto do mapa). */
+  initialTab?: "setor" | "empresas"
   tr: Tr
 }) {
   const isLeg = id === "legislativo"
+  const hasMarket = id === "polo_industrial" || id === "centro_comercial"
+  const [tab, setTab] = useState<"setor" | "empresas">(initialTab ?? "setor")
   // prédio "em breve" no /me/city nem chama o setor (evita 404 à toa)
   const sector = building?.status === "em_breve" ? undefined : SECTOR_OF[id]
   const [view, setView] = useState<SectorView | null>(null)
@@ -177,7 +183,30 @@ export function BuildingPanel({
         </button>
       </header>
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-2 text-xs">
+      {hasMarket && (
+        <div role="tablist" className="flex border-b-2 border-[#0B0B0D] text-[11px] font-extrabold">
+          {(["setor", "empresas"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              data-sim3d-tab={t}
+              onClick={() => setTab(t)}
+              className={`flex-1 px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] ${tab === t ? "text-[#0B0B0D]" : "hover:bg-white/10"}`}
+              style={tab === t ? { background: GOLD } : undefined}
+            >
+              {t === "setor" ? tr("sim3dTabSector", "Setor") : tr("sim3dTabCompanies", "Empresas")}
+            </button>
+          ))}
+        </div>
+      )}
+      {hasMarket && tab === "empresas" && (
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 text-xs">
+          <MarketBody building={id as "polo_industrial" | "centro_comercial"} fixture={fixture} onChanged={leg.onChanged} tr={tr} />
+        </div>
+      )}
+      <div className={`min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-2 text-xs ${hasMarket && tab === "empresas" ? "hidden" : ""}`}>
         {alerts.length > 0 && <AlertList alerts={alerts} tr={tr} />}
 
         {isLeg && <LegislativoBody fixture={fixture} focusId={leg.focusId} reloadKey={leg.reloadKey} onOpenDoc={leg.onOpenDoc} onChanged={leg.onChanged} tr={tr} />}

@@ -197,7 +197,15 @@
     "title": "Evasão escolar voltou ao normal"
    }
   ],
-  "market_won": [],
+  "market_won": [
+   {
+    "id": "w3",
+    "key": "cd_regional",
+    "label": "Centro de distribuição regional",
+    "company": "Rota Sul Logística",
+    "building": "polo_industrial"
+   }
+  ],
   "events": [
    {
     "id": "e1",
@@ -222,5 +230,79 @@
    "date": "2027-01-11",
    "headline": "Câmara corta pela metade o pacote de médicos"
   }
- }
+ },
+ "market_projects": [
+  {
+   "id": "w1",
+   "key": "fabrica_embalagens",
+   "type": {
+    "key": "fabrica_embalagens",
+    "label": "Fábrica de embalagens"
+   },
+   "label": "Fábrica de embalagens",
+   "sector": "papel",
+   "building": "polo_industrial",
+   "company": {
+    "id": "c9",
+    "name": "EmbalaMais Papéis",
+    "selo": "ficticia"
+   },
+   "phase": "obra",
+   "progress": 0.45,
+   "since_month": 4,
+   "operating_from": 15,
+   "jobs": 280,
+   "jobs_now": 160,
+   "capex_cents": 12000000000,
+   "residual_value_cents": 5400000000
+  },
+  {
+   "id": "w2",
+   "key": "shopping_bairro",
+   "type": {
+    "key": "shopping_bairro",
+    "label": "Shopping de bairro"
+   },
+   "label": "Shopping de bairro",
+   "sector": "varejo",
+   "building": "centro_comercial",
+   "company": {
+    "id": "c7",
+    "name": "Praça Nova Empreendimentos",
+    "selo": "ficticia"
+   },
+   "phase": "operacao",
+   "progress": 1,
+   "since_month": 1,
+   "operating_from": 6,
+   "jobs": 340,
+   "jobs_now": 340,
+   "capex_cents": 8000000000,
+   "residual_value_cents": null
+  },
+  {
+   "id": "w3",
+   "key": "cd_regional",
+   "type": {
+    "key": "cd_regional",
+    "label": "Centro de distribuição regional"
+   },
+   "label": "Centro de distribuição regional",
+   "sector": "logistica",
+   "building": "polo_industrial",
+   "company": {
+    "id": "c3",
+    "name": "Rota Sul Logística",
+    "selo": "ficticia"
+   },
+   "phase": "licenciamento",
+   "progress": 0.2,
+   "since_month": 6,
+   "operating_from": 20,
+   "jobs": 190,
+   "jobs_now": 0,
+   "capex_cents": 9000000000,
+   "residual_value_cents": 0
+  }
+ ]
 }

@@ -35,7 +35,9 @@ import { C, lamp } from "../buildings/kit"
 import { CAR_COLORS, carGeo, palmGeo, towerGeo, treeGeo, type Prop, type PropKind } from "../buildings/props"
 import { Geo, mix, rng, wave, type RGB } from "./geo"
 import { HORIZON, createSky } from "./env"
-import { PANORAMA, SCENE_REGISTRY, WORLD, entryOf, type CameraPreset } from "./registry"
+import { PANORAMA, PROJECT_SITES, SCENE_REGISTRY, SITE_HALF, WORLD, entryOf, type CameraPreset } from "./registry"
+import { projectParts } from "../buildings/projects"
+import type { MarketProjectWon } from "../types"
 
 export type CityStats = { fps: number; drawCalls: number; meshes: number; triangles: number; heapMB: number | null }
 
@@ -48,7 +50,13 @@ export type CityHandle = {
   select: (id: BuildingId | null) => void
   /** Onde cada âncora de alerta cai na tela agora (chamar a cada quadro). */
   anchors: () => AnchorOnScreen[]
-  onPick: (cb: (id: BuildingId | null) => void) => void
+  /** `projectId` = clicou num projeto de empresa ganho (B8). */
+  onPick: (cb: (id: BuildingId | null, projectId?: string) => void) => void
+  /** B8: projetos de empresa ganhos no mapa (fase e progresso). */
+  setProjects: (list: MarketProjectWon[]) => void
+  focusProject: (id: string) => void
+  /** Onde o rótulo de cada projeto cai na tela. */
+  projectAnchors: () => { id: string; x: number; y: number; onScreen: boolean }[]
   /** B7: nível visual 1–5 de cada prédio (null/ausente = 3, o normal). */
   setLevels: (levels: Partial<Record<BuildingId, number | null>>) => void
   stats: () => CityStats
@@ -134,6 +142,10 @@ function occupied(b: [number, number, number, number]) {
   return SCENE_REGISTRY.some((e) => e.anchor[0] > b[0] && e.anchor[0] < b[2] && e.anchor[2] > b[1] && e.anchor[2] < b[3])
 }
 
+/** Cai num lote de projeto de empresa (B8)? Lá não nasce árvore nem prédio de fundo. */
+const ALL_SITES = [...PROJECT_SITES.polo_industrial, ...PROJECT_SITES.centro_comercial]
+const onSite = (x: number, z: number) => ALL_SITES.some((s) => Math.abs(x - s.x) < SITE_HALF.w + 4 && Math.abs(z - s.z) < SITE_HALF.d + 4)
+
 /** Peças da cidade fora dos lotes: palmeiras no canteiro, árvores de rua, carros, bosques e o anel de fundo. */
 function cityProps(): Prop[] {
   const out: Prop[] = []
@@ -180,7 +192,7 @@ function cityProps(): Prop[] {
   for (let i = 0; i < 260; i++) {
     const a = r() * Math.PI * 2, d = H + 8 + r() * 38
     const x = Math.cos(a) * d * 1.05, z = Math.sin(a) * d * 1.05
-    if (nearCross(z, ROADS_Z) || nearCross(x, ROADS_X)) continue
+    if (nearCross(z, ROADS_Z) || nearCross(x, ROADS_X) || onSite(x, z)) continue
     out.push({ k: "arvore", x, z, rot: r() * 6.28, s: 0.9 + r() * 0.6 })
   }
   // anel de prédios ao fundo (bairros vizinhos), entre 230 e 520 m
@@ -194,7 +206,7 @@ function cityProps(): Prop[] {
   for (let i = 0; i < 170; i++) {
     const a = r() * Math.PI * 2, d = 230 + Math.pow(r(), 0.8) * 290
     const x = Math.cos(a) * d, z = Math.sin(a) * d
-    if (nearCross(z, ROADS_Z) || nearCross(x, ROADS_X)) continue
+    if (nearCross(z, ROADS_Z) || nearCross(x, ROADS_X) || onSite(x, z)) continue
     const tall = r() < 0.35
     const h = tall ? 45 + r() * 45 : 14 + r() * 26
     const w = 12 + r() * 12, dp = 12 + r() * 10
@@ -445,12 +457,63 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
   canvas.addEventListener("pointerdown", stopFly)
   canvas.addEventListener("wheel", stopFly, { passive: true })
 
-  let pickCb: ((id: BuildingId | null) => void) | null = null
+  let pickCb: ((id: BuildingId | null, projectId?: string) => void) | null = null
   scene.onPointerObservable.add((pi) => {
     if (pi.type !== PointerEventTypes.POINTERTAP || !pickCb) return
     const hit = scene.pick(scene.pointerX, scene.pointerY, (m) => !!m.metadata?.buildingId)
-    pickCb((hit?.pickedMesh?.metadata?.buildingId as BuildingId | undefined) ?? null)
+    const md = hit?.pickedMesh?.metadata as { buildingId?: BuildingId; projectId?: string } | undefined
+    pickCb(md?.buildingId ?? null, md?.projectId)
   })
+
+  // projetos de empresa ganhos (B8): uma malha por projeto, refeita quando a fase muda
+  const projMeshes = new Map<string, { sig: string; meshes: Mesh[]; site: { x: number; z: number; rotY: number } }>()
+  const setProjects = (list: MarketProjectWon[]) => {
+    const used = new Set<string>()
+    const slotOf = new Map<string, number>()
+    for (const kind of ["polo_industrial", "centro_comercial"] as const) list.filter((p) => p.building === kind).forEach((p, i) => slotOf.set(p.id, i))
+    for (const p of list) {
+      const sites = PROJECT_SITES[p.building as keyof typeof PROJECT_SITES]
+      const slot = slotOf.get(p.id) ?? 0
+      if (!sites || slot >= sites.length) continue
+      used.add(p.id)
+      const sig = `${p.phase}:${p.phase === "obra" ? Math.round(p.progress * 10) : 0}:${slot}`
+      const cur = projMeshes.get(p.id)
+      if (cur?.sig === sig) continue
+      cur?.meshes.forEach((m) => m.dispose())
+      const site = sites[slot]
+      const P = projectParts(p)
+      const meshes: Mesh[] = []
+      for (const [kind, geo, mat] of [["corpo", P.body, body], ["vidro", P.glass, glass]] as const) {
+        if (!geo.count) continue
+        const m = geo.build(`sim3d-projeto-${p.id}-${kind}`, scene, mat)
+        m.position.set(site.x, LOT_Y - 0.1, site.z)
+        m.rotation.y = site.rotY
+        m.metadata = { buildingId: p.building, projectId: p.id }
+        m.receiveShadows = true
+        m.freezeWorldMatrix()
+        if (kind === "corpo") shadows?.addShadowCaster(m, false)
+        meshes.push(m)
+      }
+      projMeshes.set(p.id, { sig, meshes, site })
+    }
+    for (const [id, cur] of projMeshes) {
+      if (used.has(id)) continue
+      cur.meshes.forEach((m) => m.dispose())
+      projMeshes.delete(id)
+    }
+    shadows?.getShadowMap()?.resetRefreshCounter()
+  }
+  const projTmp = new Vector3()
+  const projectAnchors = () => {
+    const rw = engine.getRenderWidth(), rh = engine.getRenderHeight()
+    const sx = canvas.clientWidth / rw, sy = canvas.clientHeight / rh
+    const vp = cam.viewport.toGlobal(rw, rh)
+    const tm = scene.getTransformMatrix()
+    return [...projMeshes].map(([id, { site }]) => {
+      Vector3.ProjectToRef(new Vector3(site.x, 16, site.z), Matrix.IdentityReadOnly, tm, vp, projTmp)
+      return { id, x: projTmp.x * sx, y: projTmp.y * sy, onScreen: projTmp.z > 0 && projTmp.z < 1 && projTmp.x >= 0 && projTmp.x <= rw && projTmp.y >= 0 && projTmp.y <= rh }
+    })
+  }
 
   // ── moldura de seleção: 4 réguas douradas no chão do lote, sem luz e sem sombra ──
   const selMat = new StandardMaterial("sim3d-selecao", scene)
@@ -547,6 +610,14 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
 
   return {
     setLevels,
+    setProjects,
+    projectAnchors,
+    focusProject(id) {
+      const p = projMeshes.get(id)
+      if (!p) return
+      const front = p.site.rotY === 0 ? -Math.PI / 2 - 0.5 : Math.PI / 2 - 0.5
+      flyTo({ alpha: front, beta: 1.05, radius: 90, target: [p.site.x, 4, p.site.z] })
+    },
     focus(id) {
       const e = id ? entryOf(id) : null
       flyTo(e ? e.cameraPreset : PANORAMA)
@@ -571,6 +642,7 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
       canvas.removeEventListener("pointerdown", stopFly)
       canvas.removeEventListener("wheel", stopFly)
       selMesh?.dispose()
+      for (const p of projMeshes.values()) p.meshes.forEach((m) => m.dispose())
       instr.dispose()
       shadows?.dispose()
       sky.dispose()

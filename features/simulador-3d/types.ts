@@ -396,3 +396,94 @@ export type TickStatus = {
   late: boolean
   counts: Record<string, number>
 }
+
+// ── Mercado de empresas (A7): GET /me/market, POST /me/market/bids ───────────
+
+export type MarketFactor = "porte" | "agua" | "saneamento" | "qualificacao" | "emprego" | "logistica" | "energia" | "fiscal" | "terreno"
+
+export type MarketOffer = {
+  infra_cents: number
+  training_monthly_cents: number
+  iss_cut_pts: number
+  iptu_years: number
+  land: boolean
+  local_hiring_pct: number
+}
+
+export type MarketFit = {
+  score: number
+  fit: number
+  compatible: boolean
+  eliminated: { factor: MarketFactor; label: string; min: number; value: number | null; reason: "sem_dado" | "abaixo_do_minimo" | "terreno_exigido" }[]
+  missing: string[]
+  factors: Partial<Record<MarketFactor, { label: string; value: number | null; origin: "oficial" | "simulado" | "estimado" | "oferta" | "sem_dado" }>>
+}
+
+export type MarketBid = {
+  id: string
+  project_id: string
+  status: "submitted" | "withdrawn" | "won" | "lost" | "frustrated"
+  offer: MarketOffer
+  revision: number
+  evaluation: {
+    fit: number
+    net: number
+    invite_bonus: number
+    score: number
+    min_score: number
+    compatible: boolean
+    eliminated: MarketFit["eliminated"]
+    missing: string[]
+    package_value_cents: number
+    factors: MarketFit["factors"]
+    cost: { upfront_cents: number; monthly_cents: number; months: number; renuncia_year_cents: number }
+    month: number
+  }
+  feedback: { message: string; counter: { infra_cents: number } | null }
+  invited: boolean
+  requires_law: boolean
+  slot: number | null
+  reason: "vaga" | "nota_menor" | "incompativel" | "temporada_encerrada" | "municipio_ja_contemplado" | "sem_caixa" | "renuncia_sem_compensacao" | null
+  submitted_at: string
+  resolved_at: string | null
+  applied_month: number | null
+}
+
+export type MarketProject = {
+  id: string
+  key: string
+  type: { key: string; label: string }
+  sector: string
+  sector_label: string
+  building: "polo_industrial" | "centro_comercial"
+  company: { id: string; name: string; sector: string; selo: string; size: string; prefers?: string }
+  capex_cents: number
+  jobs: number
+  jobs_build: number
+  demands: { energia_mw: number; agua_m3_dia: number; caminhoes_dia: number; terreno_ha: number; qualificacao: string }
+  months: { licenciamento: number; obra: number; rampa: number }
+  tax_year_cents: number
+  externalities: string[]
+  needs_land: boolean
+  slots: number
+  window: { opens_at: string; closes_at: string; status: "em_breve" | "aberta" | "encerrada" }
+  criteria: { eliminatory: { factor: MarketFactor; label: string; min: number }[]; weights: Partial<Record<MarketFactor, number>>; min_score: number }
+  fit: MarketFit
+  invited: boolean
+  invitation: { message: string } | null
+  bids_count: number
+  my_bid: MarketBid | null
+  result: { resolved_at: string; slots: number; filled: number; candidates: number; compatible: number; reclassified: number; winners: { slot: number; score: number; municipio: { cod: number; nome: string; uf: string } }[]; rule: string } | null
+}
+
+export type MarketView = {
+  model_version: string
+  season_id: string
+  month: number
+  months: number
+  market_available: boolean
+  legal: { iss_base_pct: number; iss_min_pct: number; iptu_years_max: number; infra_max_capex_pct: number; training_max_capex_pct: number; local_hiring_max_pct: number }
+  limits: { max_open_bids: number; max_revisions: number }
+  projects: MarketProject[]
+  my_projects: MarketProjectWon[]
+}
