@@ -6,7 +6,7 @@
 
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { getToken } from "@/lib/auth"
-import type { MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
+import type { LazerView, NewsView, MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
 
 export const FIXTURES = ["pequena", "industrial"] as const
 export type FixtureKey = (typeof FIXTURES)[number]
@@ -200,4 +200,18 @@ export async function postBid(project_id: string, offer: MarketOffer, fixture: F
 export async function withdrawBid(id: string, fixture: FixtureKey | null): Promise<MarketBid> {
   if (devFixture(fixture)) return structuredClone((await import("./fixtures/market")).withdraw(id))
   return (await call<{ bid: MarketBid }>(`/me/market/bids/${encodeURIComponent(id)}/withdraw`, { method: "POST", body: {} })).bid
+}
+
+// ── População e imprensa (A8) ────────────────────────────────────────────────
+
+/** Jornal do jogador (edições mais novas primeiro) + população agregada. */
+export async function getNews(fixture: FixtureKey | null, limit = 7): Promise<NewsView> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/news")).news(fixture === "industrial"))
+  return call<NewsView>(`/me/news?limit=${limit}`)
+}
+
+/** Painel da praça (população e eventos). */
+export async function getLazer(fixture: FixtureKey | null): Promise<LazerView> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/news")).lazer(fixture === "industrial"))
+  return call<LazerView>("/me/sector/lazer")
 }

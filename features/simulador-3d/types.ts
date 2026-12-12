@@ -487,3 +487,86 @@ export type MarketView = {
   projects: MarketProject[]
   my_projects: MarketProjectWon[]
 }
+
+// ── População e imprensa (A8): GET /me/news, setores lazer e imprensa ────────
+
+export type EventSource = { kind: "alerta" | "proposta" | "mercado"; ref: string; href: string | null } | null
+
+export type PopEvent = {
+  id: string
+  key: string
+  kind: "reclamacao" | "crise" | "elogio" | "oportunidade"
+  sector: string | null
+  building: BuildingId | null
+  priority: 1 | 2 | 3
+  title: string
+  cause: string
+  status: "aberto" | "resolvido" | "informativo"
+  month: number
+  date: string
+  resolved_month: number | null
+  resolved_date: string | null
+  source: EventSource
+  effects: { popularity: number; trust: number; record?: number }
+  selo: string
+}
+
+export type NewsItem = {
+  id: string
+  event_key: string
+  kind: PopEvent["kind"]
+  sector: string | null
+  building: BuildingId | null
+  priority: number
+  title: string
+  body: string
+  quote: { npc: string; role: string; place: string; text: string; ficticio: true } | null
+  source: EventSource
+  month: number | null
+}
+
+export type NewsColumn = { value: number; delta: number } | null
+
+export type NewsEdition = {
+  selo: string
+  disclaimer: string
+  paper: string
+  date: string
+  month: number
+  city: string
+  headline: { title: string; body: string; kind: string; source: EventSource; event_key: string | null }
+  items: NewsItem[]
+  columns: { popularity: NewsColumn; trust: NewsColumn; governability: NewsColumn }
+  pulse: string | null
+  hash: string
+}
+
+export type PopulationAttrs = { popularity: number; trust: number; governability: number; business_credibility: number; efficiency: number; reputation: number }
+
+export type NewsView = {
+  model_version: string
+  month: number
+  selo: string
+  disclaimer: string
+  pending_results: boolean
+  news_available: boolean
+  population: PopulationAttrs | null
+  editions: NewsEdition[]
+  open_events: PopEvent[]
+}
+
+export type LazerView = {
+  sector: "lazer"
+  building: "praca"
+  level: 1 | 2 | 3 | 4 | 5 | null
+  status: string
+  month?: number
+  model_version?: string
+  population: {
+    available: boolean
+    attributes: { key: string; label: string; value: number | null; origin: string }[]
+    components: { key: string; label: string; value: number | null; origin: string; why: string }[]
+    note: string
+  }
+  events: { open: PopEvent[]; recent: PopEvent[] }
+}

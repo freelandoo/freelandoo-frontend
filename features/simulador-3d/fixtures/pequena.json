@@ -70,10 +70,9 @@
   {
    "id": "praca",
    "sector": "lazer",
-   "level": null,
-   "status": "em_breve",
-   "alerts": [],
-   "opens_in": "A8"
+   "level": 3,
+   "status": "ok",
+   "alerts": []
   },
   {
    "id": "bairros",
@@ -109,9 +108,8 @@
    "id": "imprensa",
    "sector": "comunicacao",
    "level": null,
-   "status": "em_breve",
-   "alerts": [],
-   "opens_in": "A8"
+   "status": "funcional",
+   "alerts": []
   },
   {
    "id": "fiscalizacao",

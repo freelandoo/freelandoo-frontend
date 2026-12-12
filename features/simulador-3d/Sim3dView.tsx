@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { List, Loader2, MapPin, Maximize2, Trophy } from "lucide-react"
 import { PageBackLink } from "@/components/tabloide"
 import { useTranslations } from "@/components/i18n/I18nProvider"
-import type { BuildingId, LastTick, MeCity, Proposal } from "./types"
+import type { BuildingId, LastTick, MeCity, NewsEdition, Proposal } from "./types"
 import { FIXTURES, fixtureFromUrl, fixturesAllowed, getMeCity, getMyResult, prevSeason, type FixtureKey } from "./api"
 import { SCENE_REGISTRY } from "./scene/registry"
 import type { CityHandle, CityStats } from "./scene/city"
@@ -17,6 +17,7 @@ import { RankingPanel } from "./ui/RankingPanel"
 import { ProposalModal } from "./ui/ProposalModal"
 import { DaySummary, PendingBadge, Timeline, markTickSeen, tickSeen } from "./ui/DayAfter"
 import { ProjectChips } from "./ui/MarketPanel"
+import { NewspaperModal } from "./ui/Newspaper"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -79,6 +80,8 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   const [timelineOpen, setTimelineOpen] = useState(false)
   // B8: painel do polo/comércio aberto direto na aba de empresas
   const [panelTab, setPanelTab] = useState<"setor" | "empresas">("setor")
+  // B9: jornal aberto (edition null = buscar a mais nova)
+  const [news, setNews] = useState<{ edition: NewsEdition | null } | null>(null)
 
   // dados: fixture (só fora de produção) ou a API
   useEffect(() => {
@@ -180,6 +183,13 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
     if (force) for (const e of SCENE_REGISTRY) lv[e.buildingId] = force
     city.setLevels(lv)
     city.setProjects(data?.market_projects ?? [])
+    // B9: trânsito pelo nível médio dos prédios, gente na rua pela popularidade; dev `?vida=0..1`
+    const levels = (data?.buildings ?? []).map((b) => b.level).filter((l): l is NonNullable<typeof l> => l != null)
+    const traffic = levels.length ? levels.reduce((s, l) => s + l, 0) / levels.length / 5 : null
+    const crowd = data?.hud?.popularity != null ? data.hud.popularity / 100 : null
+    const vida = fixturesAllowed ? new URLSearchParams(window.location.search).get("vida") : null
+    if (vida != null && vida !== "") city.setLife(Number(vida), Number(vida))
+    else city.setLife(traffic, crowd)
   }, [city, data])
 
   useEffect(() => {
@@ -200,6 +210,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return
       if (doc) setDoc(null)
+      else if (news) setNews(null)
       else if (day) closeDay()
       else if (timelineOpen) setTimelineOpen(false)
       else if (rankSeason != null) setRankSeason(null)
@@ -207,7 +218,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [go, rankSeason, doc, day, closeDay, timelineOpen])
+  }, [go, rankSeason, doc, day, closeDay, timelineOpen, news])
 
   // escrita no back anda a sessão até hoje: relê HUD e prédios
   const onLegChanged = useCallback(() => {
@@ -223,6 +234,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
     onChanged: onLegChanged,
     focusId: legFocus,
     reloadKey: legReload,
+    onOpenNews: (e: NewsEdition) => setNews({ edition: e }),
   }
   // protocolado: a câmera vai à Câmara e a pauta abre na proposta
   const onProtocolled = useCallback(
@@ -352,7 +364,23 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
             setLegReload((n) => n + 1)
             go("legislativo")
           }}
+          onOpenNews={() => {
+            closeDay()
+            setNews({ edition: null })
+          }}
           onClose={closeDay}
+          tr={tr}
+        />
+      )}
+      {news && !doc && (
+        <NewspaperModal
+          edition={news.edition}
+          fixture={fixture}
+          onClose={() => setNews(null)}
+          onGo={(id) => {
+            setNews(null)
+            go(id)
+          }}
           tr={tr}
         />
       )}

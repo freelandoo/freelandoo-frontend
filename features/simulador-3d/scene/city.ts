@@ -37,6 +37,7 @@ import { Geo, mix, rng, wave, type RGB } from "./geo"
 import { HORIZON, createSky } from "./env"
 import { PANORAMA, PROJECT_SITES, SCENE_REGISTRY, SITE_HALF, WORLD, entryOf, type CameraPreset } from "./registry"
 import { projectParts } from "../buildings/projects"
+import { createLife } from "./life"
 import type { MarketProjectWon } from "../types"
 
 export type CityStats = { fps: number; drawCalls: number; meshes: number; triangles: number; heapMB: number | null }
@@ -57,6 +58,9 @@ export type CityHandle = {
   focusProject: (id: string) => void
   /** Onde o rótulo de cada projeto cai na tela. */
   projectAnchors: () => { id: string; x: number; y: number; onScreen: boolean }[]
+  /** B9: trânsito e gente na rua (0–1; null = metade). */
+  setLife: (traffic: number | null, crowd: number | null) => void
+  lifeCounts: () => { cars: number; peds: number }
   /** B7: nível visual 1–5 de cada prédio (null/ausente = 3, o normal). */
   setLevels: (levels: Partial<Record<BuildingId, number | null>>) => void
   stats: () => CityStats
@@ -171,23 +175,8 @@ function cityProps(): Prop[] {
       }
     }
   }
-  // carros parados nas vias (o trânsito animado é da fatia B9)
+  // as vias ficam para o trânsito que anda (B9, scene/life.ts)
   const nearCross = (v: number, roads: [number, number][]) => roads.some(([c, w]) => Math.abs(v - c) < w / 2 + 6)
-  for (const [zc, w] of ROADS_Z) {
-    const lanes = w > 12 ? [-6.8, -3.2, 3.2, 6.8] : [-2.5, 2.5]
-    for (let x = -H; x < H; x += 9) {
-      if (r() > 0.32 || nearCross(x, ROADS_X)) continue
-      const lane = lanes[Math.floor(r() * lanes.length)]
-      out.push({ k: "carro", x: x + r() * 4, z: zc + lane, y: 0.03, rot: lane < 0 ? 0 : Math.PI, col: CAR_COLORS[Math.floor(r() * CAR_COLORS.length)] })
-    }
-  }
-  for (const [xc] of ROADS_X) {
-    for (let z = -H; z < (xc === 0 ? 80 : H); z += 9) {
-      if (r() > 0.28 || nearCross(z, ROADS_Z)) continue
-      const lane = r() < 0.5 ? -2.5 : 2.5
-      out.push({ k: "carro", x: xc + lane, z: z + r() * 4, y: 0.03, rot: lane < 0 ? -Math.PI / 2 : Math.PI / 2, col: CAR_COLORS[Math.floor(r() * CAR_COLORS.length)] })
-    }
-  }
   // cinturão verde logo além da cidade
   for (let i = 0; i < 260; i++) {
     const a = r() * Math.PI * 2, d = H + 8 + r() * 38
@@ -365,6 +354,20 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
     if (def.shadow) casters.push(mesh)
     else bgMeshes.push(mesh)
   }
+
+  const life = createLife(scene, {
+    roadsZ: ROADS_Z,
+    roadsX: ROADS_X,
+    stopX0: 80,
+    half: H,
+    blocks: blocks(),
+    plaza: [entryOf("praca")!.anchor[0], entryOf("praca")!.anchor[2]],
+    carGeo: carGeo(),
+    carColors: CAR_COLORS,
+    carMat: car,
+    personMat: body,
+  })
+  life.set(null, null)
 
   const sky = createSky(scene, [field, ...bgMeshes], lite)
   for (const m of [body, glass, veg, car, bodyW1, bodyW2, glassW]) m.reflectionTexture = sky.probe.cubeTexture
@@ -609,6 +612,8 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
   setLevels({})
 
   return {
+    setLife: (t, c) => life.set(t, c),
+    lifeCounts: () => life.counts(),
     setLevels,
     setProjects,
     projectAnchors,
@@ -643,6 +648,7 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
       canvas.removeEventListener("wheel", stopFly)
       selMesh?.dispose()
       for (const p of projMeshes.values()) p.meshes.forEach((m) => m.dispose())
+      life.dispose()
       instr.dispose()
       shadows?.dispose()
       sky.dispose()

@@ -54,9 +54,8 @@
    "id": "praca",
    "sector": "lazer",
    "level": null,
-   "status": "em_breve",
-   "alerts": [],
-   "opens_in": "A8"
+   "status": "sem_dados",
+   "alerts": []
   },
   {
    "id": "bairros",
@@ -83,9 +82,8 @@
    "id": "imprensa",
    "sector": "comunicacao",
    "level": null,
-   "status": "em_breve",
-   "alerts": [],
-   "opens_in": "A8"
+   "status": "sem_dados",
+   "alerts": []
   },
   {
    "id": "fiscalizacao",

@@ -8,10 +8,11 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { AlertTriangle, FilePen, Loader2, Scale, X } from "lucide-react"
 import { getSector, postPreview, postProposal, type ApiError, type FixtureKey } from "../api"
-import type { BuildingId, CityAlert, CityBuilding, MetricColor, PreviewResult, Proposal, SectorView } from "../types"
+import type { BuildingId, CityAlert, CityBuilding, MetricColor, NewsEdition, PreviewResult, Proposal, SectorView } from "../types"
 import { LegislativoBody } from "./LegislativoPanel"
 import { SectorBody } from "./SectorBody"
 import { MarketBody } from "./MarketPanel"
+import { NewsBody, PopulationBody } from "./Newspaper"
 import { SEV_BG, SEV_FG } from "./AlertMarkers"
 
 type Tr = (key: string, fallback: string) => string
@@ -92,6 +93,8 @@ export type LegHooks = {
   onChanged: () => void
   focusId: string | null
   reloadKey: number
+  /** B9: abrir uma edição do jornal. */
+  onOpenNews: (e: NewsEdition) => void
 }
 
 export function BuildingPanel({
@@ -118,7 +121,10 @@ export function BuildingPanel({
   const hasMarket = id === "polo_industrial" || id === "centro_comercial"
   const [tab, setTab] = useState<"setor" | "empresas">(initialTab ?? "setor")
   // prédio "em breve" no /me/city nem chama o setor (evita 404 à toa)
-  const sector = building?.status === "em_breve" ? undefined : SECTOR_OF[id]
+  // praça e imprensa têm corpo próprio (B9); o resto lê o setor
+  const special = id === "praca" || id === "imprensa"
+  const sector = building?.status === "em_breve" || special ? undefined : SECTOR_OF[id]
+  const specialOpen = special && building?.status !== "em_breve"
   const [view, setView] = useState<SectorView | null>(null)
   const [err, setErr] = useState<ApiError | null>(null)
   const [loading, setLoading] = useState(false)
@@ -157,7 +163,7 @@ export function BuildingPanel({
       <header className="flex items-start gap-2 border-b-2 border-[#0B0B0D] px-3 py-2">
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.18em]" style={{ color: GOLD }}>
-            {isLeg ? tr("sim3dLegislative", "Legislativo") : sector ? tr(`sim3dSector_${sector}`, SECTOR_PT[sector] ?? sector) : tr("sim3dBuilding", "Prédio")}
+            {isLeg ? tr("sim3dLegislative", "Legislativo") : SECTOR_OF[id] && (sector || specialOpen) ? tr(`sim3dSector_${SECTOR_OF[id]}`, SECTOR_PT[SECTOR_OF[id]!] ?? SECTOR_OF[id]!) : tr("sim3dBuilding", "Prédio")}
           </p>
           <h2 ref={headRef} tabIndex={-1} className="truncate text-base font-black leading-tight outline-none">
             {name}
@@ -210,7 +216,9 @@ export function BuildingPanel({
         {alerts.length > 0 && <AlertList alerts={alerts} tr={tr} />}
 
         {isLeg && <LegislativoBody fixture={fixture} focusId={leg.focusId} reloadKey={leg.reloadKey} onOpenDoc={leg.onOpenDoc} onChanged={leg.onChanged} tr={tr} />}
-        {((!sector && !isLeg) || err?.code === "setor_em_breve") && (
+        {specialOpen && id === "praca" && <PopulationBody fixture={fixture} tr={tr} />}
+        {specialOpen && id === "imprensa" && <NewsBody fixture={fixture} onOpen={leg.onOpenNews} tr={tr} />}
+        {((!sector && !isLeg && !specialOpen) || err?.code === "setor_em_breve") && (
           <p className="opacity-80">{tr("sim3dSoonAny", "Este prédio abre numa próxima fase do simulador.")}</p>
         )}
         {sector && loading && (
