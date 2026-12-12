@@ -14,8 +14,8 @@
   "month": 7,
   "monthsTotal": 48,
   "treasury_cents": 184500000,
-  "popularity": null,
-  "trust": null,
+  "popularity": 48.3,
+  "trust": 51.2,
   "rank": 812,
   "xp": 0,
   "level": 1,
@@ -142,5 +142,70 @@
    "status": "em_breve",
    "alerts": []
   }
- ]
+ ],
+ "last_tick": {
+  "date": "2027-01-11",
+  "at": "2027-01-11T03:04:12.000Z",
+  "from_month": 5,
+  "to_month": 7,
+  "voted": [
+   {
+    "id": "2",
+    "code": "PL nº 1/2027-01",
+    "result": "amended"
+   },
+   {
+    "id": "3",
+    "code": "PL nº 2/2027-01",
+    "result": "rejected"
+   }
+  ],
+  "completed": [
+   {
+    "id": "1",
+    "code": "PORTARIA nº 1/2027-01"
+   }
+  ],
+  "alerts": [
+   {
+    "building": "hospital",
+    "id": "lotacao",
+    "severity": "critico",
+    "title": "Hospital lotado"
+   }
+  ],
+  "closed": false,
+  "resolved": [
+   {
+    "building": "escola",
+    "id": "evasao",
+    "title": "Evasão escolar voltou ao normal"
+   }
+  ],
+  "market_won": [],
+  "events": [
+   {
+    "id": "e1",
+    "kind": "crise",
+    "title": "Fila no pronto-socorro passa de 6 horas",
+    "building": "hospital"
+   },
+   {
+    "id": "e2",
+    "kind": "elogio",
+    "title": "Pais elogiam a volta às aulas",
+    "building": "escola"
+   }
+  ],
+  "population": {
+   "popularity": 48.3,
+   "trust": 51.2,
+   "popularity_delta": -1.9,
+   "trust_delta": 0.4
+  },
+  "news": {
+   "date": "2027-01-11",
+   "headline": "Câmara corta pela metade o pacote de médicos"
+  }
+ }
 }

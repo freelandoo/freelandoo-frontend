@@ -6,7 +6,7 @@
 
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { getToken } from "@/lib/auth"
-import type { MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
+import type { TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
 
 export const FIXTURES = ["pequena", "industrial"] as const
 export type FixtureKey = (typeof FIXTURES)[number]
@@ -22,7 +22,10 @@ export function fixtureFromUrl(): FixtureKey | null {
 
 async function loadFixture(key: FixtureKey): Promise<MeCity> {
   const mod = key === "industrial" ? await import("./fixtures/industrial.json") : await import("./fixtures/pequena.json")
-  return structuredClone(mod.default) as MeCity
+  const city = structuredClone(mod.default) as MeCity
+  // dev: `?pending=1` simula a sessão antes do tique da meia-noite
+  if (city.hud && new URLSearchParams(window.location.search).has("pending")) city.hud.pending_results = true
+  return city
 }
 
 export type ApiError = Error & { status?: number; code?: string }
@@ -165,4 +168,16 @@ export type ProposalAction = "submit" | "withdraw" | "accept-amendment"
 export async function proposalAction(id: string, action: ProposalAction, fixture: FixtureKey | null): Promise<Proposal> {
   if (devFixture(fixture)) return structuredClone((await import("./fixtures/legis")).act(id, action))
   return (await call<{ proposal: Proposal }>(`/me/proposals/${encodeURIComponent(id)}/${action}`, { method: "POST", body: {} })).proposal
+}
+
+// ── Tique da meia-noite (A5) ─────────────────────────────────────────────────
+
+/** Estado do lote do dia (público). `late` = passou das 02:00 sem publicar. */
+export async function getTick(fixture: FixtureKey | null): Promise<TickStatus> {
+  if (devFixture(fixture)) {
+    const q = new URLSearchParams(window.location.search).get("tick")
+    const status = (q === "processando" || q === "aguardando" ? q : "publicado") as TickStatus["status"]
+    return { season_id: "2027-01", date: "2027-01-12", status, phase: status === "publicado" ? "publicado" : status === "processando" ? "sessoes" : null, started_at: null, finished_at: null, deadline_at: "2027-01-12T05:00:00.000Z", late: q === "atrasado", counts: {} }
+  }
+  return call<TickStatus>("/tick")
 }

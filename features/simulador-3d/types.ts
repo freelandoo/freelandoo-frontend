@@ -67,6 +67,29 @@ export type MeCity = {
   session: CitySession | null
   hud: CityHud | null
   buildings: CityBuilding[]
+  /** A5: resumo do último dia que mexeu na sessão (null antes do 1º tique). */
+  last_tick?: LastTick | null
+  /** A7: projetos de empresa ganhos (aparecem no mapa). */
+  market_projects?: MarketProjectWon[]
+}
+
+export type MarketProjectWon = {
+  id: string
+  key: string
+  type: { key: string; label: string } | string
+  label: string
+  sector: string
+  building: BuildingId
+  company: { id: string; name: string; selo: string }
+  phase: "contratado" | "licenciamento" | "obra" | "rampa" | "operacao"
+  progress: number
+  since_month: number
+  operating_from: number | null
+  jobs: number
+  jobs_now: number
+  capex_cents: number
+  residual_value_cents: number | null
+  offer?: unknown
 }
 
 // ── GET /me/sector/:sector (A3: só "saude") ──────────────────────────────────
@@ -319,4 +342,34 @@ export type ProposalList = {
   month: number
   items: Proposal[]
   reserve: ProposalReserve | null
+}
+
+// ── Tique da meia-noite (A5) + A6/A7/A8: last_tick e GET /tick ───────────────
+
+export type LastTick = {
+  date: string
+  at: string
+  from_month: number
+  to_month: number
+  voted: { id: string; code: string; result: "approved" | "rejected" | "amended" }[]
+  completed: { id: string; code: string }[]
+  alerts: { building: BuildingId; id: string; severity: "aviso" | "critico"; title: string }[]
+  closed: boolean
+  resolved?: { building: BuildingId; id: string; title: string }[]
+  market_won?: { id: string; key: string; label: string; company: string; building: BuildingId }[]
+  events?: { id: string; kind: "reclamacao" | "crise" | "elogio" | "oportunidade"; title: string; building: BuildingId | null }[]
+  population?: { popularity: number | null; trust: number | null; popularity_delta: number | null; trust_delta: number | null } | null
+  news?: { date: string; headline: string } | null
+}
+
+export type TickStatus = {
+  season_id: string
+  date: string
+  status: "aguardando" | "processando" | "publicado"
+  phase: null | "sessoes" | "ranking" | "publicado"
+  started_at: string | null
+  finished_at: string | null
+  deadline_at: string
+  late: boolean
+  counts: Record<string, number>
 }

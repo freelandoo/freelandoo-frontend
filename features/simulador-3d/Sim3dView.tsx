@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { List, Loader2, MapPin, Maximize2, Trophy } from "lucide-react"
 import { PageBackLink } from "@/components/tabloide"
 import { useTranslations } from "@/components/i18n/I18nProvider"
-import type { BuildingId, MeCity, Proposal } from "./types"
+import type { BuildingId, LastTick, MeCity, Proposal } from "./types"
 import { FIXTURES, fixtureFromUrl, fixturesAllowed, getMeCity, getMyResult, prevSeason, type FixtureKey } from "./api"
 import { SCENE_REGISTRY } from "./scene/registry"
 import type { CityHandle, CityStats } from "./scene/city"
@@ -15,6 +15,7 @@ import { AlertMarkers } from "./ui/AlertMarkers"
 import { BuildingPanel, brl } from "./ui/BuildingPanel"
 import { RankingPanel } from "./ui/RankingPanel"
 import { ProposalModal } from "./ui/ProposalModal"
+import { DaySummary, PendingBadge, Timeline, markTickSeen, tickSeen } from "./ui/DayAfter"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -39,7 +40,8 @@ export const BUILDING_PT: Record<string, string> = {
   residencia: "Residência",
 }
 
-const pct = (x: number | null | undefined) => (x == null ? "—" : `${Math.round(x * 100)}%`)
+/** Popularidade e confiança vêm de 0 a 100 (A8). */
+const pct = (x: number | null | undefined) => (x == null ? "—" : `${Math.round(x)}%`)
 
 function webglOk() {
   try {
@@ -71,6 +73,9 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   const [legFocus, setLegFocus] = useState<string | null>(null)
   const [legReload, setLegReload] = useState(0)
   const [cityReload, setCityReload] = useState(0)
+  // Dia seguinte (B6): cartão do último tique e linha do tempo
+  const [day, setDay] = useState<LastTick | null>(null)
+  const [timelineOpen, setTimelineOpen] = useState(false)
 
   // dados: fixture (só fora de produção) ou a API
   useEffect(() => {
@@ -103,6 +108,17 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
       cancelled = true
     }
   }, [seasonId, fixture])
+
+  // cartão do dia seguinte: o último tique que este aparelho ainda não mostrou
+  const sessionId = data?.session?.id ?? null
+  const lastTick = data?.last_tick ?? null
+  useEffect(() => {
+    if (sessionId && lastTick && !tickSeen(sessionId, lastTick.date)) setDay(lastTick)
+  }, [sessionId, lastTick])
+  const closeDay = useCallback(() => {
+    if (sessionId && day) markTickSeen(sessionId, day)
+    setDay(null)
+  }, [sessionId, day])
 
   const openRanking = useCallback((season: string) => setRankSeason(season), [])
   const closeRanking = useCallback(() => setRankSeason(null), [])
@@ -167,12 +183,14 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return
       if (doc) setDoc(null)
+      else if (day) closeDay()
+      else if (timelineOpen) setTimelineOpen(false)
       else if (rankSeason != null) setRankSeason(null)
       else go(null)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [go, rankSeason, doc])
+  }, [go, rankSeason, doc, day, closeDay, timelineOpen])
 
   // escrita no back anda a sessão até hoje: relê HUD e prédios
   const onLegChanged = useCallback(() => {
@@ -244,7 +262,15 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           <p className="text-sm font-black leading-tight">{name ?? tr("sim3dSubtitle", "Da Prefeitura à Presidência")}</p>
         </div>
         <div className={`${PANEL} pointer-events-auto grid grid-cols-3 gap-x-3 gap-y-0.5 px-3 py-2 text-[11px] sm:grid-cols-5`}>
-          <HudCell label={tr("sim3dMonth", "Mês")} value={hud ? `${hud.month}/${hud.monthsTotal}` : "—"} />
+          <button
+            type="button"
+            onClick={() => setTimelineOpen(true)}
+            className="fl-sharp -m-0.5 min-w-0 p-0.5 text-left outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#F2B705]"
+            aria-label={tr("sim3dTimelineOpen", "Abrir a linha do tempo")}
+            data-sim3d="hud-month"
+          >
+            <HudCell label={tr("sim3dMonth", "Mês")} value={hud ? `${hud.month}/${hud.monthsTotal}` : "—"} />
+          </button>
           <HudCell
             label={tr("sim3dTreasury", "Caixa")}
             value={hud ? brl(hud.treasury_cents) : "—"}
@@ -262,11 +288,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
             <HudCell label={tr("sim3dRank", "Ranking")} value={hud?.rank ? `#${hud.rank}` : "—"} />
           </button>
         </div>
-        {hud?.pending_results && (
-          <div className="fl-sharp pointer-events-auto border-2 border-[#0B0B0D] px-2 py-1 text-[11px] font-extrabold text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D]" style={{ background: GOLD }}>
-            {tr("sim3dPending", "Resultados pendentes")}
-          </div>
-        )}
+        <PendingBadge hud={hud} fixture={fixture} onPublished={() => setCityReload((n) => n + 1)} tr={tr} />
       </div>
 
       {ready && data && <AlertMarkers city={city} buildings={data.buildings} selected={selected} onSelect={go} tr={tr} />}
@@ -280,6 +302,39 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           fixture={fixture}
           onClose={() => go(null)}
           leg={leg}
+          tr={tr}
+        />
+      )}
+
+      {day && !doc && (
+        <DaySummary
+          key={day.date}
+          tick={day}
+          nameOf={nameOf}
+          onGo={(id) => {
+            closeDay()
+            go(id)
+          }}
+          onOpenProposal={(id) => {
+            closeDay()
+            setLegFocus(id)
+            setLegReload((n) => n + 1)
+            go("legislativo")
+          }}
+          onClose={closeDay}
+          tr={tr}
+        />
+      )}
+      {timelineOpen && !day && (
+        <Timeline
+          hud={hud}
+          sessionId={sessionId}
+          current={lastTick}
+          onOpenDay={(t) => {
+            setTimelineOpen(false)
+            setDay(t)
+          }}
+          onClose={() => setTimelineOpen(false)}
           tr={tr}
         />
       )}
