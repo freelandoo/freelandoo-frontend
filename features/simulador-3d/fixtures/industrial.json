@@ -19,7 +19,9 @@
   "rank": 57,
   "xp": 0,
   "level": 1,
-  "pending_results": false
+  "pending_results": false,
+  "wealth_cents": null,
+  "open_dilemmas": 0
  },
  "buildings": [
   {
@@ -87,11 +89,10 @@
   },
   {
    "id": "fiscalizacao",
-   "sector": "controle",
+   "sector": "fiscalizacao",
    "level": null,
-   "status": "em_breve",
-   "alerts": [],
-   "opens_in": "A9"
+   "status": "sem_dados",
+   "alerts": []
   },
   {
    "id": "transporte",
@@ -123,11 +124,10 @@
   },
   {
    "id": "residencia",
-   "sector": "residencia",
+   "sector": "patrimonio",
    "level": null,
-   "status": "em_breve",
-   "alerts": [],
-   "opens_in": "A9"
+   "status": "sem_dados",
+   "alerts": []
   }
  ]
 }

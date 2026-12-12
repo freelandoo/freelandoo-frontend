@@ -6,7 +6,7 @@
 
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { getToken } from "@/lib/auth"
-import type { LazerView, NewsView, MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
+import type { Cosmetic, Dilemma, DilemmaChoice, DilemmaList, FiscalView, PatrimonioView, Wallet, LazerView, NewsView, MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
 
 export const FIXTURES = ["pequena", "industrial"] as const
 export type FixtureKey = (typeof FIXTURES)[number]
@@ -25,6 +25,19 @@ async function loadFixture(key: FixtureKey): Promise<MeCity> {
   const city = structuredClone(mod.default) as MeCity
   // dev: `?pending=1` simula a sessão antes do tique da meia-noite
   if (city.hud && new URLSearchParams(window.location.search).has("pending")) city.hud.pending_results = true
+  // B10: HUD, residência e fiscalização seguem a carteira em memória da fixture
+  const eth = await import("./fixtures/ethics")
+  const bens = new URLSearchParams(window.location.search).get("bens")
+  if (bens === "all" || bens === "none") eth.forceOwned(bens)
+  const patch = eth.cityPatch(key === "industrial")
+  if (patch && city.hud) {
+    city.hud.wealth_cents = patch.wealth_cents
+    city.hud.open_dilemmas = patch.open_dilemmas
+    for (const b of city.buildings) {
+      if (b.id === "residencia") Object.assign(b, { level: patch.residence_level, status: "funcional", opens_in: undefined })
+      if (b.id === "fiscalizacao") Object.assign(b, { status: patch.fiscal_status, opens_in: undefined })
+    }
+  }
   return city
 }
 
@@ -214,4 +227,40 @@ export async function getNews(fixture: FixtureKey | null, limit = 7): Promise<Ne
 export async function getLazer(fixture: FixtureKey | null): Promise<LazerView> {
   if (devFixture(fixture)) return structuredClone((await import("./fixtures/news")).lazer(fixture === "industrial"))
   return call<LazerView>("/me/sector/lazer")
+}
+
+// ── Patrimônio virtual, ética e fiscalização (A9) ────────────────────────────
+
+/** Carteira do usuário (funciona sem sessão; passa de uma temporada à outra). */
+export async function getWallet(fixture: FixtureKey | null): Promise<Wallet> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/ethics")).wallet(fixture === "industrial"))
+  return call<Wallet>("/me/wallet")
+}
+
+/** Compra cosmética com o patrimônio legítimo (já tinha = idempotente). */
+export async function buyCosmetic(item: string, fixture: FixtureKey | null): Promise<{ item: Cosmetic; balance_cents?: number; idempotent?: boolean }> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/ethics")).buy(item))
+  return call("/me/wallet/purchases", { method: "POST", body: { item, client_key: `compra-${item}` } })
+}
+
+export async function getPatrimonio(fixture: FixtureKey | null): Promise<PatrimonioView> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/ethics")).patrimonio(fixture === "industrial"))
+  return call<PatrimonioView>("/me/sector/patrimonio")
+}
+
+export async function getFiscal(fixture: FixtureKey | null): Promise<FiscalView> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/ethics")).fiscal(fixture === "industrial"))
+  return call<FiscalView>("/me/sector/fiscalizacao")
+}
+
+/** Dilemas da sessão (mais novo primeiro); `statuses` filtra (ex.: ["aberto"]). */
+export async function getDilemmas(fixture: FixtureKey | null, statuses?: string[]): Promise<DilemmaList> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/ethics")).dilemmas(fixture === "industrial", statuses ?? null))
+  return call<DilemmaList>(statuses?.length ? `/me/dilemmas?status=${statuses.join(",")}` : "/me/dilemmas")
+}
+
+/** Resposta instantânea. Mesma escolha de novo = idempotente; outra = 409 `dilema_encerrado`. */
+export async function answerDilemma(id: string, choice: DilemmaChoice, fixture: FixtureKey | null): Promise<Dilemma> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/ethics")).answer(id, choice)).dilemma
+  return (await call<{ dilemma: Dilemma }>(`/me/dilemmas/${encodeURIComponent(id)}`, { method: "POST", body: { choice, client_key: `dilema-${id}-${choice}` } })).dilemma
 }

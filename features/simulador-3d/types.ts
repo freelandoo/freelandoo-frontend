@@ -57,6 +57,10 @@ export type CityHud = {
   xp: number
   level: number
   pending_results: boolean
+  /** A9: patrimônio virtual legítimo do usuário (null no 2027.1). */
+  wealth_cents?: number | null
+  /** A9: dilemas éticos abertos na sessão. */
+  open_dilemmas?: number
 }
 
 export type CitySession = {
@@ -383,6 +387,8 @@ export type LastTick = {
   events?: { id: string; kind: "reclamacao" | "crise" | "elogio" | "oportunidade"; title: string; building: BuildingId | null }[]
   population?: { popularity: number | null; trust: number | null; popularity_delta: number | null; trust_delta: number | null } | null
   news?: { date: string; headline: string } | null
+  /** A9: salário fictício lançado, dilemas novos, vencidos e auditorias que saíram. */
+  ethics?: { salary_cents: number; dilemmas: { id: string; title: string; building: BuildingId; deadline_month: number }[]; expired: number; audits: { id: string; status: AccountStatus }[] } | null
 }
 
 export type TickStatus = {
@@ -490,7 +496,7 @@ export type MarketView = {
 
 // ── População e imprensa (A8): GET /me/news, setores lazer e imprensa ────────
 
-export type EventSource = { kind: "alerta" | "proposta" | "mercado"; ref: string; href: string | null } | null
+export type EventSource = { kind: "alerta" | "proposta" | "mercado" | "dilema" | "fiscalizacao"; ref: string; href: string | null } | null
 
 export type PopEvent = {
   id: string
@@ -569,4 +575,123 @@ export type LazerView = {
     note: string
   }
   events: { open: PopEvent[]; recent: PopEvent[] }
+}
+
+// ── Patrimônio virtual, ética e fiscalização (A9) ───────────────────────────
+
+export type AccountStatus = "em_apuracao" | "responsabilizado" | "nao_apurado"
+export type DilemmaChoice = "recusar" | "comunicar" | "aceitar"
+export type DilemmaStatus = "aberto" | "aceito" | "recusado" | "comunicado" | "expirado"
+
+export type EthicsRules = {
+  selo: string
+  disclaimer: string
+  detection: { base: number; per_prior_accept: number; max: number; audit_lag_months: [number, number] }
+  sanctions: { restitution: string; fine_mult: number; fine_from: string; ineligible_seasons: number; trust: number; popularity: number }
+  irregular: string
+  public_cost: string
+  refuse: string
+}
+
+export type WalletEntry = {
+  id: string
+  kind: "salario" | "dilema" | "restituicao" | "multa" | "compra"
+  class: "legitimo" | "irregular"
+  cents: number
+  month: number | null
+  season_id: string
+  meta: Record<string, unknown> | null
+  created_at: string
+}
+
+export type Cosmetic = { key: string; label: string; price_cents: number; owned: boolean }
+
+export type AccountSummary = { em_apuracao: number; responsabilizado: number; nao_apurado: number; fine_pending_cents: number }
+
+export type Wallet = {
+  selo: string
+  disclaimer: string
+  ethics_available?: boolean
+  salary: { cents_per_month: number; origin: "ficticio" } | null
+  balances: { legitimo_cents: number; irregular_cents: number; irregular_frozen: true }
+  entries: WalletEntry[]
+  cosmetics: Cosmetic[]
+  residence: { building: "residencia"; level: 1 | 2 | 3 | 4 | 5; owned: number }
+  accountability: AccountSummary
+  note?: string
+}
+
+export type DilemmaOffer = {
+  selo: string
+  disclaimer: string
+  template: string
+  sector: string
+  building: BuildingId
+  title: string
+  text: string
+  benefit_cents: number
+  public_cost_cents: number
+  conservation_pts: number
+  detection: { probability: number; audit_lag_months: number; rule: string }
+  options: { key: DilemmaChoice; label: string; summary: string }[]
+  deadline_months: number
+  offered_month: number
+}
+
+export type Dilemma = {
+  id: string
+  key: string
+  template: string
+  sector: string
+  building: BuildingId
+  status: DilemmaStatus
+  month: number
+  deadline_month: number
+  offer: DilemmaOffer
+  effects: { choice: DilemmaChoice; summary: string; public_cost_cents: number; conservation: { building: BuildingId; pts: number } | null; accountability: boolean } | null
+  answered_month: number | null
+  answered_at: string | null
+  selo: string
+}
+
+export type DilemmaList = { model_version: string; month: number; ethics_available: boolean; pending_results?: boolean; items: Dilemma[]; rules: EthicsRules | null }
+
+export type AccountRecord = {
+  id: string
+  season_id: string
+  dilemma_id: string
+  status: AccountStatus
+  benefit_cents: number
+  public_cost_cents: number
+  probability: number
+  accepted_month: number
+  audit_month: number
+  sanctions: { restitution_cents: number; fine_cents: number; fine_paid_cents: number; fine_pending_cents: number; ineligible_seasons: number } | null
+  resolved_month: number | null
+  resolved_at: string | null
+  selo: string
+}
+
+/** GET /me/sector/patrimonio (residência). */
+export type PatrimonioView = {
+  sector: "patrimonio"
+  building: "residencia"
+  level: 1 | 2 | 3 | 4 | 5 | null
+  status: string
+  month?: number
+  model_version?: string
+  wallet?: Wallet
+  dilemmas?: { open: Dilemma[] }
+}
+
+/** GET /me/sector/fiscalizacao. */
+export type FiscalView = {
+  sector: "fiscalizacao"
+  building: "fiscalizacao"
+  level: null
+  status: string
+  month?: number
+  model_version?: string
+  rules?: EthicsRules
+  accountability?: { summary: AccountSummary; items: AccountRecord[] }
 }

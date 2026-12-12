@@ -37,6 +37,7 @@ import { Geo, mix, rng, wave, type RGB } from "./geo"
 import { HORIZON, createSky } from "./env"
 import { PANORAMA, PROJECT_SITES, SCENE_REGISTRY, SITE_HALF, WORLD, entryOf, type CameraPreset } from "./registry"
 import { projectParts } from "../buildings/projects"
+import { residenceCosmetics } from "../buildings/residence"
 import { createLife } from "./life"
 import type { MarketProjectWon } from "../types"
 
@@ -63,6 +64,8 @@ export type CityHandle = {
   lifeCounts: () => { cars: number; peds: number }
   /** B7: nível visual 1–5 de cada prédio (null/ausente = 3, o normal). */
   setLevels: (levels: Partial<Record<BuildingId, number | null>>) => void
+  /** B10: bens cosméticos comprados aparecem na residência. */
+  setCosmetics: (owned: string[]) => void
   stats: () => CityStats
   dispose: () => void
 }
@@ -506,6 +509,34 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
     }
     shadows?.getShadowMap()?.resetRefreshCounter()
   }
+  // bens da residência (B10): uma malha de corpo e uma de vidro, refeitas quando a lista muda
+  let cosSig = ""
+  let cosMeshes: Mesh[] = []
+  const setCosmetics = (owned: string[]) => {
+    const sig = [...owned].sort().join(",")
+    if (sig === cosSig) return
+    cosSig = sig
+    cosMeshes.forEach((m) => m.dispose())
+    cosMeshes = []
+    const e = entryOf("residencia")
+    if (!e || !owned.length) {
+      shadows?.getShadowMap()?.resetRefreshCounter()
+      return
+    }
+    const P = residenceCosmetics(owned)
+    for (const [kind, geo, mat] of [["corpo", P.body, body], ["vidro", P.glass, glass]] as const) {
+      if (!geo.count) continue
+      const m = geo.build(`sim3d-residencia-bens-${kind}`, scene, mat)
+      m.position.set(e.anchor[0], e.anchor[1] + LOT_Y, e.anchor[2])
+      m.rotation.y = e.rotY
+      m.metadata = { buildingId: "residencia" }
+      m.receiveShadows = true
+      m.freezeWorldMatrix()
+      if (kind === "corpo") shadows?.addShadowCaster(m, false)
+      cosMeshes.push(m)
+    }
+    shadows?.getShadowMap()?.resetRefreshCounter()
+  }
   const projTmp = new Vector3()
   const projectAnchors = () => {
     const rw = engine.getRenderWidth(), rh = engine.getRenderHeight()
@@ -615,6 +646,7 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
     setLife: (t, c) => life.set(t, c),
     lifeCounts: () => life.counts(),
     setLevels,
+    setCosmetics,
     setProjects,
     projectAnchors,
     focusProject(id) {

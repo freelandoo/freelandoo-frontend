@@ -19,7 +19,9 @@
   "rank": 812,
   "xp": 0,
   "level": 1,
-  "pending_results": false
+  "pending_results": false,
+  "wealth_cents": 85000000,
+  "open_dilemmas": 1
  },
  "buildings": [
   {
@@ -113,11 +115,10 @@
   },
   {
    "id": "fiscalizacao",
-   "sector": "controle",
+   "sector": "fiscalizacao",
    "level": null,
-   "status": "em_breve",
-   "alerts": [],
-   "opens_in": "A9"
+   "status": "funcional",
+   "alerts": []
   },
   {
    "id": "transporte",
@@ -149,11 +150,10 @@
   },
   {
    "id": "residencia",
-   "sector": "residencia",
-   "level": null,
-   "status": "em_breve",
-   "alerts": [],
-   "opens_in": "A9"
+   "sector": "patrimonio",
+   "level": 2,
+   "status": "funcional",
+   "alerts": []
   }
  ],
  "last_tick": {
@@ -227,6 +227,19 @@
   "news": {
    "date": "2027-01-11",
    "headline": "Câmara corta pela metade o pacote de médicos"
+  },
+  "ethics": {
+   "salary_cents": 5400000,
+   "dilemmas": [
+    {
+     "id": "101",
+     "title": "Uma oferta para escolher um contrato mais caro",
+     "building": "hospital",
+     "deadline_month": 11
+    }
+   ],
+   "expired": 0,
+   "audits": []
   }
  },
  "market_projects": [

@@ -270,9 +270,7 @@ function residencia(): Parts {
   B.box(-8, 4.2, -4, 16, 7.6, 10, C.white, C.roof)
   walls(G, -7.6, 4.6, -4.3, 15.6, 7.2, 9.7, C.glassDk)
   for (const x of [-18, -6, 6, 18]) B.prism(x, -9, 0.5, 3.6, 0.18, 6, C.white)
-  // piscina e deque
-  B.rect(-16, 14, 8, 22, 0.12, [0.66, 0.5, 0.36])
-  B.rect(-14, 15, 4, 21, 0.14, C.water)
+  // piscina, jardim, varanda etc. são bens cosméticos (B10): buildings/residence.ts
   // muro baixo e portão
   B.box(-30, 0, -27.5, -4, 1.6, -27, C.white)
   B.box(4, 0, -27.5, 30, 1.6, -27, C.white)

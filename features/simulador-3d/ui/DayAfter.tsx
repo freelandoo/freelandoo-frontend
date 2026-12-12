@@ -8,8 +8,9 @@
 //  - Timeline: o mandato (48 meses) e os dias já vistos neste aparelho.
 
 import { useEffect, useRef, useState } from "react"
-import { CalendarClock, CheckCircle2, Clock3, Factory, Loader2, Newspaper, Sunrise, TrendingDown, TrendingUp, X } from "lucide-react"
+import { CalendarClock, CheckCircle2, Clock3, Factory, Landmark, Loader2, Newspaper, Scale, Sunrise, Wallet, TrendingDown, TrendingUp, X } from "lucide-react"
 import { getTick, type FixtureKey } from "../api"
+import { brl } from "./BuildingPanel"
 import type { BuildingId, CityHud, LastTick, TickStatus } from "../types"
 
 type Tr = (key: string, fallback: string) => string
@@ -58,7 +59,7 @@ export function markTickSeen(sessionId: string, t: LastTick) {
 
 /** Algo para contar? (dia em que o mês andou sem fato nenhum ainda vale o cartão). */
 export function tickHasNews(t: LastTick) {
-  return t.to_month > t.from_month || t.voted.length > 0 || t.completed.length > 0 || t.alerts.length > 0 || (t.resolved?.length ?? 0) > 0 || (t.market_won?.length ?? 0) > 0
+  return t.to_month > t.from_month || t.voted.length > 0 || t.completed.length > 0 || t.alerts.length > 0 || (t.resolved?.length ?? 0) > 0 || (t.market_won?.length ?? 0) > 0 || (t.ethics?.dilemmas.length ?? 0) > 0 || (t.ethics?.audits.length ?? 0) > 0
 }
 
 // ── resultados pendentes ─────────────────────────────────────────────────────
@@ -125,6 +126,7 @@ export function DaySummary({
   onGo,
   onOpenProposal,
   onOpenNews,
+  onOpenDilemma,
   onClose,
   tr,
 }: {
@@ -133,9 +135,12 @@ export function DaySummary({
   onGo: (id: BuildingId) => void
   onOpenProposal: (id: string) => void
   onOpenNews?: () => void
+  /** B10: abrir a folha de um dilema novo. */
+  onOpenDilemma?: (id: string) => void
   onClose: () => void
   tr: Tr
 }) {
+  const eth = tick.ethics
   const res = (r: "approved" | "rejected" | "amended") =>
     r === "approved" ? tr("sim3dOpApproved", "Aprovada") : r === "rejected" ? tr("sim3dOpRejected", "Rejeitada") : tr("sim3dOpAmended", "Aprovada com emenda")
   const pop = tick.population
@@ -203,6 +208,40 @@ export function DaySummary({
                 <span className="min-w-0 flex-1 truncate font-bold">{c.code}</span>
               </Row>
             ))}
+          </Block>
+        )}
+        {eth && (eth.dilemmas.length > 0 || eth.audits.length > 0 || eth.expired > 0 || eth.salary_cents > 0) && (
+          <Block title={tr("sim3dDayEthics", "Patrimônio e fiscalização")}>
+            {eth.dilemmas.map((d) => (
+              <Row key={d.id} onClick={onOpenDilemma ? () => onOpenDilemma(d.id) : () => onGo("residencia")} data={`day-dilemma-${d.id}`}>
+                <Scale className="h-3.5 w-3.5 shrink-0" style={{ color: GOLD }} />
+                <span className="min-w-0 flex-1 truncate">
+                  <b>{tr("sim3dDayDilemma", "Decisão pessoal")}</b> · {d.title}
+                </span>
+              </Row>
+            ))}
+            {eth.audits.map((a) => (
+              <Row key={a.id} onClick={() => onGo("fiscalizacao")}>
+                <Landmark className="h-3.5 w-3.5 shrink-0" style={{ color: a.status === "responsabilizado" ? "#E74C3C" : GOLD }} />
+                <span className="min-w-0 flex-1 truncate">
+                  {a.status === "responsabilizado" ? tr("sim3dDayAuditResp", "A fiscalização responsabilizou um benefício irregular") : tr("sim3dDayAuditNone", "Uma auditoria fechou sem apurar (o registro fica)")}
+                </span>
+              </Row>
+            ))}
+            {eth.expired > 0 && (
+              <Row>
+                <Clock3 className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                <span className="min-w-0 flex-1 truncate">{tr("sim3dDayExpired", "Decisões com prazo vencido (valem como recusa)")}: {eth.expired}</span>
+              </Row>
+            )}
+            {eth.salary_cents > 0 && (
+              <Row onClick={() => onGo("residencia")}>
+                <Wallet className="h-3.5 w-3.5 shrink-0 text-[#2ECC71]" />
+                <span className="min-w-0 flex-1 truncate">
+                  {tr("sim3dDaySalary", "Salário fictício do cargo")}: <b>+{brl(eth.salary_cents)}</b>
+                </span>
+              </Row>
+            )}
           </Block>
         )}
         {(tick.market_won?.length ?? 0) > 0 && (

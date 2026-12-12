@@ -8,11 +8,12 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { AlertTriangle, FilePen, Loader2, Scale, X } from "lucide-react"
 import { getSector, postPreview, postProposal, type ApiError, type FixtureKey } from "../api"
-import type { BuildingId, CityAlert, CityBuilding, MetricColor, NewsEdition, PreviewResult, Proposal, SectorView } from "../types"
+import type { BuildingId, CityAlert, Dilemma, CityBuilding, MetricColor, NewsEdition, PreviewResult, Proposal, SectorView } from "../types"
 import { LegislativoBody } from "./LegislativoPanel"
 import { SectorBody } from "./SectorBody"
 import { MarketBody } from "./MarketPanel"
 import { NewsBody, PopulationBody } from "./Newspaper"
+import { FiscalBody, ResidenceBody } from "./Ethics"
 import { SEV_BG, SEV_FG } from "./AlertMarkers"
 
 type Tr = (key: string, fallback: string) => string
@@ -95,6 +96,9 @@ export type LegHooks = {
   reloadKey: number
   /** B9: abrir uma edição do jornal. */
   onOpenNews: (e: NewsEdition) => void
+  /** B10: abrir a folha de um dilema; ir a outro prédio. */
+  onOpenDilemma: (d: Dilemma) => void
+  onGo: (id: BuildingId) => void
 }
 
 export function BuildingPanel({
@@ -121,8 +125,8 @@ export function BuildingPanel({
   const hasMarket = id === "polo_industrial" || id === "centro_comercial"
   const [tab, setTab] = useState<"setor" | "empresas">(initialTab ?? "setor")
   // prédio "em breve" no /me/city nem chama o setor (evita 404 à toa)
-  // praça e imprensa têm corpo próprio (B9); o resto lê o setor
-  const special = id === "praca" || id === "imprensa"
+  // praça e imprensa (B9), residência e fiscalização (B10) têm corpo próprio; o resto lê o setor
+  const special = id === "praca" || id === "imprensa" || id === "residencia" || id === "fiscalizacao"
   const sector = building?.status === "em_breve" || special ? undefined : SECTOR_OF[id]
   const specialOpen = special && building?.status !== "em_breve"
   const [view, setView] = useState<SectorView | null>(null)
@@ -218,6 +222,8 @@ export function BuildingPanel({
         {isLeg && <LegislativoBody fixture={fixture} focusId={leg.focusId} reloadKey={leg.reloadKey} onOpenDoc={leg.onOpenDoc} onChanged={leg.onChanged} tr={tr} />}
         {specialOpen && id === "praca" && <PopulationBody fixture={fixture} tr={tr} />}
         {specialOpen && id === "imprensa" && <NewsBody fixture={fixture} onOpen={leg.onOpenNews} tr={tr} />}
+        {specialOpen && id === "residencia" && <ResidenceBody fixture={fixture} reloadKey={leg.reloadKey} onOpenDilemma={leg.onOpenDilemma} onChanged={leg.onChanged} onGo={leg.onGo} tr={tr} />}
+        {specialOpen && id === "fiscalizacao" && <FiscalBody fixture={fixture} reloadKey={leg.reloadKey} onOpenDilemma={leg.onOpenDilemma} tr={tr} />}
         {((!sector && !isLeg && !specialOpen) || err?.code === "setor_em_breve") && (
           <p className="opacity-80">{tr("sim3dSoonAny", "Este prédio abre numa próxima fase do simulador.")}</p>
         )}

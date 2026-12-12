@@ -7,8 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { List, Loader2, MapPin, Maximize2, Trophy } from "lucide-react"
 import { PageBackLink } from "@/components/tabloide"
 import { useTranslations } from "@/components/i18n/I18nProvider"
-import type { BuildingId, LastTick, MeCity, NewsEdition, Proposal } from "./types"
-import { FIXTURES, fixtureFromUrl, fixturesAllowed, getMeCity, getMyResult, prevSeason, type FixtureKey } from "./api"
+import type { BuildingId, Dilemma, LastTick, MeCity, NewsEdition, Proposal } from "./types"
+import { FIXTURES, fixtureFromUrl, fixturesAllowed, getDilemmas, getMeCity, getMyResult, getWallet, prevSeason, type FixtureKey } from "./api"
 import { SCENE_REGISTRY } from "./scene/registry"
 import type { CityHandle, CityStats } from "./scene/city"
 import { AlertMarkers } from "./ui/AlertMarkers"
@@ -18,6 +18,7 @@ import { ProposalModal } from "./ui/ProposalModal"
 import { DaySummary, PendingBadge, Timeline, markTickSeen, tickSeen } from "./ui/DayAfter"
 import { ProjectChips } from "./ui/MarketPanel"
 import { NewspaperModal } from "./ui/Newspaper"
+import { DilemmaChip, DilemmaSheet } from "./ui/Ethics"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -82,6 +83,9 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   const [panelTab, setPanelTab] = useState<"setor" | "empresas">("setor")
   // B9: jornal aberto (edition null = buscar a mais nova)
   const [news, setNews] = useState<{ edition: NewsEdition | null } | null>(null)
+  // B10: folha do dilema aberta; bens da residência (aparecem na casa em 3D)
+  const [dilemma, setDilemma] = useState<Dilemma | null>(null)
+  const [owned, setOwned] = useState<string[]>([])
 
   // dados: fixture (só fora de produção) ou a API
   useEffect(() => {
@@ -114,6 +118,26 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
       cancelled = true
     }
   }, [seasonId, fixture])
+
+  // bens da residência: a carteira é do usuário; só lê quando a sessão tem patrimônio
+  const hasWealth = data?.hud?.wealth_cents != null
+  const residenceLevel = data?.buildings.find((b) => b.id === "residencia")?.level ?? null
+  useEffect(() => {
+    if (!hasWealth) {
+      setOwned([])
+      return
+    }
+    let cancelled = false
+    getWallet(fixture)
+      .then((w) => !cancelled && setOwned(w.cosmetics.filter((c) => c.owned).map((c) => c.key)))
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [hasWealth, residenceLevel, fixture, cityReload])
+  useEffect(() => {
+    city?.setCosmetics(owned)
+  }, [city, owned])
 
   // cartão do dia seguinte: o último tique que este aparelho ainda não mostrou
   const sessionId = data?.session?.id ?? null
@@ -210,6 +234,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return
       if (doc) setDoc(null)
+      else if (dilemma) setDilemma(null)
       else if (news) setNews(null)
       else if (day) closeDay()
       else if (timelineOpen) setTimelineOpen(false)
@@ -218,7 +243,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [go, rankSeason, doc, day, closeDay, timelineOpen, news])
+  }, [go, rankSeason, doc, day, closeDay, timelineOpen, news, dilemma])
 
   // escrita no back anda a sessão até hoje: relê HUD e prédios
   const onLegChanged = useCallback(() => {
@@ -235,7 +260,21 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
     focusId: legFocus,
     reloadKey: legReload,
     onOpenNews: (e: NewsEdition) => setNews({ edition: e }),
+    onOpenDilemma: (d: Dilemma) => setDilemma(d),
+    onGo: (id: BuildingId) => go(id),
   }
+  const openDilemmaById = useCallback(
+    (id: string) => {
+      getDilemmas(fixture)
+        .then((l) => {
+          const d = l.items.find((x) => x.id === id)
+          if (d) setDilemma(d)
+          else go("residencia")
+        })
+        .catch(() => go("residencia"))
+    },
+    [fixture, go],
+  )
   // protocolado: a câmera vai à Câmara e a pauta abre na proposta
   const onProtocolled = useCallback(
     (p: Proposal) => {
@@ -290,7 +329,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           </p>
           <p className="text-sm font-black leading-tight">{name ?? tr("sim3dSubtitle", "Da Prefeitura à Presidência")}</p>
         </div>
-        <div className={`${PANEL} pointer-events-auto grid grid-cols-3 gap-x-3 gap-y-0.5 px-3 py-2 text-[11px] sm:grid-cols-5`}>
+        <div className={`${PANEL} pointer-events-auto grid grid-cols-3 gap-x-3 gap-y-0.5 px-3 py-2 text-[11px] sm:grid-cols-6`}>
           <button
             type="button"
             onClick={() => setTimelineOpen(true)}
@@ -316,8 +355,22 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           >
             <HudCell label={tr("sim3dRank", "Ranking")} value={hud?.rank ? `#${hud.rank}` : "—"} />
           </button>
+          <button
+            type="button"
+            onClick={() => go("residencia")}
+            className="fl-sharp -m-0.5 min-w-0 p-0.5 text-left outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#F2B705]"
+            aria-label={tr("sim3dWealthOpen", "Abrir a residência e o patrimônio")}
+            data-sim3d="hud-wealth"
+          >
+            <HudCell
+              label={tr("sim3dWealth", "Patrimônio")}
+              value={hud?.wealth_cents != null ? brl(hud.wealth_cents) : "—"}
+              hint={tr("sim3dWealthHint", "Patrimônio virtual legítimo: fictício, sem conversão para dinheiro real e fora da nota de governo")}
+            />
+          </button>
         </div>
         <PendingBadge hud={hud} fixture={fixture} onPublished={() => setCityReload((n) => n + 1)} tr={tr} />
+        <DilemmaChip count={hud?.open_dilemmas ?? 0} fixture={fixture} onOpen={setDilemma} tr={tr} />
       </div>
 
       {ready && data && <AlertMarkers city={city} buildings={data.buildings} selected={selected} onSelect={go} tr={tr} />}
@@ -368,6 +421,10 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
             closeDay()
             setNews({ edition: null })
           }}
+          onOpenDilemma={(id) => {
+            closeDay()
+            openDilemmaById(id)
+          }}
           onClose={closeDay}
           tr={tr}
         />
@@ -379,6 +436,21 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           onClose={() => setNews(null)}
           onGo={(id) => {
             setNews(null)
+            go(id)
+          }}
+          tr={tr}
+        />
+      )}
+      {dilemma && !doc && (
+        <DilemmaSheet
+          key={dilemma.id}
+          dilemma={dilemma}
+          fixture={fixture}
+          nameOf={nameOf}
+          onClose={() => setDilemma(null)}
+          onChanged={onLegChanged}
+          onGo={(id) => {
+            setDilemma(null)
             go(id)
           }}
           tr={tr}
