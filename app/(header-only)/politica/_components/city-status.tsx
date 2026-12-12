@@ -349,7 +349,9 @@ function IndicatorRow({ ind }: { ind: IndicatorView }) {
           {ind.value != null ? fmtValue(ind.value, ind.unit, locale) : <span className="text-[#9AA6B5]">{pending
                 ? ind.source?.status === "no_national_source"
                   ? tr("sourceNoNational", "Sem fonte nacional")
-                  : tr("sourcePending", "Fonte pendente")
+                  : ind.source?.status === "no_state_source"
+                    ? tr("sourceNoState", "Sem fonte no estado")
+                    : tr("sourcePending", "Fonte pendente")
                 : tr("noValue", "Sem dados")}</span>}
           {ind.year != null && <span className="ml-1 text-[11px] text-[#9AA6B5]">{ind.year}</span>}
         </span>
@@ -390,6 +392,7 @@ function IndicatorRow({ ind }: { ind: IndicatorView }) {
               {ind.source.status === "needs_key" && ` · ${tr("sourceNeedsKey", "aguardando credencial")}`}
               {ind.source.status === "pending" && ` · ${tr("sourceNotConnected", "ainda não conectada")}`}
               {ind.source.status === "no_national_source" && ` · ${tr("sourceNoNationalHint", "não existe base nacional; só o documento de cada cidade")}`}
+              {ind.source.status === "no_state_source" && ` · ${tr("sourceNoStateHint", "o governo deste estado não publica este número por município em formato aberto")}`}
             </p>
           )}
         </div>

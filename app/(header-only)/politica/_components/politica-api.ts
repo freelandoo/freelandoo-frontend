@@ -53,7 +53,7 @@ export type IndicatorView = {
   direction: "higher" | "lower" | "none"
   rule: { green: number; yellow: number; version: number } | null
   method: string
-  source: { key: string; name: string; status: "active" | "needs_key" | "pending" | "no_national_source"; url: string } | null
+  source: { key: string; name: string; status: "active" | "needs_key" | "pending" | "no_national_source" | "no_state_source"; url: string } | null
   source_ref: string | null
 }
 

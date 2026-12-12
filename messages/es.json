@@ -19175,7 +19175,9 @@
     "simNoCityProfile": "Pon el municipio donde vives en tu perfil: ahí empieza tu juego.",
     "sourceNoNational": "Sin fuente nacional",
     "sourceNoNationalHint": "no existe base nacional; solo el documento de cada ciudad",
-    "spendingPeople": "personas"
+    "spendingPeople": "personas",
+    "sourceNoState": "Sin fuente en el estado",
+    "sourceNoStateHint": "el gobierno de este estado no publica este dato por municipio en formato abierto"
   },
   "HomeV2": {
     "navCity": "Tu ciudad",

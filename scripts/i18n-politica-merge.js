@@ -146,6 +146,12 @@ const POLITICA = {
   sourcePending: ["Fonte pendente", "Source pending", "Fuente pendiente"],
   sourceNoNational: ["Sem fonte nacional", "No national source", "Sin fuente nacional"],
   spendingPeople: ["pessoas", "people", "personas"],
+  sourceNoState: ["Sem fonte no estado", "No source in this state", "Sin fuente en el estado"],
+  sourceNoStateHint: [
+    "o governo deste estado não publica este número por município em formato aberto",
+    "this state's government does not publish this figure by municipality in an open format",
+    "el gobierno de este estado no publica este dato por municipio en formato abierto",
+  ],
   sourceNoNationalHint: [
     "não existe base nacional; só o documento de cada cidade",
     "there is no national database; only each city's own document",
