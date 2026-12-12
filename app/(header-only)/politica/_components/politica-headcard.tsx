@@ -83,7 +83,7 @@ export function PoliticaHeadcard({
         key: "simulador",
         icon: Gamepad,
         label: tr("pillSimulador", "Simulador"),
-        ariaLabel: tr("pillSimuladorAria", "Simulador de Governo (em preparação)"),
+        ariaLabel: tr("pillSimuladorAria", "Simulador de Governo: governe uma cópia da sua cidade"),
         bg: GOLD,
         bgHover: "#D9A200",
         fg: "#0B0B0D",

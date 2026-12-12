@@ -151,4 +151,92 @@ export const politicsApi = {
       starting_municipio: Residence | null
       rules: string[]
     }>("/simulator"),
+  simModel: () => call<SimModel>("/simulator/model"),
+  simMe: () => call<SimMe>("/simulator/me"),
+  simEnroll: () => call<SimMe>("/simulator/enroll", { method: "POST", body: "{}" }),
+  simDecide: (d: SimDecisions) => call<SimMe>("/simulator/me/decisions", { method: "PUT", body: JSON.stringify(d) }),
+}
+
+// ─── Simulador de Governo (fatia 4) ─────────────────────────────────────────
+export type SimDecisions = {
+  shares: Record<string, number>
+  taxDelta: number
+  programs: string[]
+  eventChoice: string | null
+}
+
+export type SimIndicator = {
+  key: string
+  start: number | null
+  now: number | null
+  color: StatusColor
+  direction: "higher" | "lower"
+  rule: { green: number; yellow: number }
+}
+
+export type SimSession = {
+  id: string
+  cod_municipio: number
+  municipio: { nome: string; uf: string }
+  month: number
+  target_month: number
+  months: number
+  budget: Record<string, { annual: number; estimated: boolean; share: number }>
+  decisions: SimDecisions
+  indicators: SimIndicator[]
+  programs: Record<string, { start: number; stop: number | null }>
+  pending_event: { key: string; month: number; options: string[] } | null
+  events: { month: number; key: string; choice: string; resolvedAt: number }[]
+  penalties: { total: number; kinds: Record<string, number> }
+  economy: { pib_index: number; trend_index: number }
+  result: {
+    score: number
+    gross: number
+    penalty: number
+    components: Record<string, number | null>
+    indicators: Record<string, number>
+    auditHash: string
+  }
+}
+
+export type SimSeason = { id: string; starts_at: string; ends_at: string; model_version: string }
+
+export type SimMe = {
+  season: SimSeason
+  session: SimSession | null
+  can_enroll?: boolean
+  starting_municipio?: Residence | null
+}
+
+export type SimProgramEffect = { to: string; bands: number; lag: number; ramp: number }
+export type SimProgram = {
+  key: string
+  competence: string
+  setup: number
+  setupMonths: number
+  upkeep: number
+  cashIn?: number
+  ownRevenue?: number
+  gdp?: number
+  effects: SimProgramEffect[]
+}
+export type SimEventOption = {
+  key: string
+  cost?: number
+  cashIn?: number
+  debt?: number
+  penalty?: number
+  shock?: Record<string, number>
+}
+export type SimModel = {
+  version: string
+  envelopes: { key: string; defaultShare: number }[]
+  floors: Record<string, number>
+  limits: { pessoalRcl: number; deficitPct: number; maquinaMinOfBase: number; maquinaEfficiencyOfBase: number; tolerance: number }
+  relationships: { from: string; to: string; perBand: number; lag: number }[]
+  economy: { maxTaxDelta: number; trend: number }
+  programs: SimProgram[]
+  events: { key: string; weight: number; options: SimEventOption[] }[]
+  score_weights: Record<string, number>
+  calibration_notes: string
 }
