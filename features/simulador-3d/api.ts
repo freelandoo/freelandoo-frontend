@@ -6,7 +6,7 @@
 
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { getToken } from "@/lib/auth"
-import type { MeCity, PreviewChanges, PreviewResult, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
+import type { MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
 
 export const FIXTURES = ["pequena", "industrial"] as const
 export type FixtureKey = (typeof FIXTURES)[number]
@@ -135,4 +135,34 @@ export async function getMyResult(season: string | null, fixture: FixtureKey | n
 export function prevSeason(id: string): string {
   const [y, m] = id.split("-").map(Number)
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`
+}
+
+// ── Legislativo (A4) ─────────────────────────────────────────────────────────
+
+const devFixture = (f: FixtureKey | null) => process.env.NODE_ENV !== "production" && !!f
+
+/** Propostas do jogador (mais nova primeiro) e a reserva de caixa. */
+export async function getProposals(fixture: FixtureKey | null): Promise<ProposalList> {
+  if (devFixture(fixture)) {
+    if (fixture === "industrial") return { model_version: "2027.1", legislative_available: false, month: 23, items: [], reserve: null }
+    return structuredClone((await import("./fixtures/legis")).list())
+  }
+  return call<ProposalList>("/me/proposals")
+}
+
+/** Gera o documento (rascunho `generated`; ato sai autorizado na hora). */
+export async function postProposal(
+  body: { kind: ProposalKind; sector: string; changes: ProposalChanges; client_key?: string },
+  fixture: FixtureKey | null,
+): Promise<Proposal> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/legis")).create(body.kind, body.changes))
+  return (await call<{ proposal: Proposal }>("/me/proposals", { method: "POST", body })).proposal
+}
+
+export type ProposalAction = "submit" | "withdraw" | "accept-amendment"
+
+/** Protocolar, retirar ou aceitar a emenda da Câmara. */
+export async function proposalAction(id: string, action: ProposalAction, fixture: FixtureKey | null): Promise<Proposal> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/legis")).act(id, action))
+  return (await call<{ proposal: Proposal }>(`/me/proposals/${encodeURIComponent(id)}/${action}`, { method: "POST", body: {} })).proposal
 }

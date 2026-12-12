@@ -6,9 +6,10 @@
 // abrem na fatia de setores e mostram "em breve".
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { AlertTriangle, Loader2, Scale, X } from "lucide-react"
-import { getSector, postPreview, type ApiError, type FixtureKey } from "../api"
-import type { BuildingId, CityAlert, CityBuilding, MetricColor, PreviewResult, SectorView } from "../types"
+import { AlertTriangle, FilePen, Loader2, Scale, X } from "lucide-react"
+import { getSector, postPreview, postProposal, type ApiError, type FixtureKey } from "../api"
+import type { BuildingId, CityAlert, CityBuilding, MetricColor, PreviewResult, Proposal, SectorView } from "../types"
+import { LegislativoBody } from "./LegislativoPanel"
 import { SEV_BG, SEV_FG } from "./AlertMarkers"
 
 type Tr = (key: string, fallback: string) => string
@@ -41,11 +42,22 @@ export function statusLabel(tr: Tr, s: string | undefined) {
       return tr("sim3dStSaturado", "Lotado")
     case "sem_dados":
       return tr("sim3dStSemDados", "Sem dados")
+    case "funcional":
+      return tr("sim3dStFuncional", "Funcionando")
     case "em_breve":
       return tr("sim3dStEmBreve", "Em breve")
     default:
       return s ?? "—"
   }
+}
+
+/** Ganchos do Legislativo (B5): rascunho gerado, folha aberta, pauta recarregada. */
+export type LegHooks = {
+  onDraft: (p: Proposal) => void
+  onOpenDoc: (p: Proposal) => void
+  onChanged: () => void
+  focusId: string | null
+  reloadKey: number
 }
 
 export function BuildingPanel({
@@ -54,6 +66,7 @@ export function BuildingPanel({
   building,
   fixture,
   onClose,
+  leg,
   tr,
 }: {
   id: BuildingId
@@ -61,8 +74,10 @@ export function BuildingPanel({
   building: CityBuilding | undefined
   fixture: FixtureKey | null
   onClose: () => void
+  leg: LegHooks
   tr: Tr
 }) {
+  const isLeg = id === "legislativo"
   const sector = OPEN_SECTOR[id]
   const [view, setView] = useState<SectorView | null>(null)
   const [err, setErr] = useState<ApiError | null>(null)
@@ -102,7 +117,7 @@ export function BuildingPanel({
       <header className="flex items-start gap-2 border-b-2 border-[#0B0B0D] px-3 py-2">
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.18em]" style={{ color: GOLD }}>
-            {sector ? tr("sim3dSector_saude", "Saúde") : tr("sim3dBuilding", "Prédio")}
+            {isLeg ? tr("sim3dLegislative", "Legislativo") : sector ? tr("sim3dSector_saude", "Saúde") : tr("sim3dBuilding", "Prédio")}
           </p>
           <h2 ref={headRef} tabIndex={-1} className="truncate text-base font-black leading-tight outline-none">
             {name}
@@ -131,7 +146,8 @@ export function BuildingPanel({
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-2 text-xs">
         {alerts.length > 0 && <AlertList alerts={alerts} tr={tr} />}
 
-        {!sector && (
+        {isLeg && <LegislativoBody fixture={fixture} focusId={leg.focusId} reloadKey={leg.reloadKey} onOpenDoc={leg.onOpenDoc} onChanged={leg.onChanged} tr={tr} />}
+        {!sector && !isLeg && (
           <p className="opacity-80">
             {tr("sim3dSoon", "Este setor abre numa próxima fase do simulador. Por enquanto, o hospital é o prédio que você administra.")}
           </p>
@@ -148,7 +164,7 @@ export function BuildingPanel({
               : tr("sim3dSectorError", "Não deu para ler o hospital agora. Tente de novo em instantes.")}
           </p>
         )}
-        {view && <HealthBody view={view} fixture={fixture} tr={tr} />}
+        {view && <HealthBody view={view} fixture={fixture} onDraft={leg.onDraft} tr={tr} />}
       </div>
     </section>
   )
@@ -186,7 +202,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-function HealthBody({ view, fixture, tr }: { view: SectorView; fixture: FixtureKey | null; tr: Tr }) {
+function HealthBody({ view, fixture, onDraft, tr }: { view: SectorView; fixture: FixtureKey | null; onDraft: (p: Proposal) => void; tr: Tr }) {
   const occ = view.demand.occupancy
   const labelOf = useMemo(() => new Map(view.metrics.map((m) => [m.key, m.label])), [view.metrics])
   return (
@@ -242,7 +258,7 @@ function HealthBody({ view, fixture, tr }: { view: SectorView; fixture: FixtureK
 
       <Section title={tr("sim3dActions", "Ações do hospital")}>
         {view.actions_available ? (
-          <ActionsPreview view={view} fixture={fixture} labelOf={labelOf} tr={tr} />
+          <ActionsPreview view={view} fixture={fixture} labelOf={labelOf} onDraft={onDraft} tr={tr} />
         ) : (
           <p className="opacity-80">{tr("sim3dActionsSoon", "As ações do hospital começam na temporada de janeiro. Nesta temporada, a saúde se mexe pelo orçamento, no modo lista.")}</p>
         )}
@@ -260,7 +276,19 @@ function Fact({ label, value }: { label: string; value: string }) {
   )
 }
 
-function ActionsPreview({ view, fixture, labelOf, tr }: { view: SectorView; fixture: FixtureKey | null; labelOf: Map<string, string>; tr: Tr }) {
+function ActionsPreview({
+  view,
+  fixture,
+  labelOf,
+  onDraft,
+  tr,
+}: {
+  view: SectorView
+  fixture: FixtureKey | null
+  labelOf: Map<string, string>
+  onDraft: (p: Proposal) => void
+  tr: Tr
+}) {
   const initial = useMemo(() => view.actions.filter((a) => a.active).map((a) => a.key), [view.actions])
   const [picked, setPicked] = useState<string[]>(initial)
   const [res, setRes] = useState<PreviewResult | null>(null)
@@ -270,6 +298,37 @@ function ActionsPreview({ view, fixture, labelOf, tr }: { view: SectorView; fixt
   useEffect(() => () => abortRef.current?.abort(), [])
 
   const changed = picked.length !== initial.length || picked.some((k) => !initial.includes(k))
+  const [drafting, setDrafting] = useState(false)
+  const [draftErr, setDraftErr] = useState<string | null>(null)
+  // a proposta liga (`actions`) e desliga (`actions_off`): só a diferença
+  const on = picked.filter((k) => !initial.includes(k))
+  const off = initial.filter((k) => !picked.includes(k))
+  const needsLaw = [...on, ...off].some((k) => view.actions.find((a) => a.key === k)?.requires_law)
+  const draft = async () => {
+    setDrafting(true)
+    setDraftErr(null)
+    try {
+      const p = await postProposal(
+        {
+          kind: needsLaw ? "pl" : "ato",
+          sector: view.sector,
+          changes: { ...(on.length ? { actions: on } : {}), ...(off.length ? { actions_off: off } : {}) },
+          client_key: `${view.sector}:${view.month}:${[...on].sort().join(",")}|${[...off].sort().join(",")}`,
+        },
+        fixture,
+      )
+      onDraft(p)
+    } catch (e) {
+      const ae = e as ApiError
+      setDraftErr(
+        ae.code === "legislativo_indisponivel_no_modelo"
+          ? tr("sim3dLegSoon", "A Câmara começa a votar na temporada de janeiro. Nesta temporada, as decisões são tomadas direto no modo lista.")
+          : ae.message || tr("sim3dErrAction", "Não deu certo agora. Tente de novo."),
+      )
+    } finally {
+      setDrafting(false)
+    }
+  }
   const toggle = (k: string) => {
     setRes(null)
     setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))
@@ -331,6 +390,19 @@ function ActionsPreview({ view, fixture, labelOf, tr }: { view: SectorView; fixt
         {busy && <Loader2 className="h-4 w-4 animate-spin" />}
         {tr("sim3dSimulate", "Simular 12 meses")}
       </button>
+      {changed && (
+        <button
+          type="button"
+          onClick={draft}
+          disabled={drafting}
+          data-sim3d="draft"
+          className="fl-sharp flex w-full items-center justify-center gap-1.5 border-2 border-[#0B0B0D] bg-[#F5F1E8] px-3 py-1.5 text-sm font-extrabold text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D] disabled:opacity-60"
+        >
+          {drafting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FilePen className="h-4 w-4" />}
+          {needsLaw ? tr("sim3dDraftPl", "Escrever projeto de lei") : tr("sim3dDraftAct", "Assinar portaria")}
+        </button>
+      )}
+      {draftErr && <p className="font-bold text-[#E74C3C]">{draftErr}</p>}
       <p className="text-[10px] opacity-60">
         {changed
           ? tr("sim3dPreviewNote", "Prévia: nada é gravado. Ligar a ação de verdade passa pela Câmara (ações com balança precisam de lei).")

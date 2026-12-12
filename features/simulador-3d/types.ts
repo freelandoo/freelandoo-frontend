@@ -199,3 +199,124 @@ export type SeasonResult = {
   positions: Record<RankingScope, number | null>
   totals: Record<RankingScope, number>
 }
+
+// ── Legislativo (A4): GET/POST /me/proposals ─────────────────────────────────
+
+export type ProposalKind = "pl" | "orcamento" | "ato"
+export type ProposalStatus =
+  | "draft"
+  | "generated"
+  | "submitted"
+  | "frozen"
+  | "validating"
+  | "approved"
+  | "rejected"
+  | "amended"
+  | "accepted"
+  | "executing"
+  | "completed"
+  | "cancelled"
+
+export type ProposalChanges = {
+  shares?: Record<string, number>
+  taxDelta?: number
+  programs?: string[]
+  actions?: string[]
+  programs_off?: string[]
+  actions_off?: string[]
+}
+
+export type ProposalItem = {
+  key: string
+  label: string
+  cost_initial_cents: number
+  cost_recurring_cents: number
+  setup_months: number
+  lag_months: number
+  requires_law: boolean
+  off?: boolean
+}
+
+export type ProposalDocument = {
+  selo: string
+  tipo: string
+  codigo: string
+  numero: number
+  revisao: number
+  emenda_de?: string
+  casa: string | null
+  autor: { cargo: string; municipio: string }
+  temporada: string
+  mes_simulado: number
+  setor: string
+  ementa: string
+  artigos: { numero: number; texto: string }[]
+  justificativa: string
+  valores: {
+    custo_inicial_cents: number
+    custo_mensal_cents: number
+    itens: ProposalItem[]
+    envelopes: { key: string; label: string; from: number; to: number; delta_monthly_cents: number }[]
+    tributo: { from: number; to: number } | null
+  }
+}
+
+export type GateCode = "competencia" | "conflito" | "piso_educacao" | "piso_saude" | "orcamento_valido" | "caixa"
+
+export type ProposalOpinion = {
+  result: "approved" | "rejected" | "amended"
+  month: number
+  model_version: string
+  gates: { code: GateCode; ok: boolean; message: string }[]
+  score: {
+    total: number
+    threshold: number
+    amend_floor: number
+    components: { key: "viabilidade" | "magnitude" | "coerencia" | "apoio"; value: number; weight: number; origin: string; why: string }[]
+  } | null
+  reasons: string[]
+  capacity: { cash_cents: number; credit_cents: number; reserved_cents: number; available_cents: number; committed_before_cents: number }
+  cost?: unknown
+  route?: string
+  hash: string
+}
+
+export type Proposal = {
+  id: string
+  number: number
+  code: string
+  kind: ProposalKind
+  sector: string
+  status: ProposalStatus
+  changes: ProposalChanges
+  document: ProposalDocument
+  document_hash: string
+  revision: number
+  revisions: { revision: number; hash: string; at: string }[]
+  amendment: { changes: ProposalChanges; document: ProposalDocument; hash: string; proposed_at: string; accepted_at?: string | null } | null
+  opinion: ProposalOpinion | null
+  trail: { from: string | null; to: string; at: string; month: number; note?: string }[]
+  cost_initial_cents: number
+  cost_monthly_cents: number
+  created_month: number
+  executed_month: number | null
+  submitted_at: string | null
+  voted_at: string | null
+  created_at: string
+}
+
+export type ProposalReserve = {
+  cash_cents: number
+  credit_cents: number
+  reserved_cents: number
+  available_cents: number
+  provisional_cents: number
+}
+
+export type ProposalList = {
+  model_version: string
+  legislative_available: boolean
+  month: number
+  items: Proposal[]
+  reserve: ProposalReserve | null
+}

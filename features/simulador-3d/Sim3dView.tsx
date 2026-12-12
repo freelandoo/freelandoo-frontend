@@ -7,13 +7,14 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { List, Loader2, MapPin, Maximize2, Trophy } from "lucide-react"
 import { PageBackLink } from "@/components/tabloide"
 import { useTranslations } from "@/components/i18n/I18nProvider"
-import type { BuildingId, MeCity } from "./types"
+import type { BuildingId, MeCity, Proposal } from "./types"
 import { FIXTURES, fixtureFromUrl, fixturesAllowed, getMeCity, getMyResult, prevSeason, type FixtureKey } from "./api"
 import { SCENE_REGISTRY } from "./scene/registry"
 import type { CityHandle, CityStats } from "./scene/city"
 import { AlertMarkers } from "./ui/AlertMarkers"
 import { BuildingPanel, brl } from "./ui/BuildingPanel"
 import { RankingPanel } from "./ui/RankingPanel"
+import { ProposalModal } from "./ui/ProposalModal"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -65,6 +66,11 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   // ranking: null = fechado; string = temporada aberta ("" = a atual)
   const [rankSeason, setRankSeason] = useState<string | null>(null)
   const [seasonEnd, setSeasonEnd] = useState<string | null>(null)
+  // Legislativo (B5): folha aberta, proposta em foco na Câmara, recarga da pauta
+  const [doc, setDoc] = useState<{ p: Proposal; fresh: boolean } | null>(null)
+  const [legFocus, setLegFocus] = useState<string | null>(null)
+  const [legReload, setLegReload] = useState(0)
+  const [cityReload, setCityReload] = useState(0)
 
   // dados: fixture (só fora de produção) ou a API
   useEffect(() => {
@@ -76,7 +82,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
     return () => {
       cancelled = true
     }
-  }, [fixture])
+  }, [fixture, cityReload])
 
   // fim de temporada: a anterior fechou e o jogador ainda não viu o resultado
   const seasonId = data?.session?.season_id ?? null
@@ -156,16 +162,42 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
     cityRef.current?.focus(id)
   }, [])
 
-  // Esc fecha o ranking; sem ranking aberto, volta ao panorama
+  // Esc fecha a folha, depois o ranking; sem nada aberto, volta ao panorama
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return
-      if (rankSeason != null) setRankSeason(null)
+      if (doc) setDoc(null)
+      else if (rankSeason != null) setRankSeason(null)
       else go(null)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [go, rankSeason])
+  }, [go, rankSeason, doc])
+
+  // escrita no back anda a sessão até hoje: relê HUD e prédios
+  const onLegChanged = useCallback(() => {
+    setLegReload((n) => n + 1)
+    setCityReload((n) => n + 1)
+  }, [])
+  const leg = {
+    onDraft: (p: Proposal) => {
+      setDoc({ p, fresh: true })
+      onLegChanged()
+    },
+    onOpenDoc: (p: Proposal) => setDoc({ p, fresh: false }),
+    onChanged: onLegChanged,
+    focusId: legFocus,
+    reloadKey: legReload,
+  }
+  // protocolado: a câmera vai à Câmara e a pauta abre na proposta
+  const onProtocolled = useCallback(
+    (p: Proposal) => {
+      setDoc(null)
+      setLegFocus(p.id)
+      go("legislativo")
+    },
+    [go],
+  )
 
   const hud = data?.hud ?? null
   const alertsOf = (id: BuildingId) => data?.buildings.find((b) => b.id === id)?.alerts.length ?? 0
@@ -247,6 +279,20 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           building={data?.buildings.find((b) => b.id === selected)}
           fixture={fixture}
           onClose={() => go(null)}
+          leg={leg}
+          tr={tr}
+        />
+      )}
+
+      {doc && (
+        <ProposalModal
+          key={doc.p.id}
+          proposal={doc.p}
+          fresh={doc.fresh}
+          fixture={fixture}
+          onClose={() => setDoc(null)}
+          onChanged={onLegChanged}
+          onProtocolled={onProtocolled}
           tr={tr}
         />
       )}
