@@ -389,6 +389,8 @@ export type LastTick = {
   news?: { date: string; headline: string } | null
   /** A9: salário fictício lançado, dilemas novos, vencidos e auditorias que saíram. */
   ethics?: { salary_cents: number; dilemmas: { id: string; title: string; building: BuildingId; deadline_month: number }[]; expired: number; audits: { id: string; status: AccountStatus }[] } | null
+  /** A10: XP ganho no tique (marcos validados) e o total da carreira. */
+  career?: { xp_gained: number; items: { kind: CareerXpKind; code: string; xp: number; label: string }[]; xp: number; level: number } | null
 }
 
 export type TickStatus = {
@@ -694,4 +696,138 @@ export type FiscalView = {
   model_version?: string
   rules?: EthicsRules
   accountability?: { summary: AccountSummary; items: AccountRecord[] }
+}
+
+// ── Carreira (A10): XP, conquistas, mandatos, cargos e card ─────────────────
+
+export type CareerXpKind = "marco" | "conquista" | "trofeu"
+export type CareerRole = "prefeito" | "governador" | "presidente"
+export type CareerVisibility = "publico" | "privado"
+
+export type CareerPromo = {
+  id: string
+  season_id: string
+  for_season: string
+  category: "governador" | "presidente"
+  status: "promovido" | "sem_elegiveis" | "anulado"
+  position: number | null
+  score: number | null
+  skipped_ineligible: number
+  rule: string
+  note: string | null
+  created_at: string
+}
+
+export type CareerTitle = { key: string; role: CareerRole; season: string; from_season: string; label: string }
+
+export type CareerAchievement = {
+  code: string
+  kind: "conquista" | "trofeu"
+  scope: "conta" | "temporada"
+  xp: number
+  label: string
+  description: string
+  earned: boolean
+  times: number
+  last: { season_id: string; at: string } | null
+}
+
+export type CareerMandate = {
+  session_id: string
+  season_id: string
+  role: CareerRole
+  role_label: string
+  period: { starts_at: string; ends_at: string; months: number }
+  municipio: { cod: number; nome: string; uf: string }
+  model_version: string
+  final: boolean
+  month: number
+  initial: { populacao: number | null; receita_anual: number | null; origin: "oficial" }
+  result: { score: number | null; gross: number | null; audit_hash: string | null; cash_cents: number | null; penalties: number | null; origin: "simulado"; position: number | null; total: number | null; eligible: boolean | null }
+  sources: string[]
+  decisions: { id: string; code: string; kind: string; sector: string | null; status: string }[]
+  selo: string
+}
+
+export type OfficeHolder =
+  | { npc: true; role: CareerRole; label: string; name: string; season: string; from_season: string; selo: string; note: string }
+  | {
+      npc: false
+      role: CareerRole
+      label: string
+      season: string
+      from_season: string
+      position: number | null
+      score: number | null
+      selo: string
+      player: { username: string; display_name: string | null; avatar_url: string | null } | { private: true }
+    }
+
+export type Offices = { season: string; selo: string; disclaimer: string; governador: OfficeHolder; presidente: OfficeHolder; promotions?: CareerPromo[]; rules?: unknown }
+
+export type CareerRules = {
+  selo: string
+  xp: { code: string; label: string; xp: number; cap_per_season: number }[]
+  achievements: { code: string; kind: string; scope: string; xp: number; label: string; description: string }[]
+  level: { formula: string; max: number }
+  not_counted: string[]
+  cosmetic: string
+  promotion: { rule: string; tiebreak: string[]; ineligible: string; none: string }
+}
+
+export type CareerView = {
+  selo: string
+  disclaimer: string
+  career_available: boolean
+  profile: {
+    xp: number
+    level: number
+    level_start_xp: number
+    next_level_xp: number | null
+    progress: number
+    visibility: CareerVisibility
+    titles: CareerTitle[]
+    role: CareerRole
+    role_label: string
+    granted_role: { role: CareerRole; season: string; from_season: string } | null
+    next_role: { role: CareerRole; season: string; from_season: string } | null
+    mandates_done: number
+    promotions: CareerPromo[]
+  }
+  eligibility: { season: string; eligible: boolean; reason: null | "responsabilizado"; accountability_id?: string; until_season?: string }
+  season: { id: string; milestones: { code: string; label: string; xp: number; cap: number; used: number }[] } | null
+  achievements: CareerAchievement[]
+  recent: { id: string; kind: CareerXpKind; code: string; xp: number; season_id: string; month: number | null; label: string; meta: unknown; created_at: string }[]
+  mandates: CareerMandate[]
+  offices: Offices | null
+  rules: CareerRules
+}
+
+export type ShareKind = "temporada" | "conquista" | "carreira"
+
+export type ShareCard = {
+  token: string
+  href: string
+  selo: string
+  disclaimer: string
+  kind: ShareKind
+  title: string
+  lines: string[]
+  season: string | null
+  created_at: string
+  player?: { username: string; display_name: string | null; avatar_url: string | null }
+}
+
+export type PublicCareer = {
+  selo: string
+  disclaimer: string
+  player: { username: string; display_name: string | null; avatar_url: string | null }
+  xp: number
+  level: number
+  role: CareerRole
+  role_label: string
+  titles: CareerTitle[]
+  visibility: CareerVisibility
+  achievements: { code: string; kind: "conquista" | "trofeu"; label: string | null; season_id: string | null; at: string }[]
+  mandates: { season_id: string; role: CareerRole; municipio: { cod: number; nome: string; uf: string }; model_version: string; score: number | null; position: number | null; total: number | null; selo: string }[]
 }

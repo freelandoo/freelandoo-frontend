@@ -61,7 +61,7 @@ import { RateProfile } from "@/components/profile/rate-profile"
 import { ProfileHeadCard } from "@/components/profile/profile-head-card"
 import { profileIsActivated } from "@/lib/profile/activation"
 import { ShareIconButton } from "@/components/share/share-icon-button"
-import { useFeature } from "@/components/feature-flags/FeatureFlagsProvider"
+import { useFeature, useFeatureStrict } from "@/components/feature-flags/FeatureFlagsProvider"
 import { useUserFeature } from "@/components/feature-flags/UserFeaturesProvider"
 import { buildProfileUrl } from "@/lib/slug"
 import type { ComposerMode } from "@/lib/composer/types"
@@ -79,6 +79,11 @@ const sectionSkeleton = () => (
 const ShortsViewer = dynamic(
   () => import("@/components/portfolio/shorts-viewer").then((m) => m.ShortsViewer),
   { ssr: false }
+)
+// Simulador de Governo (flag global `politics_sim_3d`): seção da carreira, baixada à parte
+const CareerProfileSection = dynamic(
+  () => import("@/features/simulador-3d/ui/CareerProfileSection").then((m) => m.CareerProfileSection),
+  { ssr: false },
 )
 const ProfilePublicServicesSection = dynamic(
   () => import("@/components/profile/profile-public-services-section").then((m) => m.ProfilePublicServicesSection),
@@ -257,6 +262,7 @@ export default function FreelancerProfileView({
   // senão quem não comprou "Loja" não conseguiria nem VER a loja do vendedor.
   // Hooks chamados incondicionalmente (rules-of-hooks).
   const storeFlagOn = useFeature("store")
+  const sim3dFlagOn = useFeatureStrict("politics_sim_3d")
   const storePrefOn = useUserFeature("store")
   const servicesFlagOn = useFeature("services")
   const servicesPrefOn = useUserFeature("services")
@@ -993,6 +999,9 @@ export default function FreelancerProfileView({
             <ClassificacaoBadge username={profile.username} />
           </div>
         )}
+
+        {/* Simulador de Governo: carreira pública (só com a flag global; privada = nada) */}
+        {sim3dFlagOn && profile.username && <CareerProfileSection username={profile.username} />}
 
         {/* PORTFOLIO SECTION — abas retangulares, grudadas no headcard */}
         <section ref={portfolioSectionRef} className="-mt-px mb-16">

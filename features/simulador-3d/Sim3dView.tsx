@@ -19,6 +19,7 @@ import { DaySummary, PendingBadge, Timeline, markTickSeen, tickSeen } from "./ui
 import { ProjectChips } from "./ui/MarketPanel"
 import { NewspaperModal } from "./ui/Newspaper"
 import { DilemmaChip, DilemmaSheet } from "./ui/Ethics"
+import { CareerChip, CareerPanel } from "./ui/Career"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -86,6 +87,8 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   // B10: folha do dilema aberta; bens da residência (aparecem na casa em 3D)
   const [dilemma, setDilemma] = useState<Dilemma | null>(null)
   const [owned, setOwned] = useState<string[]>([])
+  // B11: painel da carreira
+  const [careerOpen, setCareerOpen] = useState(false)
 
   // dados: fixture (só fora de produção) ou a API
   useEffect(() => {
@@ -239,11 +242,12 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
       else if (day) closeDay()
       else if (timelineOpen) setTimelineOpen(false)
       else if (rankSeason != null) setRankSeason(null)
+      else if (careerOpen) setCareerOpen(false)
       else go(null)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [go, rankSeason, doc, day, closeDay, timelineOpen, news, dilemma])
+  }, [go, rankSeason, doc, day, closeDay, timelineOpen, news, dilemma, careerOpen])
 
   // escrita no back anda a sessão até hoje: relê HUD e prédios
   const onLegChanged = useCallback(() => {
@@ -329,6 +333,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           </p>
           <p className="text-sm font-black leading-tight">{name ?? tr("sim3dSubtitle", "Da Prefeitura à Presidência")}</p>
         </div>
+        {hud && <CareerChip hud={hud} onOpen={() => setCareerOpen(true)} tr={tr} />}
         <div className={`${PANEL} pointer-events-auto grid grid-cols-3 gap-x-3 gap-y-0.5 px-3 py-2 text-[11px] sm:grid-cols-6`}>
           <button
             type="button"
@@ -520,6 +525,8 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           tr={tr}
         />
       )}
+
+      {careerOpen && <CareerPanel key={fixture ?? "api"} fixture={fixture} onClose={() => setCareerOpen(false)} tr={tr} />}
 
       {/* lista de locais (teclado e leitor de tela) */}
       <nav aria-label={tr("sim3dPlaces", "Locais")} className={`${PANEL} absolute bottom-20 left-2 w-48 p-2 md:bottom-3 md:left-16 md:w-52`}>

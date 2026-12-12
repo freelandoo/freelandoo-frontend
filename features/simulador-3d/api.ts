@@ -6,7 +6,7 @@
 
 import { getPublicBackendUrl } from "@/lib/backend-public"
 import { getToken } from "@/lib/auth"
-import type { Cosmetic, Dilemma, DilemmaChoice, DilemmaList, FiscalView, PatrimonioView, Wallet, LazerView, NewsView, MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
+import type { CareerView, CareerVisibility, Offices, PublicCareer, ShareCard, ShareKind, Cosmetic, Dilemma, DilemmaChoice, DilemmaList, FiscalView, PatrimonioView, Wallet, LazerView, NewsView, MarketBid, MarketOffer, MarketView, TickStatus, MeCity, PreviewChanges, PreviewResult, Proposal, ProposalChanges, ProposalKind, ProposalList, RankingPage, RankingScope, SectorView, SeasonResult } from "./types"
 
 export const FIXTURES = ["pequena", "industrial"] as const
 export type FixtureKey = (typeof FIXTURES)[number]
@@ -38,12 +38,16 @@ async function loadFixture(key: FixtureKey): Promise<MeCity> {
       if (b.id === "fiscalizacao") Object.assign(b, { status: patch.fiscal_status, opens_in: undefined })
     }
   }
+  // B11: XP/nível do HUD e "+XP" do dia seguinte seguem a carreira da fixture
+  const car = await import("./fixtures/career")
+  if (city.hud) Object.assign(city.hud, car.hudPatch(key === "industrial"))
+  if (city.last_tick) city.last_tick.career = car.tickCareer(key === "industrial")
   return city
 }
 
 export type ApiError = Error & { status?: number; code?: string }
 
-async function call<T>(path: string, init?: { method: "POST" | "GET"; body?: unknown; signal?: AbortSignal }): Promise<T> {
+async function call<T>(path: string, init?: { method: "POST" | "GET" | "PUT"; body?: unknown; signal?: AbortSignal }): Promise<T> {
   const token = getToken()
   const r = await fetch(`${getPublicBackendUrl()}/politics/simulator${path}`, {
     method: init?.method ?? "GET",
@@ -263,4 +267,42 @@ export async function getDilemmas(fixture: FixtureKey | null, statuses?: string[
 export async function answerDilemma(id: string, choice: DilemmaChoice, fixture: FixtureKey | null): Promise<Dilemma> {
   if (devFixture(fixture)) return structuredClone((await import("./fixtures/ethics")).answer(id, choice)).dilemma
   return (await call<{ dilemma: Dilemma }>(`/me/dilemmas/${encodeURIComponent(id)}`, { method: "POST", body: { choice, client_key: `dilema-${id}-${choice}` } })).dilemma
+}
+
+// ── Carreira (A10) ───────────────────────────────────────────────────────────
+
+/** Perfil de carreira do usuário (passa de uma temporada à outra). */
+export async function getCareer(fixture: FixtureKey | null): Promise<CareerView> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/career")).career(fixture === "industrial"))
+  return call<CareerView>("/me/career")
+}
+
+/** Privacidade da seção pública (perfil, card e nome nos cargos). */
+export async function setCareerVisibility(visibility: CareerVisibility, fixture: FixtureKey | null): Promise<CareerVisibility> {
+  if (devFixture(fixture)) return (await import("./fixtures/career")).setVisibility(visibility)
+  return (await call<{ visibility: CareerVisibility }>("/me/career", { method: "PUT", body: { visibility } })).visibility
+}
+
+/** Card de compartilhar: só nasce por clique do jogador; mesmo pedido = mesmo token. */
+export async function shareCareer(body: { kind: ShareKind; season?: string; code?: string }, fixture: FixtureKey | null): Promise<ShareCard> {
+  if (devFixture(fixture)) return structuredClone((await import("./fixtures/career")).share(body))
+  return (await call<{ card: ShareCard }>("/me/career/share", { method: "POST", body })).card
+}
+
+/** Endereço público do card no site (o `href` do back é o da API). */
+export const cardPageHref = (token: string) => `/politica/simulador/card/${encodeURIComponent(token)}`
+
+/** Card público (404 se não existe ou se o dono ficou privado). */
+export async function getCareerCard(token: string): Promise<ShareCard> {
+  return (await call<{ card: ShareCard }>(`/career/cards/${encodeURIComponent(token)}`)).card
+}
+
+/** Seção "Carreira no Simulador" do perfil (privado = 404 `perfil_privado`; o dono vê). */
+export async function getPublicCareer(username: string): Promise<PublicCareer> {
+  return call<PublicCareer>(`/career/u/${encodeURIComponent(username)}`)
+}
+
+/** Governador e presidente da temporada (NPC até haver promovido). */
+export async function getOffices(season?: string): Promise<Offices> {
+  return call<Offices>(season ? `/offices?season=${encodeURIComponent(season)}` : "/offices")
 }

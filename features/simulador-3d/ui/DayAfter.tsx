@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react"
 import { CalendarClock, CheckCircle2, Clock3, Factory, Landmark, Loader2, Newspaper, Scale, Sunrise, Wallet, TrendingDown, TrendingUp, X } from "lucide-react"
 import { getTick, type FixtureKey } from "../api"
 import { brl } from "./BuildingPanel"
+import { CareerDayBlock } from "./Career"
 import type { BuildingId, CityHud, LastTick, TickStatus } from "../types"
 
 type Tr = (key: string, fallback: string) => string
@@ -59,7 +60,7 @@ export function markTickSeen(sessionId: string, t: LastTick) {
 
 /** Algo para contar? (dia em que o mês andou sem fato nenhum ainda vale o cartão). */
 export function tickHasNews(t: LastTick) {
-  return t.to_month > t.from_month || t.voted.length > 0 || t.completed.length > 0 || t.alerts.length > 0 || (t.resolved?.length ?? 0) > 0 || (t.market_won?.length ?? 0) > 0 || (t.ethics?.dilemmas.length ?? 0) > 0 || (t.ethics?.audits.length ?? 0) > 0
+  return t.to_month > t.from_month || t.voted.length > 0 || t.completed.length > 0 || t.alerts.length > 0 || (t.resolved?.length ?? 0) > 0 || (t.market_won?.length ?? 0) > 0 || (t.ethics?.dilemmas.length ?? 0) > 0 || (t.ethics?.audits.length ?? 0) > 0 || (t.career?.xp_gained ?? 0) > 0
 }
 
 // ── resultados pendentes ─────────────────────────────────────────────────────
@@ -173,6 +174,7 @@ export function DaySummary({
       </header>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-2 text-xs">
+        {tick.career && tick.career.xp_gained > 0 && <CareerDayBlock career={tick.career} tr={tr} />}
         {pop && (pop.popularity != null || pop.trust != null) && (
           <div className="grid grid-cols-2 gap-2">
             <Delta label={tr("sim3dPopularity", "Popularidade")} value={pop.popularity} delta={pop.popularity_delta} />
