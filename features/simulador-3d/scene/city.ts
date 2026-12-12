@@ -51,6 +51,8 @@ export type CityHandle = {
   focus: (id: BuildingId | null) => void
   /** Moldura dourada em volta do lote escolhido (null = some). */
   select: (id: BuildingId | null) => void
+  /** RPG B2: moldura dourada (clássica) ou contorno azul luminoso (ref. 01). */
+  setSelectStyle: (style: "gold" | "blue") => void
   /** Onde cada âncora de alerta cai na tela agora (chamar a cada quadro). */
   anchors: () => AnchorOnScreen[]
   /** `projectId` = clicou num projeto de empresa ganho (B8). */
@@ -556,9 +558,25 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
   selMat.disableLighting = true
   selMat.emissiveColor = new Color3(0.95, 0.72, 0.02)
   let selMesh: Mesh | null = null
+  let selGlow: Mesh | null = null
+  let selStyle: "gold" | "blue" = "gold"
+  let selId: BuildingId | null = null
+  const glowMat = new StandardMaterial("sim3d-selecao-brilho", scene)
+  glowMat.disableLighting = true
+  glowMat.emissiveColor = new Color3(0.3, 0.85, 1)
+  glowMat.alpha = 0.3
+  glowMat.backFaceCulling = false
+  const setSelectStyle = (style: "gold" | "blue") => {
+    selStyle = style
+    selMat.emissiveColor = style === "blue" ? new Color3(0.35, 0.88, 1) : new Color3(0.95, 0.72, 0.02)
+    select(selId)
+  }
   const select = (id: BuildingId | null) => {
     selMesh?.dispose()
     selMesh = null
+    selGlow?.dispose()
+    selGlow = null
+    selId = id
     const e = id ? entryOf(id) : null
     if (!e) return
     const g = new Geo()
@@ -574,6 +592,21 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
     m.isPickable = false
     m.freezeWorldMatrix()
     selMesh = m
+    if (selStyle === "blue") {
+      // véu azul baixo em volta do lote: o "contorno luminoso" da ref. 01
+      const v = new Geo()
+      const h = 2.2, th = 0.05
+      v.box(-w, y1, -d, w, h, -d + th, gold)
+      v.box(-w, y1, d - th, w, h, d, gold)
+      v.box(-w, y1, -d, -w + th, h, d, gold)
+      v.box(w - th, y1, -d, w, h, d, gold)
+      const gm = v.build(`sim3d-selecao-veu-${e.buildingId}`, scene, glowMat)
+      gm.position.copyFrom(m.position)
+      gm.rotation.y = e.rotY
+      gm.isPickable = false
+      gm.freezeWorldMatrix()
+      selGlow = gm
+    }
   }
 
   // ── âncoras de alerta: mundo → tela; oclusão por raio a cada 8 quadros ──
@@ -665,6 +698,7 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
       pickCb = cb
     },
     select,
+    setSelectStyle,
     anchors,
     stats() {
       const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory

@@ -1252,6 +1252,21 @@ const POLITICA = {
   sim3dTutorial: ["Tutorial", "Tutorial", "Tutorial"],
   // RPG B1 (design system)
   sim3dRpgClose: ["Fechar", "Close", "Cerrar"],
+  // RPG B2 (HUD + navegação)
+  sim3dRpgPlaceOpen: ["Abrir o panorama do território", "Open the territory overview", "Abrir el panorama del territorio"],
+  sim3dRpgProfileOpen: ["Abrir o perfil do personagem", "Open the character profile", "Abrir el perfil del personaje"],
+  sim3dRpgLevel: ["Nível", "Level", "Nivel"],
+  sim3dRpgMaxLevel: ["Nível máximo", "Max level", "Nivel máximo"],
+  sim3dRpgTreasury: ["Tesouro", "Treasury", "Tesoro"],
+  sim3dRpgTreasuryOpen: ["Ver a prefeitura", "See city hall", "Ver la alcaldía"],
+  sim3dRpgWealth: ["Patrimônio Pessoal", "Personal Wealth", "Patrimonio Personal"],
+  sim3dRpgPanorama: ["Modo Panorama", "Panorama Mode", "Modo Panorama"],
+  sim3dRpgFirstChallenges: ["Primeiros desafios", "First challenges", "Primeros desafíos"],
+  sim3dRpgAllGood: ["Cidade em ordem", "City in order", "Ciudad en orden"],
+  sim3dRpgNeedsYou: ["A cidade precisa da sua atenção.", "The city needs your attention.", "La ciudad necesita tu atención."],
+  sim3dRpgNoAlerts: ["Nenhum alerta agora. Explore os setores.", "No alerts right now. Explore the sectors.", "Ninguna alerta ahora. Explora los sectores."],
+  sim3dRpgSeeObjectives: ["Ver objetivos", "See objectives", "Ver objetivos"],
+  sim3dRpgMotionLow: ["Movimento reduzido", "Reduced motion", "Movimiento reducido"],
 };
 
 const SPACES = {

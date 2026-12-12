@@ -23,6 +23,10 @@ import { CareerChip, CareerPanel } from "./ui/Career"
 import { RegionChip, RegionPanel, casaName, officeLine } from "./ui/RegionPanel"
 import { Tutorial } from "./ui/Tutorial"
 import { cue, setMuted, setReducedMotion, useSim3dPrefs } from "./ui/prefs"
+import { useFeatureStrict } from "@/components/feature-flags/FeatureFlagsProvider"
+import { RpgRoot, GameButton } from "./rpg"
+import { GameHUD, GameNavigation, GameNavigationMobile, ObjectivesCard } from "./rpg/hud"
+import { roleLabel } from "./ui/CareerCard"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -99,6 +103,18 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   const [tutStep, setTutStep] = useState(0)
   const [tutOffer, setTutOffer] = useState(false)
   const prefs = useSim3dPrefs()
+  // RPG (trilha B): flag `politics_sim_rpg` por cima da `politics_sim_3d`; em dev, `?rpg=1|0` força
+  const rpgFlag = useFeatureStrict("politics_sim_rpg")
+  const [rpgDev] = useState<boolean | null>(() => {
+    if (!fixturesAllowed || typeof window === "undefined") return null
+    const v = new URLSearchParams(window.location.search).get("rpg")
+    return v === "1" ? true : v === "0" ? false : null
+  })
+  const rpg = rpgDev ?? rpgFlag
+  const [objectivesOpen, setObjectivesOpen] = useState(true)
+  useEffect(() => {
+    city?.setSelectStyle(rpg ? "blue" : "gold")
+  }, [city, rpg])
 
   // dados: fixture (só fora de produção) ou a API
   useEffect(() => {
@@ -348,8 +364,16 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   const nameOf = (id: BuildingId) => (id === "legislativo" && casa ? casa : tr(`sim3dB_${id}`, BUILDING_PT[id] ?? id))
   const name = officeLine(data?.session)
 
+  const Root = rpg ? RpgRoot : "div"
+  const worst = (() => {
+    const rank = (sv: string) => (sv === "critico" ? 3 : sv === "aviso" ? 2 : 1)
+    let best: { id: BuildingId; r: number } | null = null
+    for (const b of data?.buildings ?? []) for (const a of b.alerts) if (!best || rank(a.severity) > best.r) best = { id: b.id, r: rank(a.severity) }
+    return best?.id ?? null
+  })()
+  const alertTotal = (data?.buildings ?? []).reduce((n, b) => n + b.alerts.length, 0)
   return (
-    <div className="fl-root relative h-[100dvh] w-full overflow-hidden bg-[#B8D4ED]">
+    <Root className="fl-root relative h-[100dvh] w-full overflow-hidden bg-[#B8D4ED]">
       <canvas
         ref={canvasRef}
         className="absolute inset-0 h-full w-full touch-none outline-none"
@@ -376,8 +400,32 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
         </div>
       )}
 
+      {rpg && (
+        <>
+          <GameHUD
+            hud={hud}
+            session={data?.session ?? null}
+            placeName={hud?.place?.nome ?? data?.session?.municipio?.nome ?? tr("sim3dTitle", "Simulador de Governo")}
+            roleName={hud?.role_label ?? roleLabel(tr, hud?.role ?? data?.session?.role)}
+            tr={tr}
+            onLevel={() => setCareerOpen(true)}
+            onPlace={() => data?.session && setRegionOpen(true)}
+            onTreasury={() => go("prefeitura")}
+            onWealth={() => go("residencia")}
+            onRanking={() => openRanking("")}
+            onMonth={() => setTimelineOpen(true)}
+          />
+          <div className="pointer-events-none absolute right-3 top-[86px] z-20 flex flex-col items-end gap-2 [&>*]:pointer-events-auto">
+            <PendingBadge hud={hud} fixture={fixture} onPublished={() => setCityReload((n) => n + 1)} tr={tr} />
+            <DilemmaChip count={hud?.open_dilemmas ?? 0} fixture={fixture} onOpen={setDilemma} tr={tr} />
+          </div>
+          {objectivesOpen && !lab && ready && (
+            <ObjectivesCard player={hud?.player ?? null} count={alertTotal} onGo={() => worst && go(worst)} onClose={() => setObjectivesOpen(false)} tr={tr} />
+          )}
+        </>
+      )}
       {/* topo: voltar, título, HUD */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start gap-2 p-2 md:p-3 md:pl-16">
+      <div className={`pointer-events-none absolute inset-x-0 top-0 flex-wrap items-start gap-2 p-2 md:p-3 md:pl-16 ${rpg ? "hidden" : "flex"}`}>
         <div className="fl-sharp pointer-events-auto border-2 border-[#0B0B0D] bg-[#F5F1E8] px-2 py-1 text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D]">
           <PageBackLink href="/politica" />
         </div>
@@ -608,7 +656,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
         />
       )}
       {!lab && tutOffer && ready && (
-        <div className={`${PANEL} absolute bottom-32 left-2 z-20 w-[min(92vw,300px)] p-3 text-xs md:bottom-auto md:left-16 md:top-36`} data-sim3d="tutorial-offer">
+        <div className={`${PANEL} absolute bottom-32 z-20 w-[min(92vw,300px)] p-3 text-xs ${rpg ? "right-3 md:bottom-24" : "left-2 md:bottom-auto md:left-16 md:top-36"}`} data-sim3d="tutorial-offer">
           <p className="flex items-center gap-1 text-sm font-black">
             <GraduationCap className="h-4 w-4" style={{ color: GOLD }} /> {tr("sim3dTutOfferTitle", "Primeira vez aqui?")}
           </p>
@@ -635,8 +683,14 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
 
       {careerOpen && <CareerPanel key={fixture ?? "api"} fixture={fixture} onClose={() => setCareerOpen(false)} tr={tr} />}
 
+      {rpg && (
+        <>
+          <GameNavigation places={SCENE_REGISTRY.map((e) => e.buildingId)} selected={selected} nameOf={nameOf} alertsOf={alertsOf} onGo={go} tr={tr} />
+          <GameNavigationMobile places={SCENE_REGISTRY.map((e) => e.buildingId)} selected={selected} nameOf={nameOf} alertsOf={alertsOf} onGo={go} tr={tr} />
+        </>
+      )}
       {/* lista de locais (teclado e leitor de tela) */}
-      <nav aria-label={tr("sim3dPlaces", "Locais")} className={`${PANEL} absolute bottom-20 left-2 w-48 p-2 md:bottom-3 md:left-16 md:w-52`}>
+      <nav aria-label={tr("sim3dPlaces", "Locais")} className={`${PANEL} absolute bottom-20 left-2 w-48 p-2 md:bottom-3 md:left-16 md:w-52 ${rpg ? "hidden" : ""}`}>
         <button
           type="button"
           onClick={() => setPlacesOpen((v) => !v)}
@@ -681,8 +735,47 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
         </ul>
       </nav>
 
+      {rpg && (
+        <div className={`pointer-events-none absolute bottom-[140px] right-3 z-20 flex-col items-end gap-2 md:bottom-3 [&>*]:pointer-events-auto ${selected ? "hidden" : "flex"}`} data-rpg-corner>
+          {showStats && stats && (
+            <div className="rounded bg-black/60 px-2 py-1 font-mono text-[10px]">
+              {stats.fps} fps · {stats.drawCalls} draw · {stats.meshes} malhas · {(stats.triangles / 1000).toFixed(1)}k tri
+              {stats.heapMB != null && ` · ${stats.heapMB} MB`}
+            </div>
+          )}
+          {fixturesAllowed && (
+            <div className="flex items-center gap-1 rounded bg-black/60 px-2 py-1 text-[10px] font-bold">
+              <span className="opacity-70">fixture</span>
+              {FIXTURES.map((f) => (
+                <button key={f} type="button" onClick={() => setFixture(f)} className={`rounded px-1.5 ${fixture === f ? "bg-[#D9AA48] text-[#0B0B0D]" : ""}`}>
+                  {f}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex gap-2">
+            <GameButton size="sm" variant="ghost" sound={null} onClick={() => setMuted(!prefs.mute)} aria-pressed={prefs.mute} aria-label={prefs.mute ? tr("sim3dSoundOn", "Ligar o som") : tr("sim3dSoundOff", "Silenciar")} data-sim3d="mute" icon={prefs.mute ? "mudo" : "som"} />
+            <GameButton size="sm" variant="ghost" sound={null} onClick={() => setReducedMotion(!prefs.reduce)} aria-pressed={prefs.reduce} aria-label={tr("sim3dReduceMotion", "Movimento reduzido")} data-sim3d="motion" icon="engrenagem">
+              {prefs.reduce ? tr("sim3dRpgMotionLow", "Movimento reduzido") : ""}
+            </GameButton>
+            <GameButton size="sm" variant="ghost" onClick={onListMode} icon="documento">
+              {tr("sim3dListMode", "Modo lista")}
+            </GameButton>
+          </div>
+          <div className="flex gap-3">
+            {!lab && (
+              <GameButton variant="secondary" icon="interrogacao" onClick={startTutorial} data-sim3d="start-tutorial">
+                {tr("sim3dTutorial", "Tutorial")}
+              </GameButton>
+            )}
+            <GameButton variant="secondary" icon="panorama" onClick={() => go(null)} data-sim3d="rpg-panorama">
+              {tr("sim3dRpgPanorama", "Modo Panorama")}
+            </GameButton>
+          </div>
+        </div>
+      )}
       {/* canto direito: modo lista, selo de protótipo, fixture (dev) e medição */}
-      <div className={`pointer-events-none absolute bottom-20 right-2 flex-col items-end gap-2 md:bottom-3 [&>*]:pointer-events-auto ${selected ? "hidden md:flex md:right-[400px]" : "flex md:right-3"}`}>
+      <div className={`pointer-events-none absolute bottom-20 right-2 ${rpg ? "!hidden" : ""} flex-col items-end gap-2 md:bottom-3 [&>*]:pointer-events-auto ${selected ? "hidden md:flex md:right-[400px]" : "flex md:right-3"}`}>
         {showStats && stats && (
           <div className={`${PANEL} px-2 py-1 font-mono text-[10px]`}>
             {stats.fps} fps · {stats.drawCalls} draw · {stats.meshes} malhas · {(stats.triangles / 1000).toFixed(1)}k tri
@@ -760,7 +853,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           <List className="h-4 w-4" /> {tr("sim3dListMode", "Modo lista")}
         </button>
       </div>
-    </div>
+    </Root>
   )
 }
 

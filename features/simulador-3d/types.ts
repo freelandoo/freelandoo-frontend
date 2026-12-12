@@ -61,6 +61,16 @@ export type CityHud = {
   wealth_cents?: number | null
   /** A9: dilemas éticos abertos na sessão. */
   open_dilemmas?: number
+  /** RPG A1 (só acréscimo). */
+  role_label?: string
+  place?: { kind: "municipal" | "estadual" | "distrital" | "federal"; nome: string; uf: string | null; label: string } | null
+  player?: { username: string; display_name: string | null; avatar_url: string | null } | null
+  xp_level_start?: number
+  xp_next_level?: number | null
+  xp_progress?: number
+  popularity_bar?: number | null
+  trust_bar?: number | null
+  ranking?: { scope: "nacional"; position: number; total: number; uf?: { position: number; total: number } | null; cidade?: { position: number; total: number } | null } | null
 }
 
 export type CitySession = {

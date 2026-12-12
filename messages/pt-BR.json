@@ -19349,7 +19349,21 @@
     "sim3dReduceMotionOn": "Movimento reduzido: ligado",
     "sim3dReduceMotionOff": "Movimento reduzido: desligado",
     "sim3dTutorial": "Tutorial",
-    "sim3dRpgClose": "Fechar"
+    "sim3dRpgClose": "Fechar",
+    "sim3dRpgPlaceOpen": "Abrir o panorama do território",
+    "sim3dRpgProfileOpen": "Abrir o perfil do personagem",
+    "sim3dRpgLevel": "Nível",
+    "sim3dRpgMaxLevel": "Nível máximo",
+    "sim3dRpgTreasury": "Tesouro",
+    "sim3dRpgTreasuryOpen": "Ver a prefeitura",
+    "sim3dRpgWealth": "Patrimônio Pessoal",
+    "sim3dRpgPanorama": "Modo Panorama",
+    "sim3dRpgFirstChallenges": "Primeiros desafios",
+    "sim3dRpgAllGood": "Cidade em ordem",
+    "sim3dRpgNeedsYou": "A cidade precisa da sua atenção.",
+    "sim3dRpgNoAlerts": "Nenhum alerta agora. Explore os setores.",
+    "sim3dRpgSeeObjectives": "Ver objetivos",
+    "sim3dRpgMotionLow": "Movimento reduzido"
   },
   "HomeV2": {
     "navCity": "Sua cidade",
