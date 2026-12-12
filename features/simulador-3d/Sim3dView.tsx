@@ -166,6 +166,16 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
     }
   }, [])
 
+  // nível visual de cada prédio (B7); dev: `?lv=1..5` força todos
+  useEffect(() => {
+    if (!city) return
+    const force = fixturesAllowed ? Number(new URLSearchParams(window.location.search).get("lv")) || 0 : 0
+    const lv: Partial<Record<BuildingId, number | null>> = {}
+    for (const b of data?.buildings ?? []) lv[b.id] = b.level
+    if (force) for (const e of SCENE_REGISTRY) lv[e.buildingId] = force
+    city.setLevels(lv)
+  }, [city, data])
+
   useEffect(() => {
     if (!showStats || !ready) return
     const t = window.setInterval(() => cityRef.current && setStats(cityRef.current.stats()), 1000)

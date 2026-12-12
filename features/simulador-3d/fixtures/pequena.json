@@ -25,8 +25,8 @@
   {
    "id": "prefeitura",
    "sector": "administracao",
-   "level": null,
-   "status": "em_breve",
+   "level": 3,
+   "status": "ok",
    "alerts": []
   },
   {
@@ -40,22 +40,24 @@
      "severity": "critico",
      "title": "Leitos lotados",
      "cause": "Demanda em 118% da capacidade",
-     "deadline_month": null
+     "deadline_month": null,
+     "since_month": 4
     },
     {
      "id": "saude.atencao_basica",
      "severity": "aviso",
      "title": "Atenção básica baixa",
      "cause": "Cobertura de 61,2%",
-     "deadline_month": null
+     "deadline_month": null,
+     "since_month": 4
     }
    ]
   },
   {
    "id": "escola",
    "sector": "educacao",
-   "level": null,
-   "status": "em_breve",
+   "level": 4,
+   "status": "ok",
    "alerts": []
   },
   {
@@ -70,27 +72,37 @@
    "sector": "lazer",
    "level": null,
    "status": "em_breve",
-   "alerts": []
+   "alerts": [],
+   "opens_in": "A8"
   },
   {
    "id": "bairros",
    "sector": "habitacao",
-   "level": null,
-   "status": "em_breve",
-   "alerts": []
+   "level": 1,
+   "status": "atencao",
+   "alerts": [
+    {
+     "id": "deficit",
+     "severity": "aviso",
+     "title": "Déficit habitacional subindo",
+     "cause": "Famílias em moradia precária acima do retrato",
+     "deadline_month": null,
+     "since_month": 5
+    }
+   ]
   },
   {
    "id": "polo_industrial",
    "sector": "industria",
-   "level": null,
-   "status": "em_breve",
+   "level": 5,
+   "status": "ok",
    "alerts": []
   },
   {
    "id": "centro_comercial",
    "sector": "comercio",
-   "level": null,
-   "status": "em_breve",
+   "level": 3,
+   "status": "ok",
    "alerts": []
   },
   {
@@ -98,41 +110,43 @@
    "sector": "comunicacao",
    "level": null,
    "status": "em_breve",
-   "alerts": []
+   "alerts": [],
+   "opens_in": "A8"
   },
   {
    "id": "fiscalizacao",
    "sector": "controle",
    "level": null,
    "status": "em_breve",
-   "alerts": []
+   "alerts": [],
+   "opens_in": "A9"
   },
   {
    "id": "transporte",
    "sector": "transporte",
-   "level": null,
-   "status": "em_breve",
+   "level": 2,
+   "status": "atencao",
    "alerts": []
   },
   {
    "id": "seguranca",
    "sector": "seguranca",
-   "level": null,
-   "status": "em_breve",
+   "level": 3,
+   "status": "ok",
    "alerts": []
   },
   {
    "id": "saneamento",
    "sector": "saneamento",
-   "level": null,
-   "status": "em_breve",
+   "level": 4,
+   "status": "ok",
    "alerts": []
   },
   {
    "id": "rural",
    "sector": "agro",
-   "level": null,
-   "status": "em_breve",
+   "level": 5,
+   "status": "ok",
    "alerts": []
   },
   {
@@ -140,7 +154,8 @@
    "sector": "residencia",
    "level": null,
    "status": "em_breve",
-   "alerts": []
+   "alerts": [],
+   "opens_in": "A9"
   }
  ],
  "last_tick": {

@@ -71,6 +71,8 @@ export async function getMeCity(fixture: FixtureKey | null): Promise<MeCity> {
 export async function getSector(sector: string, fixture: FixtureKey | null): Promise<SectorView> {
   if (process.env.NODE_ENV !== "production" && fixture) {
     if (sector !== "saude") {
+      const v = (await import("./fixtures/sectors")).sectorFixture(sector, fixture === "industrial" ? "2027.1" : "2027.2", fixture === "industrial" ? 23 : 7)
+      if (v) return v
       const err = new Error("setor_em_breve") as ApiError
       err.status = 404
       err.code = "setor_em_breve"

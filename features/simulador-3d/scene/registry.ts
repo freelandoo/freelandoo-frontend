@@ -10,8 +10,8 @@
 
 import type { BuildingId } from "../types"
 
-export const SCENE_VERSION = "sim3d-scene-2"
-export const MANIFEST_VERSION = "sim3d-assets-2"
+export const SCENE_VERSION = "sim3d-scene-3"
+export const MANIFEST_VERSION = "sim3d-assets-3"
 
 export type CameraPreset = {
   /** Ângulo horizontal (rad) do ArcRotateCamera. */
@@ -105,12 +105,102 @@ export const SCENE_REGISTRY: SceneEntry[] = [
     cameraPreset: { alpha: Math.PI / 2 + 0.45, beta: 1.05, radius: 130, target: [-125, 16, -47] },
     levelVariants: lv("bairros"),
   },
+  {
+    buildingId: "polo_industrial",
+    sectorId: "industria",
+    anchor: [127, 0, -44],
+    rotY: Math.PI,
+    bounds: { w: 80, h: 32, d: 62 },
+    alertAnchor: [0, 36, 0],
+    cameraPreset: { alpha: Math.PI / 2 - 0.4, beta: 1.05, radius: 135, target: [127, 6, -44] },
+    levelVariants: lv("polo_industrial"),
+  },
+  {
+    buildingId: "centro_comercial",
+    sectorId: "comercio",
+    anchor: [127, 0, 44],
+    rotY: 0,
+    bounds: { w: 80, h: 20, d: 62 },
+    alertAnchor: [0, 24, 0],
+    cameraPreset: { alpha: FRONT - 0.35, beta: 1.05, radius: 130, target: [127, 6, 44] },
+    levelVariants: lv("centro_comercial"),
+  },
+  {
+    buildingId: "imprensa",
+    sectorId: "imprensa",
+    anchor: [-127, 0, 44],
+    rotY: 0,
+    bounds: { w: 60, h: 52, d: 54 },
+    alertAnchor: [0, 40, 0],
+    cameraPreset: { alpha: FRONT - 0.35, beta: 1.05, radius: 120, target: [-127, 10, 44] },
+    levelVariants: lv("imprensa"),
+  },
+  {
+    buildingId: "fiscalizacao",
+    sectorId: "fiscalizacao",
+    anchor: [41, 0, -130],
+    rotY: Math.PI,
+    bounds: { w: 60, h: 38, d: 54 },
+    alertAnchor: [0, 42, 0],
+    cameraPreset: { alpha: Math.PI / 2 - 0.4, beta: 1.05, radius: 115, target: [41, 10, -130] },
+    levelVariants: lv("fiscalizacao"),
+  },
+  {
+    buildingId: "transporte",
+    sectorId: "transporte",
+    anchor: [127, 0, -130],
+    rotY: Math.PI,
+    bounds: { w: 80, h: 8, d: 62 },
+    alertAnchor: [0, 12, 0],
+    cameraPreset: { alpha: Math.PI / 2 - 0.4, beta: 1.05, radius: 125, target: [127, 3, -130] },
+    levelVariants: lv("transporte"),
+  },
+  {
+    buildingId: "seguranca",
+    sectorId: "seguranca",
+    anchor: [-41, 0, -130],
+    rotY: Math.PI,
+    bounds: { w: 60, h: 30, d: 54 },
+    alertAnchor: [0, 22, 0],
+    cameraPreset: { alpha: Math.PI / 2 - 0.4, beta: 1.05, radius: 110, target: [-41, 6, -130] },
+    levelVariants: lv("seguranca"),
+  },
+  {
+    buildingId: "saneamento",
+    sectorId: "saneamento",
+    anchor: [127, 0, 130],
+    rotY: 0,
+    bounds: { w: 80, h: 24, d: 62 },
+    alertAnchor: [0, 26, 0],
+    cameraPreset: { alpha: FRONT - 0.35, beta: 1.05, radius: 125, target: [127, 4, 130] },
+    levelVariants: lv("saneamento"),
+  },
+  {
+    buildingId: "rural",
+    sectorId: "rural",
+    anchor: [-127, 0, -130],
+    rotY: Math.PI,
+    bounds: { w: 82, h: 14, d: 64 },
+    alertAnchor: [0, 18, 0],
+    cameraPreset: { alpha: Math.PI / 2 - 0.4, beta: 1.05, radius: 130, target: [-127, 3, -130] },
+    levelVariants: lv("rural"),
+  },
+  {
+    buildingId: "residencia",
+    sectorId: "residencia",
+    anchor: [-127, 0, 130],
+    rotY: 0,
+    bounds: { w: 60, h: 8, d: 54 },
+    alertAnchor: [0, 12, 0],
+    cameraPreset: { alpha: FRONT - 0.35, beta: 1.05, radius: 100, target: [-127, 3, 130] },
+    levelVariants: lv("residencia"),
+  },
 ]
 
-export const PANORAMA: CameraPreset = { alpha: FRONT - 0.55, beta: 0.95, radius: 260, target: [0, 0, 10] }
+export const PANORAMA: CameraPreset = { alpha: FRONT - 0.55, beta: 0.95, radius: 330, target: [0, 0, 0] }
 
 /** Limites do mundo para o pan da câmera (m). */
-export const WORLD = { half: 170, panHalf: 120 }
+export const WORLD = { half: 170, panHalf: 150 }
 
 export function entryOf(id: BuildingId): SceneEntry | undefined {
   return SCENE_REGISTRY.find((e) => e.buildingId === id)
@@ -137,6 +227,5 @@ export const ASSET_MANIFEST: AssetManifest = {
   ].map((id) => ({ id, kind: "procedural" as const, paths: [], bytes: 0, license: "código próprio" })),
   pendingArt: [
     "Pedestres (peça orgânica: biblioteca CC0 com manifesto de licença) — fatia B9",
-    "B7: demais prédios (polo industrial, comércio, imprensa, fiscalização, transporte, segurança, saneamento, rural, residência) e 5 níveis",
   ],
 }

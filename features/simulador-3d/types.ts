@@ -28,6 +28,8 @@ export type CityAlert = {
   title: string
   cause: string
   deadline_month: number | null
+  /** A6: desde quando está aberto (null nas sessões do 2027.1). */
+  since_month?: number | null
 }
 
 export type CityBuilding = {
@@ -38,6 +40,8 @@ export type CityBuilding = {
   /** Hospital: ok|atencao|saturado|sem_dados; setor ainda fechado: em_breve. */
   status: string
   alerts: CityAlert[]
+  /** Setor ainda fechado: em que fatia abre. */
+  opens_in?: string
 }
 
 export type CityHud = {
@@ -117,11 +121,15 @@ export type SectorAction = {
   cost_recurring_cents: number
   setup_months: number
   lag_months: number
-  effects: { metric: string; bands?: number; pct?: number; lag_months: number; ramp_months: number; capacity_bound: boolean }[]
+  effects: { metric: string; bands?: number; pct?: number; points?: number; pct_per_month?: number; lag_months: number; ramp_months: number; capacity_bound?: boolean }[]
   requires_law: boolean
   active: boolean
   since_month: number | null
 }
+
+export type SectorInfo = { key: string; label: string; unit: string | null; value: number | null; origin: string | null; color: "gray"; period: number | string | null; source: string | null }
+
+export type Neighborhood = { id: string; label: string; pop: number; values: Record<string, number | null>; quality: number | null; level: 1 | 2 | 3 | 4 | 5 | null; origin: "simulado" }
 
 export type SectorView = {
   month: number
@@ -131,7 +139,14 @@ export type SectorView = {
   level: 1 | 2 | 3 | 4 | 5 | null
   status: string
   metrics: SectorMetric[]
-  capacity: {
+  /** A6: qualidade 0–1 do setor (null sem dado). */
+  quality?: number | null
+  conservation?: { value: number; start: number; origin: "estimado"; decay_per_month: number; low: number; critical: number } | null
+  info?: SectorInfo[]
+  neighborhoods?: { items: Neighborhood[]; reconciliation: { pop_total: number; pop_sum: number; metrics: Record<string, { city: number; weighted_mean: number } | null> }; note: string }
+  context?: { kind: string; href: string }
+  /** Só a saúde traz capacidade e demanda. */
+  capacity?: {
     beds: number | null
     beds_per_1000: number | null
     origin: string | null
@@ -139,7 +154,7 @@ export type SectorView = {
     aps_people: number | null
     factor: number | null
   }
-  demand: {
+  demand?: {
     admissions_year: number | null
     admissions_origin: string | null
     avg_stay_days: number | null
@@ -148,7 +163,15 @@ export type SectorView = {
     target_occupancy: number
     origin: "estimado" | "simulado"
   }
-  budget: { share_pct: number; floor_pct: number; monthly_cents: number; base_estimated: boolean }
+  budget: {
+    envelope?: string
+    share_pct: number
+    base_share_pct?: number
+    floor_pct: number | null
+    monthly_cents: number
+    base_estimated: boolean
+    shared_with?: string[]
+  }
   actions: SectorAction[]
   actions_available: boolean
   alerts: CityAlert[]

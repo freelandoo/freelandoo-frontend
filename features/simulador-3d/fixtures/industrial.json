@@ -25,8 +25,8 @@
   {
    "id": "prefeitura",
    "sector": "administracao",
-   "level": null,
-   "status": "em_breve",
+   "level": 4,
+   "status": "ok",
    "alerts": []
   },
   {
@@ -39,8 +39,8 @@
   {
    "id": "escola",
    "sector": "educacao",
-   "level": null,
-   "status": "em_breve",
+   "level": 3,
+   "status": "ok",
    "alerts": []
   },
   {
@@ -55,27 +55,28 @@
    "sector": "lazer",
    "level": null,
    "status": "em_breve",
-   "alerts": []
+   "alerts": [],
+   "opens_in": "A8"
   },
   {
    "id": "bairros",
    "sector": "habitacao",
-   "level": null,
-   "status": "em_breve",
+   "level": 2,
+   "status": "atencao",
    "alerts": []
   },
   {
    "id": "polo_industrial",
    "sector": "industria",
-   "level": null,
-   "status": "em_breve",
+   "level": 4,
+   "status": "ok",
    "alerts": []
   },
   {
    "id": "centro_comercial",
    "sector": "comercio",
-   "level": null,
-   "status": "em_breve",
+   "level": 4,
+   "status": "ok",
    "alerts": []
   },
   {
@@ -83,41 +84,43 @@
    "sector": "comunicacao",
    "level": null,
    "status": "em_breve",
-   "alerts": []
+   "alerts": [],
+   "opens_in": "A8"
   },
   {
    "id": "fiscalizacao",
    "sector": "controle",
    "level": null,
    "status": "em_breve",
-   "alerts": []
+   "alerts": [],
+   "opens_in": "A9"
   },
   {
    "id": "transporte",
    "sector": "transporte",
    "level": null,
-   "status": "em_breve",
+   "status": "sem_dados",
    "alerts": []
   },
   {
    "id": "seguranca",
    "sector": "seguranca",
-   "level": null,
-   "status": "em_breve",
+   "level": 2,
+   "status": "atencao",
    "alerts": []
   },
   {
    "id": "saneamento",
    "sector": "saneamento",
-   "level": null,
-   "status": "em_breve",
+   "level": 3,
+   "status": "ok",
    "alerts": []
   },
   {
    "id": "rural",
    "sector": "agro",
    "level": null,
-   "status": "em_breve",
+   "status": "sem_dados",
    "alerts": []
   },
   {
@@ -125,7 +128,8 @@
    "sector": "residencia",
    "level": null,
    "status": "em_breve",
-   "alerts": []
+   "alerts": [],
+   "opens_in": "A9"
   }
  ]
 }

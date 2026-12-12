@@ -3,12 +3,24 @@
 // uma chamada de desenho. A cor da instância multiplica a cor do vértice (carro
 // e torre são pintados de branco e tingidos por instância).
 
+import type { BuildingId } from "../types"
 import { Geo, mix, mul, rng, type RGB, type V3 } from "../scene/geo"
 
-export type PropKind = "palmeira" | "arvore" | "carro" | "torreA" | "torreB"
+export type PropKind = "palmeira" | "arvore" | "carro" | "torreA" | "torreB" | "tapume" | "andaime" | "entulho" | "flor" | "guindaste"
 
 /** Uma cópia: posição no chão, giro em Y, escala (uniforme ou [x,y,z]) e cor. */
-export type Prop = { k: PropKind; x: number; z: number; y?: number; rot?: number; s?: number | V3; col?: RGB }
+export type Prop = {
+  k: PropKind
+  x: number
+  z: number
+  y?: number
+  rot?: number
+  s?: number | V3
+  col?: RGB
+  /** B7: peça que depende do nível deste prédio (aparece com o nível em [min, max]). */
+  b?: BuildingId
+  lv?: [number, number]
+}
 
 const TRUNK: RGB = [0.55, 0.47, 0.38]
 const TRUNK_DK: RGB = [0.42, 0.35, 0.28]

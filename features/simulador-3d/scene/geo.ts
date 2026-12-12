@@ -111,7 +111,8 @@ export class Geo {
         this.v([cx, y1, cz], [0, 1, 0], k3)
         this.v([cx + c0 * r1, y1, cz + s0 * r1], [0, 1, 0], k3)
         this.v([cx + c1 * r1, y1, cz + s1 * r1], [0, 1, 0], k3)
-        this.i.push(s, s + 2, s + 1)
+        // mesma convenção do quad: a ordem dos índices gira contra a normal desejada
+        this.i.push(s, s + 1, s + 2)
       }
     }
   }

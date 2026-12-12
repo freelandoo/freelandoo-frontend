@@ -30,6 +30,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh"
 
 import type { BuildingId } from "../types"
 import { BUILDERS } from "../buildings"
+import { andaimeGeo, carMinLevel, entulhoGeo, florGeo, guindasteGeo, levelDecor, tapumeGeo } from "../buildings/decor"
 import { C, lamp } from "../buildings/kit"
 import { CAR_COLORS, carGeo, palmGeo, towerGeo, treeGeo, type Prop, type PropKind } from "../buildings/props"
 import { Geo, mix, rng, wave, type RGB } from "./geo"
@@ -48,6 +49,8 @@ export type CityHandle = {
   /** Onde cada âncora de alerta cai na tela agora (chamar a cada quadro). */
   anchors: () => AnchorOnScreen[]
   onPick: (cb: (id: BuildingId | null) => void) => void
+  /** B7: nível visual 1–5 de cada prédio (null/ausente = 3, o normal). */
+  setLevels: (levels: Partial<Record<BuildingId, number | null>>) => void
   stats: () => CityStats
   dispose: () => void
 }
@@ -249,6 +252,16 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
   const glass = pbr("sim3d-vidro", { rough: 0.06, metal: 0.55, env: 1.25 })
   const veg = pbr("sim3d-vegetacao", { rough: 0.92, env: 0.35, twoSided: true })
   const car = pbr("sim3d-carro", { rough: 0.38, metal: 0.08, env: 0.8 })
+  // acabamento gasto dos níveis 1 e 2 (B7)
+  const worn = (name: string, f: number, rough: number) => {
+    const m = pbr(name, { rough, env: 0.4 })
+    m.albedoColor = new Color3(f, f * 0.98, f * 0.94)
+    return m
+  }
+  const bodyW2 = worn("sim3d-corpo-obra", 0.86, 0.92)
+  const bodyW1 = worn("sim3d-corpo-gasto", 0.7, 0.97)
+  const glassW = pbr("sim3d-vidro-sujo", { rough: 0.35, metal: 0.3, env: 0.55 })
+  glassW.albedoColor = new Color3(0.62, 0.62, 0.6)
   const bg = pbr("sim3d-fundo", { rough: 0.7, metal: 0.1, env: 0 })
   // o que aparece no reflexo (campo e prédios de fundo) não pode ler a própria sonda
   // (laço de realimentação no WebGL): material sem reflexo
@@ -264,10 +277,17 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
 
   const casters: Mesh[] = []
   const props: Prop[] = cityProps()
+  const lotMeshes = new Map<BuildingId, { body?: Mesh; glass?: Mesh }>()
   for (const e of SCENE_REGISTRY) {
     const build = BUILDERS[e.buildingId]
     if (!build) continue
     const P = build()
+    // carros do estacionamento aparecem conforme o nível; peças de nível em volta
+    let ci = 0
+    for (const p of P.props) if (p.k === "carro") Object.assign(p, { b: e.buildingId, lv: [carMinLevel(ci++), 5] })
+    for (const p of levelDecor(e.buildingId, e.bounds.w, e.bounds.d)) P.props.push({ ...p, b: e.buildingId })
+    const lm: { body?: Mesh; glass?: Mesh } = {}
+    lotMeshes.set(e.buildingId, lm)
     for (const [kind, geo, mat] of [["corpo", P.body, body], ["vidro", P.glass, glass]] as const) {
       if (!geo.count) continue
       const m = geo.build(`sim3d-${e.buildingId}-${kind}`, scene, mat)
@@ -278,6 +298,7 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
       m.receiveShadows = true
       m.freezeWorldMatrix()
       if (kind === "corpo") casters.push(m)
+      lm[kind === "corpo" ? "body" : "glass"] = m
     }
     // peças do lote: do espaço local para o mundo (mesma rotação do prédio)
     const c = Math.cos(e.rotY), s = Math.sin(e.rotY)
@@ -294,7 +315,14 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
     carro: { geo: carGeo, mat: car, shadow: true, receive: false },
     torreA: { geo: () => towerGeo("A"), mat: bg, shadow: false },
     torreB: { geo: () => towerGeo("B"), mat: bg, shadow: false },
+    tapume: { geo: tapumeGeo, mat: body, shadow: true },
+    andaime: { geo: andaimeGeo, mat: body, shadow: true },
+    entulho: { geo: entulhoGeo, mat: body, shadow: true },
+    flor: { geo: florGeo, mat: body, shadow: true },
+    guindaste: { geo: guindasteGeo, mat: body, shadow: true },
   }
+  // peças que dependem do nível: matriz guardada para acender/apagar (escala 0)
+  const levelSets: { mesh: Mesh; mats: Float32Array; list: Prop[]; full: Float32Array }[] = []
   const bgMeshes: Mesh[] = []
   const tmpQ = new Quaternion(), tmpS = new Vector3(), tmpT = new Vector3(), tmpM = new Matrix()
   for (const kind of Object.keys(KINDS) as PropKind[]) {
@@ -315,7 +343,8 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
       const col = p.col ?? [1, 1, 1]
       cols.set([col[0], col[1], col[2], 1], i * 4)
     })
-    mesh.thinInstanceSetBuffer("matrix", mats, 16, true)
+    if (list.some((p) => p.b)) levelSets.push({ mesh, mats, list, full: mats.slice() })
+    mesh.thinInstanceSetBuffer("matrix", mats, 16, false)
     mesh.thinInstanceSetBuffer("color", cols, 4, true)
     mesh.thinInstanceRefreshBoundingInfo(false)
     mesh.isPickable = false
@@ -326,7 +355,7 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
   }
 
   const sky = createSky(scene, [field, ...bgMeshes], lite)
-  for (const m of [body, glass, veg, car]) m.reflectionTexture = sky.probe.cubeTexture
+  for (const m of [body, glass, veg, car, bodyW1, bodyW2, glassW]) m.reflectionTexture = sky.probe.cubeTexture
 
   let shadows: ShadowGenerator | null = null
   if (!lite) {
@@ -491,7 +520,33 @@ export async function createCity(canvas: HTMLCanvasElement, opts: { lite?: boole
   const ro = new ResizeObserver(() => engine.resize())
   ro.observe(canvas)
 
+  const ZERO = new Float32Array(16)
+  const setLevels = (levels: Partial<Record<BuildingId, number | null>>) => {
+    const lvOf = (id: BuildingId) => {
+      const v = levels[id]
+      return v == null ? 3 : Math.max(1, Math.min(5, Math.round(v)))
+    }
+    for (const set of levelSets) {
+      set.list.forEach((p, i) => {
+        if (!p.b || !p.lv) return
+        const l = lvOf(p.b)
+        set.mats.set(l >= p.lv[0] && l <= p.lv[1] ? set.full.subarray(i * 16, i * 16 + 16) : ZERO, i * 16)
+      })
+      set.mesh.thinInstanceBufferUpdated("matrix")
+      set.mesh.thinInstanceRefreshBoundingInfo(false)
+    }
+    for (const [id, lm] of lotMeshes) {
+      const l = lvOf(id)
+      if (lm.body) lm.body.material = l === 1 ? bodyW1 : l === 2 ? bodyW2 : body
+      if (lm.glass) lm.glass.material = l === 1 ? glassW : glass
+    }
+    // a sombra é estática: redesenha uma vez com as peças novas
+    shadows?.getShadowMap()?.resetRefreshCounter()
+  }
+  setLevels({})
+
   return {
+    setLevels,
     focus(id) {
       const e = id ? entryOf(id) : null
       flyTo(e ? e.cameraPreset : PANORAMA)

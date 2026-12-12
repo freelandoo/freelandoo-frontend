@@ -5,6 +5,7 @@
 import type { BuildingId } from "../types"
 import { mul } from "../scene/geo"
 import { C, banded, lamp, palm, parking, parts, tree, walls, type Parts } from "./kit"
+import { MORE_BUILDERS } from "./more"
 
 function prefeitura(): Parts {
   const P = parts()
@@ -208,11 +209,12 @@ function bairros(): Parts {
   return P
 }
 
-export const BUILDERS: Partial<Record<BuildingId, () => Parts>> = {
+export const BUILDERS: Record<BuildingId, () => Parts> = {
   prefeitura,
   hospital,
   escola,
   legislativo,
   praca,
   bairros,
+  ...MORE_BUILDERS,
 }

@@ -10,15 +10,48 @@ import { AlertTriangle, FilePen, Loader2, Scale, X } from "lucide-react"
 import { getSector, postPreview, postProposal, type ApiError, type FixtureKey } from "../api"
 import type { BuildingId, CityAlert, CityBuilding, MetricColor, PreviewResult, Proposal, SectorView } from "../types"
 import { LegislativoBody } from "./LegislativoPanel"
+import { SectorBody } from "./SectorBody"
 import { SEV_BG, SEV_FG } from "./AlertMarkers"
 
 type Tr = (key: string, fallback: string) => string
 
 const PANEL = "fl-sharp border-2 border-[#0B0B0D] bg-[#111A26]/95 text-[#F5F1E8] shadow-[4px_4px_0_0_#0B0B0D]"
 const GOLD = "#F2B705"
-const DOT: Record<MetricColor, string> = { green: "#2ECC71", yellow: "#F2B705", red: "#E74C3C", gray: "#7F8C8D" }
-/** Setor de cada prédio no back (A3: só a saúde abriu). */
-const OPEN_SECTOR: Partial<Record<BuildingId, string>> = { hospital: "saude" }
+export const DOT: Record<MetricColor, string> = { green: "#2ECC71", yellow: "#F2B705", red: "#E74C3C", gray: "#7F8C8D" }
+/** Setor de cada prédio no back (A6: os 10 de gestão; A8: praça e imprensa). */
+export const SECTOR_OF: Partial<Record<BuildingId, string>> = {
+  prefeitura: "administracao",
+  hospital: "saude",
+  escola: "educacao",
+  bairros: "habitacao",
+  polo_industrial: "industria",
+  centro_comercial: "comercio",
+  transporte: "transporte",
+  seguranca: "seguranca",
+  saneamento: "saneamento",
+  rural: "rural",
+  praca: "lazer",
+  imprensa: "imprensa",
+  fiscalizacao: "fiscalizacao",
+  residencia: "patrimonio",
+}
+export const SECTOR_PT: Record<string, string> = {
+  administracao: "Administração",
+  saude: "Saúde",
+  educacao: "Educação",
+  habitacao: "Habitação",
+  industria: "Indústria",
+  comercio: "Comércio",
+  transporte: "Transporte",
+  seguranca: "Segurança",
+  saneamento: "Saneamento",
+  rural: "Rural",
+  lazer: "População",
+  imprensa: "Imprensa",
+  fiscalizacao: "Fiscalização",
+  patrimonio: "Patrimônio",
+  legislativo: "Legislativo",
+}
 const PREVIEW_MONTHS = 12
 
 export function brl(cents: number | null | undefined) {
@@ -30,7 +63,7 @@ export function brl(cents: number | null | undefined) {
   if (abs >= 1e3) return `R$ ${(v / 1e3).toFixed(0)} mil`
   return `R$ ${v.toFixed(0)}`
 }
-const num = (v: number | null | undefined, d = 1) => (v == null ? "—" : v.toLocaleString("pt-BR", { maximumFractionDigits: d }))
+export const num = (v: number | null | undefined, d = 1) => (v == null ? "—" : v.toLocaleString("pt-BR", { maximumFractionDigits: d }))
 
 export function statusLabel(tr: Tr, s: string | undefined) {
   switch (s) {
@@ -78,7 +111,8 @@ export function BuildingPanel({
   tr: Tr
 }) {
   const isLeg = id === "legislativo"
-  const sector = OPEN_SECTOR[id]
+  // prédio "em breve" no /me/city nem chama o setor (evita 404 à toa)
+  const sector = building?.status === "em_breve" ? undefined : SECTOR_OF[id]
   const [view, setView] = useState<SectorView | null>(null)
   const [err, setErr] = useState<ApiError | null>(null)
   const [loading, setLoading] = useState(false)
@@ -105,7 +139,7 @@ export function BuildingPanel({
 
   const status = view?.status ?? building?.status
   const level = view?.level ?? building?.level ?? null
-  const alerts = view?.alerts ?? building?.alerts ?? []
+  const alerts = view?.alerts?.length ? view.alerts : building?.alerts ?? []
 
   return (
     <section
@@ -117,7 +151,7 @@ export function BuildingPanel({
       <header className="flex items-start gap-2 border-b-2 border-[#0B0B0D] px-3 py-2">
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.18em]" style={{ color: GOLD }}>
-            {isLeg ? tr("sim3dLegislative", "Legislativo") : sector ? tr("sim3dSector_saude", "Saúde") : tr("sim3dBuilding", "Prédio")}
+            {isLeg ? tr("sim3dLegislative", "Legislativo") : sector ? tr(`sim3dSector_${sector}`, SECTOR_PT[sector] ?? sector) : tr("sim3dBuilding", "Prédio")}
           </p>
           <h2 ref={headRef} tabIndex={-1} className="truncate text-base font-black leading-tight outline-none">
             {name}
@@ -147,30 +181,29 @@ export function BuildingPanel({
         {alerts.length > 0 && <AlertList alerts={alerts} tr={tr} />}
 
         {isLeg && <LegislativoBody fixture={fixture} focusId={leg.focusId} reloadKey={leg.reloadKey} onOpenDoc={leg.onOpenDoc} onChanged={leg.onChanged} tr={tr} />}
-        {!sector && !isLeg && (
-          <p className="opacity-80">
-            {tr("sim3dSoon", "Este setor abre numa próxima fase do simulador. Por enquanto, o hospital é o prédio que você administra.")}
-          </p>
+        {((!sector && !isLeg) || err?.code === "setor_em_breve") && (
+          <p className="opacity-80">{tr("sim3dSoonAny", "Este prédio abre numa próxima fase do simulador.")}</p>
         )}
         {sector && loading && (
           <p className="flex items-center gap-2 opacity-80">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: GOLD }} /> {tr("sim3dLoadingSector", "Lendo o hospital…")}
+            <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: GOLD }} /> {tr("sim3dLoadingAny", "Lendo o prédio…")}
           </p>
         )}
-        {sector && err && (
+        {sector && err && err.code !== "setor_em_breve" && (
           <p className="opacity-90">
             {err.status === 401 || err.status === 404
-              ? tr("sim3dNoSession", "Entre na temporada pelo modo lista para ver o hospital da sua cidade.")
-              : tr("sim3dSectorError", "Não deu para ler o hospital agora. Tente de novo em instantes.")}
+              ? tr("sim3dNoSessionAny", "Entre na temporada pelo modo lista para ver este prédio na sua cidade.")
+              : tr("sim3dSectorErrorAny", "Não deu para ler este prédio agora. Tente de novo em instantes.")}
           </p>
         )}
-        {view && <HealthBody view={view} fixture={fixture} onDraft={leg.onDraft} tr={tr} />}
+        {view && view.capacity && view.demand && <HealthBody view={view} fixture={fixture} onDraft={leg.onDraft} tr={tr} />}
+        {view && !(view.capacity && view.demand) && !isLeg && <SectorBody view={view} fixture={fixture} onDraft={leg.onDraft} tr={tr} />}
       </div>
     </section>
   )
 }
 
-function AlertList({ alerts, tr }: { alerts: CityAlert[]; tr: Tr }) {
+export function AlertList({ alerts, tr }: { alerts: CityAlert[]; tr: Tr }) {
   return (
     <ul className="space-y-1" aria-label={tr("sim3dAlerts", "Alertas")}>
       {alerts.map((a) => (
@@ -179,9 +212,11 @@ function AlertList({ alerts, tr }: { alerts: CityAlert[]; tr: Tr }) {
           <div className="min-w-0">
             <p className="font-black">{a.title}</p>
             <p className="opacity-90">{a.cause}</p>
-            {a.deadline_month != null && (
+            {(a.deadline_month != null || a.since_month != null) && (
               <p className="font-bold">
-                {tr("sim3dDeadline", "Prazo: mês")} {a.deadline_month}
+                {a.since_month != null && `${tr("sim3dSince", "Aberto desde o mês")} ${a.since_month}`}
+                {a.since_month != null && a.deadline_month != null && " · "}
+                {a.deadline_month != null && `${tr("sim3dDeadline", "Prazo: mês")} ${a.deadline_month}`}
               </p>
             )}
           </div>
@@ -191,7 +226,7 @@ function AlertList({ alerts, tr }: { alerts: CityAlert[]; tr: Tr }) {
   )
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
       <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.18em]" style={{ color: GOLD }}>
@@ -203,7 +238,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function HealthBody({ view, fixture, onDraft, tr }: { view: SectorView; fixture: FixtureKey | null; onDraft: (p: Proposal) => void; tr: Tr }) {
-  const occ = view.demand.occupancy
+  const demand = view.demand!
+  const capacity = view.capacity!
+  const occ = demand.occupancy
   const labelOf = useMemo(() => new Map(view.metrics.map((m) => [m.key, m.label])), [view.metrics])
   return (
     <>
@@ -225,9 +262,9 @@ function HealthBody({ view, fixture, onDraft, tr }: { view: SectorView; fixture:
 
       <Section title={tr("sim3dBeds", "Leitos e lotação")}>
         <div className="grid grid-cols-3 gap-2">
-          <Fact label={tr("sim3dBedsCount", "Leitos")} value={num(view.capacity.beds, 0)} />
-          <Fact label={tr("sim3dBedsNeeded", "Necessários")} value={num(view.demand.beds_needed, 0)} />
-          <Fact label={tr("sim3dAps", "Atenção básica")} value={view.capacity.aps_coverage_pct == null ? "—" : `${num(view.capacity.aps_coverage_pct)}%`} />
+          <Fact label={tr("sim3dBedsCount", "Leitos")} value={num(capacity.beds, 0)} />
+          <Fact label={tr("sim3dBedsNeeded", "Necessários")} value={num(demand.beds_needed, 0)} />
+          <Fact label={tr("sim3dAps", "Atenção básica")} value={capacity.aps_coverage_pct == null ? "—" : `${num(capacity.aps_coverage_pct)}%`} />
         </div>
         {occ != null && (
           <div className="mt-2">
@@ -236,14 +273,14 @@ function HealthBody({ view, fixture, onDraft, tr }: { view: SectorView; fixture:
                 {tr("sim3dOccupancy", "Ocupação")} {Math.round(occ * 100)}%
               </span>
               <span className="opacity-60">
-                {tr("sim3dTarget", "meta")} {Math.round(view.demand.target_occupancy * 100)}%
+                {tr("sim3dTarget", "meta")} {Math.round(demand.target_occupancy * 100)}%
               </span>
             </div>
             <div className="fl-sharp relative mt-0.5 h-2.5 border border-[#0B0B0D] bg-white/10">
-              <div className="h-full" style={{ width: `${Math.min(100, (occ / 1.5) * 100)}%`, background: occ > 1 ? DOT.red : occ > view.demand.target_occupancy ? DOT.yellow : DOT.green }} />
-              <div className="absolute inset-y-0 w-0.5 bg-[#F5F1E8]" style={{ left: `${(view.demand.target_occupancy / 1.5) * 100}%` }} aria-hidden />
+              <div className="h-full" style={{ width: `${Math.min(100, (occ / 1.5) * 100)}%`, background: occ > 1 ? DOT.red : occ > demand.target_occupancy ? DOT.yellow : DOT.green }} />
+              <div className="absolute inset-y-0 w-0.5 bg-[#F5F1E8]" style={{ left: `${(demand.target_occupancy / 1.5) * 100}%` }} aria-hidden />
             </div>
-            {view.demand.origin === "estimado" && <p className="mt-0.5 text-[10px] opacity-60">{tr("sim3dEstimated", "Demanda estimada (sem retrato do SIH para esta temporada)")}</p>}
+            {demand.origin === "estimado" && <p className="mt-0.5 text-[10px] opacity-60">{tr("sim3dEstimated", "Demanda estimada (sem retrato do SIH para esta temporada)")}</p>}
           </div>
         )}
       </Section>
@@ -267,7 +304,7 @@ function HealthBody({ view, fixture, onDraft, tr }: { view: SectorView; fixture:
   )
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+export function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="fl-sharp min-w-0 border border-[#0B0B0D] bg-white/5 px-1.5 py-1">
       <p className="truncate text-[9px] font-bold uppercase tracking-wider opacity-70">{label}</p>
@@ -276,7 +313,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   )
 }
 
-function ActionsPreview({
+export function ActionsPreview({
   view,
   fixture,
   labelOf,
@@ -415,7 +452,8 @@ function ActionsPreview({
 }
 
 function PreviewBox({ res, labelOf, tr }: { res: PreviewResult; labelOf: Map<string, string>; tr: Tr }) {
-  const health = res.deltas.filter((d) => d.key.startsWith("sau.") && d.delta != null)
+  // só os indicadores deste prédio (os rótulos vêm do painel)
+  const health = res.deltas.filter((d) => labelOf.has(d.key) && d.delta != null)
   const up = res.score.delta >= 0
   return (
     <div data-sim3d-preview className="fl-sharp space-y-1.5 border-2 border-[#F2B705] bg-black/30 p-2">
