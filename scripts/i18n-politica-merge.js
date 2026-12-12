@@ -703,6 +703,17 @@ const POLITICA = {
   // B5 Legislativo UI (12/12)
   sim3dLegislative: ["Legislativo", "Legislature", "Legislativo"],
   sim3dStFuncional: ["Funcionando", "Working", "Funcionando"],
+  simSendCouncil: ["Enviar à Câmara", "Send to the Council", "Enviar a la Cámara"],
+  simCouncilSent: [
+    "Protocolado. A Câmara vota na primeira meia-noite depois de hoje; o resultado aparece amanhã.",
+    "Filed. The Council votes at the first midnight after today; the result shows up tomorrow.",
+    "Presentado. La Cámara vota en la primera medianoche después de hoy; el resultado aparece mañana.",
+  ],
+  simCouncilDraft: [
+    "Rascunho guardado. Protocole quando quiser, pela Câmara na cidade 3D ou enviando de novo.",
+    "Draft saved. File it whenever you want, from the Council in the 3D city or by sending again.",
+    "Borrador guardado. Preséntalo cuando quieras, desde la Cámara en la ciudad 3D o enviándolo de nuevo.",
+  ],
   sim3dLegSoon: [
     "A Câmara começa a votar na temporada de janeiro. Nesta temporada, as decisões são tomadas direto no modo lista.",
     "The City Council starts voting in the January season. This season, decisions are made directly in list mode.",

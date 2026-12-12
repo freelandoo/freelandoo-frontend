@@ -19505,7 +19505,10 @@
     "sim3dDocActOk": "Acto de rutina: el Ejecutivo decide solo y la medida empieza el mes siguiente. El efecto aparece después del retraso de cada acción.",
     "sim3dDocActNo": "El acto no pasó el control de caja.",
     "sim3dDocCancelled": "Borrador descartado.",
-    "sim3dStFuncional": "Funcionando"
+    "sim3dStFuncional": "Funcionando",
+    "simSendCouncil": "Enviar a la Cámara",
+    "simCouncilSent": "Presentado. La Cámara vota en la primera medianoche después de hoy; el resultado aparece mañana.",
+    "simCouncilDraft": "Borrador guardado. Preséntalo cuando quieras, desde la Cámara en la ciudad 3D o enviándolo de nuevo."
   },
   "HomeV2": {
     "navCity": "Tu ciudad",

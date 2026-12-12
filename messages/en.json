@@ -19525,7 +19525,10 @@
     "sim3dDocActOk": "Routine order: the Executive decides alone and the measure starts next month. The effect shows up after each action's delay.",
     "sim3dDocActNo": "The order failed the cash check.",
     "sim3dDocCancelled": "Draft discarded.",
-    "sim3dStFuncional": "Working"
+    "sim3dStFuncional": "Working",
+    "simSendCouncil": "Send to the Council",
+    "simCouncilSent": "Filed. The Council votes at the first midnight after today; the result shows up tomorrow.",
+    "simCouncilDraft": "Draft saved. File it whenever you want, from the Council in the 3D city or by sending again."
   },
   "HomeV2": {
     "navCity": "Your city",

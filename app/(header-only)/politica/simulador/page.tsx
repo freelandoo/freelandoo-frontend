@@ -15,6 +15,8 @@ import { useFeatureStrict } from "@/components/feature-flags/FeatureFlagsProvide
 import dynamic from "next/dynamic"
 import { useLocale, useTranslations } from "@/components/i18n/I18nProvider"
 import { getPublicBackendUrl } from "@/lib/backend-public"
+import { postProposal } from "@/features/simulador-3d/api"
+import type { Proposal } from "@/features/simulador-3d/types"
 import { PoliticaShell } from "../_components/politica-shell"
 import { PoliticaHeadcard } from "../_components/politica-headcard"
 import { NoCityBox } from "../_components/no-city-box"
@@ -34,6 +36,7 @@ type Tr = (key: string, fallback: string) => string
 
 // Cidade 3D (flag global `politics_sim_3d`): o Babylon só baixa nesta rota e só
 // com a flag ligada. Flag desligada = a tela de sempre, intacta (o "modo lista").
+const ProposalModal = dynamic(() => import("@/features/simulador-3d/ui/ProposalModal").then((m) => m.ProposalModal), { ssr: false })
 const Sim3dView = dynamic(() => import("@/features/simulador-3d/Sim3dView").then((m) => m.Sim3dView), { ssr: false })
 
 export default function PoliticaSimuladorPage() {
@@ -313,6 +316,11 @@ function Game({
   const [saving, setSaving] = useState(false)
   const [saveMsg, setSaveMsg] = useState<{ ok: boolean; msg: string } | null>(null)
   const [answering, setAnswering] = useState<string | null>(null)
+  // Do modelo 2027.2 em diante, mudar orçamento, imposto ou programa é proposta à Câmara
+  // (o PUT de decisões só aceita a resposta de imprevisto).
+  const modelVersion = (session as SimSession & { model_version?: string }).model_version
+  const viaCamara = !!modelVersion && modelVersion !== "2027.1"
+  const [docs, setDocs] = useState<Proposal[]>([])
 
   const ended = session.month >= session.months
   const base = session.budget
@@ -337,10 +345,45 @@ function Game({
         ? tr("simErrMaquina", "A máquina pública não pode cair abaixo da metade do retrato.")
         : null
 
+  const sendToCouncil = async () => {
+    const shares: Record<string, number> = {}
+    for (const [k, v] of Object.entries(draft.shares)) if (v !== saved.shares[k]) shares[k] = v
+    const on = draft.programs.filter((k) => !saved.programs.includes(k))
+    const off = saved.programs.filter((k) => !draft.programs.includes(k))
+    const pl = {
+      ...(draft.taxDelta !== saved.taxDelta ? { taxDelta: draft.taxDelta } : {}),
+      ...(on.length ? { programs: on } : {}),
+      ...(off.length ? { programs_off: off } : {}),
+    }
+    const made: Proposal[] = []
+    if (Object.keys(shares).length) made.push(await postProposal({ kind: "orcamento", sector: "administracao", changes: { shares } }, null))
+    if (Object.keys(pl).length) made.push(await postProposal({ kind: "pl", sector: "administracao", changes: pl }, null))
+    setDocs(made)
+  }
+  const nextDoc = (protocolled: boolean) => {
+    setDocs((d) => {
+      const rest = d.slice(1)
+      if (!rest.length) {
+        setDraft(saved)
+        setSaveMsg({
+          ok: true,
+          msg: protocolled
+            ? tr("simCouncilSent", "Protocolado. A Câmara vota na primeira meia-noite depois de hoje; o resultado aparece amanhã.")
+            : tr("simCouncilDraft", "Rascunho guardado. Protocole quando quiser, pela Câmara na cidade 3D ou enviando de novo."),
+        })
+      }
+      return rest
+    })
+  }
+
   const save = async () => {
     setSaving(true)
     setSaveMsg(null)
     try {
+      if (viaCamara) {
+        await sendToCouncil()
+        return
+      }
       const r = await politicsApi.simDecide({ ...draft, eventChoice: session.decisions.eventChoice ?? null })
       onUpdate(r)
       if (r.session) setDraft(draftOf(r.session))
@@ -374,6 +417,19 @@ function Game({
 
   return (
     <>
+      {docs[0] && (
+        <div className="fixed inset-0 z-50">
+          <ProposalModal
+            key={docs[0].id}
+            proposal={docs[0]}
+            fixture={null}
+            onClose={() => nextDoc(false)}
+            onChanged={() => {}}
+            onProtocolled={() => nextDoc(true)}
+            tr={tr}
+          />
+        </div>
+      )}
       {/* ── Painel ─────────────────────────────────────────────── */}
       <div className={`${CARD} grid gap-4 p-4 md:grid-cols-[minmax(180px,auto)_1fr] md:p-5`}>
         <div>
@@ -692,7 +748,7 @@ function Game({
             )}
             <button type="button" onClick={save} disabled={!dirty || !!invalid || saving} className={`${BTN} px-4 py-2 text-xs`} style={{ background: GOLD, color: "#0B0B0D" }}>
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              {tr("simSave", "Salvar decisões")}
+              {viaCamara ? tr("simSendCouncil", "Enviar à Câmara") : tr("simSave", "Salvar decisões")}
             </button>
           </div>
         </div>

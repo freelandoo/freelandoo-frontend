@@ -18939,7 +18939,10 @@
     "sim3dDocActOk": "Ato de rotina: o Executivo decide sozinho e a medida começa no mês seguinte. O efeito aparece depois do atraso de cada ação.",
     "sim3dDocActNo": "O ato não passou na checagem de caixa.",
     "sim3dDocCancelled": "Rascunho descartado.",
-    "sim3dStFuncional": "Funcionando"
+    "sim3dStFuncional": "Funcionando",
+    "simSendCouncil": "Enviar à Câmara",
+    "simCouncilSent": "Protocolado. A Câmara vota na primeira meia-noite depois de hoje; o resultado aparece amanhã.",
+    "simCouncilDraft": "Rascunho guardado. Protocole quando quiser, pela Câmara na cidade 3D ou enviando de novo."
   },
   "HomeV2": {
     "navCity": "Sua cidade",
