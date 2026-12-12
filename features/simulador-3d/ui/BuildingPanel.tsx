@@ -15,12 +15,20 @@ import { MarketBody } from "./MarketPanel"
 import { NewsBody, PopulationBody } from "./Newspaper"
 import { FiscalBody, ResidenceBody } from "./Ethics"
 import { SEV_BG, SEV_FG } from "./AlertMarkers"
+import type { CityHandle } from "../scene/city"
+import { GameDrawer, rpgCss } from "../rpg/frame"
+import { SectorHeader } from "../rpg/SectorHeader"
 
 type Tr = (key: string, fallback: string) => string
 
 const PANEL = "fl-sharp border-2 border-[#0B0B0D] bg-[#111A26]/95 text-[#F5F1E8] shadow-[4px_4px_0_0_#0B0B0D]"
 const GOLD = "#F2B705"
-export const DOT: Record<MetricColor, string> = { green: "#2ECC71", yellow: "#F2B705", red: "#E74C3C", gray: "#7F8C8D" }
+export const DOT: Record<MetricColor, string> = {
+  green: "#2ECC71",
+  yellow: "#F2B705",
+  red: "#E74C3C",
+  gray: "#7F8C8D",
+}
 /** Setor de cada prédio no back (A6: os 10 de gestão; A8: praça e imprensa). */
 export const SECTOR_OF: Partial<Record<BuildingId, string>> = {
   prefeitura: "administracao",
@@ -109,6 +117,8 @@ export function BuildingPanel({
   onClose,
   leg,
   initialTab,
+  rpg = false,
+  city = null,
   tr,
 }: {
   id: BuildingId
@@ -119,6 +129,9 @@ export function BuildingPanel({
   leg: LegHooks
   /** B8: abrir direto na aba de empresas (clique no projeto do mapa). */
   initialTab?: "setor" | "empresas"
+  /** B9: no modo RPG o mesmo conteúdo abre no painel lateral dourado (foto, nível, abas do jogo) */
+  rpg?: boolean
+  city?: CityHandle | null
   tr: Tr
 }) {
   const isLeg = id === "legislativo"
@@ -155,62 +168,30 @@ export function BuildingPanel({
 
   const status = view?.status ?? building?.status
   const level = view?.level ?? building?.level ?? null
-  const alerts = view?.alerts?.length ? view.alerts : building?.alerts ?? []
+  const alerts = view?.alerts?.length ? view.alerts : (building?.alerts ?? [])
 
-  return (
-    <section
-      role="region"
-      aria-label={name}
-      data-sim3d-panel={id}
-      className={`${PANEL} absolute inset-x-2 bottom-20 z-20 flex max-h-[55dvh] flex-col md:inset-x-auto md:bottom-3 md:right-3 md:top-[92px] md:max-h-none md:w-[380px]`}
-    >
-      <header className="flex items-start gap-2 border-b-2 border-[#0B0B0D] px-3 py-2">
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em]" style={{ color: GOLD }}>
-            {isLeg ? tr("sim3dLegislative", "Legislativo") : SECTOR_OF[id] && (sector || specialOpen) ? tr(`sim3dSector_${SECTOR_OF[id]}`, SECTOR_PT[SECTOR_OF[id]!] ?? SECTOR_OF[id]!) : tr("sim3dBuilding", "Prédio")}
-          </p>
-          <h2 ref={headRef} tabIndex={-1} className="truncate text-base font-black leading-tight outline-none">
-            {name}
-          </h2>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-            <span className="fl-sharp border border-[#0B0B0D] bg-white/10 px-1.5">{statusLabel(tr, status)}</span>
-            {level != null && (
-              <span className="fl-sharp border border-[#0B0B0D] px-1.5 text-[#0B0B0D]" style={{ background: GOLD }}>
-                {tr("sim3dLevel", "Nível")} {level}/5
-              </span>
-            )}
-            {view && <span className="opacity-60">{tr("sim3dMonth", "Mês")} {view.month} · {view.model_version}</span>}
-          </div>
-        </div>
+  const kicker = isLeg ? tr("sim3dLegislative", "Legislativo") : SECTOR_OF[id] && (sector || specialOpen) ? tr(`sim3dSector_${SECTOR_OF[id]}`, SECTOR_PT[SECTOR_OF[id]!] ?? SECTOR_OF[id]!) : tr("sim3dBuilding", "Prédio")
+  const tabs = hasMarket && (
+    <div role="tablist" className={rpg ? "mx-5 mt-4 flex gap-2" : "flex border-b-2 border-[#0B0B0D] text-[11px] font-extrabold"}>
+      {(["setor", "empresas"] as const).map((t) => (
         <button
+          key={t}
           type="button"
-          onClick={onClose}
-          aria-label={tr("sim3dClose", "Fechar")}
-          data-sim3d-close
-          className="fl-sharp border-2 border-[#0B0B0D] bg-[#F5F1E8] p-1 text-[#0B0B0D] outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705]"
+          role="tab"
+          aria-selected={tab === t}
+          data-sim3d-tab={t}
+          data-active={rpg && tab === t ? "1" : undefined}
+          onClick={() => setTab(t)}
+          className={rpg ? `${rpgCss.tab} flex-1` : `flex-1 px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] ${tab === t ? "text-[#0B0B0D]" : "hover:bg-white/10"}`}
+          style={!rpg && tab === t ? { background: GOLD } : undefined}
         >
-          <X className="h-4 w-4" />
+          {t === "setor" ? tr("sim3dTabSector", "Setor") : tr("sim3dTabCompanies", "Empresas")}
         </button>
-      </header>
-
-      {hasMarket && (
-        <div role="tablist" className="flex border-b-2 border-[#0B0B0D] text-[11px] font-extrabold">
-          {(["setor", "empresas"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              aria-selected={tab === t}
-              data-sim3d-tab={t}
-              onClick={() => setTab(t)}
-              className={`flex-1 px-2 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705] ${tab === t ? "text-[#0B0B0D]" : "hover:bg-white/10"}`}
-              style={tab === t ? { background: GOLD } : undefined}
-            >
-              {t === "setor" ? tr("sim3dTabSector", "Setor") : tr("sim3dTabCompanies", "Empresas")}
-            </button>
-          ))}
-        </div>
-      )}
+      ))}
+    </div>
+  )
+  const body = (
+    <>
       {hasMarket && tab === "empresas" && (
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 text-xs">
           <MarketBody building={id as "polo_industrial" | "centro_comercial"} fixture={fixture} onChanged={leg.onChanged} tr={tr} />
@@ -224,9 +205,7 @@ export function BuildingPanel({
         {specialOpen && id === "imprensa" && <NewsBody fixture={fixture} onOpen={leg.onOpenNews} tr={tr} />}
         {specialOpen && id === "residencia" && <ResidenceBody fixture={fixture} reloadKey={leg.reloadKey} onOpenDilemma={leg.onOpenDilemma} onChanged={leg.onChanged} onGo={leg.onGo} tr={tr} />}
         {specialOpen && id === "fiscalizacao" && <FiscalBody fixture={fixture} reloadKey={leg.reloadKey} onOpenDilemma={leg.onOpenDilemma} tr={tr} />}
-        {((!sector && !isLeg && !specialOpen) || err?.code === "setor_em_breve") && (
-          <p className="opacity-80">{tr("sim3dSoonAny", "Este prédio abre numa próxima fase do simulador.")}</p>
-        )}
+        {((!sector && !isLeg && !specialOpen) || err?.code === "setor_em_breve") && <p className="opacity-80">{tr("sim3dSoonAny", "Este prédio abre numa próxima fase do simulador.")}</p>}
         {sector && loading && (
           <p className="flex items-center gap-2 opacity-80">
             <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: GOLD }} /> {tr("sim3dLoadingAny", "Lendo o prédio…")}
@@ -242,6 +221,65 @@ export function BuildingPanel({
         {view && view.capacity && view.demand && <HealthBody view={view} fixture={fixture} onDraft={leg.onDraft} tr={tr} />}
         {view && !(view.capacity && view.demand) && !isLeg && <SectorBody view={view} fixture={fixture} onDraft={leg.onDraft} tr={tr} />}
       </div>
+    </>
+  )
+
+  if (rpg) {
+    return (
+      <GameDrawer onClose={onClose} label={name}>
+        <div role="region" aria-label={name} data-sim3d-panel={id} data-rpg-building={id} className="flex flex-col pb-4">
+          <SectorHeader id={id} name={name} level={level} dev={view?.summary?.development ?? null} city={city} tr={tr} kicker={`${kicker} · ${statusLabel(tr, status)}`} />
+          {tabs}
+          <div className={`${rpgCss.legacy} mt-3`} data-rpg-legacy>
+            {body}
+          </div>
+        </div>
+      </GameDrawer>
+    )
+  }
+
+  return (
+    <section
+      role="region"
+      aria-label={name}
+      data-sim3d-panel={id}
+      className={`${PANEL} absolute inset-x-2 bottom-20 z-20 flex max-h-[55dvh] flex-col md:inset-x-auto md:bottom-3 md:right-3 md:top-[92px] md:max-h-none md:w-[380px]`}
+    >
+      <header className="flex items-start gap-2 border-b-2 border-[#0B0B0D] px-3 py-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em]" style={{ color: GOLD }}>
+            {kicker}
+          </p>
+          <h2 ref={headRef} tabIndex={-1} className="truncate text-base font-black leading-tight outline-none">
+            {name}
+          </h2>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+            <span className="fl-sharp border border-[#0B0B0D] bg-white/10 px-1.5">{statusLabel(tr, status)}</span>
+            {level != null && (
+              <span className="fl-sharp border border-[#0B0B0D] px-1.5 text-[#0B0B0D]" style={{ background: GOLD }}>
+                {tr("sim3dLevel", "Nível")} {level}/5
+              </span>
+            )}
+            {view && (
+              <span className="opacity-60">
+                {tr("sim3dMonth", "Mês")} {view.month} · {view.model_version}
+              </span>
+            )}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={tr("sim3dClose", "Fechar")}
+          data-sim3d-close
+          className="fl-sharp border-2 border-[#0B0B0D] bg-[#F5F1E8] p-1 text-[#0B0B0D] outline-none focus-visible:ring-2 focus-visible:ring-[#F2B705]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </header>
+
+      {tabs}
+      {body}
     </section>
   )
 }
@@ -320,7 +358,13 @@ function HealthBody({ view, fixture, onDraft, tr }: { view: SectorView; fixture:
               </span>
             </div>
             <div className="fl-sharp relative mt-0.5 h-2.5 border border-[#0B0B0D] bg-white/10">
-              <div className="h-full" style={{ width: `${Math.min(100, (occ / 1.5) * 100)}%`, background: occ > 1 ? DOT.red : occ > demand.target_occupancy ? DOT.yellow : DOT.green }} />
+              <div
+                className="h-full"
+                style={{
+                  width: `${Math.min(100, (occ / 1.5) * 100)}%`,
+                  background: occ > 1 ? DOT.red : occ > demand.target_occupancy ? DOT.yellow : DOT.green,
+                }}
+              />
               <div className="absolute inset-y-0 w-0.5 bg-[#F5F1E8]" style={{ left: `${(demand.target_occupancy / 1.5) * 100}%` }} aria-hidden />
             </div>
             {demand.origin === "estimado" && <p className="mt-0.5 text-[10px] opacity-60">{tr("sim3dEstimated", "Demanda estimada (sem retrato do SIH para esta temporada)")}</p>}
@@ -356,19 +400,7 @@ export function Fact({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function ActionsPreview({
-  view,
-  fixture,
-  labelOf,
-  onDraft,
-  tr,
-}: {
-  view: SectorView
-  fixture: FixtureKey | null
-  labelOf: Map<string, string>
-  onDraft: (p: Proposal) => void
-  tr: Tr
-}) {
+export function ActionsPreview({ view, fixture, labelOf, onDraft, tr }: { view: SectorView; fixture: FixtureKey | null; labelOf: Map<string, string>; onDraft: (p: Proposal) => void; tr: Tr }) {
   const initial = useMemo(() => view.actions.filter((a) => a.active).map((a) => a.key), [view.actions])
   const [picked, setPicked] = useState<string[]>(initial)
   const [res, setRes] = useState<PreviewResult | null>(null)
@@ -392,7 +424,10 @@ export function ActionsPreview({
         {
           kind: needsLaw ? "pl" : "ato",
           sector: view.sector,
-          changes: { ...(on.length ? { actions: on } : {}), ...(off.length ? { actions_off: off } : {}) },
+          changes: {
+            ...(on.length ? { actions: on } : {}),
+            ...(off.length ? { actions_off: off } : {}),
+          },
           client_key: `${view.sector}:${view.month}:${[...on].sort().join(",")}|${[...off].sort().join(",")}`,
         },
         fixture,
@@ -514,9 +549,7 @@ function PreviewBox({ res, labelOf, tr }: { res: PreviewResult; labelOf: Map<str
   const up = res.score.delta >= 0
   return (
     <div data-sim3d-preview className="fl-sharp space-y-1.5 border-2 border-[#F2B705] bg-black/30 p-2">
-      <p className="font-black">
-        {tr("sim3dPreviewTitle", "Em 12 meses (mês {a} → {b})").replace("{a}", String(res.month_from)).replace("{b}", String(res.month_to))}
-      </p>
+      <p className="font-black">{tr("sim3dPreviewTitle", "Em 12 meses (mês {a} → {b})").replace("{a}", String(res.month_from)).replace("{b}", String(res.month_to))}</p>
       <div className="grid grid-cols-2 gap-2">
         <Fact label={tr("sim3dScore", "Nota")} value={`${num(res.score.scenario)} (${up ? "+" : ""}${num(res.score.delta)})`} />
         <Fact label={tr("sim3dTreasury", "Caixa")} value={res.treasury_after_cents == null ? "—" : `${brl(res.treasury_after_cents)}`} />

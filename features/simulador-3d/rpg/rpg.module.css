@@ -711,3 +711,166 @@
     transform: translateY(0);
   }
 }
+
+/* ── B9: pele RPG dos painéis antigos ─────────────────────────────────
+   Os painéis da cidade antiga (praça, imprensa, residência, fiscalização,
+   Câmara, mercado, ranking, carreira, resumo do dia, linha do tempo, jornal,
+   dilemas, panorama regional) mantêm a lógica e o HTML; dentro do RpgRoot
+   ganham a moldura dourada, cantos, fontes e cores do jogo. Os componentes RPG
+   não usam essas classes (fl-sharp, #0B0B0D, #F2B705), então não são tocados. */
+.legacy {
+  padding: 0 20px;
+  font-size: 13px;
+}
+.root :global(.fl-sharp),
+.root :global(.fl-sharp *),
+.root :global(.fl-sharp *::before),
+.root :global(.fl-sharp *::after) {
+  border-radius: 6px !important;
+}
+.root :global(.fl-sharp [data-avatar]),
+.root :global(.fl-sharp [data-dot]),
+.root :global(.fl-sharp .rounded-full) {
+  border-radius: 9999px !important;
+}
+.root [class*="border-[#0B0B0D]"],
+.root [class*="border-[#1C1A16]"] {
+  border-color: rgba(217, 170, 72, 0.32);
+}
+.root [class*="shadow-[3px_3px"],
+.root [class*="shadow-[4px_4px"],
+.root [class*="shadow-[6px_6px"] {
+  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.7);
+}
+/* painel / janela antiga → moldura dourada (como .frame) */
+.root [class*="bg-[#111A26]"][class*="border-2"] {
+  border-color: transparent;
+  border-width: 2px;
+  border-radius: 10px !important;
+  background:
+    linear-gradient(180deg, rgba(18, 36, 56, 0.97) 0%, rgba(8, 19, 31, 0.98) 100%) padding-box,
+    linear-gradient(135deg, #7a5518 0%, #ffe39a 22%, #c8963a 45%, #ffe9b0 62%, #b07c25 80%, #6e4a12 100%) border-box;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 1px rgba(255, 215, 122, 0.16),
+    0 0 18px rgba(255, 210, 110, 0.28),
+    0 18px 44px -10px rgba(0, 0, 0, 0.75);
+  color: #f5efdf;
+}
+.root [class*="bg-[#111A26]"][class*="border-2"] > header,
+.root [class*="bg-[#111A26]"][class*="border-2"] > div[class*="border-b-2"] {
+  border-color: rgba(217, 170, 72, 0.4);
+}
+/* véu das janelas centrais */
+.root [class*="bg-[#0B0B0D]/45"],
+.root [class*="bg-[#0B0B0D]/55"],
+.root :global(.bg-black\/50) {
+  background: radial-gradient(120% 90% at 50% 40%, rgba(6, 16, 28, 0.5), rgba(3, 9, 16, 0.78));
+  backdrop-filter: blur(2px);
+}
+/* títulos e rótulos de seção */
+.root [class*="bg-[#111A26]"] h2,
+.root [data-rpg-legacy] h2,
+.root [data-rpg-legacy] h3 {
+  font-family: var(--rpg-serif), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: #fff3d6;
+}
+.root [class*="bg-[#111A26]"] h2 {
+  font-size: 22px;
+  line-height: 1.1;
+}
+.root [class*="tracking-[0.18em]"],
+.root [class*="tracking-[0.16em]"],
+.root [class*="tracking-[0.14em]"] {
+  font-family: var(--rpg-serif), Georgia, serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+/* fontes pequenas demais para o jogo (prompt §4) */
+.root [class*="bg-[#111A26]"] [class*="text-[8.5px]"],
+.root [class*="bg-[#111A26]"] [class*="text-[9px]"],
+.root [data-rpg-legacy] [class*="text-[8.5px]"],
+.root [data-rpg-legacy] [class*="text-[9px]"] {
+  font-size: 11px;
+}
+.root [class*="bg-[#111A26]"] [class*="text-[10px]"],
+.root [data-rpg-legacy] [class*="text-[10px]"] {
+  font-size: 12px;
+}
+.root [class*="bg-[#111A26]"] [class*="text-[11px]"],
+.root [data-rpg-legacy] [class*="text-[11px]"] {
+  font-size: 12.5px;
+}
+.root [class*="bg-[#111A26]"] :global(.text-xs),
+.root [data-rpg-legacy] :global(.text-xs) {
+  font-size: 13px;
+}
+/* dourado antigo (#F2B705) → dourado do jogo */
+.root [style*="color: rgb(242, 183, 5)"] {
+  color: #e9c46a !important;
+}
+.root [style*="background: rgb(242, 183, 5)"],
+.root [style*="background-color: rgb(242, 183, 5)"],
+.root :global(.bg-\[\#F2B705\]) {
+  background: linear-gradient(180deg, #ffe7a0 0%, #e9bc5c 45%, #c18a2e 100%) !important;
+  color: #2a1a05 !important;
+  border-color: #8a6420 !important;
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.45);
+}
+.root [class*="border-[#F2B705]"] {
+  border-color: rgba(233, 196, 106, 0.85);
+}
+.root [class*="bg-[#F2B705]/10"] {
+  background: rgba(217, 170, 72, 0.12) !important;
+  color: inherit !important;
+  text-shadow: none;
+}
+/* superfícies claras (papel) → marfim do documento (ref. 04) */
+.root [class*="bg-[#F5F1E8]"],
+.root [class*="bg-[#FBF7EC]"] {
+  background: linear-gradient(180deg, #f8f1df 0%, #ecdfc0 100%);
+  border-color: rgba(138, 100, 32, 0.55);
+  color: #2a2116;
+}
+.root [class*="bg-white/5"] {
+  background: linear-gradient(180deg, rgba(34, 64, 96, 0.35), rgba(14, 30, 48, 0.35));
+  border-color: rgba(217, 170, 72, 0.22);
+}
+.root :global(.fl-sharp button:focus-visible) {
+  outline: 2px solid #ffd77a;
+  outline-offset: 1px;
+}
+/* chips das obras do mercado sobre o mapa → balão informativo (azul) como os da B3 */
+.root [data-sim3d-project-chip] {
+  border: 0;
+  border-radius: 12px !important;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  background: linear-gradient(180deg, #1f5f96 0%, #123a60 100%);
+  box-shadow:
+    0 0 0 2px #6cc8ff,
+    0 0 14px rgba(34, 185, 245, 0.45),
+    0 8px 18px rgba(0, 0, 0, 0.45);
+}
+.root [data-sim3d-project-chip] > span:nth-child(2) {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #cfe9ff;
+  opacity: 1;
+}
+.root [data-sim3d-project-chip] > span:last-child {
+  width: 0;
+  height: 0;
+  background: none;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 9px solid #6cc8ff;
+}

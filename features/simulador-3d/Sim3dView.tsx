@@ -556,6 +556,8 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           fixture={fixture}
           onClose={() => go(null)}
           leg={leg}
+          rpg={rpg}
+          city={city}
           tr={tr}
         />
       )}

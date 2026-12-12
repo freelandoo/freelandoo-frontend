@@ -28,6 +28,7 @@ import {
   XPBar,
 } from "./controls";
 import { GameDrawer, GameModal, GoldenFrame, OrnateRule } from "./frame";
+import { SectorHeader } from "./SectorHeader";
 import { GameIcon, type IconName } from "./GameIcon";
 import { brlShort } from "./hud";
 import { feedback } from "./feedback";
@@ -94,19 +95,17 @@ export function summarize(
   ];
   if (sm?.indicators?.length) {
     return {
-      indicators: sm.indicators
-        .slice(0, 4)
-        .map((i, n) => ({
-          ...i,
-          icon: icons[n],
-          text: fmt(i),
-          tone:
-            i.trend === "melhorando"
-              ? RPG.green
-              : i.trend === "piorando"
-                ? RPG.red
-                : undefined,
-        })),
+      indicators: sm.indicators.slice(0, 4).map((i, n) => ({
+        ...i,
+        icon: icons[n],
+        text: fmt(i),
+        tone:
+          i.trend === "melhorando"
+            ? RPG.green
+            : i.trend === "piorando"
+              ? RPG.red
+              : undefined,
+      })),
       priority: sm.priority
         ? tr(sm.priority.text_key, sm.priority.text_fallback)
         : null,
@@ -280,7 +279,6 @@ export function SectorDrawer({
   const sector = building?.status === "em_breve" ? undefined : SECTOR_OF[id];
   const [view, setView] = useState<SectorView | null>(null);
   const [err, setErr] = useState<ApiError | null>(null);
-  const [shot, setShot] = useState<string | null>(null);
   const [invest, setInvest] = useState(false);
 
   useEffect(() => {
@@ -294,23 +292,6 @@ export function SectorDrawer({
     };
   }, [sector, fixture]);
 
-  // câmera: o prédio fica no centro do que sobra à esquerda; foto do prédio depois do voo
-  useEffect(() => {
-    if (!city) return;
-    const w = Math.max(340, Math.min(window.innerWidth * 0.3, 520));
-    if (window.innerWidth >= 768) city.setViewInset(w + 12);
-    let alive = true;
-    const t = window.setTimeout(async () => {
-      const img = await city.snapshot(720, 300);
-      if (alive) setShot(img);
-    }, 1300);
-    return () => {
-      alive = false;
-      window.clearTimeout(t);
-      city.setViewInset(0);
-    };
-  }, [city, id]);
-
   const sum = useMemo(() => (view ? summarize(view, tr) : null), [view, tr]);
   const level = view?.level ?? building?.level ?? null;
   const dev = view?.summary?.development ?? null;
@@ -319,90 +300,15 @@ export function SectorDrawer({
     <>
       <GameDrawer onClose={onClose} label={name}>
         <div data-rpg-sector={id}>
-          {/* foto do prédio */}
-          <div
-            className="relative h-[150px] overflow-hidden"
-            style={{
-              background:
-                "linear-gradient(180deg,#5D7FA5 0%,#C9A877 70%,#3B4A35 100%)",
-            }}
-          >
-            {shot ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={shot}
-                alt=""
-                className="h-full w-full object-cover"
-                data-rpg-shot
-              />
-            ) : (
-              <div className="grid h-full place-items-center opacity-80">
-                <GameIcon name={id as IconName} size={72} />
-              </div>
-            )}
-            <div
-              className="absolute inset-x-0 bottom-0 h-16"
-              style={{
-                background: "linear-gradient(180deg,transparent,#0D1E30)",
-              }}
-            />
-          </div>
-
+          <SectorHeader
+            id={id}
+            name={name}
+            level={level}
+            dev={dev}
+            city={city}
+            tr={tr}
+          />
           <div className="px-5 pb-5">
-            <div className="-mt-6 flex items-center gap-3">
-              <span
-                className="relative grid h-[58px] w-[58px] shrink-0 place-items-center rounded-[10px]"
-                style={{
-                  border: "2px solid transparent",
-                  background:
-                    "linear-gradient(180deg,#13263b,#08131f) padding-box, linear-gradient(135deg,#7a5518,#ffe39a,#b07c25) border-box",
-                }}
-              >
-                <GameIcon name={id as IconName} size={36} />
-              </span>
-              <h2
-                className={`${s.serif} min-w-0 pt-5 text-[32px] font-bold leading-[1.05] text-white [text-shadow:0_2px_6px_rgba(0,0,0,.7)] xl:text-[38px]`}
-              >
-                {name}
-              </h2>
-            </div>
-
-            {level != null && (
-              <div className="mt-3 flex justify-center">
-                <LevelEmblem
-                  level={level}
-                  label={tr("sim3dRpgLevel", "Nível")}
-                />
-              </div>
-            )}
-            {level != null && (
-              <div className="mt-3" data-rpg-dev>
-                {dev ? (
-                  <XPBar
-                    value={dev.points - dev.level_start}
-                    max={
-                      dev.next_level != null
-                        ? dev.next_level - dev.level_start
-                        : 1
-                    }
-                    height={24}
-                    text={
-                      dev.next_level != null
-                        ? `${dev.points.toLocaleString("pt-BR")} / ${dev.next_level.toLocaleString("pt-BR")} XP`
-                        : dev.label
-                    }
-                  />
-                ) : (
-                  <XPBar
-                    value={level}
-                    max={5}
-                    height={24}
-                    text={`${tr("sim3dRpgLevel", "Nível")} ${level} ${tr("sim3dRpgOf", "de")} 5`}
-                  />
-                )}
-              </div>
-            )}
-
             {!sector && (
               <p className="mt-6 text-[16px] text-[#E9E1CC]">
                 {tr(
