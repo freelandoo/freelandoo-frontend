@@ -148,15 +148,16 @@ export function GameModal({
     feedback("open")
     const prev = document.activeElement as HTMLElement | null
     box.current?.focus()
+    // captura: o modal fecha antes (e no lugar) do painel/da tela que também escutam o Esc
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        e.stopPropagation()
+        e.stopImmediatePropagation()
         close()
       }
     }
-    window.addEventListener("keydown", onKey)
+    window.addEventListener("keydown", onKey, true)
     return () => {
-      window.removeEventListener("keydown", onKey)
+      window.removeEventListener("keydown", onKey, true)
       prev?.focus?.()
     }
   }, [open, close])

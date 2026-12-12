@@ -12,7 +12,7 @@ import { FIXTURES, fixtureFromUrl, fixturesAllowed, setLabMode, getDilemmas, get
 import { SCENE_REGISTRY } from "./scene/registry"
 import type { CityHandle, CityStats } from "./scene/city"
 import { AlertMarkers } from "./ui/AlertMarkers"
-import { BuildingPanel, brl } from "./ui/BuildingPanel"
+import { BuildingPanel, SECTOR_OF, brl } from "./ui/BuildingPanel"
 import { RankingPanel } from "./ui/RankingPanel"
 import { ProposalModal } from "./ui/ProposalModal"
 import { DaySummary, PendingBadge, Timeline, markTickSeen, tickSeen } from "./ui/DayAfter"
@@ -28,6 +28,7 @@ import { RpgRoot, GameButton } from "./rpg"
 import { GameHUD, GameNavigation, GameNavigationMobile, ObjectivesCard } from "./rpg/hud"
 import { WorldBubbles } from "./rpg/WorldBubbles"
 import { SectorDrawer } from "./rpg/SectorDrawer"
+import { LegislativeDocument } from "./rpg/LegislativeDocument"
 import { roleLabel } from "./ui/CareerCard"
 
 type Tr = (key: string, fallback: string) => string
@@ -620,7 +621,25 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
         />
       )}
 
-      {doc && (
+      {doc && rpg && (
+        <LegislativeDocument
+          key={doc.p.id}
+          proposal={doc.p}
+          fresh={doc.fresh}
+          fixture={fixture}
+          city={city}
+          onClose={() => setDoc(null)}
+          onChanged={onLegChanged}
+          onProtocolled={onProtocolled}
+          onRevise={(sec) => {
+            setDoc(null)
+            const b = (Object.keys(SECTOR_OF) as BuildingId[]).find((k) => SECTOR_OF[k] === sec)
+            if (b) go(b)
+          }}
+          tr={tr}
+        />
+      )}
+      {doc && !rpg && (
         <ProposalModal
           key={doc.p.id}
           proposal={doc.p}
