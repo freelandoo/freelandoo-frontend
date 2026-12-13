@@ -12,11 +12,18 @@ import s from "./rpg.module.css"
 
 export const rpgCss = s
 
-export function RpgRoot({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+// `off`: mesmo <div> sem a pele RPG. A flag chega depois do 1º desenho; trocar o tipo do
+// elemento raiz recriaria o <canvas> e o motor 3D ficaria preso ao canvas antigo (tela preta).
+export function RpgRoot({ children, className = "", style, off = false }: { children: ReactNode; className?: string; style?: CSSProperties; off?: boolean }) {
   const { reduce } = useSim3dPrefs()
   return (
-    <div className={`${s.root} ${rpgFontVars} ${className}`} data-reduce={reduce ? "1" : "0"} data-rpg-root style={style}>
-      <RpgDefs />
+    <div
+      className={off ? className : `${s.root} ${rpgFontVars} ${className}`}
+      data-reduce={off ? undefined : reduce ? "1" : "0"}
+      data-rpg-root={off ? undefined : ""}
+      style={style}
+    >
+      {!off && <RpgDefs />}
       {children}
     </div>
   )

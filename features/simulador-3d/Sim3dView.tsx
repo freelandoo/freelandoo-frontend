@@ -390,13 +390,12 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
   const nameOf = (id: BuildingId) => (id === "legislativo" && casa ? casa : tr(`sim3dB_${id}`, BUILDING_PT[id] ?? id))
   const name = officeLine(data?.session)
 
-  const Root = rpg ? RpgRoot : "div"
   // objetivos: o acontecimento mais grave primeiro (a lista já vem ordenada)
   const urgent = world.filter((e) => e.severity === "grave" || e.severity === "atencao")
   const worst = urgent[0]?.building ?? null
   const alertTotal = urgent.length
   return (
-    <Root className="fl-root relative h-[100dvh] w-full overflow-hidden bg-[#B8D4ED]">
+    <RpgRoot off={!rpg} className="fl-root relative h-[100dvh] w-full overflow-hidden bg-[#B8D4ED]">
       <canvas
         ref={canvasRef}
         className="absolute inset-0 h-full w-full touch-none outline-none"
@@ -941,7 +940,7 @@ export function Sim3dView({ onListMode }: { onListMode: () => void }) {
           <List className="h-4 w-4" /> {tr("sim3dListMode", "Modo lista")}
         </button>
       </div>
-    </Root>
+    </RpgRoot>
   )
 }
 
