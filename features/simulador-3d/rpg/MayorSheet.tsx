@@ -13,41 +13,38 @@ import type { Appearance, AttributeKey, AttributesView, CareerAchievement, CityH
 import { GameModal } from "./frame"
 import { AttributeBar, GameButton, LevelEmblem, XPBar } from "./controls"
 import { GameIcon, type IconName } from "./GameIcon"
-import { CharacterPreview3D, devAvatarParts } from "./CharacterPreview3D"
+import { CharacterPreview3D } from "./CharacterPreview3D"
 import type { CharacterStats } from "./character3d"
 import { brlShort } from "./hud"
-import { WardrobeInventory, lookOf } from "./WardrobeInventory"
+import { WardrobeInventory, avatarOf, iconOf, lookOf, type SheetSlot } from "./WardrobeInventory"
 import { levelBar } from "../ui/CareerCard"
 import { feedback } from "./feedback"
 import { RPG } from "./tokens"
 import s from "./rpg.module.css"
 
-export type SlotKey = WardrobeSlot
+export type SlotKey = SheetSlot
 type Tab = "atributos" | "guarda_roupa" | "conquistas"
 const TABS: Tab[] = ["atributos", "guarda_roupa", "conquistas"]
 
-/** Ordem do prompt §11: 4 à esquerda do personagem, 4 à direita. */
+/** Slots do personagem modular (A9): 3 à esquerda do personagem, 3 à direita. */
 export const SLOTS: { key: SlotKey; icon: IconName; label: string }[] = [
-  { key: "cabelo", icon: "cabelo", label: "Cabelo" },
+  { key: "cabeca", icon: "cabelo", label: "Cabeça" },
   { key: "rosto", icon: "rosto", label: "Rosto" },
-  { key: "camisa", icon: "camisa", label: "Camisa" },
-  { key: "blazer", icon: "blazer", label: "Blazer" },
+  { key: "tronco", icon: "camisa", label: "Tronco" },
   { key: "calca", icon: "calca", label: "Calça" },
-  { key: "sapatos", icon: "sapato", label: "Sapatos" },
-  { key: "relogio", icon: "relogio", label: "Relógio" },
-  { key: "acessorio", icon: "oculos", label: "Acessórios" },
+  { key: "tenis", icon: "sapato", label: "Calçado" },
+  { key: "acessorio", icon: "relogio", label: "Acessórios" },
 ]
+const LEFT = 3
 
-/** Sem o guarda-roupa (rota da A8 fora do ar): o que o manequim veste. null = slot vazio. */
+/** Sem o guarda-roupa (rota fora do ar): o que o manequim veste. null = slot vazio. */
 const MANNEQUIN_ITEM: Record<SlotKey, string | null> = {
-  cabelo: "Castanho curto",
+  cabeca: "Cabelo curto",
   rosto: "Padrão",
-  camisa: "Social branca",
-  blazer: "Marinho",
-  calca: "Chino cáqui",
-  sapatos: "Tênis branco",
-  relogio: null,
-  acessorio: "Broche dourado",
+  tronco: "Camisa social",
+  calca: "Jeans",
+  tenis: "Tênis casual",
+  acessorio: null,
 }
 
 const ATTR: Record<AttributeKey, { icon: IconName; label: string }> = {
@@ -109,8 +106,7 @@ export function MayorSheet({
   const [slot, setSlot] = useState<SlotKey | null>(null)
   const [attrs, setAttrs] = useState<AttributesView | null>(null)
   const [backdrop, setBackdrop] = useState<string | null>(null)
-  const parts = useMemo(() => devAvatarParts(), [])
-  const [wr, setWr] = useState<WardrobeView | null>(null)
+    const [wr, setWr] = useState<WardrobeView | null>(null)
   const [wrErr, setWrErr] = useState(false)
   const [trying, setTrying] = useState<WardrobeItem | null>(null)
 
@@ -125,11 +121,10 @@ export function MayorSheet({
   }, [fixture])
 
   // visual do personagem: o que está vestido + a peça em prova (só na aba do guarda-roupa)
-  const look = useMemo(() => {
-    if (!wr) return undefined
-    const eq = trying && tab === "guarda_roupa" ? { ...wr.equipped, [trying.slot]: trying.key } : wr.equipped
-    return lookOf(wr, eq, wr.appearance)
-  }, [wr, trying, tab])
+  const eq = useMemo(() => (wr ? (trying && tab === "guarda_roupa" ? { ...wr.equipped, [trying.slot]: trying.key } : wr.equipped) : null), [wr, trying, tab])
+  const look = useMemo(() => (wr && eq ? lookOf(wr, eq, wr.appearance) : undefined), [wr, eq])
+  // personagem modular: só depois de ler o guarda-roupa (antes disso, o manequim não nasce à toa)
+  const avatar = useMemo(() => (wr && eq ? avatarOf(wr, eq, wr.appearance) : wrErr ? null : undefined), [wr, eq, wrErr])
 
   const errText = (e: unknown) => {
     const ae = e as ApiError
@@ -208,9 +203,9 @@ export function MayorSheet({
   }
 
   const slotBtn = (k: (typeof SLOTS)[number]) => {
-    const worn = wr && k.key !== "rosto" ? wr.items.find((i) => i.key === wr.equipped[k.key]) ?? null : null
+    const worn = wr && k.key !== "rosto" ? wr.items.find((i) => i.key === wr.equipped[k.key as WardrobeSlot]) ?? null : null
     const item = wr ? (k.key === "rosto" ? t("sim3dWr_ap_title", "Aparência") : worn ? t(worn.label_key ?? `sim3dWrItem_${worn.key}`, worn.label) : null) : MANNEQUIN_ITEM[k.key] ? t(`sim3dMayor_item_${k.key}`, MANNEQUIN_ITEM[k.key] as string) : null
-    const swatch = k.key === "rosto" ? wr?.appearance_options.skin.find((o) => o.key === wr.appearance.skin)?.color : k.key === "cabelo" ? wr?.appearance_options.hair_color.find((o) => o.key === wr.appearance.hair_color)?.color : worn?.color
+    const swatch = k.key === "rosto" ? wr?.appearance_options.skin.find((o) => o.key === wr.appearance.skin)?.color : k.key === "cabeca" ? wr?.appearance_options.hair_color.find((o) => o.key === wr.appearance.hair_color)?.color : worn?.color
     return (
       <button
         key={k.key}
@@ -223,7 +218,13 @@ export function MayorSheet({
         onClick={() => openSlot(k.key)}
         title={item ?? t("sim3dMayor_slotEmpty", "Vazio")}
       >
-        <GameIcon name={k.icon} size={42} />
+        {worn?.thumb_url ? (
+          // miniatura da peça vestida (servida com o GLB); next/image não ajuda aqui
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={worn.thumb_url} alt="" className="h-[52px] w-[52px] object-contain" data-rpg-slotthumb />
+        ) : (
+          <GameIcon name={worn ? iconOf(worn, k.icon) : k.icon} size={42} />
+        )}
         <span className="max-w-full truncate px-1 text-[14px] font-semibold text-[#F5EFDF]">{t(`sim3dMayor_slot_${k.key}`, k.label)}</span>
         <span className={s.slotPen} aria-hidden>
           <GameIcon name="lapis" size={13} />
@@ -245,12 +246,12 @@ export function MayorSheet({
       <div className="grid gap-4 p-4 pt-2 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:p-6 md:pt-3" data-rpg-mayor>
         {/* esquerda: personagem entre os slots */}
         <div className="relative min-h-[420px] md:h-[min(66vh,640px)]">
-          <CharacterPreview3D parts={parts} backdrop={backdrop} look={look} onStats={onStats} className="absolute inset-0" />
+          <CharacterPreview3D avatar={avatar} backdrop={backdrop} look={look} onStats={onStats} className="absolute inset-0" />
           <div className="pointer-events-none absolute inset-y-0 left-2 flex flex-col justify-center gap-3">
-            <div className="pointer-events-auto flex flex-col gap-3">{SLOTS.slice(0, 4).map(slotBtn)}</div>
+            <div className="pointer-events-auto flex flex-col gap-3">{SLOTS.slice(0, LEFT).map(slotBtn)}</div>
           </div>
           <div className="pointer-events-none absolute inset-y-0 right-2 flex flex-col justify-center gap-3">
-            <div className="pointer-events-auto flex flex-col gap-3">{SLOTS.slice(4).map(slotBtn)}</div>
+            <div className="pointer-events-auto flex flex-col gap-3">{SLOTS.slice(LEFT).map(slotBtn)}</div>
           </div>
         </div>
 

@@ -999,8 +999,9 @@ export type MandateAttribute = { key: AttributeKey; label_key: string; value: nu
 export type AttributeLedgerRow = { key: AttributeKey; delta: number; reason_key: string; text_fallback: string; params?: Record<string, unknown> | null; event_id: string | null; month: number }
 export type AttributesView = { model_version?: string; month?: number; attributes: MandateAttribute[]; ledger: AttributeLedgerRow[] }
 
-// ── RPG A8: guarda-roupa (forma do contrato; o back ainda não publicou) ──────
-export type WardrobeSlot = "cabelo" | "rosto" | "camisa" | "blazer" | "calca" | "sapatos" | "relogio" | "acessorio"
+// ── RPG A8: guarda-roupa (GET /me/wardrobe; peças GLB modulares da A9) ──────
+/** Slots do personagem modular: 1 GLB por slot (acessório é desenhado em código). */
+export type WardrobeSlot = "cabeca" | "tronco" | "calca" | "tenis" | "acessorio"
 export type WardrobeStyle = "casual" | "social" | "esportivo" | "executivo"
 export type WardrobeItem = {
   key: string
@@ -1009,22 +1010,29 @@ export type WardrobeItem = {
   label: string
   label_key?: string | null
   price_cents: number
+  for_sale?: boolean
+  tier?: "basico" | "fino" | "premium"
   glb_url: string | null
   glb_hash: string | null
   thumb_url: string | null
   owned: boolean
-  /** Prévia no manequim provisório até o GLB (pedido ao A): cor da peça e variante (corte de cabelo, óculos/broche). */
+  /** Acessório em código: cor e desenho (relogio, oculos, oculos_sol). Nas peças GLB, `variant` = nome da peça. */
   color?: string | null
   variant?: string | null
 }
-export type AppearanceKey = "skin" | "hair_color" | "beard" | "face"
+/** Rosto, barba e corte vêm da peça da cabeça; a aparência só tinge pele e cabelo. */
+export type AppearanceKey = "skin" | "hair_color"
 export type Appearance = Record<AppearanceKey, string>
 export type AppearanceOption = { key: string; label: string; color?: string | null }
 export type WardrobeView = {
   /** Patrimônio pessoal legítimo (o mesmo da carteira); null = sem carteira. */
   balance_cents: number | null
+  slots?: WardrobeSlot[]
+  required_slots?: WardrobeSlot[]
+  /** Esqueleto com o clipe idle; as peças seguem os ossos dele pelo nome. null = sem GLB (manequim). */
+  skeleton?: { glb_url: string; glb_hash: string; clips: string[] } | null
   items: WardrobeItem[]
-  /** Item equipado por slot (null = vazio; "rosto" é a aparência, não item). */
+  /** Item equipado por slot (null = vazio). */
   equipped: Partial<Record<WardrobeSlot, string | null>>
   appearance: Appearance
   appearance_options: Record<AppearanceKey, AppearanceOption[]>

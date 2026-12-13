@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import type { Appearance, AppearanceKey, WardrobeItem, WardrobeSlot, WardrobeStyle, WardrobeView } from "../types"
-import { DEFAULT_LOOK, type CharacterLook } from "./character3d"
+import { DEFAULT_LOOK, type AvatarSpec, type CharacterLook } from "./character3d"
 import { GameButton } from "./controls"
 import { GameIcon, type IconName } from "./GameIcon"
 import { brlShort } from "./hud"
@@ -26,7 +26,7 @@ export const STYLES: { key: WardrobeStyle; label: string; color: string }[] = [
 const STYLE_COLOR = Object.fromEntries(STYLES.map((x) => [x.key, x.color])) as Record<WardrobeStyle, string>
 
 /** Slots que não ficam vazios (o back confere de novo). */
-export const REQUIRED: WardrobeSlot[] = ["cabelo", "rosto", "camisa", "calca", "sapatos"]
+export const REQUIRED: WardrobeSlot[] = ["cabeca", "tronco", "calca", "tenis"]
 /** A partir daqui a peça ganha moldura de luxo (acabamento diferenciado, §13). */
 const LUXURY_CENTS = 1_000_000
 
@@ -34,33 +34,74 @@ export const brlFull = (cents: number) => (cents / 100).toLocaleString("pt-BR", 
 
 const optColor = (v: WardrobeView, k: AppearanceKey, key: string | undefined) => v.appearance_options[k]?.find((o) => o.key === key)?.color ?? null
 
+/** Manequim (reserva quando o GLB não carrega): corte, cor e corte da peça pelo nome dela. */
+const HAIR_STYLE: Record<string, string> = { curto: "curto", grisalho: "curto", barba: "curto", raspado: "raspado", calvo: "raspado", blackpower: "ondulado", cacheado: "ondulado", rabo: "longo", coque: "longo", franja: "topete" }
+const SHIRT: Record<string, [color: string, style: string, blazer: string | null]> = {
+  social: ["#e9e5dc", "social", null],
+  camiseta: ["#8a8f98", "camiseta", null],
+  regata: ["#d8d4cc", "camiseta", null],
+  polo: ["#3f7a5a", "polo", null],
+  time: ["#e8c02a", "camiseta", null],
+  moletom: ["#5b6470", "camiseta", null],
+  jaqueta: ["#2a2d33", "camiseta", "#3a4a5e"],
+  terno: ["#e9e5dc", "social", "#2b3754"],
+}
+const PANTS: Record<string, string> = { jeans: "#2f4560", bermuda: "#6b7d5a", jogger: "#2a2d33", chino: "#bfa982", social: "#26314a", terno: "#2b3754" }
+const SHOES: Record<string, string> = { casual: "#efefea", skate: "#2a2d33", canoalto: "#d8d4cc", corrida: "#d2552e", social: "#1a1a1c", mocassim: "#5b3520" }
+
+function equippedItem(v: WardrobeView, equipped: WardrobeView["equipped"], slot: WardrobeSlot) {
+  const k = equipped[slot]
+  return k ? v.items.find((i) => i.key === k) ?? null : null
+}
+
 /** Visual do manequim a partir dos equipados + aparência (com a prévia por cima). */
 export function lookOf(v: WardrobeView, equipped: WardrobeView["equipped"], ap: Appearance): CharacterLook {
-  const byKey = new Map(v.items.map((i) => [i.key, i]))
-  const at = (slot: WardrobeSlot) => {
-    const k = equipped[slot]
-    return k ? byKey.get(k) ?? null : null
-  }
-  const cab = at("cabelo")
-  const cam = at("camisa")
+  const at = (slot: WardrobeSlot) => equippedItem(v, equipped, slot)
+  const cab = at("cabeca")?.variant ?? "curto"
+  const [shirt, shirtStyle, blazer] = SHIRT[at("tronco")?.variant ?? "social"] ?? SHIRT.social
   const acc = at("acessorio")
   return {
     skin: optColor(v, "skin", ap.skin) ?? DEFAULT_LOOK.skin,
     hair: optColor(v, "hair_color", ap.hair_color) ?? DEFAULT_LOOK.hair,
-    hairStyle: cab?.variant ?? DEFAULT_LOOK.hairStyle,
-    beard: ap.beard ?? "nenhuma",
-    face: ap.face ?? "padrao",
-    shirt: cam?.color ?? DEFAULT_LOOK.shirt,
-    shirtStyle: cam?.variant ?? "social",
-    blazer: at("blazer")?.color ?? null,
-    pants: at("calca")?.color ?? DEFAULT_LOOK.pants,
-    shoes: at("sapatos")?.color ?? DEFAULT_LOOK.shoes,
-    watch: at("relogio")?.color ?? null,
-    accessory: acc ? { kind: acc.variant ?? "broche", color: acc.color ?? RPG.gold } : null,
+    hairStyle: HAIR_STYLE[cab] ?? DEFAULT_LOOK.hairStyle,
+    beard: cab === "barba" ? "cheia" : "nenhuma",
+    face: "padrao",
+    shirt,
+    shirtStyle,
+    blazer,
+    pants: PANTS[at("calca")?.variant ?? ""] ?? DEFAULT_LOOK.pants,
+    shoes: SHOES[at("tenis")?.variant ?? ""] ?? DEFAULT_LOOK.shoes,
+    watch: acc?.variant === "relogio" ? acc.color ?? RPG.gold : null,
+    accessory: acc && acc.variant !== "relogio" ? { kind: acc.variant ?? "oculos", color: acc.color ?? RPG.gold } : null,
   }
 }
 
-type Slot = { key: WardrobeSlot; icon: IconName; label: string }
+/** Personagem modular (A9): esqueleto + GLB de cada slot vestido. null = sem GLB publicado (manequim). */
+export function avatarOf(v: WardrobeView, equipped: WardrobeView["equipped"], ap: Appearance): AvatarSpec | null {
+  if (!v.skeleton?.glb_url) return null
+  const parts: Record<string, string> = {}
+  for (const slot of REQUIRED) {
+    const url = equippedItem(v, equipped, slot)?.glb_url
+    if (url) parts[slot] = url
+  }
+  if (!Object.keys(parts).length) return null
+  const acc = equippedItem(v, equipped, "acessorio")
+  return {
+    skeleton: v.skeleton.glb_url,
+    parts,
+    skin: optColor(v, "skin", ap.skin) ?? DEFAULT_LOOK.skin,
+    hair: optColor(v, "hair_color", ap.hair_color) ?? DEFAULT_LOOK.hair,
+    accessory: acc ? { kind: acc.variant ?? "relogio", color: acc.color ?? RPG.gold } : null,
+  }
+}
+
+/** Ícone da peça sem miniatura: acessório pelo desenho (óculos × relógio), o resto pelo slot. */
+export const iconOf = (i: WardrobeItem, fallback: IconName): IconName => (i.slot === "acessorio" ? (/oculos/.test(i.variant ?? "") ? "oculos" : "relogio") : fallback)
+
+/** Slot da ficha: os do guarda-roupa + "rosto" (aparência grátis: pele e cabelo). */
+export type SheetSlot = WardrobeSlot | "rosto"
+
+type Slot = { key: SheetSlot; icon: IconName; label: string }
 
 export function WardrobeInventory({
   view,
@@ -77,8 +118,8 @@ export function WardrobeInventory({
   view: WardrobeView | null
   error: boolean
   slots: Slot[]
-  slot: WardrobeSlot | null
-  onSlot: (k: WardrobeSlot | null) => void
+  slot: SheetSlot | null
+  onSlot: (k: SheetSlot | null) => void
   /** Peça em prova no personagem (null = o que está vestido). */
   previewKey: string | null
   onPreview: (item: WardrobeItem | null) => void
@@ -119,7 +160,7 @@ export function WardrobeInventory({
     )
 
   const itemName = (i: WardrobeItem) => t(i.label_key ?? `sim3dWrItem_${i.key}`, i.label)
-  const slotName = (k: WardrobeSlot) => t(`sim3dMayor_slot_${k}`, slots.find((x) => x.key === k)?.label ?? k)
+  const slotName = (k: SheetSlot) => t(`sim3dMayor_slot_${k}`, slots.find((x) => x.key === k)?.label ?? k)
   const equippedKey = selected ? view.equipped[selected.slot] ?? null : null
   const balance = view.balance_cents
   const short = selected && !selected.owned && balance != null ? selected.price_cents - balance : 0
@@ -181,7 +222,7 @@ export function WardrobeInventory({
           <div className="grid max-h-[min(42vh,392px)] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 xl:grid-cols-4" data-rpg-wgrid={items.length}>
             {items.map((i) => {
               const worn = view.equipped[i.slot] === i.key
-              const tint = i.slot === "cabelo" ? optColor(view, "hair_color", view.appearance.hair_color) : i.color
+              const tint = i.slot === "cabeca" ? optColor(view, "hair_color", view.appearance.hair_color) : i.color
               return (
                 <button
                   key={i.key}
@@ -206,7 +247,7 @@ export function WardrobeInventory({
                       <img src={i.thumb_url} alt="" className="h-full w-full object-contain p-1" />
                     ) : (
                       <span style={{ color: tint ?? RPG.ivory, filter: "drop-shadow(0 0 1px rgba(255,255,255,.75)) drop-shadow(0 3px 4px rgba(0,0,0,.55))" }}>
-                        <GameIcon name={slots.find((x) => x.key === i.slot)?.icon ?? "cabide"} size={46} tone="current" />
+                        <GameIcon name={iconOf(i, slots.find((x) => x.key === i.slot)?.icon ?? "cabide")} size={46} tone="current" />
                       </span>
                     )}
                     {i.price_cents >= LUXURY_CENTS && (
@@ -267,7 +308,7 @@ export function WardrobeInventory({
                     </GameButton>
                   )
                 ) : equippedKey === selected.key ? (
-                  REQUIRED.includes(selected.slot) ? (
+                  (view.required_slots ?? REQUIRED).includes(selected.slot) ? (
                     <GameButton size="sm" variant="secondary" icon="check" state="disabled" data-rpg-wworn>
                       {t("sim3dWr_wearing", "Vestindo")}
                     </GameButton>
@@ -297,12 +338,13 @@ export function WardrobeInventory({
 
 function AppearanceEditor({ view, onChange }: { view: WardrobeView; onChange: (patch: Partial<Appearance>) => void }) {
   const t = useTranslations("Politica")
-  const rows: { k: AppearanceKey; label: string }[] = [
-    { k: "skin", label: "Tom de pele" },
-    { k: "hair_color", label: "Cor do cabelo" },
-    { k: "beard", label: "Barba" },
-    { k: "face", label: "Rosto" },
-  ]
+  // rosto, barba e corte vêm da peça da cabeça (slot Cabeça)
+  const rows: { k: AppearanceKey; label: string }[] = (
+    [
+      { k: "skin", label: "Tom de pele" },
+      { k: "hair_color", label: "Cor do cabelo" },
+    ] as const
+  ).filter((r) => view.appearance_options[r.k]?.length)
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-[#D9AA48]/40 bg-[#081521]/80 p-4" data-rpg-wappearance>
       {rows.map(({ k, label }) => (

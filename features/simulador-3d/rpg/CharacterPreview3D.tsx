@@ -5,19 +5,12 @@
 import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { useSim3dPrefs } from "../ui/prefs"
-import type { CharacterHandle, CharacterLook, CharacterStats } from "./character3d"
+import type { AvatarSpec, CharacterHandle, CharacterLook, CharacterStats } from "./character3d"
 import { GameIcon } from "./GameIcon"
 import s from "./rpg.module.css"
 
-/** Dev: `?avatar=1` carrega as peças do piloto da A7 (a prova serve os arquivos). Nunca em produção. */
-export function devAvatarParts(): string[] | undefined {
-  if (process.env.NODE_ENV === "production" || typeof window === "undefined") return undefined
-  if (new URLSearchParams(window.location.search).get("avatar") !== "1") return undefined
-  return ["corpo", "camisa", "calca", "sapatos", "blazer", "cabelo", "relogio", "acessorio"].map((p) => `/__sim3d_avatar/${p}.glb`)
-}
-
 export function CharacterPreview3D({
-  parts,
+  avatar,
   backdrop,
   look,
   className = "",
@@ -25,8 +18,8 @@ export function CharacterPreview3D({
 }: {
   /** Visual por slot (B7): a troca aparece na hora, sem recriar a cena. */
   look?: CharacterLook
-  /** URLs dos GLB (corpo primeiro). Sem nada = manequim provisório. */
-  parts?: string[]
+  /** Personagem modular (esqueleto + peça por slot). null = manequim provisório; undefined = ainda lendo o guarda-roupa (não cria a cena). */
+  avatar?: AvatarSpec | null
   /** Foto do fundo (prédio institucional). */
   backdrop?: string | null
   className?: string
@@ -41,15 +34,18 @@ export function CharacterPreview3D({
   reduceRef.current = reduce
   const lookRef = useRef(look)
   lookRef.current = look
-  const partsKey = (parts ?? []).join("|")
+  const avatarRef = useRef(avatar)
+  avatarRef.current = avatar
+  // a cena só nasce de novo se o esqueleto mudar; peça trocada vai por setAvatar
+  const skeleton = avatar === undefined ? "?" : avatar?.skeleton ?? ""
 
   useEffect(() => {
     let alive = true
     let h: CharacterHandle | null = null
     const canvas = canvasRef.current
-    if (!canvas) return
+    if (!canvas || skeleton === "?") return
     import("./character3d")
-      .then(({ createCharacter }) => createCharacter(canvas, { parts: partsKey ? partsKey.split("|") : undefined, reduced: reduceRef.current, look: lookRef.current }))
+      .then(({ createCharacter }) => createCharacter(canvas, { avatar: avatarRef.current, reduced: reduceRef.current, look: lookRef.current }))
       .then((c) => {
         if (!alive) return c.dispose()
         h = c
@@ -62,7 +58,7 @@ export function CharacterPreview3D({
       h?.dispose()
       handle.current = null
     }
-  }, [partsKey])
+  }, [skeleton])
 
   useEffect(() => {
     handle.current?.setReduced(reduce)
@@ -73,9 +69,24 @@ export function CharacterPreview3D({
   useEffect(() => {
     if (!look || !handle.current) return
     handle.current.setLook(look)
+    if (avatar && handle.current.stats().mode === "glb") return
     if (firstLook.current) firstLook.current = false
     else handle.current.faceFront()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [look, ready])
+
+  // modo GLB: troca as peças que mudaram e vira de frente para a pessoa ver
+  const avatarKey = avatar ? JSON.stringify(avatar) : ""
+  const firstAvatar = useRef(true)
+  useEffect(() => {
+    const h = handle.current
+    const a = avatarRef.current
+    if (!a || !h || !ready) return
+    // sem diferença do que já está na cena, setAvatar não carrega nada
+    h.setAvatar(a)
+    if (firstAvatar.current) firstAvatar.current = false
+    else h.faceFront()
+  }, [avatarKey, ready])
 
   useEffect(() => {
     if (!ready || !onStats) return

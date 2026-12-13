@@ -5,8 +5,8 @@
 //
 // Sem peças do catálogo (a A8 ainda não publicou), o personagem é um MANEQUIM
 // PROVISÓRIO feito em código (cápsulas e esferas, cores da roupa da ref. 03).
-// Com `parts` (URLs de GLB no esqueleto mixamo da A7), carrega o corpo + as
-// peças e faz cada peça seguir os ossos do corpo pelo nome.
+// Com `avatar` (A9: esqueleto + 1 GLB por slot do catálogo), carrega o
+// esqueleto com o idle e faz cada peça seguir os ossos dele pelo nome.
 
 import { Engine } from "@babylonjs/core/Engines/engine"
 import { Scene } from "@babylonjs/core/scene"
@@ -16,7 +16,7 @@ import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight"
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial"
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture"
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color"
-import { Vector3 } from "@babylonjs/core/Maths/math.vector"
+import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector"
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode"
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder"
 import { GlowLayer } from "@babylonjs/core/Layers/glowLayer"
@@ -59,8 +59,10 @@ export const DEFAULT_LOOK: CharacterLook = {
 }
 
 export type CharacterHandle = {
-  /** Troca imediata do visual (manequim). No modo GLB fica guardado até o catálogo trazer as peças. */
+  /** Troca imediata do visual (manequim). No modo GLB não faz nada. */
   setLook: (look: CharacterLook) => void
+  /** Modo GLB: troca só as peças que mudaram (a antiga fica até a nova chegar) e retinge pele/cabelo. */
+  setAvatar: (a: AvatarSpec) => Promise<void>
   /** Giro do personagem (rad), somado ao giro automático. */
   rotate: (dRad: number) => void
   /** Vira o personagem de frente (prova de peça) e segura o giro automático uns segundos. */
@@ -405,10 +407,25 @@ function idle(r: Rig, t: number) {
   r.armR.rotation.x = Math.sin(t * 1.7 + 0.9) * 0.02
 }
 
-// ── peças GLB (esqueleto mixamo da A7) ───────────────────────────────────────
+// ── personagem modular (A9: esqueleto + 1 GLB por slot) ─────────────────────
 
-async function loadGlbCharacter(scene: Scene, parent: TransformNode, urls: string[]): Promise<boolean> {
-  if (!urls.length) return false
+/** Personagem GLB: esqueleto com o idle + uma peça por slot; pele e cabelo tingidos; acessório em código. */
+export type AvatarSpec = {
+  skeleton: string
+  /** URL do GLB por slot (cabeca, tronco, calca, tenis). */
+  parts: Record<string, string>
+  skin: string
+  hair: string
+  /** Acessório desenhado em código, preso ao osso (relogio, oculos, oculos_sol). */
+  accessory: { kind: string; color: string } | null
+}
+
+type Cont = Awaited<ReturnType<typeof import("@babylonjs/core/Loading/sceneLoader").LoadAssetContainerAsync>>
+type Piece = { url: string; cont: Cont; pairs: [TransformNode, TransformNode][] }
+
+const lin = (h: string) => Color3.FromHexString(h).toLinearSpace()
+
+async function loaderOf() {
   const [{ LoadAssetContainerAsync }, { registerBuiltInLoaders }, { configureCodecs }] = await Promise.all([
     import("@babylonjs/core/Loading/sceneLoader"),
     import("@babylonjs/loaders/dynamic"),
@@ -416,65 +433,215 @@ async function loadGlbCharacter(scene: Scene, parent: TransformNode, urls: strin
   ])
   configureCodecs()
   registerBuiltInLoaders()
-  const conts = await Promise.all(urls.map((u) => LoadAssetContainerAsync(u, scene).catch(() => null)))
-  const body = conts[0]
-  if (!body) {
-    conts.forEach((c) => c?.dispose())
-    return false
-  }
-  // glTF olha para +Z; a câmera está no −Z
+  return LoadAssetContainerAsync
+}
+
+/** Carrega o esqueleto; devolve null se falhar (a cena cai no manequim). */
+async function createModular(scene: Scene, parent: TransformNode, spec: AvatarSpec) {
+  const load = await loaderOf()
+  const skel = await load(spec.skeleton, scene).catch(() => null)
+  if (!skel) return null
   const holder = new TransformNode("char-glb", scene)
   holder.parent = parent
   holder.rotation.y = Math.PI
-  const attach = (c: NonNullable<(typeof conts)[number]>) => {
+  skel.addAllToScene()
+  for (const n of skel.rootNodes) n.parent = holder
+  const bones = new Map<string, TransformNode>()
+  for (const n of skel.transformNodes) bones.set(n.name, n)
+  const idleGroup = skel.animationGroups.find((g) => /idle/i.test(g.name)) ?? skel.animationGroups[0]
+  skel.animationGroups.forEach((g) => g !== idleGroup && g.stop())
+  idleGroup?.start(true)
+
+  const pieces = new Map<string, Piece>()
+  let want: AvatarSpec = spec
+  let centered = false
+  let accNodes: TransformNode[] = []
+  let accKey = ""
+
+  // cada peça segue os ossos do esqueleto pelo nome
+  scene.onBeforeRenderObservable.add(() => {
+    for (const p of pieces.values())
+      for (const [src, dst] of p.pairs) {
+        dst.position.copyFrom(src.position)
+        if (src.rotationQuaternion) {
+          if (!dst.rotationQuaternion) dst.rotationQuaternion = src.rotationQuaternion.clone()
+          else dst.rotationQuaternion.copyFrom(src.rotationQuaternion)
+        } else dst.rotation.copyFrom(src.rotation)
+        dst.scaling.copyFrom(src.scaling)
+      }
+  })
+
+  const tint = (c: Cont) => {
+    for (const m of c.materials) {
+      const pm = m as unknown as { albedoColor?: Color3 }
+      if (!pm.albedoColor) continue
+      if (m.name.startsWith("sim3d_pele")) pm.albedoColor = lin(want.skin)
+      else if (m.name.startsWith("sim3d_cabelo")) pm.albedoColor = lin(want.hair)
+    }
+  }
+
+  // pés no tampo e no centro da plataforma (uma vez, na pose de ligação das peças)
+  const center = () => {
+    if (centered || !pieces.size) return
+    centered = true
+    holder.computeWorldMatrix(true)
+    let min = new Vector3(Infinity, Infinity, Infinity)
+    let max = new Vector3(-Infinity, -Infinity, -Infinity)
+    for (const p of pieces.values())
+      for (const m of p.cont.meshes) {
+        if (!m.getTotalVertices()) continue
+        m.computeWorldMatrix(true)
+        const bb = m.getBoundingInfo().boundingBox
+        min = Vector3.Minimize(min, bb.minimumWorld)
+        max = Vector3.Maximize(max, bb.maximumWorld)
+      }
+    if (!Number.isFinite(min.y)) return
+    const inv = parent.getWorldMatrix().clone().invert()
+    const lo = Vector3.TransformCoordinates(min, inv)
+    const hi = Vector3.TransformCoordinates(max, inv)
+    holder.position.y -= Math.min(lo.y, hi.y)
+    holder.position.x -= (lo.x + hi.x) / 2
+    holder.position.z -= (lo.z + hi.z) / 2
+  }
+
+  const loadPiece = async (slot: string, url: string) => {
+    const c = await load(url, scene).catch(() => null)
+    if (!c) return
+    if (want.parts[slot] !== url) return c.dispose() // a pessoa já trocou de novo
     c.addAllToScene()
     for (const n of c.rootNodes) n.parent = holder
-    c.meshes.forEach((m: AbstractMesh) => (m.isPickable = false))
-  }
-  attach(body)
-  // pés no tampo e no centro da plataforma (a origem do arquivo pode vir deslocada)
-  scene.incrementRenderId()
-  const bb = holder.getHierarchyBoundingVectors(true)
-  if (Number.isFinite(bb.min.y)) {
-    holder.position.y -= bb.min.y
-    holder.position.x -= (bb.min.x + bb.max.x) / 2
-    holder.position.z -= (bb.min.z + bb.max.z) / 2
-  }
-  const bones = new Map<string, TransformNode>()
-  for (const n of body.transformNodes) bones.set(n.name, n)
-  const idleGroup = body.animationGroups.find((g) => /idle/i.test(g.name)) ?? body.animationGroups[0]
-  body.animationGroups.forEach((g) => g !== idleGroup && g.stop())
-  idleGroup?.start(true)
-  // cada peça segue os ossos do corpo pelo nome (a ordem das juntas pode mudar)
-  const pairs: [TransformNode, TransformNode][] = []
-  let hasShoes = false
-  conts.slice(1).forEach((c, i) => {
-    if (!c) return
-    attach(c)
     c.animationGroups.forEach((g) => g.stop())
+    c.meshes.forEach((m: AbstractMesh) => {
+      m.isPickable = false
+      // malha com pele: a caixa da pose de ligação não acompanha o idle
+      m.alwaysSelectAsActiveMesh = true
+    })
+    const pairs: [TransformNode, TransformNode][] = []
     for (const n of c.transformNodes) {
       const src = bones.get(n.name)
       if (src) pairs.push([src, n])
     }
-    if (/sapato|tenis/i.test(urls[i + 1])) hasShoes = true
-  })
-  if (hasShoes) body.meshes.filter((m) => /pes/i.test(m.name)).forEach((m) => m.setEnabled(false))
-  scene.onBeforeRenderObservable.add(() => {
-    for (const [src, dst] of pairs) {
-      dst.position.copyFrom(src.position)
-      if (src.rotationQuaternion) {
-        if (!dst.rotationQuaternion) dst.rotationQuaternion = src.rotationQuaternion.clone()
-        else dst.rotationQuaternion.copyFrom(src.rotationQuaternion)
-      } else dst.rotation.copyFrom(src.rotation)
-      dst.scaling.copyFrom(src.scaling)
+    tint(c)
+    pieces.get(slot)?.cont.dispose()
+    pieces.set(slot, { url, cont: c, pairs })
+  }
+
+  const boneLocal = (name: string) => {
+    const n = bones.get(name)
+    if (!n) return null
+    const chain: TransformNode[] = []
+    for (let x: TransformNode | null = n; x; x = x.parent as TransformNode | null) chain.unshift(x)
+    chain.forEach((x) => x.computeWorldMatrix(true))
+    const inv = holder.getWorldMatrix().clone().invert()
+    return { node: n, pos: Vector3.TransformCoordinates(n.getAbsolutePosition(), inv) }
+  }
+
+  // acessório em código, montado no espaço do holder (frente = +Z) e preso ao osso
+  const buildAccessory = () => {
+    const a = want.accessory
+    const key = a ? `${a.kind}|${a.color}` : ""
+    if (key === accKey) return
+    accKey = key
+    accNodes.forEach((m) => m.dispose(false, true))
+    accNodes = []
+    if (!a) return
+    const mat = new StandardMaterial("char-acc", scene)
+    mat.diffuseColor = hex(a.color)
+    mat.specularColor = new Color3(0.6, 0.6, 0.6)
+    mat.specularPower = 48
+    const hold = (m: Mesh, at: Vector3, node: TransformNode) => {
+      m.parent = holder
+      m.position.addInPlace(at)
+      m.isPickable = false
+      m.computeWorldMatrix(true)
+      m.setParent(node)
+      accNodes.push(m)
     }
-  })
-  return true
+    if (a.kind === "relogio") {
+      const hand = boneLocal("mixamorig:LeftHand")
+      const fore = boneLocal("mixamorig:LeftForeArm")
+      if (!hand || !fore) return
+      const dir = hand.pos.subtract(fore.pos).normalize()
+      const ring = MeshBuilder.CreateTorus("char-acc-relogio", { diameter: 0.072, thickness: 0.016, tessellation: 20 }, scene)
+      ring.rotationQuaternion = Quaternion.FromUnitVectorsToRef(Vector3.Up(), dir, new Quaternion())
+      ring.material = mat
+      hold(ring, hand.pos.subtract(dir.scale(0.03)), hand.node)
+      return
+    }
+    const head = boneLocal("mixamorig:Head")
+    const ls = boneLocal("mixamorig:LeftShoulder")
+    const rs = boneLocal("mixamorig:RightShoulder")
+    if (!head || !ls || !rs) return
+    // frente tirada dos ombros (não depende de como o arquivo foi exportado)
+    const fwd = Vector3.Cross(rs.pos.subtract(ls.pos), Vector3.Up()).normalize()
+    const dark = a.kind === "oculos_sol"
+    const lensMat = new StandardMaterial("char-acc-lente", scene)
+    lensMat.diffuseColor = dark ? new Color3(0.03, 0.03, 0.04) : new Color3(0.75, 0.85, 0.95)
+    lensMat.specularColor = new Color3(1, 1, 1)
+    lensMat.alpha = dark ? 0.92 : 0.25
+    // armação montada num nó próprio: x = lado, z = frente
+    const frame = new TransformNode("char-acc-oculos", scene)
+    frame.parent = holder
+    frame.position.copyFrom(head.pos.add(fwd.scale(ACC.eyeFwd)).add(new Vector3(0, ACC.eyeUp, 0)))
+    frame.rotation.y = Math.atan2(fwd.x, fwd.z)
+    const part = (m: Mesh, x: number, y: number, z: number) => {
+      m.parent = frame
+      m.position.set(x, y, z)
+      m.isPickable = false
+    }
+    for (const sx of [-1, 1]) {
+      const rim = MeshBuilder.CreateTorus("char-acc-aro", { diameter: 0.042, thickness: 0.005, tessellation: 18 }, scene)
+      rim.rotation.x = Math.PI / 2
+      rim.material = mat
+      part(rim, sx * 0.032, 0, 0)
+      const lens = MeshBuilder.CreateDisc("char-acc-lente", { radius: 0.019, tessellation: 18, sideOrientation: 2 }, scene)
+      lens.material = lensMat
+      part(lens, sx * 0.032, 0, 0.001)
+      const arm = MeshBuilder.CreateBox("char-acc-haste", { width: 0.004, height: 0.004, depth: 0.1 }, scene)
+      arm.material = mat
+      part(arm, sx * 0.071, 0.004, -0.05)
+    }
+    const bridge = MeshBuilder.CreateBox("char-acc-ponte", { width: 0.022, height: 0.004, depth: 0.004 }, scene)
+    bridge.material = mat
+    part(bridge, 0, 0.006, 0)
+    frame.computeWorldMatrix(true)
+    frame.setParent(head.node)
+    accNodes.push(frame)
+  }
+
+  const update = async (s: AvatarSpec) => {
+    want = s
+    for (const p of pieces.values()) tint(p.cont)
+    for (const [slot, p] of [...pieces]) if (!s.parts[slot]) (p.cont.dispose(), pieces.delete(slot))
+    await Promise.all(Object.entries(s.parts).filter(([slot, url]) => pieces.get(slot)?.url !== url).map(([slot, url]) => loadPiece(slot, url)))
+    if (want !== s) return
+    center()
+    buildAccessory()
+  }
+
+  // de frente para a câmera (−Z): a frente vem dos ombros, não do eixo do arquivo
+  const lsh = boneLocal("mixamorig:LeftShoulder")
+  const rsh = boneLocal("mixamorig:RightShoulder")
+  if (lsh && rsh) {
+    const f = Vector3.Cross(rsh.pos.subtract(lsh.pos), Vector3.Up())
+    if (f.lengthSquared() > 1e-8) holder.rotation.y = Math.PI - Math.atan2(f.x, f.z)
+  }
+
+  await update(spec)
+  if (!pieces.size) {
+    skel.dispose()
+    holder.dispose()
+    return null
+  }
+  return { update, count: () => pieces.size }
 }
+
+/** Onde ficam os olhos em relação ao osso Head (m, espaço do personagem). */
+const ACC = { eyeUp: 0.075, eyeFwd: 0.095 }
 
 // ── cena ─────────────────────────────────────────────────────────────────────
 
-export async function createCharacter(canvas: HTMLCanvasElement, opts: { parts?: string[]; reduced?: boolean; look?: CharacterLook } = {}): Promise<CharacterHandle> {
+export async function createCharacter(canvas: HTMLCanvasElement, opts: { avatar?: AvatarSpec | null; reduced?: boolean; look?: CharacterLook } = {}): Promise<CharacterHandle> {
   const engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, premultipliedAlpha: false, alpha: true, powerPreference: "high-performance" }, false)
   engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 2))
   const scene = new Scene(engine)
@@ -511,7 +678,13 @@ export async function createCharacter(canvas: HTMLCanvasElement, opts: { parts?:
   let mode: CharacterStats["mode"] = "manequim"
   let rig: Rig | null = null
   let apply: ((l: CharacterLook) => void) | null = null
-  if (opts.parts?.length && (await loadGlbCharacter(scene, pivot, opts.parts).catch(() => false))) mode = "glb"
+  const modular = opts.avatar ? await createModular(scene, pivot, opts.avatar).catch(() => null) : null
+  if (modular) {
+    mode = "glb"
+    // 1,78 m: um pouco mais perto que o manequim, pés ainda no tampo
+    cam.radius = 4.7
+    cam.target.y = 0.9
+  }
   else ({ rig, apply } = buildMannequin(scene, pivot))
   if (opts.look) apply?.(opts.look)
 
@@ -543,6 +716,9 @@ export async function createCharacter(canvas: HTMLCanvasElement, opts: { parts?:
   return {
     setLook(l) {
       apply?.(l)
+    },
+    setAvatar(a) {
+      return modular ? modular.update(a).catch(() => {}) : Promise.resolve()
     },
     rotate(d) {
       turnTo = null
