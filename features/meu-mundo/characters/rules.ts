@@ -183,6 +183,30 @@ export function bodyVoicePitch(body: string | null | undefined): number {
   return clanAdult || a !== b ? Math.min(VOICE_MAX, v / VOICE_STEP) : v
 }
 
+/** 12/12/2026 (Alex, troca de voz pelo Seed-VC): o GRUPO da voz do personagem por corpo. As falas do herói ganham
+ *  variantes `<id>.<grupo>.v1.mp3` ao lado do arquivo de sempre (MEU MUNDO 3D/pipeline/vozes/seedvc/grupos.json é
+ *  o espelho desta tabela). g = demônios, deuses e monstros grandes (voz do Morkhan); p = monstros pequenos;
+ *  h = homens adultos (grave leve); fg = deusas, demônias e monstras grandes (bruxa); fr = mulheres adultas (rainha);
+ *  fs = vampiras e raposas adultas. Corpo jovem = null (o arquivo de sempre). Só apresentação (engine/audio/voice.ts). */
+const VOICE_GROUP: Record<string, string> = {
+  aurion: "g", morkhan: "g", kragor: "g", maru: "g", noctis: "g", varkos: "g",
+  vampiro_brasa: "g", vampiro_rochedo: "g", raposa_bruxa: "g", brutamontes: "g", golem: "g",
+  zephyra: "fg", iris: "fg", aeryn: "fg", vampira_brasa: "fg", vampira_rochedo: "fg", raposa_bruxa_f: "fg", garras: "fg",
+  vampiro_adulto: "h", raposa_adulto: "h", raposa_manopla: "h", sergio: "h", ciborgue: "h", cavaleiro: "h",
+  vampira_adulta: "fs", raposa_adulta: "fs", raposa_manopla_f: "fs", ekaterina: "fr",
+}
+export function bodyVoiceGroup(body: string | null | undefined): string | null {
+  const b = body || ""
+  if (!b || CLAN_YOUNG_OF[b]) return null
+  const a = adultBody(b)
+  if (a !== b) return null
+  const g = VOICE_GROUP[a]
+  if (g) return g
+  const d = speciesById(a)
+  // monstros dos Domínios pelo porte: até 2,2 m = pequenos
+  return d?.kind === "monster" ? (d.adult <= 2.2 ? "p" : "g") : null
+}
+
 /** [classe][sexo][fase] → corpo (espelho de meuMundoClans.js BODY / classes.ts). */
 const CLAN_BODY: Record<string, Record<"m" | "f", { young: string; adult: string }>> = {
   raposa: { m: { young: "raposa", adult: "raposa_adulto" }, f: { young: "raposa_f", adult: "raposa_adulta" } },

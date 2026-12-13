@@ -66,9 +66,10 @@ let myPitch = 1
 const heroIds = new Set<string>()
 
 /** O corpo de agora: sexo (qual das 2 vozes) e o fator do tom (bodyVoicePitch). A casca chama quando o avatar troca. */
-export function setVoiceBody(sex: "m" | "f", pitch: number) {
+export function setVoiceBody(sex: "m" | "f", pitch: number, group: string | null = null) {
   mySex = sex
   myPitch = pitch
+  myGroup = group
 }
 
 /** A língua da fala = a do site (html lang; o i18n grava pt-BR / en / es). */
@@ -185,7 +186,7 @@ async function play(ids: string | readonly string[], lang: VoiceLang): Promise<b
   const a = element()
   if (!a) return false
   const have = await list(lang)
-  const id = (typeof ids === "string" ? [ids] : ids).find((k) => have.has(k))
+  const id = withVariant(typeof ids === "string" ? [ids] : ids).find((k) => have.has(k))
   if (!id) {
     // sem arquivo: segue para a próxima da fila
     const n = queue.shift()
@@ -240,7 +241,39 @@ export function heroVoiceId(key: string, temper: string | null | undefined, valu
   return ids
 }
 
+// 12/12/2026 (Alex, troca de voz pelo Seed-VC): cada fala do herói e dos NPCs adultos tem VARIANTES por grupo de
+// voz, `<id>.<grupo>.v1.mp3` (MEU MUNDO 3D/pipeline/vozes/seedvc/lote.py). Herói: o grupo do corpo de agora
+// (characters/rules.ts bodyVoiceGroup; f* só nas falas .f). NPC: grupo fixo pela voz (seedvc/grupos.json
+// "elenco"). Sem a variante no index.json toca o arquivo de sempre.
+let myGroup: string | null = null
+const NPC_GROUP: Record<string, string> = {
+  doutor: "h", delegado: "h", vampiro_velho: "h", vizinho_vampiro: "h", arauto: "h", forjador: "h", armeiro: "h",
+  fulvo: "h", acougueiro: "h", professor: "h", personal: "h", padre: "h", cavaleiro: "h", ciborgue: "h",
+  nivea: "fr", armeira: "fr", bibliotecaria: "fr", sacerdotisa: "fr", caixa: "fr", secretaria: "fr", professora: "fr",
+  recepcionista: "fr", raposa_velha: "fs", vizinha_raposa: "fs", atendente_sangue: "fs",
+}
+function variantGroup(id: string): string | null {
+  if (heroIds.has(id)) {
+    if (!myGroup) return null
+    return id.endsWith(".f") === myGroup.startsWith("f") ? myGroup : null
+  }
+  if (!id.startsWith("npc_")) return null
+  let best = ""
+  for (const v in NPC_GROUP) if (id.startsWith(`npc_${v}_`) && v.length > best.length) best = v
+  return best ? NPC_GROUP[best] : null
+}
+/** Os candidatos com a variante do grupo na frente de cada um. */
+function withVariant(ids: readonly string[]): string[] {
+  const out: string[] = []
+  for (const k of ids) {
+    const g = variantGroup(k)
+    if (g) out.push(`${k}.${g}`)
+    out.push(k)
+  }
+  return out
+}
+
 /** Para medir/depurar. */
 export function voiceState() {
-  return { current, wired, lang: voiceLang(), sex: mySex, body: myPitch, rate: el?.playbackRate ?? 1, pitch: shift, worklet: !!shifter }
+  return { current, wired, lang: voiceLang(), sex: mySex, body: myPitch, group: myGroup, rate: el?.playbackRate ?? 1, pitch: shift, worklet: !!shifter }
 }
