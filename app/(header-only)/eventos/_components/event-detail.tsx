@@ -137,7 +137,12 @@ export function EventDetailView({ id }: { id: string }) {
   const occ = d.occurrences
   const occShown = allOcc ? occ : occ.slice(0, OCC_SHOW)
   // O endereço da fonte às vezes já traz bairro e cidade: não repete.
-  const addr = ev.venue_address?.trim() || ""
+  // Locais gravados antes da limpeza no adaptador podem trazer "undefined".
+  const addr = (ev.venue_address || "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter((p) => p && !/^(undefined|null)$/i.test(p))
+    .join(", ")
   const inAddr = (s: string | null | undefined) => !!s && addr.toLowerCase().includes(s.toLowerCase())
   const place = [
     addr,
