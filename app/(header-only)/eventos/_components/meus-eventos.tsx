@@ -84,6 +84,12 @@ export function MeusEventosPage() {
         >
           {t("subMineTitle", "Meus cadastros")}
         </Link>
+        <Link
+          href="/eventos/preferencias"
+          className="ml-2 mt-3 inline-block border-2 border-[#F2B705] px-3 py-1.5 text-xs font-black uppercase text-[#F2B705]"
+        >
+          {t("prefLink", "Sugestões e avisos")}
+        </Link>
 
         <div className="mt-5 flex flex-wrap gap-2" role="tablist">
           {KINDS.map((k) => (

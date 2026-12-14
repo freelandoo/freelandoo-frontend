@@ -214,6 +214,34 @@ export type MyShowcase = {
   movies?: ShowcaseMovie[]
 }
 
+/**
+ * E8: sugestão determinística. `reasons` = por que entrou: "category"
+ * (das suas categorias), "history" (parecido com o que você marcou), "soon",
+ * "week", "nearby", "popular" e "friends:N" (N ≥ 2, nunca nomes).
+ */
+export type RecommendedEvent = Pick<
+  EventCardData,
+  "id_event" | "title" | "category" | "image_url" | "is_free" | "price_text" | "cod_municipio" | "sponsored" | "sponsor_label" | "municipio" | "uf" | "venue_name"
+> & { next_at: string; distance_km: number | null; other_city: boolean; reasons: string[] }
+
+export type Recommended = {
+  needs_city?: boolean
+  city?: EventCity
+  mode?: "personal" | "popular"
+  personalize?: boolean
+  events: RecommendedEvent[]
+}
+
+/** E8: preferências de sugestão e avisos (sem linha no banco = este padrão). */
+export type NotifyPrefs = {
+  personalize: boolean
+  notify_changes: boolean
+  notify_reminders: boolean
+  notify_friends_going: boolean
+  notify_recommended: boolean
+  daily_cap: number
+}
+
 export const eventsApi = {
   list(query: ListQuery, signal?: AbortSignal) {
     const sp = new URLSearchParams()
@@ -244,6 +272,11 @@ export const eventsApi = {
     call<{ items: EventPerson[]; hasMore: boolean }>(`/${encodeURIComponent(String(id))}/attendees?page=${page}`),
   reviews: (id: string | number, page = 0) =>
     call<{ items: EventReview[]; hasMore: boolean }>(`/${encodeURIComponent(String(id))}/reviews?page=${page}`),
+  // ─── Recomendações + avisos (E8) ───
+  recommended: (city: number | null, signal?: AbortSignal) =>
+    call<Recommended>(`/recommended${city ? `?city=${city}` : ""}`, signal),
+  notifyPrefs: (signal?: AbortSignal) => call<{ prefs: NotifyPrefs }>(`/notify-prefs`, signal),
+  setNotifyPrefs: (patch: Partial<NotifyPrefs>) => write<{ prefs: NotifyPrefs }>(`/notify-prefs`, "PUT", patch),
   // ─── Plataforma (E4) ───
   platform: (signal?: AbortSignal) => call<{ community: { id_profile: string; display_name: string | null } }>(`/platform`, signal),
   myCategories: (signal?: AbortSignal) => call<MyCategories>(`/my-categories`, signal),

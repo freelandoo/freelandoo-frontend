@@ -31,6 +31,7 @@ import {
   type EventList,
 } from "../events-api"
 import { EventCard } from "./event-card"
+import { ForYouStrip } from "./for-you-strip"
 
 const GOLD = "#F2B705"
 
@@ -494,6 +495,10 @@ export function EventsBrowser({ embedded = false }: { embedded?: boolean }) {
         <div className="border-2 border-[#0B0B0D] bg-[#15120E] p-3" style={{ boxShadow: "3px 3px 0 0 #0B0B0D" }}>
           <CityPicker onPick={(c) => choose(c)} autoFocus />
         </div>
+      )}
+      {/* E8: sugestões só na agenda "crua" (sem categoria nem busca), para não brigar com o filtro. */}
+      {load.s === "ready" && !filters.category && !filters.q && (
+        <ForYouStrip city={picked?.cod_municipio ?? data?.city?.cod_municipio ?? null} />
       )}
       {showFilters && filterBar}
       <div>{body}</div>

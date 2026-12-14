@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Heart, MessageSquare, UserPlus, Mail, ShieldCheck, ShieldAlert, KeyRound, Package, GraduationCap, CalendarCheck, ClipboardList, PackageSearch, Users, Gift, DollarSign, Clock, Building2, Bot, Truck, Scale, FileText } from "lucide-react"
+import { Heart, MessageSquare, UserPlus, Mail, ShieldCheck, ShieldAlert, KeyRound, Package, GraduationCap, CalendarCheck, ClipboardList, PackageSearch, Users, Gift, DollarSign, Clock, Building2, Bot, Truck, Scale, FileText, Ticket } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { cn } from "@/lib/utils"
@@ -209,6 +209,36 @@ function labelFor(item: NotificationItem, t: TFn) {
         : t("nfseIssued", "Sua nota fiscal nº {n} foi emitida")
       return base.replace("{n}", String(p?.number || "-")) + value
     }
+    // Eventos (E8, mig 769): o id do evento vem no payload; frase montada aqui.
+    case "event_changed": {
+      const p = item.payload as { title?: string; change?: string }
+      const title = String(p?.title || "")
+      const by: Record<string, [string, string]> = {
+        cancelled: ["eventCancelled", "O evento “{title}” foi cancelado"],
+        postponed: ["eventPostponed", "O evento “{title}” foi adiado"],
+        scheduled: ["eventReconfirmed", "O evento “{title}” está confirmado de novo"],
+        rescheduled: ["eventRescheduled", "O evento “{title}” mudou de data"],
+      }
+      const [k, fb] = by[String(p?.change)] || ["eventChangedGeneric", "O evento “{title}” mudou"]
+      return t(k, fb).replace("{title}", title)
+    }
+    case "event_reminder":
+      return t("eventReminder", "É amanhã: {title}").replace("{title}", String((item.payload as { title?: string })?.title || ""))
+    case "event_friends_going": {
+      const p = item.payload as { title?: string; count?: number }
+      return t("eventFriendsGoing", "{n} amigos seus vão a “{title}”")
+        .replace("{n}", String(p?.count ?? 2))
+        .replace("{title}", String(p?.title || ""))
+    }
+    case "event_recommended":
+      return t("eventRecommended", "Sugestão para você: {title}").replace("{title}", String((item.payload as { title?: string })?.title || ""))
+    case "event_moderated": {
+      const p = item.payload as { title?: string; approved?: boolean; note?: string | null }
+      const title = String(p?.title || "")
+      if (p?.approved) return t("eventApproved", "Seu evento “{title}” foi aprovado e está na agenda").replace("{title}", title)
+      const base = t("eventRejected", "Seu evento “{title}” não foi aprovado").replace("{title}", title)
+      return p?.note ? `${base}: ${p.note}` : base
+    }
     case "like_received": return sub("likeReceived", "{who} curtiu seu portfólio")
     case "comment_received": return sub("commentReceived", "{who} comentou no seu portfólio")
     case "follow_received": return sub("followReceived", "{who} começou a seguir")
@@ -241,6 +271,11 @@ function iconFor(type: string) {
     case "nfse_issued":
     case "nfse_canceled": return <FileText className="h-3.5 w-3.5" />
     case "community_membership_due": return <Users className="h-3.5 w-3.5" />
+    case "event_changed":
+    case "event_reminder":
+    case "event_friends_going":
+    case "event_recommended":
+    case "event_moderated": return <Ticket className="h-3.5 w-3.5" />
     case "like_received": return <Heart className="h-3.5 w-3.5" />
     case "comment_received": return <MessageSquare className="h-3.5 w-3.5" />
     case "follow_received": return <UserPlus className="h-3.5 w-3.5" />
@@ -334,6 +369,17 @@ function hrefFor(item: NotificationItem): string {
       return "/wallet/carteira/notas-fiscais"
     case "community_membership_due":
       return item.entity_id ? `/comunidades/${item.entity_id}` : "/account"
+    case "event_changed":
+    case "event_reminder":
+    case "event_friends_going":
+    case "event_recommended":
+    case "event_moderated": {
+      const p = item.payload as { id_event?: number; approved?: boolean }
+      const id = Number(p?.id_event)
+      if (!Number.isInteger(id) || id <= 0) return "/eventos"
+      // Recusado: o autor corrige em Meus cadastros (o evento não está no ar).
+      return item.type === "event_moderated" && !p?.approved ? `/eventos/cadastros/${id}` : `/eventos/${id}`
+    }
     case "subscription_expiring":
       return "/pagamentos"
     case "premium_expiring":
