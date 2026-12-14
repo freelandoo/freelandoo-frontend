@@ -143,7 +143,7 @@ export type ListQuery = {
 }
 
 /** Escrita (E3): precisa de login; o erro traz o `code` do back. */
-async function write<T>(path: string, method: "POST" | "PUT" | "DELETE", body?: unknown): Promise<T> {
+async function write<T>(path: string, method: "POST" | "PUT" | "PATCH" | "DELETE", body?: unknown): Promise<T> {
   const token = getToken()
   if (!token) throw new EventsApiError(401, "login")
   const r = await fetch(`${getPublicBackendUrl()}/events${path}`, {
@@ -162,6 +162,53 @@ export type MyCategories = { categories: string[] | null; options: { key: string
 export type EventSeries = {
   series: { id_series: number; slug: string; name: string; category: string; description: string | null; image_url: string | null }
   editions: (EventCardData & { ended: boolean; attended_count: number; rating_avg: string | number | null })[]
+}
+
+/** E5: vitrine "Experiências" do perfil — só ano/mês e cidade, nunca horário, sala ou local. */
+export type ShowcaseAudience = "public" | "followers" | "friends"
+export type ShowcaseItem = {
+  id_event: number
+  title: string
+  category: string
+  image_url: string | null
+  municipio: string | null
+  uf: string | null
+  year: number | null
+  month: number | null
+  rating: number | null
+  review: string | null
+  favorite: boolean
+  posts_count: number
+  photos: string[]
+  hidden?: boolean
+  removed?: boolean
+}
+export type ShowcaseStats = {
+  total: number
+  cities: number
+  rated: number
+  rating_avg: number | null
+  reviews: number
+  favorites: number
+  top_category: string | null
+  by_category: { key: string; n: number }[]
+  by_year: { year: number; n: number }[]
+}
+export type ShowcaseSettings = { enabled: boolean; audience: ShowcaseAudience; show_stats: boolean }
+export type PublicShowcase = {
+  owner: EventPerson
+  is_owner: boolean
+  enabled: boolean
+  audience: ShowcaseAudience
+  items: ShowcaseItem[]
+  stats: ShowcaseStats | null
+}
+export type MyShowcase = {
+  settings: ShowcaseSettings
+  minor: boolean
+  items: ShowcaseItem[]
+  removed: ShowcaseItem[]
+  stats: ShowcaseStats
 }
 
 export const eventsApi = {
@@ -203,6 +250,18 @@ export const eventsApi = {
     call<{ kind: MineKind; events: (EventCardData & { rating: number | null })[]; hasMore: boolean }>(
       `/mine?kind=${kind}&page=${page}`,
       signal
+    ),
+  // ─── Vitrine "Experiências" (E5) ───
+  showcase: (username: string, signal?: AbortSignal) =>
+    call<PublicShowcase>(`/showcase/u/${encodeURIComponent(username)}`, signal),
+  myShowcase: (signal?: AbortSignal) => call<MyShowcase>(`/showcase/me`, signal),
+  setShowcase: (patch: Partial<ShowcaseSettings>) =>
+    write<{ settings: ShowcaseSettings }>(`/showcase/settings`, "PUT", patch),
+  setShowcaseItem: (id: number, patch: { hidden?: boolean; favorite?: boolean; removed?: boolean }) =>
+    write<{ item: { id_event: number; hidden: boolean; favorite: boolean; removed: boolean } }>(
+      `/showcase/items/${id}`,
+      "PATCH",
+      patch
     ),
 }
 

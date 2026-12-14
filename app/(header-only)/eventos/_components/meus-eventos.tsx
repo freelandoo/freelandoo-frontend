@@ -72,6 +72,12 @@ export function MeusEventosPage() {
         <p className="mt-2 max-w-2xl text-sm text-[#F5F1E8]/70">
           {t("mineSubtitle", "O que você salvou, disse que vai ou disse que foi. Só você vê esta lista.")}
         </p>
+        <Link
+          href="/eventos/experiencias"
+          className="mt-3 inline-block border-2 border-[#0B0B0D] bg-[#F2B705] px-3 py-1.5 text-xs font-black uppercase text-[#0B0B0D]"
+        >
+          {t("scMineLink", "Vitrine Experiências do perfil")}
+        </Link>
 
         <div className="mt-5 flex flex-wrap gap-2" role="tablist">
           {KINDS.map((k) => (

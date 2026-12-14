@@ -85,6 +85,10 @@ const CareerProfileSection = dynamic(
   () => import("@/features/simulador-3d/ui/CareerProfileSection").then((m) => m.CareerProfileSection),
   { ssr: false },
 )
+const ExperiencesProfileSection = dynamic(
+  () => import("@/features/eventos/ui/experiences-showcase").then((m) => m.ExperiencesProfileSection),
+  { ssr: false }
+)
 const ProfilePublicServicesSection = dynamic(
   () => import("@/components/profile/profile-public-services-section").then((m) => m.ProfilePublicServicesSection),
   { ssr: false, loading: sectionSkeleton }
@@ -263,6 +267,7 @@ export default function FreelancerProfileView({
   // Hooks chamados incondicionalmente (rules-of-hooks).
   const storeFlagOn = useFeature("store")
   const sim3dFlagOn = useFeatureStrict("politics_sim_3d")
+  const eventosFlagOn = useFeatureStrict("eventos")
   const storePrefOn = useUserFeature("store")
   const servicesFlagOn = useFeature("services")
   const servicesPrefOn = useUserFeature("services")
@@ -1002,6 +1007,9 @@ export default function FreelancerProfileView({
 
         {/* Simulador de Governo: carreira pública (só com a flag global; privada = nada) */}
         {sim3dFlagOn && profile.username && <CareerProfileSection username={profile.username} />}
+
+        {/* Eventos E5: vitrine "Experiências" (desligada por padrão; o back decide quem vê) */}
+        {eventosFlagOn && profile.username && <ExperiencesProfileSection username={profile.username} />}
 
         {/* PORTFOLIO SECTION — abas retangulares, grudadas no headcard */}
         <section ref={portfolioSectionRef} className="-mt-px mb-16">
