@@ -78,6 +78,12 @@ export function MeusEventosPage() {
         >
           {t("scMineLink", "Vitrine Experiências do perfil")}
         </Link>
+        <Link
+          href="/eventos/cadastros"
+          className="ml-2 mt-3 inline-block border-2 border-[#F2B705] px-3 py-1.5 text-xs font-black uppercase text-[#F2B705]"
+        >
+          {t("subMineTitle", "Meus cadastros")}
+        </Link>
 
         <div className="mt-5 flex flex-wrap gap-2" role="tablist">
           {KINDS.map((k) => (

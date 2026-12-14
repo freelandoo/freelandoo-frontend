@@ -14,6 +14,7 @@
 // o raio e mostra onde a agenda já existe.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import Link from "next/link"
 import { AlertCircle, CalendarRange, Loader2, MapPin, Search, X } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { getToken } from "@/lib/auth"
@@ -427,8 +428,8 @@ export function EventsBrowser({ embedded = false }: { embedded?: boolean }) {
       <StateBox
         title={t("emptyCityTitle", "Ainda não há eventos na agenda de {c}.").replace("{c}", where)}
         desc={t(
-          "emptyCityDesc",
-          "A agenda vem de fontes públicas de cultura, como o Mapa da Cultura, e ainda não cobre todas as cidades. Em breve você vai poder cadastrar os eventos da sua cidade — seja o primeiro."
+          "emptyCityDescE7",
+          "A agenda vem de fontes públicas de cultura, como o Mapa da Cultura, e ainda não cobre todas as cidades. Cadastre os eventos da sua cidade — seja o primeiro."
         )}
         action={
           filters.radius < 100
@@ -437,6 +438,12 @@ export function EventsBrowser({ embedded = false }: { embedded?: boolean }) {
         }
         secondary={{ label: t("seeNextMonth", "Ver o próximo mês"), onClick: () => set({ period: "next_month" }) }}
       >
+        <Link
+          href="/eventos/novo"
+          className="mb-4 inline-block border-2 border-[#0B0B0D] bg-[#F2B705] px-3 py-1.5 text-xs font-black uppercase text-[#0B0B0D]"
+        >
+          {t("subFirst", "Cadastrar um evento")}
+        </Link>
         {activeCities(t("activeCitiesTitle", "Onde já tem agenda"))}
       </StateBox>
     )

@@ -18,6 +18,7 @@ import { EventsApiError, eventsApi, formatWhen, type EventDetail } from "@/featu
 import { EventCard, EventCover, usePriceLabel } from "@/features/eventos/ui/event-card"
 import { EventSocial } from "@/features/eventos/ui/event-social"
 import { EventsFeed } from "@/features/eventos/ui/events-feed"
+import { EventReportBar } from "@/features/eventos/ui/event-report"
 
 function safeUrl(u: string | null | undefined): string | null {
   if (!u) return null
@@ -306,6 +307,7 @@ export function EventDetailView({ id }: { id: string }) {
           : t("sourceUser", "Evento cadastrado na Freelandoo.")}{" "}
         {t("checkNote", "Datas, preços e local podem mudar: confira com o organizador antes de ir.")}
       </p>
+      <EventReportBar ev={ev} logged={d.viewer.logged} />
 
       {/* O ESPAÇO DO EVENTO (E4): o feed da plataforma recortado por este
           evento. Continua aberto depois do fim — é onde ficam as fotos. */}
