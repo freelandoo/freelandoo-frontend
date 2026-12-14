@@ -73,15 +73,37 @@ export type EventDetail = {
     series_slug: string | null
     updated_at: string | null
     ended: boolean
+    /** E3: a primeira data já chegou (libera "Eu fui"). */
+    started: boolean
   }
   occurrences: { starts_at: string; ends_at: string | null }[]
   counts: { interested: number; going: number; attended: number; rating_avg: string | number | null; rating_count: number }
   similar: EventCardData[]
+  /** E3: o estado de quem olha (null sem login) e o que ele pode ver. */
+  me: EventMe | null
+  viewer: { logged: boolean; adult: boolean }
 }
+
+/** Participação AUTODECLARADA (nunca "presença confirmada"). */
+export type EventMe = {
+  interest: boolean
+  going: boolean
+  attended: boolean
+  saved: boolean
+  rating: number | null
+  review: string | null
+  show_in_attendees: boolean
+}
+
+export type EventCounts = EventDetail["counts"]
+export type EventPerson = { username: string; display_name: string; avatar_url: string | null }
+export type EventReview = EventPerson & { rating: number; review: string; updated_at: string }
+export type MineKind = "saved" | "going" | "interest" | "attended"
+export type SocialResult = { me: EventMe; counts: EventCounts }
 
 /** Erro com o status HTTP: 403/404 da flag desligada ≠ falha de rede. */
 export class EventsApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public code?: string) {
     super(message)
   }
 }
@@ -110,6 +132,21 @@ export type ListQuery = {
   page?: number
 }
 
+/** Escrita (E3): precisa de login; o erro traz o `code` do back. */
+async function write<T>(path: string, method: "POST" | "PUT" | "DELETE", body?: unknown): Promise<T> {
+  const token = getToken()
+  if (!token) throw new EventsApiError(401, "login")
+  const r = await fetch(`${getPublicBackendUrl()}/events${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+  })
+  const d = await r.json().catch(() => null)
+  if (!r.ok) throw new EventsApiError(r.status, d?.error || "save", d?.code)
+  return d as T
+}
+
 export const eventsApi = {
   list(query: ListQuery, signal?: AbortSignal) {
     const sp = new URLSearchParams()
@@ -130,6 +167,21 @@ export const eventsApi = {
   cities: (q: string, signal?: AbortSignal) =>
     call<{ items: EventCity[] }>(`/cities?q=${encodeURIComponent(q)}`, signal),
   activeCities: (signal?: AbortSignal) => call<{ items: ActiveCity[] }>(`/active-cities`, signal),
+  // ─── Social (E3) ───
+  interaction: (id: string | number, patch: Partial<Pick<EventMe, "interest" | "going" | "attended" | "saved" | "show_in_attendees">>) =>
+    write<SocialResult>(`/${encodeURIComponent(String(id))}/interaction`, "POST", patch),
+  review: (id: string | number, rating: number, review: string) =>
+    write<SocialResult>(`/${encodeURIComponent(String(id))}/review`, "PUT", { rating, review }),
+  deleteReview: (id: string | number) => write<SocialResult>(`/${encodeURIComponent(String(id))}/review`, "DELETE"),
+  attendees: (id: string | number, page = 0) =>
+    call<{ items: EventPerson[]; hasMore: boolean }>(`/${encodeURIComponent(String(id))}/attendees?page=${page}`),
+  reviews: (id: string | number, page = 0) =>
+    call<{ items: EventReview[]; hasMore: boolean }>(`/${encodeURIComponent(String(id))}/reviews?page=${page}`),
+  mine: (kind: MineKind, page = 0, signal?: AbortSignal) =>
+    call<{ kind: MineKind; events: (EventCardData & { rating: number | null })[]; hasMore: boolean }>(
+      `/mine?kind=${kind}&page=${page}`,
+      signal
+    ),
 }
 
 /** A cidade escolhida por quem não tem (ou não quer usar) a do perfil. */

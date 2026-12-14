@@ -1,8 +1,8 @@
 "use client"
 
-// /eventos/[id] — a página de um evento (fatia E2). O que é social (tenho
-// interesse, vou, fui, nota) chega na E3; aqui é o que a fonte publicou, com
-// a atribuição dela e o aviso de conferir com o organizador.
+// /eventos/[id] — a página de um evento (fatia E2): o que a fonte publicou,
+// com a atribuição dela e o aviso de conferir com o organizador. O social
+// (tenho interesse, vou, fui, salvar, nota, quem foi) é o `EventSocial` (E3).
 //
 // ⚠️ Texto e links vêm de fonte externa: a descrição é mostrada como TEXTO
 // (tags removidas, nunca `dangerouslySetInnerHTML`) e só link http(s) vira
@@ -10,12 +10,13 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { AlertCircle, CalendarDays, ExternalLink, MapPin, Ticket, Users } from "lucide-react"
+import { AlertCircle, CalendarDays, ExternalLink, MapPin, Ticket } from "lucide-react"
 import { PageBackLink } from "@/components/tabloide"
 import { useLocale, useTranslations } from "@/components/i18n/I18nProvider"
 import { categoryOf } from "@/features/eventos/eventCategories"
 import { EventsApiError, eventsApi, formatWhen, type EventDetail } from "@/features/eventos/events-api"
 import { EventCard, EventCover, usePriceLabel } from "@/features/eventos/ui/event-card"
+import { EventSocial } from "@/features/eventos/ui/event-social"
 
 function safeUrl(u: string | null | undefined): string | null {
   if (!u) return null
@@ -159,7 +160,6 @@ export function EventDetailView({ id }: { id: string }) {
       : place
         ? `https://www.openstreetmap.org/search?query=${encodeURIComponent([ev.venue_name, place].filter(Boolean).join(", "))}`
         : null
-  const interested = (d.counts?.interested ?? 0) + (d.counts?.going ?? 0)
 
   return shell(
     <article className="flex flex-col gap-6">
@@ -192,13 +192,9 @@ export function EventDetailView({ id }: { id: string }) {
           {price && <Badge tone={ev.is_free ? "green" : "gray"}>{price}</Badge>}
           {ev.age_rating && <Badge tone="gray">{t("ageRating", "Classificação: {a}").replace("{a}", ev.age_rating)}</Badge>}
         </div>
-        {interested > 0 && (
-          <p className="mt-2 flex items-center gap-1.5 text-[11px] text-[#F5F1E8]/70">
-            <Users className="h-3.5 w-3.5" aria-hidden />
-            {t("interestedN", "{n} pessoas com interesse").replace("{n}", String(interested))}
-          </p>
-        )}
       </header>
+
+      <EventSocial key={ev.id_event} detail={d} />
 
       {(ticket || site || source) && (
         <div className="flex flex-wrap gap-2">
