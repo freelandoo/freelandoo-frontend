@@ -13,6 +13,9 @@ import { audioBus, audioContext } from "./mixer"
 
 const BASE = "/meu-mundo/audio/voz/"
 const VER = "v1"
+// 14/12/2026 (Alex: "não gostei das vozes, tira tudo, deixa sem voz mesmo"): o jogo fica SEM falas faladas. Os
+// arquivos saíram de public/meu-mundo/audio/voz; speak/speakAll devolvem false sem pedir nada à rede.
+const VOICES_ON = false
 export type VoiceLang = "pt" | "en" | "es"
 
 let el: HTMLAudioElement | null = null
@@ -183,6 +186,7 @@ export function speakAll(items: readonly (string | readonly string[])[], lang: V
 }
 
 async function play(ids: string | readonly string[], lang: VoiceLang): Promise<boolean> {
+  if (!VOICES_ON) return false
   const a = element()
   if (!a) return false
   const have = await list(lang)

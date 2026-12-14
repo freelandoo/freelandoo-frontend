@@ -35,7 +35,6 @@ const VOLUMES: [keyof Omit<AudioPrefs, "muted">, string, string][] = [
   ["music", "stVolMusic", "Música"],
   ["sfx", "stVolSfx", "Efeitos e golpes"],
   ["ambience", "stVolAmbience", "Ambiente"],
-  ["voice", "stVolVoice", "Vozes dos personagens"],
 ]
 
 type Tab = "graphics" | "sound" | "controls" | "language" | "admin"
