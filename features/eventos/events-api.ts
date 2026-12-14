@@ -77,8 +77,18 @@ export type EventDetail = {
     started: boolean
   }
   occurrences: { starts_at: string; ends_at: string | null }[]
-  counts: { interested: number; going: number; attended: number; rating_avg: string | number | null; rating_count: number }
+  counts: {
+    interested: number
+    going: number
+    attended: number
+    rating_avg: string | number | null
+    rating_count: number
+    /** E4: posts no espaço do evento. */
+    posts?: number
+  }
   similar: EventCardData[]
+  /** E4: a plataforma Eventos (o feed dela recortado por este evento é o espaço do evento). */
+  platform_id?: string | null
   /** E3: o estado de quem olha (null sem login) e o que ele pode ver. */
   me: EventMe | null
   viewer: { logged: boolean; adult: boolean }
@@ -147,6 +157,13 @@ async function write<T>(path: string, method: "POST" | "PUT" | "DELETE", body?: 
   return d as T
 }
 
+/** E4: categorias favoritas (`null` = nunca escolheu). */
+export type MyCategories = { categories: string[] | null; options: { key: string; label: string }[] }
+export type EventSeries = {
+  series: { id_series: number; slug: string; name: string; category: string; description: string | null; image_url: string | null }
+  editions: (EventCardData & { ended: boolean; attended_count: number; rating_avg: string | number | null })[]
+}
+
 export const eventsApi = {
   list(query: ListQuery, signal?: AbortSignal) {
     const sp = new URLSearchParams()
@@ -177,6 +194,11 @@ export const eventsApi = {
     call<{ items: EventPerson[]; hasMore: boolean }>(`/${encodeURIComponent(String(id))}/attendees?page=${page}`),
   reviews: (id: string | number, page = 0) =>
     call<{ items: EventReview[]; hasMore: boolean }>(`/${encodeURIComponent(String(id))}/reviews?page=${page}`),
+  // ─── Plataforma (E4) ───
+  platform: (signal?: AbortSignal) => call<{ community: { id_profile: string; display_name: string | null } }>(`/platform`, signal),
+  myCategories: (signal?: AbortSignal) => call<MyCategories>(`/my-categories`, signal),
+  setMyCategories: (categories: string[]) => write<MyCategories>(`/my-categories`, "PUT", { categories }),
+  series: (key: string, signal?: AbortSignal) => call<EventSeries>(`/series/${encodeURIComponent(key)}`, signal),
   mine: (kind: MineKind, page = 0, signal?: AbortSignal) =>
     call<{ kind: MineKind; events: (EventCardData & { rating: number | null })[]; hasMore: boolean }>(
       `/mine?kind=${kind}&page=${page}`,

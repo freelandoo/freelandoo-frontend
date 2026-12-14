@@ -10,13 +10,14 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { AlertCircle, CalendarDays, ExternalLink, MapPin, Ticket } from "lucide-react"
+import { AlertCircle, CalendarDays, ExternalLink, Layers, MapPin, MessagesSquare, Ticket } from "lucide-react"
 import { PageBackLink } from "@/components/tabloide"
 import { useLocale, useTranslations } from "@/components/i18n/I18nProvider"
 import { categoryOf } from "@/features/eventos/eventCategories"
 import { EventsApiError, eventsApi, formatWhen, type EventDetail } from "@/features/eventos/events-api"
 import { EventCard, EventCover, usePriceLabel } from "@/features/eventos/ui/event-card"
 import { EventSocial } from "@/features/eventos/ui/event-social"
+import { EventsFeed } from "@/features/eventos/ui/events-feed"
 
 function safeUrl(u: string | null | undefined): string | null {
   if (!u) return null
@@ -179,11 +180,21 @@ export function EventDetailView({ id }: { id: string }) {
       </div>
 
       <header>
-        {(ev.series_name || ev.edition_label) && (
-          <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#F2B705]">
-            {[ev.series_name, ev.edition_label].filter(Boolean).join(" · ")}
-          </p>
-        )}
+        {(ev.series_name || ev.edition_label) &&
+          (ev.series_slug ? (
+            <Link
+              href={`/eventos/serie/${encodeURIComponent(ev.series_slug)}`}
+              className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#F2B705] hover:underline"
+            >
+              <Layers className="h-3.5 w-3.5" aria-hidden />
+              {[ev.series_name, ev.edition_label].filter(Boolean).join(" · ")}
+              <span className="text-[#F5F1E8]/60">· {t("seriesAll", "todas as edições")}</span>
+            </Link>
+          ) : (
+            <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#F2B705]">
+              {[ev.series_name, ev.edition_label].filter(Boolean).join(" · ")}
+            </p>
+          ))}
         <h1 className="fl-display mt-1 text-2xl font-black uppercase leading-tight md:text-3xl">{ev.title}</h1>
         <div className="mt-2 flex flex-wrap gap-2">
           {ev.status === "cancelled" && <Badge tone="red">{t("cancelled", "Cancelado")}</Badge>}
@@ -295,6 +306,25 @@ export function EventDetailView({ id }: { id: string }) {
           : t("sourceUser", "Evento cadastrado na Freelandoo.")}{" "}
         {t("checkNote", "Datas, preços e local podem mudar: confira com o organizador antes de ir.")}
       </p>
+
+      {/* O ESPAÇO DO EVENTO (E4): o feed da plataforma recortado por este
+          evento. Continua aberto depois do fim — é onde ficam as fotos. */}
+      <section>
+        <h2 className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.14em] text-[#F5F1E8]/60">
+          <MessagesSquare className="h-4 w-4 text-[#F2B705]" aria-hidden />
+          {t("spaceTitle", "Espaço do evento")}
+          {(d.counts.posts ?? 0) > 0 && <span className="text-[#F2B705]">· {d.counts.posts}</span>}
+        </h2>
+        <div className="mt-3">
+          <EventsFeed
+            key={ev.id_event}
+            platformId={d.platform_id ?? null}
+            eventId={ev.id_event}
+            eventTitle={ev.title}
+            loginNext={`/eventos/${ev.id_event}`}
+          />
+        </div>
+      </section>
 
       {d.similar.length > 0 && (
         <section>

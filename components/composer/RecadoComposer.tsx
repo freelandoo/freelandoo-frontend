@@ -36,6 +36,8 @@ export interface RecadoComposerProps {
    * seletor, porque o recado é o atalho rápido de texto.
    */
   sport?: string | null
+  /** Campos a mais no vínculo com o feed (Eventos, E4: `event_id` do espaço do evento). */
+  feedExtra?: Record<string, string | number> | null
   onClose: () => void
   onPosted?: () => void
 }
@@ -46,6 +48,7 @@ export function RecadoComposer({
   communityId = null,
   academyId = null,
   sport = null,
+  feedExtra = null,
   onClose,
   onPosted,
 }: RecadoComposerProps) {
@@ -146,7 +149,7 @@ export function RecadoComposer({
           await fetch(`/api/communities/${communityId}/feed`, {
             method: "POST",
             headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ id_portfolio_item: itemId, ...(sport ? { sport } : {}) }),
+            body: JSON.stringify({ id_portfolio_item: itemId, ...(feedExtra || {}), ...(sport ? { sport } : {}) }),
           })
         } catch {
           /* noop */
@@ -173,7 +176,7 @@ export function RecadoComposer({
     } finally {
       setSubmitting(false)
     }
-  }, [body, selectedProfileId, communityId, academyId, sport, onPosted, onClose, router, t])
+  }, [body, selectedProfileId, communityId, academyId, sport, feedExtra, onPosted, onClose, router, t])
 
   if (!open) return null
 

@@ -166,6 +166,14 @@ export interface ComposerProps {
   sportOptions?: { key: string; label: string }[] | null
   /** O esporte já marcado no seletor — o da pessoa. */
   defaultSport?: string | null
+  /**
+   * Plataforma Eventos (E4): o seletor de "esporte" vira o de CATEGORIA — o
+   * campo que vai ao backend (`event_category`) e os textos do seletor.
+   */
+  sportField?: string
+  sportTexts?: { label: string; none: string } | null
+  /** Campos a mais no vínculo com o feed da comunidade (ex.: `event_id` do espaço do evento). */
+  feedExtra?: Record<string, string | number> | null
   onClose: () => void
   onPosted?: () => void
 }

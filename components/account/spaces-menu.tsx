@@ -274,6 +274,7 @@ export function SpacesMenu({
     city: "/minha-cidade",
     children: "/account/parental",
     politica: "/politica",
+    eventos: "/eventos",
   }
   const createOf = (k: QuickKey) => {
     if (k === "pet" || k === "car" || k === "business") return createAndOpen(k)
