@@ -583,7 +583,7 @@ function StateBox({
 }
 
 /** Busca de município (mín. 2 letras), direto no back. */
-function CityPicker({ onPick, autoFocus }: { onPick: (c: EventCity) => void; autoFocus?: boolean }) {
+export function CityPicker({ onPick, autoFocus }: { onPick: (c: EventCity) => void; autoFocus?: boolean }) {
   const t = useTranslations("Eventos")
   const [q, setQ] = useState("")
   const [items, setItems] = useState<EventCity[]>([])

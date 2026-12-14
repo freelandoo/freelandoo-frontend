@@ -39,11 +39,11 @@ export type CityData = {
 
 /**
  * As abas que a TELA mostra. Além das de moradia (`CityTab`, gravadas como
- * `last_tab`): "eventos" (agenda da cidade, fatia E2 dos Eventos) e "moradia"
- * (a escolha de casa/condomínio de quem ainda não tem nenhuma). Essas duas
- * NUNCA vão para `last_tab` — o CHECK do backend não as conhece.
+ * `last_tab`): "eventos" (agenda da cidade, fatia E2 dos Eventos), "cinema"
+ * (fatia E6) e "moradia" (a escolha de casa/condomínio de quem ainda não tem
+ * nenhuma). Essas NUNCA vão para `last_tab` — o CHECK do backend não as conhece.
  */
-export type CityViewTab = CityTab | "eventos" | "moradia"
+export type CityViewTab = CityTab | "eventos" | "cinema" | "moradia"
 
 export function isHousingTab(t: CityViewTab | null | undefined): t is CityTab {
   return t === "bairro" || t === "condominio"
@@ -55,7 +55,7 @@ export function readCityUrl(): { lugar: CityViewTab | null; c: string | null } {
   const sp = new URLSearchParams(window.location.search)
   const l = sp.get("lugar")
   return {
-    lugar: l === "bairro" || l === "condominio" || l === "eventos" || l === "moradia" ? l : null,
+    lugar: l === "bairro" || l === "condominio" || l === "eventos" || l === "cinema" || l === "moradia" ? l : null,
     c: sp.get("c"),
   }
 }

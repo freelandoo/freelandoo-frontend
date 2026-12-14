@@ -201,6 +201,8 @@ export type PublicShowcase = {
   enabled: boolean
   audience: ShowcaseAudience
   items: ShowcaseItem[]
+  /** E6: filmes "vi" (sem data nem lugar). */
+  movies?: ShowcaseMovie[]
   stats: ShowcaseStats | null
 }
 export type MyShowcase = {
@@ -209,6 +211,7 @@ export type MyShowcase = {
   items: ShowcaseItem[]
   removed: ShowcaseItem[]
   stats: ShowcaseStats
+  movies?: ShowcaseMovie[]
 }
 
 export const eventsApi = {
@@ -263,6 +266,170 @@ export const eventsApi = {
       "PATCH",
       patch
     ),
+}
+
+// ─── Cinema (E6) ─────────────────────────────────────────────────────────────
+// Filmes do Wikidata (CC0), cinemas do OpenStreetMap (ODbL), sessões só
+// cadastradas à mão. "Vi" nunca guarda onde nem quando.
+
+export type MovieCardData = {
+  id_movie: number
+  title: string
+  genres: string[]
+  duration_min: number | null
+  classind: string | null
+  release_br: string | null
+  release_date: string | null
+  poster_url: string | null
+  poster_license: string | null
+  poster_credit: string | null
+  n_sessions?: number
+  n_cinemas?: number
+  next_at?: string | null
+}
+
+export type Movie = MovieCardData & {
+  wikidata_id: string | null
+  imdb_id: string | null
+  title_original: string | null
+  directors: string[]
+  cast_names: string[]
+  poster_page_url: string | null
+  origin: "wikidata" | "manual"
+}
+
+export type Cinema = {
+  id_venue: number
+  name: string
+  address: string | null
+  bairro: string | null
+  lat: number | null
+  lon: number | null
+  website: string | null
+  moderation: "approved" | "pending"
+  from_osm: boolean
+  n_sessions: number
+}
+
+export type Showtime = {
+  id_showtime: number
+  id_movie: number
+  id_venue: number
+  starts_at: string
+  format: string
+  audio: string
+  room: string | null
+  price_text: string | null
+  ticket_url: string | null
+  moderation: "approved" | "pending"
+  mine: boolean | null
+  title: string
+  venue_name: string
+  venue_address: string | null
+  municipio: string | null
+  uf: string | null
+}
+
+export type CinemaCredits = { osm: string; wikidata: string }
+
+export type CinemaOverview = {
+  needs_city?: boolean
+  city?: EventCity
+  cinemas?: Cinema[]
+  cinemas_status?: { syncing: boolean; synced_at: string | null; ok: boolean | null }
+  now_showing?: MovieCardData[]
+  releases: { recent: MovieCardData[]; upcoming: MovieCardData[] }
+  credits: CinemaCredits
+}
+
+export type MovieMe = {
+  want: boolean
+  watched: boolean
+  favorite: boolean
+  rating: number | null
+  review: string | null
+  review_spoiler: boolean
+  showcase_hidden: boolean
+}
+export type MovieCounts = {
+  want: number
+  watched: number
+  favorite: number
+  rating_count: number
+  rating_avg: string | number | null
+  reviews: number
+}
+export type MovieDetail = {
+  movie: Movie
+  counts: MovieCounts
+  me: MovieMe | null
+  viewer: { logged: boolean; adult: boolean }
+  city: EventCity | null
+  showtimes: Showtime[]
+  credits: CinemaCredits
+}
+export type MovieReview = EventPerson & { rating: number; spoiler: boolean; review: string | null }
+export type MovieSocialResult = { me: MovieMe; counts: MovieCounts }
+export type ShowcaseMovie = {
+  id_movie: number
+  title: string
+  genres: string[]
+  poster_url: string | null
+  poster_credit: string | null
+  year: number | null
+  rating: number | null
+  favorite: boolean
+  hidden?: boolean
+}
+export const SHOWTIME_FORMATS = ["2d", "3d", "imax", "4dx", "vip", "other"] as const
+export const SHOWTIME_AUDIOS = ["dublado", "legendado", "nacional", "original"] as const
+export type NewShowtime = {
+  id_movie: number
+  id_venue: number
+  starts_at: string
+  format: (typeof SHOWTIME_FORMATS)[number]
+  audio: (typeof SHOWTIME_AUDIOS)[number]
+  room?: string
+  price_text?: string
+  ticket_url?: string
+}
+
+export const cinemaApi = {
+  overview: (city: number | null, signal?: AbortSignal) =>
+    call<CinemaOverview>(`/cinema${city ? `?city=${city}` : ""}`, signal),
+  sessions: (q: { venue?: number; movie?: number; city?: number | null }, signal?: AbortSignal) => {
+    const sp = new URLSearchParams()
+    if (q.venue) sp.set("venue", String(q.venue))
+    if (q.movie) sp.set("movie", String(q.movie))
+    if (q.city) sp.set("city", String(q.city))
+    return call<{ items: Showtime[] }>(`/cinema/sessions?${sp.toString()}`, signal)
+  },
+  movie: (id: string | number, city: number | null, signal?: AbortSignal) =>
+    call<MovieDetail>(`/movies/${encodeURIComponent(String(id))}${city ? `?city=${city}` : ""}`, signal),
+  reviews: (id: string | number, page = 0, spoilers = false) =>
+    call<{ items: MovieReview[]; hasMore: boolean }>(
+      `/movies/${encodeURIComponent(String(id))}/reviews?page=${page}${spoilers ? "&spoilers=1" : ""}`
+    ),
+  search: (q: string, remote = false, signal?: AbortSignal) =>
+    call<{ items: MovieCardData[]; remote: boolean; remote_error?: boolean }>(
+      `/movies/search?q=${encodeURIComponent(q)}${remote ? "&remote=1" : ""}`,
+      signal
+    ),
+  mine: (kind: "want" | "watched" | "favorite", page = 0, signal?: AbortSignal) =>
+    call<{ items: (MovieCardData & { rating: number | null; favorite: boolean })[]; hasMore: boolean }>(
+      `/movies/mine?kind=${kind}&page=${page}`,
+      signal
+    ),
+  interaction: (id: number, patch: Partial<Pick<MovieMe, "want" | "watched" | "favorite" | "showcase_hidden">>) =>
+    write<MovieSocialResult>(`/movies/${id}/interaction`, "POST", patch),
+  review: (id: number, rating: number, review: string, spoiler: boolean) =>
+    write<MovieSocialResult>(`/movies/${id}/review`, "PUT", { rating, review, spoiler }),
+  deleteReview: (id: number) => write<MovieSocialResult>(`/movies/${id}/review`, "DELETE"),
+  addShowtime: (body: NewShowtime) =>
+    write<{ showtime: { id_showtime: number; moderation: string }; pending: boolean }>(`/cinema/showtimes`, "POST", body),
+  deleteShowtime: (id: number) => write<{ ok: true }>(`/cinema/showtimes/${id}`, "DELETE"),
+  addCinema: (body: { city: number; name: string; address?: string; bairro?: string; website?: string }) =>
+    write<{ cinema: { id_venue: number; name: string; moderation: string }; pending: boolean }>(`/cinema/venues`, "POST", body),
 }
 
 /** A cidade escolhida por quem não tem (ou não quer usar) a do perfil. */

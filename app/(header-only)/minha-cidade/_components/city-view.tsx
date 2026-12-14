@@ -24,7 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
 import { toast } from "sonner"
-import { AlertCircle, Building2, CalendarDays, ChevronDown, Home, KeyRound, MapPin, Search } from "lucide-react"
+import { AlertCircle, Building2, CalendarDays, ChevronDown, Clapperboard, Home, KeyRound, MapPin, Search } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { useFeature } from "@/components/feature-flags/FeatureFlagsProvider"
 import { PageBackLink } from "@/components/tabloide"
@@ -35,6 +35,7 @@ import { NeighborhoodView } from "@/app/(header-only)/bairro/_components/neighbo
 import { HousingPicker } from "./housing-picker"
 import { CondoFinder } from "./condo-finder"
 import { EventsBrowser } from "@/features/eventos/ui/events-browser"
+import { CinemaBrowser } from "@/features/eventos/ui/cinema-browser"
 import {
   TAB_OF_HOUSING,
   isHousingTab,
@@ -164,6 +165,7 @@ export function CityView() {
     ? [
         ...(housingTabs.length ? housingTabs : hoodFlag || condoFlag ? (["moradia"] as const) : []),
         "eventos",
+        "cinema",
       ]
     : housingTabs
 
@@ -191,7 +193,7 @@ export function CityView() {
     setSwitchOpen(false)
     writeCityUrl(next, null, true)
     // Preferência de INTERFACE: falhar aqui só faz a próxima visita abrir na
-    // aba padrão — não vale um aviso. "eventos"/"moradia" não se gravam.
+    // aba padrão — não vale um aviso. "eventos"/"cinema"/"moradia" não se gravam.
     if (isHousingTab(next)) void savePref({ last_tab: next }).catch(() => {})
   }
 
@@ -230,6 +232,7 @@ export function CityView() {
     condominio: { label: t("tabCondo", "Meu condomínio"), icon: Building2 },
     moradia: { label: t("tabHousing", "Moradia"), icon: KeyRound },
     eventos: { label: t("tabEvents", "Eventos"), icon: CalendarDays },
+    cinema: { label: t("tabCinema", "Cinema"), icon: Clapperboard },
   }
 
   // Mais de uma comunidade na aba (conta antiga com dois bairros, síndico de
@@ -438,6 +441,18 @@ export function CityView() {
         <p className="mt-4 px-3 md:px-0">
           <Link href="/eventos" className="text-[11px] font-black uppercase tracking-[0.12em] text-[#F2B705] hover:underline">
             {t("openEventsPage", "Abrir a agenda em tela cheia")}
+          </Link>
+        </p>
+      </div>
+    )
+  }
+  if (active === "cinema") {
+    return shell(
+      <div className="w-full">
+        <CinemaBrowser embedded />
+        <p className="mt-4 px-3 md:px-0">
+          <Link href="/eventos?aba=cinema" className="text-[11px] font-black uppercase tracking-[0.12em] text-[#F2B705] hover:underline">
+            {t("openCinemaPage", "Abrir o cinema em tela cheia")}
           </Link>
         </p>
       </div>

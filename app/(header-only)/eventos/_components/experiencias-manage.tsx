@@ -13,13 +13,15 @@ import { useTranslations } from "@/components/i18n/I18nProvider"
 import { getToken } from "@/lib/auth"
 import {
   EventsApiError,
+  cinemaApi,
   eventsApi,
   type MyShowcase,
+  type ShowcaseMovie,
   type ShowcaseAudience,
   type ShowcaseItem,
   type ShowcaseSettings,
 } from "@/features/eventos/events-api"
-import { ExperiencesView } from "@/features/eventos/ui/experiences-showcase"
+import { ExperiencesView, MoviesStrip } from "@/features/eventos/ui/experiences-showcase"
 
 type Tr = (key: string, fallback: string) => string
 const HERE = "/eventos/experiencias"
@@ -81,6 +83,21 @@ export function ExperienciasManagePage() {
     setMsg(null)
     try {
       await eventsApi.setShowcaseItem(it.id_event, patch)
+      load()
+    } catch (e) {
+      setMsg(e instanceof EventsApiError ? e.message : t("scSaveError", "Não deu para salvar. Tente de novo."))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // Filme "vi" (E6): ocultar/mostrar na vitrine sem desfazer o "vi".
+  const toggleMovie = async (m: ShowcaseMovie) => {
+    if (busy) return
+    setBusy(true)
+    setMsg(null)
+    try {
+      await cinemaApi.interaction(m.id_movie, { showcase_hidden: !m.hidden })
       load()
     } catch (e) {
       setMsg(e instanceof EventsApiError ? e.message : t("scSaveError", "Não deu para salvar. Tente de novo."))
@@ -226,6 +243,21 @@ export function ExperienciasManagePage() {
             ) : (
               <ExperiencesView items={data.items} stats={data.stats} actionsFor={actionsFor} />
             )}
+
+            <MoviesStrip
+              movies={data.movies ?? []}
+              actionsFor={(m) => (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => toggleMovie(m)}
+                  className={`${btn} mt-1 self-start border-[#F5F1E8]/30 text-[#F5F1E8]/80`}
+                >
+                  {m.hidden ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                  {m.hidden ? t("scShow", "Mostrar") : t("scHide", "Ocultar")}
+                </button>
+              )}
+            />
 
             {data.removed.length > 0 && (
               <section className="mt-8">

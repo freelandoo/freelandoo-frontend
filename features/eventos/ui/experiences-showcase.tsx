@@ -11,8 +11,9 @@ import Link from "next/link"
 import { Camera, EyeOff, MapPin, Settings2, Star, Ticket } from "lucide-react"
 import { useLocale, useTranslations } from "@/components/i18n/I18nProvider"
 import { categoryOf } from "../eventCategories"
-import { eventsApi, type PublicShowcase, type ShowcaseItem, type ShowcaseStats } from "../events-api"
+import { eventsApi, type PublicShowcase, type ShowcaseItem, type ShowcaseMovie, type ShowcaseStats } from "../events-api"
 import { EventCover } from "./event-card"
+import { MovieCover } from "./movie-card"
 
 type Tr = (key: string, fallback: string) => string
 
@@ -218,6 +219,45 @@ export function ExperiencesView({
 }
 
 /**
+ * Filmes "vi" (Cinema, E6): ficha, ano do FILME, nota e destaque — nunca
+ * quando nem onde a pessoa assistiu. `actionsFor` = botões do dono.
+ */
+export function MoviesStrip({ movies, actionsFor }: { movies: ShowcaseMovie[]; actionsFor?: (m: ShowcaseMovie) => ReactNode }) {
+  const t = useTranslations("Eventos") as Tr
+  if (!movies.length) return null
+  return (
+    <div className="mt-4">
+      <h3 className="text-[11px] font-black uppercase tracking-[0.16em] text-[#F2B705]">
+        {t("scMovies", "Filmes que viu")} · {movies.length}
+      </h3>
+      <div className="mt-2 grid grid-cols-3 gap-2.5 sm:grid-cols-5 lg:grid-cols-6">
+        {movies.map((m) => (
+          <div key={m.id_movie} className={`flex flex-col border-2 border-[#0B0B0D] bg-[#15120E] ${m.hidden ? "opacity-50" : ""}`}>
+            <Link href={`/eventos/filme/${m.id_movie}`} className="block">
+              <MovieCover title={m.title} genres={m.genres} poster={m.poster_url} />
+            </Link>
+            <div className="flex flex-col gap-0.5 p-1.5">
+              <p className="line-clamp-2 text-[11px] font-black leading-snug">{m.title}</p>
+              <p className="flex items-center gap-1 text-[10px] text-[#F5F1E8]/60">
+                {m.year ?? ""}
+                {m.rating ? (
+                  <span className="inline-flex items-center gap-0.5 font-black text-[#F2B705]">
+                    <Star className="h-3 w-3 fill-[#F2B705]" />
+                    {m.rating}
+                  </span>
+                ) : null}
+                {m.favorite && <span className="text-[#F2B705]">★</span>}
+              </p>
+              {actionsFor?.(m)}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
  * Seção do perfil (quem monta confere a flag `eventos`). Sem vitrine, sem
  * permissão ou vazia para quem olha: não aparece. O dono vê sempre, com aviso
  * quando está desligada, e o atalho para organizar.
@@ -237,9 +277,11 @@ export function ExperiencesProfileSection({ username }: { username: string }) {
   }, [username])
 
   if (!data) return null
-  if (!data.is_owner && data.items.length === 0) return null
+  const movies = data.movies ?? []
+  const empty = data.items.length === 0 && movies.length === 0
+  if (!data.is_owner && empty) return null
   // O dono com a vitrine desligada e nada marcado: nem convite (não polui o perfil).
-  if (data.is_owner && !data.enabled && data.items.length === 0) return null
+  if (data.is_owner && !data.enabled && empty) return null
 
   const audienceLabel =
     data.audience === "friends"
@@ -279,7 +321,8 @@ export function ExperiencesProfileSection({ username }: { username: string }) {
       <p className="mt-1 text-[11px] text-[#F5F1E8]/60">
         {t("scSelfDeclared", "Eventos marcados como “fui” (autodeclarado). Mostra só mês, ano e cidade.")}
       </p>
-      <ExperiencesView items={data.items} stats={data.stats} />
+      {data.items.length > 0 && <ExperiencesView items={data.items} stats={data.stats} />}
+      <MoviesStrip movies={movies} />
     </section>
   )
 }

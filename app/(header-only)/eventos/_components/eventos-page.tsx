@@ -1,8 +1,8 @@
 "use client"
 
-// /eventos — casca da plataforma Eventos (E2: descoberta; E3: Meus eventos; E4: Feed).
+// /eventos — casca da plataforma Eventos (E2: descoberta; E3: Meus eventos; E4: Feed; E6: Cinema).
 // O pai canônico é Minha cidade, onde a mesma agenda mora na aba Eventos.
-// A aba vale na URL (`?aba=feed`), lida do `window` num efeito; a agenda é o
+// A aba vale na URL (`?aba=feed|cinema`), lida do `window` num efeito; a agenda é o
 // padrão e é dona do resto da query (`?cidade=…`), que a aba Feed não toca.
 
 import { useCallback, useEffect, useState } from "react"
@@ -12,20 +12,26 @@ import { PageBackLink } from "@/components/tabloide"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { EventsBrowser } from "@/features/eventos/ui/events-browser"
 import { EventsFeed } from "@/features/eventos/ui/events-feed"
+import { CinemaBrowser } from "@/features/eventos/ui/cinema-browser"
 
-type Tab = "agenda" | "feed"
+type Tab = "agenda" | "cinema" | "feed"
+const TABS: Tab[] = ["agenda", "cinema", "feed"]
 
 export function EventosPage() {
   const t = useTranslations("Eventos")
   const [tab, setTab] = useState<Tab>("agenda")
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("aba") === "feed") setTab("feed")
+    const aba = new URLSearchParams(window.location.search).get("aba")
+    if (aba === "feed" || aba === "cinema") setTab(aba)
   }, [])
   const pickTab = useCallback((next: Tab) => {
     setTab(next)
     const url = new URL(window.location.href)
-    if (next === "feed") url.searchParams.set("aba", "feed")
-    else url.searchParams.delete("aba")
+    if (next !== "agenda") {
+      // A agenda é dona do resto da query (`?cidade=…`): as outras abas não a levam.
+      url.search = ""
+      url.searchParams.set("aba", next)
+    } else url.searchParams.delete("aba")
     window.history.replaceState(null, "", url.toString())
   }, [])
 
@@ -51,11 +57,11 @@ export function EventosPage() {
         </p>
 
         <nav
-          className="mt-5 grid grid-cols-2 border-2 border-[#0B0B0D]"
+          className="mt-5 grid grid-cols-3 border-2 border-[#0B0B0D]"
           style={{ boxShadow: "3px 3px 0 0 #0B0B0D" }}
           aria-label={t("tabsAria", "Seções de Eventos")}
         >
-          {(["agenda", "feed"] as Tab[]).map((k) => {
+          {TABS.map((k) => {
             const on = tab === k
             return (
               <button
@@ -67,14 +73,20 @@ export function EventosPage() {
                   on ? "bg-[#F2B705] text-[#0B0B0D]" : "bg-[#15120E] text-[#F5F1E8]/80 hover:text-[#F5F1E8]"
                 }`}
               >
-                {k === "agenda" ? t("tabAgenda", "Agenda") : t("tabFeed", "Feed")}
+                {k === "agenda" ? t("tabAgenda", "Agenda") : k === "cinema" ? t("tabCinema", "Cinema") : t("tabFeed", "Feed")}
               </button>
             )
           })}
         </nav>
 
         <div className="mt-6">
-          {tab === "agenda" ? <EventsBrowser /> : <EventsFeed loginNext="/eventos?aba=feed" />}
+          {tab === "agenda" ? (
+            <EventsBrowser />
+          ) : tab === "cinema" ? (
+            <CinemaBrowser />
+          ) : (
+            <EventsFeed loginNext="/eventos?aba=feed" />
+          )}
         </div>
       </div>
     </div>
