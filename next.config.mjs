@@ -79,6 +79,8 @@ const previewHeaders = securityHeaders.map((h) =>
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Fora do experimental desde o Next 16 (o log da Vercel avisou).
+  enablePrerenderSourceMaps: false,
   async headers() {
     return [
       // ⚠️ TUDO, MENOS a pré-visualização. A exclusão é feita no PADRÃO (e não
@@ -107,7 +109,6 @@ const nextConfig = {
     // Mapas de código só servem para depurar; no build custam memória (medido 2026-12-15: o
     // pico caiu de 5,9 para 5,4 GB). O build da Vercel estourava os 8 GB.
     serverSourceMaps: false,
-    enablePrerenderSourceMaps: false,
     turbopackSourceMaps: false,
     turbopackInputSourceMaps: false,
   },

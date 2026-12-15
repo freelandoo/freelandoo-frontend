@@ -26,6 +26,8 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Fora do experimental desde o Next 16 (o log da Vercel avisou).
+  enablePrerenderSourceMaps: false,
   basePath: "/meu-mundo",
   turbopack: { root: raiz },
   outputFileTracingRoot: raiz,
@@ -36,7 +38,6 @@ const nextConfig = {
     optimizePackageImports: ["framer-motion", "date-fns", "lucide-react"],
     // Mapas de código só servem para depurar; no build custam memória (~9% do pico, medido).
     serverSourceMaps: false,
-    enablePrerenderSourceMaps: false,
     turbopackSourceMaps: false,
     turbopackInputSourceMaps: false,
   },
