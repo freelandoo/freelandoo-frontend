@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { getToken } from "@/lib/auth"
+import { getPublicBackendUrl } from "@/lib/backend-public"
 import { onRealtime } from "@/lib/realtime"
 
 const MIN_CACHE_MS = 60 * 1000
@@ -82,7 +83,10 @@ export async function refreshNavCounts(force = false) {
 
   cache = { ...cache, loading: true }
   emit()
-  inFlight = fetch("/api/me/nav-counts", {
+  // Direto no Railway (G-09): é forçado a cada evento do socket (mensagem,
+  // notificação) e a cada foco de aba — pelo proxy /api cada um custava uma
+  // invocação de função na Vercel. Mesma resposta; erro já é ignorado abaixo.
+  inFlight = fetch(`${getPublicBackendUrl()}/me/nav-counts`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   })

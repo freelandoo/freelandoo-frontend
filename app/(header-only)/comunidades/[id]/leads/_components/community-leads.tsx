@@ -201,6 +201,8 @@ export function CommunityLeads({ communityId }: { communityId: string }) {
   useEffect(() => {
     if (!hasLiveJob) return
     const id = setInterval(() => {
+      // Aba escondida não pergunta (G-12): volta a perguntar no próximo tique visível.
+      if (document.hidden) return
       void loadJobs().then(() => searchRef.current())
     }, 15_000)
     return () => clearInterval(id)
