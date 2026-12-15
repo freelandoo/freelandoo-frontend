@@ -11,7 +11,6 @@
 
 import { setGameCover } from "./hud/game-cover"
 import { FightBeacon } from "./guide/fight-beacon"
-import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { ScenePlayerProps } from "./player-card/player-card"
 import {
@@ -184,7 +183,6 @@ export default function MeuMundoView({
   })
   // A gaveta do menu (direita): abre puxando, clicando no puxador ou com M.
   const [menuOpen, setMenuOpen] = useState(false)
-  const router = useRouter()
   // Menu da própria casa: entrar, alterar o nível (teste) e convidar.
   // Casa que este jogador pode visitar aqui. Quem é do MESMO bairro não troca
   // de ambiente ao aceitar: a visita ativa chega pelo estado de visitas.
@@ -754,7 +752,7 @@ export default function MeuMundoView({
       {/* Luta com um monstro da rua (mm3d-57b): abre sozinha quando ele te alcança */}
       {mob.view}
       {/* Carregando / erro */}
-      {status !== "ready" && <SceneCurtain status={status} text={t("loading", "Montando o bairro…")} errorTitle={t("errorTitle", "O bairro não abriu")} errorText={t("errorDesc", "O navegador não conseguiu iniciar o 3D. Tente de novo; se continuar, volte ao perfil.")} onRetry={retry} onLeave={() => router.push("/account")} leaveLabel={t("back", "Voltar ao perfil")} />}
+      {status !== "ready" && <SceneCurtain status={status} text={t("loading", "Montando o bairro…")} errorTitle={t("errorTitle", "O bairro não abriu")} errorText={t("errorDesc", "O navegador não conseguiu iniciar o 3D. Tente de novo; se continuar, volte ao perfil.")} onRetry={retry} onLeave={() => window.location.assign("/account")} leaveLabel={t("back", "Voltar ao perfil")} />}
     </div>
   )
 }

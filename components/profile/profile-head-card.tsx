@@ -942,7 +942,7 @@ export function ProfileHeadCard({
                 </RetractableIcons>
                 </div>
                 {isPlatformAdmin && !isClan && (
-                  <Link
+                  <a
                     href="/meu-mundo/admin"
                     aria-label={t("meuMundoAria", "Abrir o Meu Mundo (em desenvolvimento)")}
                     title={t("meuMundoAria", "Abrir o Meu Mundo (em desenvolvimento)")}
@@ -953,7 +953,7 @@ export function ProfileHeadCard({
                     <span className="text-[9px] font-semibold normal-case tracking-normal text-[#E8E2D2]/80">
                       — {t("meuMundoDev", "Em desenvolvimento")}
                     </span>
-                  </Link>
+                  </a>
                 )}
               </>
             ) : (

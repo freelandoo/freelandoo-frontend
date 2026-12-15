@@ -9,7 +9,6 @@
 //    vende, e "contestar" para quem comprou (a contestação é a mesma de /recebimentos).
 // Texto ao usuário não nomeia o gateway (D20).
 
-import Link from "next/link"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
 import { Copy, Loader2, ShieldCheck, ShoppingBag } from "lucide-react"
@@ -204,14 +203,14 @@ function BuyPanel({ offer, shop, accent, onDone }: { offer: CharSaleOffer; shop:
         {offer.character.certCode ? (
           <>
             {" · "}
-            <Link href={`/meu-mundo/certificado/${offer.character.certCode}`} target="_blank" className="underline">{t("cshopCert", "Ver certidão")}</Link>
+            <a href={`/meu-mundo/certificado/${offer.character.certCode}`} target="_blank" rel="noopener" className="underline">{t("cshopCert", "Ver certidão")}</a>
           </>
         ) : null}
       </div>
       {!shop.buyer.ready ? (
         <div className="fl-sharp border p-2 text-xs" style={{ borderColor: accent, color: "#F8E7A8", background: "rgba(242,183,5,0.06)" }}>
           {t("cshopNeedAccount", "Para comprar, ative a sua conta de recebimentos (maior de 18 anos, com documentos aprovados).")}{" "}
-          <Link href="/recebimentos" className="font-bold underline">{t("cshopNeedAccountGo", "Ativar")}</Link>
+          <a href="/recebimentos" className="font-bold underline">{t("cshopNeedAccountGo", "Ativar")}</a>
         </div>
       ) : !offer.payable ? (
         <div className="text-xs text-white/55">{t("cshopNotPayable", "Este anúncio está fora da faixa de preço aceita para pagamento agora.")}</div>
@@ -440,7 +439,7 @@ function OrderRow({ o, accent, onChange }: { o: CharSaleMyOrder; accent: string;
       <div className="mt-2 flex flex-wrap gap-3 text-xs">
         {o.pix ? <button type="button" onClick={() => setPix((v) => !v)} className="font-semibold underline" style={{ color: accent }}>{pix ? t("cshopHidePix", "Esconder o Pix") : t("cshopShowPix", "Ver o Pix")}</button> : null}
         {o.hold?.canDispute && !contest ? <button type="button" onClick={() => setContest(true)} className="font-semibold text-white/70 underline">{t("cshopDispute", "Contestar")}</button> : null}
-        {o.character.certCode ? <Link href={`/meu-mundo/certificado/${o.character.certCode}`} target="_blank" className="font-semibold text-white/60 underline">{t("cshopCert", "Ver certidão")}</Link> : null}
+        {o.character.certCode ? <a href={`/meu-mundo/certificado/${o.character.certCode}`} target="_blank" rel="noopener" className="font-semibold text-white/60 underline">{t("cshopCert", "Ver certidão")}</a> : null}
       </div>
       {pix && o.pix ? <div className="mt-2 max-w-xs"><PixBox payload={o.pix.payload} expiresAt={o.expiresAt} accent={accent} /></div> : null}
       {contest ? (
@@ -491,7 +490,7 @@ export function CharSaleOrdersView({ accent }: { accent: string }) {
           )}
           <div className="text-xs text-white/50">
             {t("cshopPayoutsHint", "O dinheiro das suas vendas aparece em")}{" "}
-            <Link href="/recebimentos" className="font-semibold underline">{t("cshopPayoutsLink", "Recebimentos")}</Link>
+            <a href="/recebimentos" className="font-semibold underline">{t("cshopPayoutsLink", "Recebimentos")}</a>
           </div>
         </section>
       ) : null}

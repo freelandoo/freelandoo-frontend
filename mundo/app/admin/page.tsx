@@ -1,6 +1,8 @@
 "use client"
 
-// app/meu-mundo/admin/page.tsx — Meu Mundo 3D, área administrativa.
+// mundo/app/admin/page.tsx (/meu-mundo/admin) — Meu Mundo 3D, área administrativa.
+// Mora na zona do jogo (ver mundo/next.config.mjs): sair para o site é navegação cheia
+// (window.location / <a>), porque <Link> e router daqui prefixam /meu-mundo.
 //
 // Ordem que importa: primeiro o SERVIDOR confirma o acesso (auth + papel
 // Administrator em GET /meu-mundo/admin/neighborhood); só então o módulo do
@@ -8,9 +10,7 @@
 // sem baixar o motor 3D nem o bairro.
 
 import dynamic from "next/dynamic"
-import Link from "next/link"
 import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
 import { getToken } from "@/lib/auth"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { fetchAdminNeighborhood, getCharacters, getLife } from "@/features/meu-mundo/data"
@@ -78,7 +78,6 @@ function Splash({ children }: { children?: React.ReactNode }) {
 export default function MeuMundoAdminPage() {
   const t = useTranslations("MeuMundo")
   useServerErrors()
-  const router = useRouter()
   const [phase, setPhase] = useState<Phase>({ kind: "checking" })
   const [attempt, setAttempt] = useState(0)
   // 05/12: TELA DE INÍCIO (Entrar · Laboratório · Configurações) até a pessoa entrar; a pré-carga roda por trás dela
@@ -114,7 +113,7 @@ export default function MeuMundoAdminPage() {
   useEffect(() => {
     const token = getToken()
     if (!token) {
-      router.replace(`/login?next=${encodeURIComponent("/meu-mundo/admin")}`)
+      window.location.replace(`/login?next=${encodeURIComponent("/meu-mundo/admin")}`)
       return
     }
     const ac = new AbortController()
@@ -133,7 +132,7 @@ export default function MeuMundoAdminPage() {
             .catch(() => !ac.signal.aborted && setPhase({ kind: "ready", payload }))
         }
         else if (r.reason === "unauthenticated")
-          router.replace(`/login?next=${encodeURIComponent("/meu-mundo/admin")}`)
+          window.location.replace(`/login?next=${encodeURIComponent("/meu-mundo/admin")}`)
         else if (r.reason === "forbidden") setPhase({ kind: "forbidden" })
         else if (r.reason === "needs_clan") setPhase({ kind: "clan" })
         else setPhase({ kind: "error" })
@@ -142,7 +141,7 @@ export default function MeuMundoAdminPage() {
         /* abortado ao sair da página */
       })
     return () => ac.abort()
-  }, [router, attempt])
+  }, [attempt])
 
   // "Tela de início" na gaveta do jogo (ui/opening/title-return.ts): o jogo desmonta — o mundo
   // sai da memória — e o servidor é relido por trás da tela (o personagem pode ter mudado).
@@ -192,7 +191,7 @@ export default function MeuMundoAdminPage() {
         canLab={!!payload}
         admin
         onEnter={enterWorld}
-        onExit={() => router.push("/account")}
+        onExit={() => window.location.assign("/account")}
         onHeroChange={onHeroChange}
         banner={bannerOf(hero?.body)}
       />
@@ -238,12 +237,12 @@ export default function MeuMundoAdminPage() {
               {t("retry", "Tentar de novo")}
             </button>
           )}
-          <Link
+          <a
             href="/account"
             className="inline-flex h-10 items-center border-2 border-[#0B0B0D] px-3 text-[11px] font-bold uppercase tracking-wider"
           >
             {t("back", "Voltar ao perfil")}
-          </Link>
+          </a>
         </div>
       </div>
     </Splash>

@@ -104,6 +104,12 @@ const nextConfig = {
       "date-fns",
       "lucide-react",
     ],
+    // Mapas de código só servem para depurar; no build custam memória (medido 2026-12-15: o
+    // pico caiu de 5,9 para 5,4 GB). O build da Vercel estourava os 8 GB.
+    serverSourceMaps: false,
+    enablePrerenderSourceMaps: false,
+    turbopackSourceMaps: false,
+    turbopackInputSourceMaps: false,
   },
   // Remove console.* do output de produção (exceto error) — menos JS no cliente
   // e menos ruído/custo de log em serverless.
@@ -164,8 +170,20 @@ const nextConfig = {
     const backend =
       process.env.BACKEND_API_URL?.trim() ||
       "https://freelandoo-backend-production.up.railway.app"
+    // Meu Mundo 3D é outro app (pasta mundo/, basePath /meu-mundo), publicado à parte para não
+    // pesar no build daqui. Em afterFiles de propósito: os arquivos de public/meu-mundo/* (modelos,
+    // texturas, sons) continuam saindo daqui; só páginas e /meu-mundo/_next vão para a zona.
+    // Mesmo domínio, então login, chat e /api/* seguem iguais. Sem a env, /meu-mundo/admin dá 404.
+    const meuMundo = process.env.MEU_MUNDO_ORIGIN?.trim().replace(/\/$/, "")
+    const meuMundoRewrites = meuMundo
+      ? [
+          { source: "/meu-mundo", destination: `${meuMundo}/meu-mundo` },
+          { source: "/meu-mundo/:path*", destination: `${meuMundo}/meu-mundo/:path*` },
+        ]
+      : []
     return {
       afterFiles: [
+        ...meuMundoRewrites,
         { source: "/api/:path*", destination: `${backend.replace(/\/$/, "")}/:path*` },
         // Deck de investidores: HTML estatico em public/, servido em URL limpa.
         // Fica fora do chrome da plataforma de proposito (e um documento, nao uma tela).

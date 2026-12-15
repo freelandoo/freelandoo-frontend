@@ -49,14 +49,14 @@ export default function CertificadoPage() {
     </div>
   )
   const parentLine = (p: CertificateParent) => (
-    <Link href={`/meu-mundo/certificado/${p.certCode}`} className="text-[#F2B705] hover:underline">
+    <Link href={`/certificado/${p.certCode}`} className="text-[#F2B705] hover:underline">
       {p.serialText} · {speciesName(p.species, t)}
     </Link>
   )
 
   return (
     <main className="fl-sharp mx-auto min-h-[100dvh] max-w-xl overflow-y-auto bg-[#0b0804] px-4 pb-24 pt-6 text-[#F5F1E8]">
-      <PageBackLink href="/meu-mundo/admin" />
+      <PageBackLink href="/admin" />
       {missing ? (
         <p className="mt-10 text-center text-sm text-[#9A938A]">{t("ctMissing", "Certificado não encontrado.")}</p>
       ) : !cert ? (
