@@ -238,6 +238,9 @@ function SourceCard({ s, act, busy, setMsg, reload }: ActProps & { s: AdminSourc
       <p className={`text-xs ${MUTED}`}>
         Última: {when(s.last_run_at)} · última ok: {when(s.last_ok_at)} · próxima: {s.on_demand ? "quando alguém abre a cidade" : when(s.next_run_at)}
       </p>
+      {s.config?.needs && !s.is_enabled && (
+        <p className="text-xs font-semibold text-[#F2B705]">Precisa de: {s.config.needs} — sem isso a corrida só registra &quot;inativo&quot;.</p>
+      )}
       {s.last_error && <p className="break-words text-xs font-semibold text-red-400">{s.last_error}</p>}
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-[11px] font-bold">
@@ -606,8 +609,29 @@ function StatusTab({ act, busy, setMsg }: ActProps) {
         </span>{" "}
         <b className={e.status === "scheduled" ? "text-green-400" : "text-red-400"}>{STATUS_LABEL[e.status]}</b>
         {e.status_by_admin && <span className={MUTED}> (pelo admin)</span>}
+        {e.sponsored && <b className="text-[#F2B705]"> · {e.sponsor_label || "Patrocinado"}</b>}
       </span>
       <span className="flex gap-1">
+        {e.sponsored !== undefined && (
+          <button
+            type="button"
+            className={BTN_DARK}
+            disabled={!!busy}
+            onClick={() => {
+              if (e.sponsored) {
+                void act(`sp-${e.id_event}`, () => eventsAdminApi.setSponsor(e.id_event, { sponsored: false }), load)
+                return
+              }
+              const label = window.prompt("Rótulo do selo (vazio = \"Patrocinado\")", "")
+              if (label === null) return
+              const url = window.prompt("Link de afiliado/ingresso (opcional, http/https)", "")
+              if (url === null) return
+              void act(`sp-${e.id_event}`, () => eventsAdminApi.setSponsor(e.id_event, { sponsored: true, sponsor_label: label || null, affiliate_url: url || null }), load)
+            }}
+          >
+            {e.sponsored ? "Tirar patrocínio" : "Patrocinado"}
+          </button>
+        )}
         {(["scheduled", "postponed", "cancelled"] as EventStatus[])
           .filter((s) => s !== e.status)
           .map((s) => (
@@ -635,6 +659,7 @@ function StatusTab({ act, busy, setMsg }: ActProps) {
     <div className="space-y-6">
       <p className={`text-sm ${MUTED}`}>
         Cancelar ou adiar vale também para evento importado (a fonte não traz a situação) e avisa quem salvou, vai ou tem interesse.
+        Na busca dá também para marcar o selo &quot;Patrocinado&quot; (só o selo e o link; nenhuma cobrança passa por aqui).
       </p>
       <input className={`${INPUT} w-80`} placeholder="Buscar evento por título ou número" value={q} onChange={(e) => setQ(e.target.value)} />
       {!data ? (

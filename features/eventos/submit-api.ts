@@ -243,6 +243,7 @@ export type AdminSource = {
   interval_min: number
   window_days: number
   on_demand: boolean
+  config: { needs?: string; per_organizer?: boolean; on_demand?: boolean } | null
   next_run_at: string
   last_run_at: string | null
   last_ok_at: string | null
@@ -304,6 +305,9 @@ export type AdminStatusRow = {
   status: EventStatus
   status_by_admin: boolean
   origin: string
+  sponsored?: boolean
+  sponsor_label?: string | null
+  affiliate_url?: string | null
   moderation?: Moderation
   duplicate_of?: number | null
   municipio: string | null
@@ -335,6 +339,8 @@ export const eventsAdminApi = {
   statusList: (q?: string) => req<{ off: AdminStatusRow[]; found: AdminStatusRow[] }>(`/admin/status?q=${encodeURIComponent(q || "")}`),
   setStatus: (id: number, status: EventStatus) =>
     req<{ ok: true; notified?: number; unchanged?: boolean }>(`/admin/events/${id}/status`, "POST", { status }),
+  setSponsor: (id: number, body: { sponsored: boolean; sponsor_label?: string | null; affiliate_url?: string | null }) =>
+    req<{ ok: true }>(`/admin/events/${id}/sponsor`, "PUT", body),
   cinemas: () => req<AdminCinemas>("/admin/cinemas"),
   resyncCinemas: (city: number) => req<{ started: true }>("/admin/cinemas/resync", "POST", { city }),
   runNotify: () => req<{ users?: number; sent?: number; skipped?: string }>("/admin/notify/run", "POST"),

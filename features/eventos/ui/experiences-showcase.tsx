@@ -8,10 +8,10 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import Link from "next/link"
-import { Camera, EyeOff, MapPin, Settings2, Star, Ticket } from "lucide-react"
+import { Award, Camera, EyeOff, MapPin, Settings2, Star, Ticket } from "lucide-react"
 import { useLocale, useTranslations } from "@/components/i18n/I18nProvider"
 import { categoryOf } from "../eventCategories"
-import { eventsApi, type PublicShowcase, type ShowcaseItem, type ShowcaseMovie, type ShowcaseStats } from "../events-api"
+import { eventsApi, type PublicShowcase, type ShowcaseBadge, type ShowcaseItem, type ShowcaseMovie, type ShowcaseStats } from "../events-api"
 import { EventCover } from "./event-card"
 import { MovieCover } from "./movie-card"
 
@@ -113,6 +113,38 @@ function ItemCard({ it, t, locale, actions }: { it: ShowcaseItem; t: Tr; locale:
         {actions && <div className="mt-auto flex flex-wrap gap-1.5 pt-2">{actions}</div>}
       </div>
     </article>
+  )
+}
+
+const TIER_COLOR: Record<ShowcaseBadge["tier"], string> = { bronze: "#C07A3A", prata: "#C9C2B6", ouro: "#F2B705" }
+
+/** E10: selos da vitrine (contagem do que está visível; seguem a privacidade dela). */
+export function BadgesStrip({ badges }: { badges?: ShowcaseBadge[] }) {
+  const t = useTranslations("Eventos") as Tr
+  if (!badges || badges.length === 0) return null
+  const name = (key: string) => {
+    if (key.startsWith("cat:")) {
+      const cat = categoryOf(key.slice(4))
+      return t("badgeCategory", "Fã de {cat}").replace("{cat}", t(`cat_${cat.key}`, cat.label))
+    }
+    const base: Record<string, string> = { cinephile: "Cinéfilo", regular: "Assíduo", explorer: "Explorador", critic: "Crítico" }
+    return t(`badge_${key}`, base[key] || key)
+  }
+  return (
+    <div className="mt-3 flex flex-wrap gap-2" aria-label={t("badgesTitle", "Selos")}>
+      {badges.map((b) => (
+        <span
+          key={b.key}
+          title={b.next ? t("badgeNext", "{count} de {next} para o próximo nível").replace("{count}", String(b.count)).replace("{next}", String(b.next)) : t("badgeMax", "Nível máximo")}
+          className="flex items-center gap-1.5 border-2 border-[#0B0B0D] bg-[#15120E] px-2 py-1 text-[11px] font-black uppercase"
+          style={{ boxShadow: `2px 2px 0 0 ${TIER_COLOR[b.tier]}` }}
+        >
+          <Award className="h-3.5 w-3.5" style={{ color: TIER_COLOR[b.tier] }} />
+          {name(b.key)}
+          <span style={{ color: TIER_COLOR[b.tier] }}>· {t(`badgeTier_${b.tier}`, b.tier)}</span>
+        </span>
+      ))}
+    </div>
   )
 }
 
@@ -321,6 +353,7 @@ export function ExperiencesProfileSection({ username }: { username: string }) {
       <p className="mt-1 text-[11px] text-[#F5F1E8]/60">
         {t("scSelfDeclared", "Eventos marcados como “fui” (autodeclarado). Mostra só mês, ano e cidade.")}
       </p>
+      <BadgesStrip badges={data.badges} />
       {data.items.length > 0 && <ExperiencesView items={data.items} stats={data.stats} />}
       <MoviesStrip movies={movies} />
     </section>

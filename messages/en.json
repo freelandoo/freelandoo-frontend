@@ -21233,6 +21233,17 @@
     "prefCap": "Daily limit",
     "prefCapDesc": "At most this many reminders, \"friends going\" and suggestions a day.",
     "prefSaved": "Saved.",
-    "prefSaveFail": "Couldn't save. Try again."
+    "prefSaveFail": "Couldn't save. Try again.",
+    "badgesTitle": "Badges",
+    "badge_cinephile": "Movie buff",
+    "badge_regular": "Regular",
+    "badge_explorer": "Explorer",
+    "badge_critic": "Critic",
+    "badgeCategory": "{cat} fan",
+    "badgeTier_bronze": "bronze",
+    "badgeTier_prata": "silver",
+    "badgeTier_ouro": "gold",
+    "badgeNext": "{count} of {next} to the next level",
+    "badgeMax": "Top level"
   }
 }

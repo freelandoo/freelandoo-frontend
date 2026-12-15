@@ -194,6 +194,14 @@ export type ShowcaseStats = {
   by_category: { key: string; n: number }[]
   by_year: { year: number; n: number }[]
 }
+/** E10: selo por contagem do que está visível na vitrine (nunca por compra). */
+export type ShowcaseBadge = {
+  key: string // cinephile | regular | explorer | critic | cat:<categoria>
+  level: number
+  tier: "bronze" | "prata" | "ouro"
+  count: number
+  next: number | null
+}
 export type ShowcaseSettings = { enabled: boolean; audience: ShowcaseAudience; show_stats: boolean }
 export type PublicShowcase = {
   owner: EventPerson
@@ -204,6 +212,7 @@ export type PublicShowcase = {
   /** E6: filmes "vi" (sem data nem lugar). */
   movies?: ShowcaseMovie[]
   stats: ShowcaseStats | null
+  badges?: ShowcaseBadge[]
 }
 export type MyShowcase = {
   settings: ShowcaseSettings
@@ -212,6 +221,7 @@ export type MyShowcase = {
   removed: ShowcaseItem[]
   stats: ShowcaseStats
   movies?: ShowcaseMovie[]
+  badges?: ShowcaseBadge[]
 }
 
 /**

@@ -20647,6 +20647,17 @@
     "prefCap": "Limite por dia",
     "prefCapDesc": "No máximo este número de lembretes, \"amigos vão\" e sugestões por dia.",
     "prefSaved": "Salvo.",
-    "prefSaveFail": "Não foi possível salvar. Tente de novo."
+    "prefSaveFail": "Não foi possível salvar. Tente de novo.",
+    "badgesTitle": "Selos",
+    "badge_cinephile": "Cinéfilo",
+    "badge_regular": "Assíduo",
+    "badge_explorer": "Explorador",
+    "badge_critic": "Crítico",
+    "badgeCategory": "Fã de {cat}",
+    "badgeTier_bronze": "bronze",
+    "badgeTier_prata": "prata",
+    "badgeTier_ouro": "ouro",
+    "badgeNext": "{count} de {next} para o próximo nível",
+    "badgeMax": "Nível máximo"
   }
 }

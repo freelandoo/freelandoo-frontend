@@ -21,7 +21,7 @@ import {
   type ShowcaseItem,
   type ShowcaseSettings,
 } from "@/features/eventos/events-api"
-import { ExperiencesView, MoviesStrip } from "@/features/eventos/ui/experiences-showcase"
+import { BadgesStrip, ExperiencesView, MoviesStrip } from "@/features/eventos/ui/experiences-showcase"
 
 type Tr = (key: string, fallback: string) => string
 const HERE = "/eventos/experiencias"
@@ -241,7 +241,10 @@ export function ExperienciasManagePage() {
                 </Link>
               </div>
             ) : (
-              <ExperiencesView items={data.items} stats={data.stats} actionsFor={actionsFor} />
+              <>
+                <BadgesStrip badges={data.badges} />
+                <ExperiencesView items={data.items} stats={data.stats} actionsFor={actionsFor} />
+              </>
             )}
 
             <MoviesStrip

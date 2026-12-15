@@ -21213,6 +21213,17 @@
     "prefCap": "Límite por día",
     "prefCapDesc": "Como máximo este número de recordatorios, \"van amigos\" y sugerencias por día.",
     "prefSaved": "Guardado.",
-    "prefSaveFail": "No se pudo guardar. Inténtalo de nuevo."
+    "prefSaveFail": "No se pudo guardar. Inténtalo de nuevo.",
+    "badgesTitle": "Insignias",
+    "badge_cinephile": "Cinéfilo",
+    "badge_regular": "Asiduo",
+    "badge_explorer": "Explorador",
+    "badge_critic": "Crítico",
+    "badgeCategory": "Fan de {cat}",
+    "badgeTier_bronze": "bronce",
+    "badgeTier_prata": "plata",
+    "badgeTier_ouro": "oro",
+    "badgeNext": "{count} de {next} para el siguiente nivel",
+    "badgeMax": "Nivel máximo"
   }
 }
