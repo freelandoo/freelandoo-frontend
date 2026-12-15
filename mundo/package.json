@@ -1,0 +1,12 @@
+{
+  "name": "freelandoo-meu-mundo",
+  "private": true,
+  "description": "Zona do Meu Mundo 3D (basePath /meu-mundo). Instala e usa os node_modules da raiz do repositório; ver next.config.mjs.",
+  "scripts": {
+    "build": "cd .. && npx next build mundo",
+    "start": "cd .. && npx next start mundo"
+  },
+  "dependencies": {
+    "next": "16.4.5"
+  }
+}
