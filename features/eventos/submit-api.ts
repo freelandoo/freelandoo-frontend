@@ -231,3 +231,111 @@ export const moderationApi = {
   cinema: (kind: "showtime" | "cinema", id: number, decision: "approved" | "rejected") =>
     req<{ ok: true }>("/admin/cinema/moderate", "POST", { kind, id, decision }),
 }
+
+// ─── Painel admin (E9, tela interna sem i18n) ───────────────────────────────
+export type AdminSource = {
+  id_source: number
+  provider: string
+  source_key: string
+  label: string
+  base_url: string | null
+  is_enabled: boolean
+  interval_min: number
+  window_days: number
+  on_demand: boolean
+  next_run_at: string
+  last_run_at: string | null
+  last_ok_at: string | null
+  fail_count: number
+  last_error: string | null
+  runs_7d: number | null
+  fails_7d: number | null
+  upserted_7d: number | null
+  running: boolean
+  n_events: number | null
+  n_upcoming: number | null
+}
+export type AdminRun = {
+  id_run: number
+  id_source: number
+  label: string
+  source_key: string
+  started_at: string
+  finished_at: string | null
+  ok: boolean | null
+  requests: number
+  fetched: number
+  upserted: number
+  skipped: number
+  error: string | null
+  seconds: number | null
+}
+export type AdminOverview = {
+  sources: AdminSource[]
+  errors: AdminRun[]
+  by_uf: { uf: string; n: number; cities: number }[]
+  notify: { day: string; kind: string; n: number }[]
+  log: { id_log: number; action: string; target: string | null; detail: Record<string, unknown>; created_at: string; username: string | null }[]
+}
+export type AdminCoverage = {
+  cities: { cod_municipio: number; nome: string; uf: string; n: number; n_manual: number; n_off: number; sources: string[] | null; cinemas: number }[]
+  by_uf: { uf: string; n: number; cities: number }[]
+  uncovered: { cod_municipio: number; nome: string; uf: string; users: number }[]
+}
+export type AdminDupMember = {
+  id_event: number
+  title: string
+  origin: string
+  venue_name: string | null
+  source_label: string | null
+  external_url: string | null
+  status: EventStatus
+  next_at: string | null
+  n_occ: number
+}
+export type AdminDuplicates = {
+  groups: { key: string; title: string; municipio: string; uf: string; same_venue: boolean; main: number; members: AdminDupMember[] }[]
+  merged: { id_event: number; title: string; duplicate_of: number; main_title: string; municipio: string | null; uf: string | null; source_label: string | null; updated_at: string }[]
+  possible: { id_event: number; title: string; moderation: Moderation; possible_duplicate_of: number; possible_title: string; municipio: string | null; uf: string | null; created_by_username: string | null }[]
+}
+export type AdminStatusRow = {
+  id_event: number
+  title: string
+  status: EventStatus
+  status_by_admin: boolean
+  origin: string
+  moderation?: Moderation
+  duplicate_of?: number | null
+  municipio: string | null
+  uf: string | null
+  source_label: string | null
+  next_at: string | null
+}
+export type AdminCinemas = {
+  cities: { cod_municipio: number; nome: string; uf: string; last_run_at: string | null; next_run_at: string; ok: boolean | null; found: number; last_error: string | null; cinemas: number }[]
+  totals: { cinemas: number; cinemas_pending: number; movies: number; showtimes: number; showtimes_pending: number }
+}
+
+export const eventsAdminApi = {
+  overview: () => req<AdminOverview>("/admin/overview"),
+  updateSource: (id: number, body: { is_enabled?: boolean; interval_min?: number; window_days?: number }) =>
+    req<{ source: AdminSource }>(`/admin/sources/${id}`, "PATCH", body),
+  runSource: (id: number) => req<{ started: boolean; running?: boolean }>(`/admin/sources/${id}/run`, "POST"),
+  runs: (source?: number, errors = false) =>
+    req<{ runs: AdminRun[] }>(`/admin/runs?limit=60${source ? `&source=${source}` : ""}${errors ? "&errors=1" : ""}`),
+  coverage: (uf?: string, q?: string) =>
+    req<AdminCoverage>(`/admin/coverage?uf=${encodeURIComponent(uf || "")}&q=${encodeURIComponent(q || "")}`),
+  duplicates: (city?: number) => req<AdminDuplicates>(`/admin/duplicates${city ? `?city=${city}` : ""}`),
+  merge: (main: number, ids: number[]) => req<{ merged: number }>("/admin/duplicates/merge", "POST", { main, ids }),
+  mergeAll: (sameVenueOnly = true) =>
+    req<{ groups: number; merged: number }>("/admin/duplicates/merge-all", "POST", { same_venue_only: sameVenueOnly }),
+  unmerge: (id: number) => req<{ ok: true }>("/admin/duplicates/unmerge", "POST", { id }),
+  possible: (id: number, decision: "duplicate" | "not_duplicate") =>
+    req<{ ok: true }>("/admin/duplicates/possible", "POST", { id, decision }),
+  statusList: (q?: string) => req<{ off: AdminStatusRow[]; found: AdminStatusRow[] }>(`/admin/status?q=${encodeURIComponent(q || "")}`),
+  setStatus: (id: number, status: EventStatus) =>
+    req<{ ok: true; notified?: number; unchanged?: boolean }>(`/admin/events/${id}/status`, "POST", { status }),
+  cinemas: () => req<AdminCinemas>("/admin/cinemas"),
+  resyncCinemas: (city: number) => req<{ started: true }>("/admin/cinemas/resync", "POST", { city }),
+  runNotify: () => req<{ users?: number; sent?: number; skipped?: string }>("/admin/notify/run", "POST"),
+}

@@ -62,9 +62,14 @@ export function EventsModerationConfig() {
         <p className="text-sm text-gray-600">
           Eventos cadastrados à mão por quem não é verificado, suspeitas de duplicado, correções e denúncias.
         </p>
-        <button type="button" onClick={load} className={neutral}>
-          <RefreshCw className="mr-1 inline h-3 w-3" /> Atualizar
-        </button>
+        <span className="flex gap-2">
+          <Link href="/administracao/eventos" className={neutral}>
+            Painel de eventos
+          </Link>
+          <button type="button" onClick={load} className={neutral}>
+            <RefreshCw className="mr-1 inline h-3 w-3" /> Atualizar
+          </button>
+        </span>
       </div>
       {err && <p className="text-sm text-red-600">{err}</p>}
 
