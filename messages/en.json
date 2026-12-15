@@ -21244,6 +21244,11 @@
     "badgeTier_prata": "silver",
     "badgeTier_ouro": "gold",
     "badgeNext": "{count} of {next} to the next level",
-    "badgeMax": "Top level"
+    "badgeMax": "Top level",
+    "cnTrailer": "Official trailer",
+    "cnTrailerOf": "Trailer for {t}",
+    "cnTrailerPlay": "Watch the trailer for {t}",
+    "cnTrailerWatch": "Watch",
+    "cnTrailerSource": "YouTube video, listed on Wikidata."
   }
 }

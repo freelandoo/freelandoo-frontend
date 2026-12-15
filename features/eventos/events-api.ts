@@ -338,6 +338,7 @@ export type Movie = MovieCardData & {
   directors: string[]
   cast_names: string[]
   poster_page_url: string | null
+  trailer_youtube_id?: string | null
   origin: "wikidata" | "manual"
 }
 

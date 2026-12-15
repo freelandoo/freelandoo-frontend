@@ -33,7 +33,7 @@ const cspReportOnly = [
   "font-src 'self' data:",
   `connect-src 'self' ${BACKEND_PUBLIC} wss://freelandoo-backend-production.up.railway.app https://*.r2.cloudflarestorage.com ${R2_PUBLIC} https://*.r2.dev https://cdn.jsdelivr.net https://storage.googleapis.com https://accounts.google.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://*.adtrafficquality.google wss:`,
   "worker-src 'self' blob:",
-  `frame-src https://accounts.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://vercel.live https://gsrefrigeracao.tec.br https://hidrovap.com.br https://excelencia.tec.br https://xn--vivaarclimatizao-snb5e.com.br https://xn--rhclimatizao-dcb9c.com.br https://www.mfrefrigeracao.tec.br`,
+  `frame-src https://accounts.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://www.youtube-nocookie.com https://vercel.live https://gsrefrigeracao.tec.br https://hidrovap.com.br https://excelencia.tec.br https://xn--vivaarclimatizao-snb5e.com.br https://xn--rhclimatizao-dcb9c.com.br https://www.mfrefrigeracao.tec.br`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

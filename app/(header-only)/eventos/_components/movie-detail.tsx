@@ -24,6 +24,7 @@ import {
 } from "@/features/eventos/events-api"
 import { ClassindBadge, MovieCover, useReleaseLabel } from "@/features/eventos/ui/movie-card"
 import { ShowtimeRow } from "@/features/eventos/ui/cinema-browser"
+import { MovieTrailer } from "@/features/eventos/ui/movie-trailer"
 
 const SHADOW = { boxShadow: "3px 3px 0 0 #0B0B0D" }
 
@@ -322,6 +323,8 @@ export function MovieDetailView({ id }: { id: string }) {
           {err && <p className="mt-2 text-xs font-bold text-[#F87171]">{err}</p>}
         </div>
       </div>
+
+      <MovieTrailer id={m.trailer_youtube_id} title={m.title} />
 
       {/* Avaliação */}
       {me?.watched && (

@@ -20658,6 +20658,11 @@
     "badgeTier_prata": "prata",
     "badgeTier_ouro": "ouro",
     "badgeNext": "{count} de {next} para o próximo nível",
-    "badgeMax": "Nível máximo"
+    "badgeMax": "Nível máximo",
+    "cnTrailer": "Trailer oficial",
+    "cnTrailerOf": "Trailer de {t}",
+    "cnTrailerPlay": "Assistir ao trailer de {t}",
+    "cnTrailerWatch": "Assistir",
+    "cnTrailerSource": "Vídeo do YouTube, indicado pelo Wikidata."
   }
 }
