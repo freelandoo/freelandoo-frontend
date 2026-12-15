@@ -111,6 +111,9 @@ const nextConfig = {
     serverSourceMaps: false,
     turbopackSourceMaps: false,
     turbopackInputSourceMaps: false,
+    // Sem o cache em disco do Turbopack no build: a Vercel restaura o de builds anteriores e,
+    // desde 14/12, todo build com ele ficava 20+ min compilando até estourar os 8 GB.
+    turbopackFileSystemCacheForBuild: false,
   },
   // Remove console.* do output de produção (exceto error) — menos JS no cliente
   // e menos ruído/custo de log em serverless.
