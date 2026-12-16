@@ -1622,7 +1622,8 @@
     "storePhotoTapChange": "Foto da loja — toque pra usar uma sua",
     "howItSellsStep": "Como a venda acontece",
     "howItSellsLink": "Quem gostar toca em \"Ver na loja\" e compra lá, pelo seu link. A Freelandoo não participa da venda e não fica com nada.",
-    "howItSellsOwn": "Quem se interessar toca em \"Tenho interesse\" e abre uma conversa com você aqui na Freelandoo. Pagamento, entrega ou retirada vocês combinam direto — a Freelandoo não cobra nada."
+    "howItSellsOwn": "Quem se interessar toca em \"Tenho interesse\" e abre uma conversa com você aqui na Freelandoo. Pagamento, entrega ou retirada vocês combinam direto — a Freelandoo não cobra nada.",
+    "loadMore": "Carregar mais"
   },
   "Errors": {
     "generic": "Algo deu errado. Tente novamente.",
@@ -2204,7 +2205,8 @@
     "viaApiBadge": "via atendimento",
     "osSourceFreelandoo": "Freelandoo",
     "osSourceWhatsapp": "WhatsApp",
-    "osWhatsappSubtitle": "Suas conversas do WhatsApp"
+    "osWhatsappSubtitle": "Suas conversas do WhatsApp",
+    "loadOlderMessages": "Carregar mensagens anteriores"
   },
   "Conversation": {
     "deleteMessageConfirm": "Apagar essa mensagem?",
@@ -3887,7 +3889,8 @@
     "bookModalTitle": "Agendar horário",
     "bookModalServiceMissing": "Serviço não encontrado.",
     "bookModalNoServices": "Nenhum serviço disponível.",
-    "bookModalWhatsapp": "WhatsApp com DDD"
+    "bookModalWhatsapp": "WhatsApp com DDD",
+    "loadMorePortfolio": "Carregar mais"
   },
   "Bees": {
     "chat": "Chat",

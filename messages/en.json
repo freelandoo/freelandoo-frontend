@@ -1622,7 +1622,8 @@
     "storePhotoTapChange": "Store photo — tap to use your own",
     "howItSellsStep": "How the sale works",
     "howItSellsLink": "Buyers tap \"View at store\" and purchase there, through your link. Freelandoo isn't part of the sale and keeps nothing.",
-    "howItSellsOwn": "Interested buyers tap \"I'm interested\" and open a chat with you here on Freelandoo. You agree on payment, delivery or pickup directly — Freelandoo charges nothing."
+    "howItSellsOwn": "Interested buyers tap \"I'm interested\" and open a chat with you here on Freelandoo. You agree on payment, delivery or pickup directly — Freelandoo charges nothing.",
+    "loadMore": "Load more"
   },
   "Errors": {
     "generic": "Something went wrong. Please try again.",
@@ -2204,7 +2205,8 @@
     "viaApiBadge": "via support tool",
     "osSourceFreelandoo": "Freelandoo",
     "osSourceWhatsapp": "WhatsApp",
-    "osWhatsappSubtitle": "Your WhatsApp chats"
+    "osWhatsappSubtitle": "Your WhatsApp chats",
+    "loadOlderMessages": "Load earlier messages"
   },
   "Conversation": {
     "deleteMessageConfirm": "Delete this message?",
@@ -4473,7 +4475,8 @@
     "bookModalTitle": "Book a time",
     "bookModalServiceMissing": "Service not found.",
     "bookModalNoServices": "No services available.",
-    "bookModalWhatsapp": "WhatsApp with area code"
+    "bookModalWhatsapp": "WhatsApp with area code",
+    "loadMorePortfolio": "Load more"
   },
   "Bees": {
     "chat": "Chat",
