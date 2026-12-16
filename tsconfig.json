@@ -40,6 +40,7 @@
     "e2e",
     "playwright.config.ts",
     "mundo",
-    "politica"
+    "politica",
+    "esportes"
   ]
 }

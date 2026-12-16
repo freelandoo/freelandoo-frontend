@@ -21349,5 +21349,18 @@
     "cnTrailerPlay": "Ver el tráiler de {t}",
     "cnTrailerWatch": "Ver",
     "cnTrailerSource": "Video de YouTube, indicado por Wikidata."
+  },
+  "AdminAcademySync": {
+    "title": "Sincronización de los gimnasios",
+    "reload": "Actualizar",
+    "autoOff": "Sincronización automática desactivada: cada gimnasio solo se sincroniza cuando alguien pulsa \"Sincronizar ahora\".",
+    "empty": "No hay gimnasios registrados.",
+    "inactive": "inactivo",
+    "never": "nunca",
+    "lastSync": "Última sincronización: {d}",
+    "noApi": "Sin dirección ni clave de la API del software del gimnasio.",
+    "syncNow": "Sincronizar ahora",
+    "loadError": "Error al cargar",
+    "syncError": "Falló la sincronización"
   }
 }

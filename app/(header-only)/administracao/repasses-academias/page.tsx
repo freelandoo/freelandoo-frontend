@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { CheckCircle2, Copy, Dumbbell, Loader2 } from "lucide-react"
 import { PageBackLink } from "@/components/tabloide/PageBackLink"
+import { AcademySyncList } from "./_components/academy-sync-list"
 
 type Status = "aguardando" | "aprovado" | "pago" | "revertido" | "devido"
 
@@ -115,6 +116,8 @@ export default function AcademyPayoutsAdminPage() {
             </p>
           </div>
         </header>
+
+        <AcademySyncList />
 
         <div className="mb-4 flex flex-wrap gap-2">
           {TABS.map((t) => (

@@ -1,0 +1,12 @@
+{
+  "name": "freelandoo-esportes",
+  "private": true,
+  "description": "Zona de Esportes/Fitness (rotas /esportes, /academias, /academia; arquivos em /esportes-static). Instala e usa os node_modules da raiz do repositório; ver next.config.mjs.",
+  "scripts": {
+    "build": "cd .. && npx next build esportes",
+    "start": "cd .. && npx next start esportes -p 3003"
+  },
+  "dependencies": {
+    "next": "16.4.5"
+  }
+}

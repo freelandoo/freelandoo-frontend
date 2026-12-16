@@ -20783,5 +20783,18 @@
     "cnTrailerPlay": "Assistir ao trailer de {t}",
     "cnTrailerWatch": "Assistir",
     "cnTrailerSource": "Vídeo do YouTube, indicado pelo Wikidata."
+  },
+  "AdminAcademySync": {
+    "title": "Sincronização das academias",
+    "reload": "Atualizar",
+    "autoOff": "Sincronização automática desligada: cada academia só sincroniza quando alguém aperta \"Sincronizar agora\".",
+    "empty": "Nenhuma academia cadastrada.",
+    "inactive": "inativa",
+    "never": "nunca",
+    "lastSync": "Última sincronização: {d}",
+    "noApi": "Sem endereço e chave da API do software da academia.",
+    "syncNow": "Sincronizar agora",
+    "loadError": "Erro ao carregar",
+    "syncError": "Falha na sincronização"
   }
 }

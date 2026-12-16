@@ -197,8 +197,18 @@ const nextConfig = {
           { source: "/politica-static/:path*", destination: `${politica}/politica-static/:path*` },
         ]
       : []
+    // Esportes (Fitness + academias) é outro app (pasta esportes/, rotas /esportes, /academias e
+    // /academia com o endereço de hoje, arquivos do Next em /esportes-static), publicado à parte
+    // pelo mesmo motivo e do mesmo jeito da Política (separação PF7). Sem a env nada muda.
+    const esportes = process.env.ESPORTES_ORIGIN?.trim().replace(/\/$/, "")
+    const esportesRewrites = esportes
+      ? ["esportes", "academias", "academia"].flatMap((r) => [
+          { source: `/${r}`, destination: `${esportes}/${r}` },
+          { source: `/${r}/:path*`, destination: `${esportes}/${r}/:path*` },
+        ]).concat([{ source: "/esportes-static/:path*", destination: `${esportes}/esportes-static/:path*` }])
+      : []
     return {
-      beforeFiles: politicaRewrites,
+      beforeFiles: [...politicaRewrites, ...esportesRewrites],
       afterFiles: [
         ...meuMundoRewrites,
         { source: "/api/:path*", destination: `${backend.replace(/\/$/, "")}/:path*` },

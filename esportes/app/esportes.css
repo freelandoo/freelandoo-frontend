@@ -1,0 +1,11 @@
+/* Entrada de CSS da zona de Esportes (ver esportes/next.config.mjs). Mesmo globals.css do site;
+ * os @source garantem que o Tailwind varra o que as páginas reexportadas usam, que mora fora
+ * desta pasta (mesmo cuidado das zonas mundo/ e politica/). */
+@import "../../app/globals.css";
+@source "../../app/(header-only)/esportes";
+@source "../../app/(header-only)/academias";
+@source "../../app/(header-only)/academia";
+@source "../../app/(header-only)/wallet/_components";
+@source "../../components";
+@source "../../hooks";
+@source "../../lib";

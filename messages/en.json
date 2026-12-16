@@ -21369,5 +21369,18 @@
     "cnTrailerPlay": "Watch the trailer for {t}",
     "cnTrailerWatch": "Watch",
     "cnTrailerSource": "YouTube video, listed on Wikidata."
+  },
+  "AdminAcademySync": {
+    "title": "Gym sync",
+    "reload": "Refresh",
+    "autoOff": "Automatic sync is off: each gym only syncs when someone presses \"Sync now\".",
+    "empty": "No gyms registered.",
+    "inactive": "inactive",
+    "never": "never",
+    "lastSync": "Last sync: {d}",
+    "noApi": "No API address and key for the gym's software.",
+    "syncNow": "Sync now",
+    "loadError": "Couldn't load",
+    "syncError": "Sync failed"
   }
 }
