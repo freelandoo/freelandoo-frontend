@@ -16,7 +16,7 @@
 // outros um pouco no passado, entre duas amostras. Sem reconexão no meio.
 
 import { Client, type Room } from "@colyseus/sdk"
-import { getPublicBackendUrl } from "@/lib/backend-public"
+import { gameWsEndpoint } from "@/features/meu-mundo/game-server"
 import type { NoturnoSession } from "../../types"
 import type { RideKind } from "../sim/run"
 
@@ -137,7 +137,7 @@ export class NoturnoNet {
   }
 
   private async connect(session: NoturnoSession) {
-    const client = new Client(getPublicBackendUrl().replace(/^http/, "ws") + session.multiplayer.wsPath)
+    const client = new Client(gameWsEndpoint(session.multiplayer))
     let room: Room<unknown, SState>
     try {
       room = (await client.consumeSeatReservation(session.multiplayer.reservation as never)) as unknown as Room<unknown, SState>

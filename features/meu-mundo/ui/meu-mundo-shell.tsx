@@ -414,6 +414,14 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
         setChatUnread((n) => bumpUnread(n, l, globalOpenRef.current))
         return
       }
+      // S10: o servidor junta as linhas do Global em lista (quem mandou "chatv" ao entrar).
+      if (type === "chats") {
+        const ls = Array.isArray(payload) ? (payload as (ChatLine | null)[]).filter((l): l is ChatLine => !!l && typeof l.id === "string") : []
+        if (!ls.length) return
+        setChatLines((cur) => mergeLines(cur, ls))
+        setChatUnread((n) => ls.reduce((acc, l) => bumpUnread(acc, l, globalOpenRef.current), n))
+        return
+      }
       if (type === "say") {
         const p = payload as { s?: string; t?: string } | null
         if (p && typeof p.s === "string" && typeof p.t === "string") bubbleRef.current?.(p.s, p.t)
@@ -687,6 +695,10 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
         ? t("chBlocked", "Mensagem bloqueada.")
         : r.code === "mute_temp"
           ? t("chMuted", "Você está sem falar no chat por um tempo.")
+          : r.code === "slow"
+            ? t("chSlow", "Calma! Espere alguns segundos para mandar outra.")
+          : r.code === "slow_mode"
+            ? t("chSlowMode", "O chat está no modo lento. Espere alguns segundos.")
           : r.code === "review"
             ? t("chReview", "Sua mensagem foi para revisão.")
             : errText(r),

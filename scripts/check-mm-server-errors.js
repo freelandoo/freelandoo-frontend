@@ -7,6 +7,11 @@ const BACK = process.argv[2] || path.join(__dirname, "..", "..", "..", "freeland
 const svc = path.join(BACK, "src", "services")
 const files = fs.readdirSync(svc).filter((f) => f.startsWith("MeuMundo")).map((f) => path.join(svc, f))
 files.push(path.join(BACK, "src", "controllers", "MeuMundoController.js"))
+// Servidores do jogo (S7/S11): a porta recusa em src/realtime.
+for (const f of ["meuMundoAdmission.js"]) {
+  const p = path.join(BACK, "src", "realtime", f)
+  if (fs.existsSync(p)) files.push(p)
+}
 const found = new Set()
 for (const f of files) {
   const s = fs.readFileSync(f, "utf8")

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Heart, MessageSquare, UserPlus, Mail, ShieldCheck, ShieldAlert, KeyRound, Package, GraduationCap, CalendarCheck, ClipboardList, PackageSearch, Users, Gift, DollarSign, Clock, Building2, Bot, Truck, Scale, FileText, Ticket } from "lucide-react"
+import { Heart, MessageSquare, UserPlus, Mail, ShieldCheck, ShieldAlert, KeyRound, Package, GraduationCap, CalendarCheck, ClipboardList, PackageSearch, Users, Gift, DollarSign, Clock, Building2, Bot, Truck, Scale, FileText, Ticket, Gamepad2, Server } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { cn } from "@/lib/utils"
@@ -75,6 +75,23 @@ function daysSuffix(base: string, payload: Record<string, unknown>, t: TFn): str
   const unit = d === 1 ? t("dayUnit", "dia") : t("daysUnit", "dias")
   return `${base} · ${d} ${unit}`
 }
+
+/**
+ * Avisos do Meu Mundo (servidores do jogo S8/S11): o payload traz `key` (chave
+ * de Notifications), `text` (pt, reserva) e `vars` ({nome}, {servidor}, {id}…).
+ */
+function keyedText(payload: Record<string, unknown>, t: TFn, allowed: readonly string[], fallbackKey: string): string {
+  const p = payload as { key?: unknown; text?: unknown; vars?: Record<string, unknown> }
+  const key = typeof p.key === "string" && allowed.includes(p.key) ? p.key : fallbackKey
+  const raw = t(key, typeof p.text === "string" && p.text ? p.text : key)
+  const vars = p.vars && typeof p.vars === "object" ? p.vars : {}
+  return raw.replace(/\{(\w+)\}/g, (m, name: string) => {
+    const v = vars[name]
+    return v == null || v === "" ? m : String(v)
+  })
+}
+
+const MM_VIGIA_KEYS = ["mmVigiaAlertCap", "mmVigiaAlertNoServer", "mmVigiaAlertStartTimeout", "mmVigiaAlertStopTimeout", "mmVigiaAlertFailure"] as const
 
 function labelFor(item: NotificationItem, t: TFn) {
   const who = item.actor?.profile_display_name || item.actor?.username || t("someone", "Alguém")
@@ -250,6 +267,8 @@ function labelFor(item: NotificationItem, t: TFn) {
       const what = permEntry ? t(permEntry[0], permEntry[1]) : (key || t("aPermission", "uma permissão"))
       return sub("permissionRequest", "{who} pediu permissão para {what}").replace("{what}", what)
     }
+    case "mm_server_invite": return keyedText(item.payload, t, ["mmServerInviteNotice"], "mmServerInviteNotice")
+    case "mm_vigia_alert": return keyedText(item.payload, t, MM_VIGIA_KEYS, "mmVigiaAlertFailure")
     default: return who
   }
 }
@@ -299,6 +318,8 @@ function iconFor(type: string) {
     case "subscription_expiring":
     case "premium_expiring":
     case "manifestation_expiring": return <Clock className="h-3.5 w-3.5" />
+    case "mm_server_invite": return <Gamepad2 className="h-3.5 w-3.5" />
+    case "mm_vigia_alert": return <Server className="h-3.5 w-3.5" />
     default: return null
   }
 }
@@ -386,6 +407,13 @@ function hrefFor(item: NotificationItem): string {
       return "/account"
     case "manifestation_expiring":
       return "/manifestacao"
+    case "mm_server_invite": {
+      // O convite (S8) vale 10 min; a entrada do jogo lê ?convite= e faz a troca.
+      const token = (item.payload as { token?: string })?.token
+      return token ? `/meu-mundo/admin?convite=${encodeURIComponent(token)}` : "/meu-mundo/admin"
+    }
+    case "mm_vigia_alert":
+      return "/administracao"
     default:
       return "/account"
   }

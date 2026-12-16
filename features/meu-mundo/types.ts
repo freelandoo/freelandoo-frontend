@@ -233,6 +233,8 @@ export interface SeatReservation {
 
 export interface MultiplayerSession {
   wsPath: string
+  /** Servidores do jogo (S4): `wss://<servidor>/mm-ws` absoluto; sem ele, backend público + wsPath. */
+  endpoint?: string
   reservation: SeatReservation
   sceneKey?: string
 }

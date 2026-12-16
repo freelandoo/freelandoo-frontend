@@ -6,6 +6,7 @@
 // 403 voltam como estado, e a tela não carrega o motor 3D sem resposta válida.
 
 import { serverErrorText } from "./server-errors"
+import { gameApiUrl } from "./game-server"
 import { setMyDiet } from "./classes"
 import { setGuideFridge } from "./guide"
 import type { BuildingsState } from "./buildings"
@@ -54,7 +55,7 @@ export async function fetchAdminNeighborhood(
 ): Promise<NeighborhoodResult> {
   let res: Response
   try {
-    res = await fetch("/api/meu-mundo/admin/neighborhood", {
+    res = await fetch(gameApiUrl("/meu-mundo/admin/neighborhood"), {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
       signal,
@@ -120,7 +121,7 @@ function isValidHouse(b: HousePayload): boolean {
  * residência. null = sem acesso (não insistir); lança em falha de rede.
  */
 export async function fetchSession(token: string): Promise<(MultiplayerSession & { sceneKey?: string }) | null> {
-  const res = await fetch("/api/meu-mundo/admin/session", {
+  const res = await fetch(gameApiUrl("/meu-mundo/admin/session"), {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
@@ -138,7 +139,7 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; 
 async function call<T>(token: string, method: "GET" | "POST", path: string, body?: unknown): Promise<ApiResult<T>> {
   let res: Response
   try {
-    res = await fetch(`/api/meu-mundo/admin${path}`, {
+    res = await fetch(gameApiUrl(`/meu-mundo/admin${path}`), {
       method,
       headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -866,7 +867,7 @@ export const getDesignConfig = (token: string) => call<DesignConfig>(token, "GET
 export async function saveDesignConfig(token: string, body: { baseVersion: number; changes: Record<string, DesignValue | null>; note?: string; ack?: boolean }): Promise<DesignSaveResult> {
   let res: Response
   try {
-    res = await fetch("/api/meu-mundo/admin/design-config", {
+    res = await fetch(gameApiUrl("/meu-mundo/admin/design-config"), {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -1181,7 +1182,7 @@ export const postCharacterFragments = (token: string, species: string, qty: numb
 /** Certificado público (sem login) pelo código da página. */
 export async function fetchCertificate(code: string): Promise<CharacterCertificate | null> {
   try {
-    const res = await fetch(`/api/meu-mundo/public/certificado/${encodeURIComponent(code)}`)
+    const res = await fetch(gameApiUrl(`/meu-mundo/public/certificado/${encodeURIComponent(code)}`))
     if (!res.ok) return null
     const data = (await res.json()) as { certificate?: CharacterCertificate }
     return data.certificate ?? null
@@ -1478,7 +1479,7 @@ export type HouseLevelResult =
 export async function postHouseLevel(token: string, level: number): Promise<HouseLevelResult> {
   let res: Response
   try {
-    res = await fetch("/api/meu-mundo/admin/house/level", {
+    res = await fetch(gameApiUrl("/meu-mundo/admin/house/level"), {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ level }),
