@@ -1,0 +1,11 @@
+/* Entrada de CSS da zona do jogo. O globals.css mora na raiz (app/), então o PostCSS usa o
+ * postcss.config da raiz, cuja base é a pasta do build (mundo/): o Tailwind só varria mundo/ e
+ * as classes de features/meu-mundo e components/ ficavam de fora (painéis sem flex-col,
+ * shrink-0…). Os @source abaixo garantem a varredura do que o jogo usa. */
+@import "../../app/globals.css";
+@source "../../features/meu-mundo";
+@source "../../components/consent";
+@source "../../components/polens/polen-icon.tsx";
+@source "../../components/i18n";
+@source "../../components/tabloide/PageBackLink.tsx";
+@source "../../components/layout/platform-chrome.tsx";

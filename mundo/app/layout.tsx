@@ -12,7 +12,7 @@ import { I18nProvider } from "@/components/i18n/I18nProvider"
 import { ConsentProvider } from "@/components/consent/ConsentProvider"
 import { FeatureFlagsProvider } from "@/components/feature-flags/FeatureFlagsProvider"
 import { UserFeaturesProvider } from "@/components/feature-flags/UserFeaturesProvider"
-import "../../app/globals.css"
+import "./game.css"
 
 const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })

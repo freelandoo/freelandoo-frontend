@@ -120,6 +120,8 @@ import { useChatter } from "./inbox/use-chatter"
 import { uiSound, type UiCue } from "../engine/audio"
 import { SpentGlow } from "./spent-glow"
 import { DeathWake } from "./death-wake"
+import { SERVER_NOTICE_TYPES, ServerNotices, pushServerNotice, type ServerNotice } from "./servers/server-notices"
+import type { OtherServer } from "../types"
 
 const isHouse = (p: ScenePayload): p is HousePayload => (p as HousePayload).scene === "house"
 const isCenter = (p: ScenePayload): p is CenterPayload => (p as CenterPayload).scene === "center"
@@ -407,6 +409,11 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
 
   const onServerMessage = useCallback(
     (type: string, payload: unknown) => {
+      // S8/S9: convite para outro servidor e troca de vaga (card próprio, ui/servers)
+      if (SERVER_NOTICE_TYPES.has(type)) {
+        if (payload && typeof payload === "object") pushServerNotice({ type, payload } as ServerNotice)
+        return
+      }
       if (type === "chat") {
         const l = payload as ChatLine | null
         if (!l || typeof l.id !== "string") return
@@ -572,6 +579,12 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
         const r = await postAccept(token, id)
         if (!r.ok) return { error: errText(r) }
         if (r.data.visits) setVisits(r.data.visits)
+        // S8: o anfitrião está noutro servidor: oferece a troca (a visita continua de pé lá)
+        if (!r.data.stay && r.data.otherServer) {
+          const host = r.data.visits?.active?.hostName ?? null
+          pushServerNotice({ type: "visit_other_server", payload: { name: host, server: r.data.otherServer } })
+          return null
+        }
         return r.data.stay ? null : (r.data.scene ?? null)
       })
     },
@@ -1187,6 +1200,7 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
         </EvoDialog>
       )}
 
+      <ServerNotices say={say} />
       {inviteOpen && (
         <InvitePanel
           onClose={() => setInviteOpen(false)}
@@ -1249,7 +1263,11 @@ function InvitePanel({ onClose, onSent }: { onClose: () => void; onSent: (v: Vis
     const r = await postInvite(token, target.replace(/^@/, ""))
     setSending(false)
     if (r.ok) onSent(r.data.visit)
-    else setError(r.status === 0 ? t("levelNetError", "Sem conexão. Tente de novo.") : r.error)
+    // S8: o convidado está noutro servidor: oferece ir até lá (convidar de lá)
+    else if (r.code === "other_server" && r.server && typeof r.server === "object") {
+      pushServerNotice({ type: "visit_other_server", payload: { name: target, server: r.server as OtherServer } })
+      onClose()
+    } else setError(r.status === 0 ? t("levelNetError", "Sem conexão. Tente de novo.") : r.error)
   }
 
   return (

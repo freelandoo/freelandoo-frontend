@@ -39,6 +39,7 @@ import type {
   Wallets,
   CharactersResult,
   CharacterCertificate,
+  OtherServer,
 } from "./types"
 import type { Clan, Sex } from "./classes"
 import type { BodyId, PracticeAttr } from "./types"
@@ -48,6 +49,8 @@ import type { FightFrames } from "./laminas/sim/replay"
 export type NeighborhoodResult =
   | { ok: true; payload: ScenePayload }
   | { ok: false; reason: "unauthenticated" | "forbidden" | "invalid" | "network" | "needs_clan" }
+  /** S7/S11: a porta do servidor de jogo recusou (lotado, só convite, desligando); `error` já traduzido. */
+  | { ok: false; reason: "full"; code: string; error: string }
 
 export async function fetchAdminNeighborhood(
   token: string,
@@ -70,6 +73,10 @@ export async function fetchAdminNeighborhood(
   if (res.status === 409) {
     const e = (await res.json().catch(() => null)) as { code?: string } | null
     if (e?.code === "needs_clan") return { ok: false, reason: "needs_clan" }
+  }
+  if (res.status === 503) {
+    const e = (await res.json().catch(() => null)) as { code?: string; error?: string } | null
+    if (e?.code) return { ok: false, reason: "full", code: e.code, error: serverErrorText(e.error || "http 503") }
   }
   if (!res.ok) return { ok: false, reason: "network" }
 
@@ -134,7 +141,7 @@ export async function fetchSession(token: string): Promise<(MultiplayerSession &
 }
 
 // ═══ mm3d-09: casa e visitas ════════════════════════════════════════════════
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string; code?: string }
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string; code?: string; server?: unknown }
 
 async function call<T>(token: string, method: "GET" | "POST", path: string, body?: unknown): Promise<ApiResult<T>> {
   let res: Response
@@ -149,7 +156,8 @@ async function call<T>(token: string, method: "GET" | "POST", path: string, body
     return { ok: false, status: 0, error: "network" }
   }
   const data = (await res.json().catch(() => null)) as (T & { error?: string; code?: string }) | null
-  if (!res.ok || !data) return { ok: false, status: res.status, error: serverErrorText(data?.error || `http ${res.status}`), code: data?.code }
+  if (!res.ok || !data)
+    return { ok: false, status: res.status, error: serverErrorText(data?.error || `http ${res.status}`), code: data?.code, server: (data as { server?: unknown } | null)?.server }
   // 01/12 (guia): a geladeira que volta nas respostas da vida diz se já tem comida em casa
   if (path.startsWith("/life")) setGuideFridge((data as { fridge?: Record<string, number> }).fridge)
   return { ok: true, data }
@@ -199,7 +207,7 @@ export const getInviteCandidates = (token: string) =>
   call<{ candidates: { name: string; available: boolean; reason: string | null }[] }>(token, "GET", "/visits/candidates")
 export const postInvite = (token: string, name: string) => call<{ visit: VisitState }>(token, "POST", "/visits", { name })
 export const postAccept = (token: string, id: string) =>
-  call<{ stay: boolean; scene?: ScenePayload; visits?: VisitState }>(token, "POST", `/visits/${encodeURIComponent(id)}/accept`, {})
+  call<{ stay: boolean; scene?: ScenePayload; visits?: VisitState; otherServer?: OtherServer }>(token, "POST", `/visits/${encodeURIComponent(id)}/accept`, {})
 export const postDecline = (token: string, id: string) => call<{ ok: true }>(token, "POST", `/visits/${encodeURIComponent(id)}/decline`, {})
 export const postCancel = (token: string, id: string) => call<{ ok: true }>(token, "POST", `/visits/${encodeURIComponent(id)}/cancel`, {})
 export const postEndVisit = (token: string, id: string) =>
@@ -1315,6 +1323,8 @@ export interface ConversationRow {
   preview: string | null
   at: string | null
   unread: number
+  /** Perfil da outra pessoa (1:1): "ir para o servidor do amigo" (S8). */
+  peerId: string | null
 }
 
 export async function getConversations(token: string): Promise<ApiResult<{ items: ConversationRow[] }>> {
@@ -1333,6 +1343,7 @@ export async function getConversations(token: string): Promise<ApiResult<{ items
       last_message_preview: string | null
       last_message_at: string | null
       unread_count: number
+      other_entity_id?: string | null
       other_entity: { display_name?: string | null; username?: string | null; avatar_url?: string | null } | null
     }
     const data = (await res.json().catch(() => null)) as { items?: Raw[]; error?: string } | null
@@ -1347,6 +1358,7 @@ export async function getConversations(token: string): Promise<ApiResult<{ items
           preview: r.last_message_preview,
           at: r.last_message_at,
           unread: Number(r.unread_count) || 0,
+          peerId: r.other_entity_id ? String(r.other_entity_id) : null,
         })),
       },
     }

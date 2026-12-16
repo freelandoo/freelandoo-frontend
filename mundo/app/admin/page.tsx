@@ -10,7 +10,7 @@
 // sem baixar o motor 3D nem o bairro.
 
 import dynamic from "next/dynamic"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { getToken } from "@/lib/auth"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { fetchAdminNeighborhood, getCharacters, getLife } from "@/features/meu-mundo/data"
@@ -23,6 +23,20 @@ import { speciesName } from "@/features/meu-mundo/characters/names"
 import { CharacterCard } from "@/features/meu-mundo/ui/opening/character-card"
 import { setHero, useHero } from "@/features/meu-mundo/ui/opening/hero"
 import { bannerOf } from "@/features/meu-mundo/ui/loading/banners"
+import { getGameServer, setGameServer } from "@/features/meu-mundo/game-server"
+import {
+  SERVER_SWITCH,
+  acceptInvite,
+  getTitles,
+  inviteServerId,
+  listServers,
+  serverSelectEnabled,
+  toRef,
+  type GameServerInfo,
+  type ServerList,
+  type ServerSwitchDetail,
+} from "@/features/meu-mundo/servers"
+import { ServerSelect } from "@/features/meu-mundo/ui/servers/server-select"
 
 // apresentação 13: o mesmo import que a tela de título dispara para baixar o motor por trás
 const loadShell = () => import("@/features/meu-mundo/ui/meu-mundo-shell")
@@ -43,6 +57,8 @@ const NicknameChoice = dynamic(() => import("@/features/meu-mundo/ui/clan/nickna
 
 type Phase =
   | { kind: "checking" }
+  /** S6: há servidores e esta aba ainda não escolheu um (nada carregado). */
+  | { kind: "picking" }
   | { kind: "ready"; payload: ScenePayload }
   | { kind: "clan" }
   | { kind: "nickname"; payload: ScenePayload; soul: LifeSoul }
@@ -50,9 +66,19 @@ type Phase =
   | { kind: "error" }
 
 /** Entre a tela de título e o jogo: o cartão do personagem (o mesmo das cenas). */
-function Loading() {
+function Loading({ text }: { text?: string | null }) {
   const t = useTranslations("MeuMundo")
-  return <CharacterCard text={t("opPreparing", "Preparando o mundo")} />
+  return <CharacterCard text={text || t("opPreparing", "Preparando o mundo")} />
+}
+
+/** `?convite=<token>` (link do sino, S8): lê uma vez e tira da barra. */
+function takeInviteParam(): string | null {
+  const url = new URL(window.location.href)
+  const token = url.searchParams.get("convite")
+  if (!token) return null
+  url.searchParams.delete("convite")
+  window.history.replaceState(window.history.state, "", url.pathname + (url.search || "") + url.hash)
+  return token.trim() || null
 }
 
 /** Pré-carga do que o primeiro ambiente vai pedir: o modelo do próprio personagem
@@ -86,6 +112,17 @@ export default function MeuMundoAdminPage() {
   /** O ativo (do Laboratório ou de GET /characters): nome e espécie da tela de início. */
   const [active, setActive] = useState<CharacterSummary | null>(null)
   const hero = useHero()
+  // S6: tela de servidores (flag mm_server_select). null = sem servidores/flag desligada: entra direto, como antes.
+  const [servers, setServers] = useState<ServerList | null>(null)
+  const [picking, setPicking] = useState(false)
+  const [pickError, setPickError] = useState<string | null>(null)
+  const [pickBusy, setPickBusy] = useState<string | null>(null)
+  /** Nome do servidor para onde está indo (tela curta da troca). */
+  const [goingTo, setGoingTo] = useState<string | null>(null)
+  const [title, setTitle] = useState<string | null>(null)
+  const [entering, setEntering] = useState(false)
+  /** Escolheu o servidor (ou trocou): ao ficar pronto, entra sem passar pela tela de início. */
+  const autoEnter = useRef(false)
   const payload = phase.kind === "ready" || phase.kind === "nickname" ? phase.payload : null
   useEffect(() => {
     if (!payload) return
@@ -117,7 +154,53 @@ export default function MeuMundoAdminPage() {
       return
     }
     const ac = new AbortController()
-    fetchAdminNeighborhood(token, ac.signal)
+    const toPicking = (error: string | null) => {
+      setGameServer(null)
+      setPickError(error)
+      setPhase({ kind: "picking" })
+      if (autoEnter.current) {
+        autoEnter.current = false
+        setStarted(false)
+        setPicking(true)
+      }
+    }
+    void (async () => {
+      // ── S6: com a flag ligada e servidores no ar, a aba escolhe um antes de entrar ──
+      let list: ServerList | null = null
+      let invite: string | null = null
+      if (await serverSelectEnabled()) {
+        const r = await listServers(token)
+        if (ac.signal.aborted) return
+        if (!r.ok && r.status === 401) return window.location.replace(`/login?next=${encodeURIComponent("/meu-mundo/admin")}`)
+        if (!r.ok && r.status === 403) return setPhase({ kind: "forbidden" })
+        if (r.ok && r.data.servers.length) list = r.data
+        invite = takeInviteParam()
+      }
+      if (ac.signal.aborted) return
+      setServers(list)
+      if (!list) setGameServer(null)
+      else {
+        void getTitles(token).then((r) => {
+          const first = r.ok ? r.data.titulos[0] : null
+          if (first && !ac.signal.aborted) setTitle(first.key ? t(first.key, first.text) : first.text)
+        })
+        if (invite) {
+          // convite do amigo (sino): aceita no servidor do token e entra direto
+          const target = list.servers.find((s) => s.id === inviteServerId(invite!))
+          if (!target) return toPicking(t("svInviteGone", "Este convite é de um servidor que não está mais no ar."))
+          setGameServer(toRef(target))
+          setGoingTo(target.nome || target.id)
+          const a = await acceptInvite(token, toRef(target), invite)
+          if (ac.signal.aborted) return
+          if (!a.ok) return toPicking(a.error)
+          autoEnter.current = true
+          setStarted(true)
+        }
+        const cur = getGameServer()
+        if (!cur || !list.servers.some((s) => s.id === cur.id)) return toPicking(null)
+      }
+      const listed = list
+      fetchAdminNeighborhood(token, ac.signal)
       .then((r) => {
         if (ac.signal.aborted) return
         if (r.ok) {
@@ -135,13 +218,76 @@ export default function MeuMundoAdminPage() {
           window.location.replace(`/login?next=${encodeURIComponent("/meu-mundo/admin")}`)
         else if (r.reason === "forbidden") setPhase({ kind: "forbidden" })
         else if (r.reason === "needs_clan") setPhase({ kind: "clan" })
+        // S7/S11: o servidor escolhido recusou (lotou, desligando): de volta à lista com o motivo
+        else if (r.reason === "full" && listed) toPicking(r.error)
         else setPhase({ kind: "error" })
       })
       .catch(() => {
         /* abortado ao sair da página */
       })
+    })()
     return () => ac.abort()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- relê só por tentativa (t muda com o idioma)
   }, [attempt])
+
+  // Escolheu/trocou de servidor: pronto = entra direto (a tela de carregamento por cena sobe antes)
+  useEffect(() => {
+    if (!autoEnter.current || phase.kind === "checking" || phase.kind === "picking") return
+    autoEnter.current = false
+    setGoingTo(null)
+    setStarted(true)
+    if (phase.kind !== "ready") return
+    setEntering(true)
+    import("@/features/meu-mundo/engine/scene-switch")
+      .then((m) => m.beginSceneSwitch("bairro"))
+      .catch(() => null)
+      .then(() => setEntering(false))
+  }, [phase])
+
+  // S8/S9: o jogo pediu a troca (convite, troca de vaga, visita): já saiu do antigo e o destino
+  // está escolhido. O jogo desmonta e o bairro é relido pela porta do novo servidor.
+  useEffect(() => {
+    const onSwitch = (e: Event) => {
+      const d = (e as CustomEvent<ServerSwitchDetail>).detail
+      autoEnter.current = true
+      setGoingTo(d?.nome ?? null)
+      setPickError(null)
+      setStarted(true)
+      setLoaded(0)
+      setPhase({ kind: "checking" })
+      setAttempt((a) => a + 1)
+    }
+    window.addEventListener(SERVER_SWITCH, onSwitch)
+    return () => window.removeEventListener(SERVER_SWITCH, onSwitch)
+  }, [])
+
+  const refreshList = useCallback(() => {
+    const token = getToken()
+    if (!token) return
+    void listServers(token).then((r) => {
+      if (r.ok && r.data.servers.length) setServers(r.data)
+    })
+  }, [])
+
+  /** S6: Entrar num servidor da lista. O mesmo já carregado = entra; outro = relê o bairro lá. */
+  const pickServer = (s: GameServerInfo) => {
+    setPickError(null)
+    const cur = getGameServer()
+    if (cur?.id === s.id && (phase.kind === "ready" || phase.kind === "nickname")) {
+      setPicking(false)
+      return goWorld()
+    }
+    setPickBusy(s.id)
+    setGameServer(toRef(s))
+    autoEnter.current = true
+    setGoingTo(s.nome || s.id)
+    setPicking(false)
+    setPickBusy(null)
+    setStarted(true)
+    setLoaded(0)
+    setPhase({ kind: "checking" })
+    setAttempt((a) => a + 1)
+  }
 
   // "Tela de início" na gaveta do jogo (ui/opening/title-return.ts): o jogo desmonta — o mundo
   // sai da memória — e o servidor é relido por trás da tela (o personagem pode ter mudado).
@@ -162,6 +308,14 @@ export default function MeuMundoAdminPage() {
   // traz o Babylon, que esta página só baixa depois do servidor confirmar o acesso (já veio com loadShell).
   // Apelido ou classe ainda por escolher: essas telas vêm antes, o bairro abre a própria troca depois.
   const enterWorld = () => {
+    // S6: com servidores, "Entrar no jogo" abre a lista
+    if (servers) {
+      refreshList()
+      return setPicking(true)
+    }
+    goWorld()
+  }
+  const goWorld = () => {
     if (phase.kind !== "ready") return setStarted(true)
     import("@/features/meu-mundo/engine/scene-switch")
       .then((m) => m.beginSceneSwitch("bairro"))
@@ -181,10 +335,23 @@ export default function MeuMundoAdminPage() {
     })
   }
 
+  if (picking && servers)
+    return (
+      <ServerSelect
+        list={servers}
+        currentId={phase.kind === "ready" || phase.kind === "nickname" ? (getGameServer()?.id ?? null) : null}
+        error={pickError}
+        busyId={pickBusy}
+        title={title}
+        onPick={pickServer}
+        onBack={() => setPicking(false)}
+        onRefresh={refreshList}
+      />
+    )
   if (!started && phase.kind !== "forbidden" && phase.kind !== "error")
     return (
       <StartScreen
-        done={(phase.kind === "checking" ? 0 : 1) + loaded}
+        done={phase.kind === "picking" ? 3 : (phase.kind === "checking" ? 0 : 1) + loaded}
         total={3}
         hero={hero && active ? { name: active.petName || speciesName(active.species, t), body: hero.body } : hero}
         species={active && active.petName ? active.species : null}
@@ -194,10 +361,14 @@ export default function MeuMundoAdminPage() {
         onExit={() => window.location.assign("/account")}
         onHeroChange={onHeroChange}
         banner={bannerOf(hero?.body)}
+        title={title}
       />
     )
+  if (entering) return <Loading />
   if (phase.kind === "ready") return <MeuMundoShell initial={phase.payload} />
-  if (phase.kind === "checking") return <Loading />
+  if (phase.kind === "checking")
+    return <Loading text={goingTo ? t("svGoingTo", "Indo para o servidor {nome}").replace("{nome}", goingTo) : null} />
+  if (phase.kind === "picking") return <Loading />
   if (phase.kind === "nickname") {
     const payload = phase.payload
     return <NicknameChoice soul={phase.soul} onDone={() => setPhase({ kind: "ready", payload })} />

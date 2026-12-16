@@ -17,8 +17,9 @@ import { archivo } from "../status/evo-skin"
 import { getConversations, type ChatLine, type ConversationRow, type DmMessage } from "../../data"
 import { cleanDraft, DIRECT_MAX, GLOBAL_MAX, type Line } from "./chat-logic"
 import { useDirectThread } from "./use-direct-thread"
+import { FriendServer } from "../servers/friend-server"
 
-export type ChatView = { tab: "global" } | { tab: "dms" } | { tab: "thread"; conversationId: string; title: string }
+export type ChatView = { tab: "global" } | { tab: "dms" } | { tab: "thread"; conversationId: string; title: string; peerId?: string | null }
 
 export interface ChatPanelProps {
   token: string | null
@@ -63,7 +64,7 @@ export default function ChatPanel(props: ChatPanelProps) {
         </div>
         <div id={panelId} role="tabpanel" aria-labelledby={view.tab === "global" ? "mm-chat-tab-global" : "mm-chat-tab-dms"} className="flex min-h-0 flex-1 flex-col">
           {view.tab === "global" && <GlobalTab lines={lines} onSend={onSendGlobal} onReport={onReport} onDirectTo={onDirectTo} />}
-          {view.tab === "dms" && <DmList token={token} onOpen={(c) => setView({ tab: "thread", conversationId: c.id, title: c.title })} />}
+          {view.tab === "dms" && <DmList token={token} onOpen={(c) => setView({ tab: "thread", conversationId: c.id, title: c.title, peerId: c.peerId })} />}
           {view.tab === "thread" && (
             <Thread
               key={view.conversationId}
@@ -74,6 +75,7 @@ export default function ChatPanel(props: ChatPanelProps) {
               errLabel={errLabel}
               conversationId={view.conversationId}
               title={view.title}
+              peerId={view.peerId}
               onBack={() => setView({ tab: "dms" })}
             />
           )}
@@ -240,7 +242,7 @@ function Failed({ text, onRetry }: { text: string; onRetry: () => void }) {
   )
 }
 
-function DmList({ token, onOpen }: { token: string | null; onOpen: (c: { id: string; title: string }) => void }) {
+function DmList({ token, onOpen }: { token: string | null; onOpen: (c: { id: string; title: string; peerId: string | null }) => void }) {
   const t = useTranslations("MeuMundo")
   const [rows, setRows] = useState<ConversationRow[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -277,7 +279,7 @@ function DmList({ token, onOpen }: { token: string | null; onOpen: (c: { id: str
           key={c.id}
           type="button"
           role="listitem"
-          onClick={() => onOpen({ id: c.id, title: c.title })}
+          onClick={() => onOpen({ id: c.id, title: c.title, peerId: c.peerId })}
           className="flex w-full items-center gap-3 rounded-none p-2 text-left"
           style={{ background: c.unread ? MM.card : "transparent", border: `1px solid ${c.unread ? MM.border : "transparent"}` }}
         >
@@ -309,6 +311,7 @@ function Thread({
   errLabel,
   conversationId,
   title,
+  peerId,
   onBack,
 }: {
   token: string | null
@@ -318,6 +321,7 @@ function Thread({
   errLabel: (e: string) => string
   conversationId: string
   title: string
+  peerId?: string | null
   onBack: () => void
 }) {
   const t = useTranslations("MeuMundo")
@@ -341,6 +345,7 @@ function Thread({
           {t("chOpenSite", "Abrir na Freelandoo")} <ExternalLink className="h-3 w-3" />
         </a>
       </div>
+      <FriendServer token={token} peerId={peerId} name={title} />
       {!actorId && actorFailed ? (
         <Failed text={t("ibLoadFail", "Não carregou agora.")} onRetry={onRetryActor} />
       ) : loadFailed ? (

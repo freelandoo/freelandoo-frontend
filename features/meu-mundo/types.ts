@@ -949,7 +949,8 @@ export interface VisitPublic {
 export interface VisitState {
   outgoing: VisitPublic | null
   incoming: VisitPublic[]
-  active: (VisitPublic & { role: "host" | "guest" }) | null
+  /** S8: `otherServer` = o outro lado está noutro servidor do jogo. */
+  active: (VisitPublic & { role: "host" | "guest"; otherServer?: OtherServer }) | null
   rules: { inviteTtlMs: number; disconnectGraceMs: number }
 }
 
@@ -1303,4 +1304,15 @@ export interface CharacterRankRecord {
   up?: boolean
   chance?: number
   at?: string
+}
+
+/** S8: servidor do jogo em que a outra pessoa está (visita, convite de visita). */
+export interface OtherServer {
+  id: string
+  nome: string
+  url: string | null
+  endpoint: string | null
+  situacao: string
+  precisa_convite: boolean
+  pode_entrar: boolean
 }

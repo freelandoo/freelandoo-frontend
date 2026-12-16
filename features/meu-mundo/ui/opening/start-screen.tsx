@@ -53,9 +53,11 @@ export interface StartScreenProps {
   onHeroChange: (active: CharacterSummary | null) => void
   /** Arte de cena do herói (banner), apagada no fundo; null = só o éter. */
   banner?: string | null
+  /** S9: título cosmético (ex.: "Bom vizinho"), já traduzido. */
+  title?: string | null
 }
 
-export function StartScreen({ done, total, hero, species, canLab, admin, onEnter, onExit, onHeroChange, banner = null }: StartScreenProps) {
+export function StartScreen({ done, total, hero, species, canLab, admin, onEnter, onExit, onHeroChange, banner = null, title = null }: StartScreenProps) {
   const t = useTranslations("MeuMundo")
   const [leaving, setLeaving] = useState(false)
   const [panel, setPanel] = useState<"lab" | "settings" | null>(null)
@@ -118,6 +120,11 @@ export function StartScreen({ done, total, hero, species, canLab, admin, onEnter
               {hero.name}
             </span>
             {species && <span className={s.whoSpecies}>{speciesName(species, t)}</span>}
+            {title && (
+              <span className={s.whoSpecies} data-title="">
+                {t("svTitleChip", "Título: {titulo}").replace("{titulo}", title)}
+              </span>
+            )}
           </div>
         )}
         <button type="button" className={s.primary} onClick={enter}>
