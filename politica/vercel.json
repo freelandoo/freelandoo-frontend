@@ -2,5 +2,5 @@
   "framework": "nextjs",
   "installCommand": "cd .. && npm ci",
   "buildCommand": "cd .. && npx next build politica",
-  "ignoreCommand": "cd .. && git diff --quiet HEAD^ HEAD -- politica/ features/simulador-3d/ 'app/(header-only)/politica/'"
+  "ignoreCommand": "sh ../scripts/vercel-ignore-zona.sh politica features/simulador-3d features/meu-mundo \"app/(header-only)/politica\""
 }
