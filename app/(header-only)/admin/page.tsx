@@ -63,6 +63,7 @@ const ADMIN_CARDS: (AdminCard & { section: Section })[] = [
   { section: "Conteúdo & Comunidade", href: "/administracao/meu-mundo-eventos", icon: Trophy, title: "Meu Mundo · eventos", body: "Liga e desliga os eventos: toda atividade paga a ficha de evento e a loja do evento abre dentro da Loja.", badge: "novo" },
   { section: "Conteúdo & Comunidade", href: "/administracao/meu-mundo-economia", icon: Trophy, title: "Meu Mundo · economia", body: "População real de personagens, moedas, runas e mercado (só números do banco) e os números de design por versão: engastes, afinidades, custos, desgaste, saque e mercado.", badge: "novo" },
   { section: "Conteúdo & Comunidade", href: "/administracao/meu-mundo-estatua", icon: Trophy, title: "Meu Mundo · estátuas", body: "Meta de néctar das estátuas no domingo (Raposas × Vampiros): base e litros por jogador ativo. A corrida de agora e se alguma estátua encheu.", badge: "novo" },
+  { section: "Conteúdo & Comunidade", href: "/administracao/meu-mundo/servidores", icon: Activity, title: "Meu Mundo · servidores", body: "Servidores do jogo: jogadores, CPU e eco de cada um, alerta acima de 90 % ou sem batimento; ligar, drenar, desligar (só vazio) e mudar as vagas.", badge: "novo" },
 
   { section: "Conteúdo & Comunidade", href: "/administracao/eventos", icon: Ticket, title: "Eventos · painel", body: "Fontes da agenda (ligar, intervalo, rodar agora), corridas e erros, cobertura por cidade, a mesma atração repetida (juntar), cancelados, cinemas e o botão dos avisos.", badge: "novo" },
 
