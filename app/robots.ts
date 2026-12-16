@@ -3,7 +3,7 @@
 // ⚠️ ESTE ARQUIVO SERVE TAMBÉM O DOMÍNIO DO CLIENTE. O `proxy.ts` exclui
 // `robots.txt` do matcher de propósito (reescrevê-lo daria HTML no lugar do
 // arquivo), então a requisição chega aqui crua — e, até esta correção, quem
-// pedia `ricardofogoes.com.br/robots.txt` recebia o NOSSO: com os Disallow de
+// pedia `cliente.com.br/robots.txt` recebia o NOSSO: com os Disallow de
 // rotas que não existem lá e, pior, apontando o sitemap para
 // `freelandoo.com.br/sitemap.xml`. Referência de sitemap entre domínios
 // diferentes é ignorada pelo buscador, então o site do cliente ficava sem mapa

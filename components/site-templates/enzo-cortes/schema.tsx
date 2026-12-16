@@ -196,7 +196,7 @@ export function WebSiteLd({ origin }: { origin: string }) {
  * Um serviço, na página dele.
  *
  * ⚠️ AQUI `offers` EXISTE — e é a diferença deste site para o tema irmão do
- * Ricardo, onde ele foi deixado de fora de propósito porque não havia preço
+ * tema anterior, onde ele foi deixado de fora de propósito porque não havia preço
  * informado. `offers` sem preço, ou com preço chutado, é pior que não
  * declarar oferta nenhuma; com o preço real, é o que faz o valor aparecer no
  * resultado de busca.

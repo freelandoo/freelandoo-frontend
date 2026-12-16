@@ -76,8 +76,8 @@ const pages = await load("pages")
 
 // ─── dados de exercício ──────────────────────────────────────────────────────
 const business = {
-  name: "Ricardo Fogões",
-  owner: "Ricardo",
+  name: "Marcos Fogões",
+  owner: "Marcos",
   whatsappNumber: "5519994957125",
   phoneE164: "+5519994957125",
   phoneDisplay: "(19) 99495-7125",
@@ -100,7 +100,7 @@ const data = {
 }
 
 const links = {
-  origin: "https://ricardofogoes.com.br",
+  origin: "https://cliente.com.br",
   communityId: "c1",
   home: "/",
   pageBase: "/pagina",
@@ -140,7 +140,7 @@ console.log("\n# a mensagem de cada página")
   check("sem a da página, a do site", lib.waMessageFor(data, "") === "Olá! Vim pelo site.")
   check(
     "sem nenhuma, uma frase com o nome do negócio — melhor que conversa em branco",
-    lib.waMessageFor({ ...data, waDefault: "" }, "").includes("Ricardo Fogões")
+    lib.waMessageFor({ ...data, waDefault: "" }, "").includes("Marcos Fogões")
   )
   check(
     "sem nome e sem padrão, vazio (e aí o link sai sem ?text=)",
@@ -187,8 +187,8 @@ console.log("\n# a cidade-sede")
 // ─── 6. a assinatura da marca ────────────────────────────────────────────────
 console.log("\n# a assinatura da marca")
 {
-  const duas = lib.brandLines("Ricardo Fogões")
-  check("primeira palavra em cima", duas.top === "Ricardo")
+  const duas = lib.brandLines("Marcos Fogões")
+  check("primeira palavra em cima", duas.top === "Marcos")
   check("o resto embaixo", duas.bottom === "Fogões")
   const tres = lib.brandLines("Oficina do Zé")
   check("três palavras: só a primeira sobe", tres.top === "Oficina" && tres.bottom === "do Zé")

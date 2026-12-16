@@ -162,12 +162,10 @@ const nextConfig = {
       // RH no domínio próprio rhclimatização.com.br (2026-11-13): o projeto deixou de ter basePath.
       { source: "/rh", destination: "https://xn--rhclimatizao-dcb9c.com.br", permanent: true },
       { source: "/rh/:path*", destination: "https://xn--rhclimatizao-dcb9c.com.br/:path*", permanent: true },
-      // MF Refrigeração no domínio próprio www.mfrefrigeracao.tec.br (2026-12-07): o serviço do Railway
-      // deixou de ter basePath. O domínio sem www aponta para a Vercel (registro.br não aceita CNAME
-      // na raiz e o Railway não tem IP fixo) e daqui segue para o www.
+      // MF Refrigeração no domínio próprio www.mfrefrigeracao.tec.br: o caminho antigo só redireciona. O site
+      // é o projeto próprio mf-refrigeracao na Vercel (16/12), que também atende o domínio sem www.
       { source: "/mf", destination: "https://www.mfrefrigeracao.tec.br", permanent: true },
       { source: "/mf/:path*", destination: "https://www.mfrefrigeracao.tec.br/:path*", permanent: true },
-      { source: "/:path*", has: [{ type: "host", value: "mfrefrigeracao.tec.br" }], destination: "https://www.mfrefrigeracao.tec.br/:path*", permanent: true },
     ]
   },
   async rewrites() {

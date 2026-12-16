@@ -82,7 +82,7 @@ async function fetchProfilesPage(offset: number, limit: number): Promise<SearchP
 /**
  * O mapa do site de UM cliente, servido no domínio dele.
  *
- * ⚠️ ESTE ARQUIVO RESPONDE TAMBÉM EM `ricardofogoes.com.br/sitemap.xml` — o
+ * ⚠️ ESTE ARQUIVO RESPONDE TAMBÉM EM `cliente.com.br/sitemap.xml` — o
  * `proxy.ts` exclui `sitemap.xml` do matcher, então o pedido chega aqui cru.
  * Até esta correção ele devolvia o mapa da PLATAFORMA: 107 URLs de
  * freelandoo.com.br e nenhuma do cliente. Submetido no Search Console do
