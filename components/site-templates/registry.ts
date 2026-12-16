@@ -34,13 +34,6 @@ import {
   type OficinaPage,
 } from "./oficina-local"
 import {
-  RicardoFogoesSite,
-  ricardoMetadata,
-  ricardoPageSlugs,
-  resolveRicardoPage,
-  type RicardoPage,
-} from "./ricardo-fogoes"
-import {
   EnzoCortesSite,
   enzoMetadata,
   enzoPageSlugs,
@@ -119,27 +112,10 @@ const OFICINA_LOCAL: TemplateEntry = {
 }
 
 /**
- * Tema AUTORAL, escrito para UM cliente: todo o conteúdo mora no código dele.
- *
- * ⚠️ Ele ignora `data` de propósito — o documento é `{}` (o `normalize` do
- * backend devolve vazio). Ligar qualquer entrada de dados aqui acrescentaria
- * conteúdo que o cliente não aprovou.
- */
-const RICARDO_FOGOES: TemplateEntry = {
-  slug: "ricardo-fogoes",
-  Site: ({ links, page }) =>
-    RicardoFogoesSite({ links, page: (page as RicardoPage | null) ?? null }),
-  resolvePage: (_data, slug) => resolveRicardoPage(slug),
-  metadata: ({ links, page }) =>
-    ricardoMetadata({ links, page: (page as RicardoPage | null) ?? null }),
-  pageSlugs: () => ricardoPageSlugs,
-}
-
-/**
  * Tema AUTORAL, escrito para UM cliente: barbearia no Jardim Pinheiros, em
  * São Bernardo do Campo.
  *
- * ⚠️ Ele ignora `data` de propósito, pela mesma razão do `ricardo-fogoes`: o
+ * ⚠️ Ele ignora `data` de propósito, como todo tema autoral: o
  * documento é `{}` (o `normalize` do backend devolve vazio) e a tabela de
  * preços que o site publica é a do CÓDIGO do tema. Alimentá-lo pelo documento
  * poria duas tabelas de preço na mesma página — a escrita e a gravada —, que
@@ -216,7 +192,6 @@ const PINKORACATS: TemplateEntry = {
 
 const TEMPLATES: Record<string, TemplateEntry> = {
   "oficina-local": OFICINA_LOCAL,
-  "ricardo-fogoes": RICARDO_FOGOES,
   "enzo-cortes": ENZO_CORTES,
   ecoluz: ECOLUZ,
   pinkoracats: PINKORACATS,

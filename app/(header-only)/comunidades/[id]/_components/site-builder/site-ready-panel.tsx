@@ -54,13 +54,7 @@ const TEMPLATE = "oficina-local"
  * e `src/utils/siteTemplates.js`). Um slug daqui que não exista lá é recusado
  * pelo backend — em voz alta, e não em silêncio.
  */
-const AUTORAIS: { slug: string; label: string; hint: string }[] = [
-  {
-    slug: "ricardo-fogoes",
-    label: "Ricardo Fogões",
-    hint: "15 páginas · conserto de fogões, Aguaí e região",
-  },
-]
+const AUTORAIS: { slug: string; label: string; hint: string }[] = []
 
 type Warning = { code: string; detail: string }
 

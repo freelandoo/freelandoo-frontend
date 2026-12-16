@@ -125,18 +125,8 @@ export type SiteTemplate =
       data: OficinaLocalData
     }
   /**
-   * Tema AUTORAL de um cliente: o conteúdo mora no código do tema, não no
-   * documento. `data` é `null` porque não há nada a gravar — e declarar
-   * assim é o que impede alguém de tentar alimentá-lo por fora achando que
-   * mudaria a página.
-   */
-  | {
-      slug: "ricardo-fogoes"
-      data: null
-    }
-  /**
-   * Tema AUTORAL de um cliente (barbearia, São Bernardo do Campo). Mesma
-   * natureza do `ricardo-fogoes`: todo o conteúdo — tabela de preços,
+   * Tema AUTORAL de um cliente (barbearia, São Bernardo do Campo). Tema
+   * autoral: todo o conteúdo — tabela de preços,
    * serviços, bairros, FAQ — mora no código do tema, e por isso `data` é
    * `null`. O `normalize` do backend devolve `{}` e nada é gravado.
    */
