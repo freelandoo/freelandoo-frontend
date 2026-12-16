@@ -185,7 +185,20 @@ const nextConfig = {
           { source: "/meu-mundo/:path*", destination: `${meuMundo}/meu-mundo/:path*` },
         ]
       : []
+    // Política é outro app (pasta politica/, rotas /politica/*, arquivos do Next em /politica-static),
+    // publicado à parte para não pesar no build daqui (separação PF6). Em beforeFiles de propósito:
+    // as páginas app/(header-only)/politica/* ainda existem aqui (a zona as reexporta até a PF11) e,
+    // com a env, quem responde é a zona. Sem a env nada muda: este app serve a Política como sempre.
+    const politica = process.env.POLITICA_ORIGIN?.trim().replace(/\/$/, "")
+    const politicaRewrites = politica
+      ? [
+          { source: "/politica", destination: `${politica}/politica` },
+          { source: "/politica/:path*", destination: `${politica}/politica/:path*` },
+          { source: "/politica-static/:path*", destination: `${politica}/politica-static/:path*` },
+        ]
+      : []
     return {
+      beforeFiles: politicaRewrites,
       afterFiles: [
         ...meuMundoRewrites,
         { source: "/api/:path*", destination: `${backend.replace(/\/$/, "")}/:path*` },

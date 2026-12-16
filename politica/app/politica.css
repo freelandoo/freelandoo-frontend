@@ -1,0 +1,9 @@
+/* Entrada de CSS da zona da Política (ver politica/next.config.mjs). Mesmo globals.css do site;
+ * os @source garantem que o Tailwind varra o que as páginas reexportadas usam, que mora fora
+ * desta pasta (mesmo cuidado da zona mundo/). */
+@import "../../app/globals.css";
+@source "../../app/(header-only)/politica";
+@source "../../features/simulador-3d";
+@source "../../components";
+@source "../../hooks";
+@source "../../lib";
