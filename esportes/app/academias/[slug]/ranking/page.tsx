@@ -1,3 +1,6 @@
-// Zona de Esportes: a página é a do site principal (app/(header-only)/academias/[slug]/ranking/page.tsx), reexportada.
-// Fica assim até a PF11 mover o arquivo de verdade para cá.
-export { default } from "@/app/(header-only)/academias/[slug]/ranking/page"
+import { AcademyRankingFull } from "./_components/academy-ranking-full"
+
+export default async function AcademyRankingPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  return <AcademyRankingFull slug={slug} />
+}

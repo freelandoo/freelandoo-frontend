@@ -186,9 +186,9 @@ const nextConfig = {
         ]
       : []
     // Política é outro app (pasta politica/, rotas /politica/*, arquivos do Next em /politica-static),
-    // publicado à parte para não pesar no build daqui (separação PF6). Em beforeFiles de propósito:
-    // as páginas app/(header-only)/politica/* ainda existem aqui (a zona as reexporta até a PF11) e,
-    // com a env, quem responde é a zona. Sem a env nada muda: este app serve a Política como sempre.
+    // publicado à parte para não pesar no build daqui (separação PF6). Desde a PF11 as páginas moram
+    // só na zona (politica/app/politica/*): sem a env, /politica dá 404 aqui. Voltar atrás = git revert
+    // do commit da PF11.
     const politica = process.env.POLITICA_ORIGIN?.trim().replace(/\/$/, "")
     const politicaRewrites = politica
       ? [
@@ -199,7 +199,8 @@ const nextConfig = {
       : []
     // Esportes (Fitness + academias) é outro app (pasta esportes/, rotas /esportes, /academias e
     // /academia com o endereço de hoje, arquivos do Next em /esportes-static), publicado à parte
-    // pelo mesmo motivo e do mesmo jeito da Política (separação PF7). Sem a env nada muda.
+    // pelo mesmo motivo e do mesmo jeito da Política (separação PF7). Desde a PF11 as páginas moram só
+    // na zona (esportes/app/*): sem a env essas rotas dão 404 aqui.
     const esportes = process.env.ESPORTES_ORIGIN?.trim().replace(/\/$/, "")
     const esportesRewrites = esportes
       ? ["esportes", "academias", "academia"].flatMap((r) => [

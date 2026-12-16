@@ -17,7 +17,7 @@ import { toast } from "sonner"
 import { Plus, Share2, Trophy } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { getStoredUser, getToken } from "@/lib/auth"
-import { AcademyFeed } from "@/app/(header-only)/academias/[slug]/_components/academy-feed"
+import { AcademyFeed } from "@/esportes/app/academias/[slug]/_components/academy-feed"
 import { BTN_DARK, BTN_GOLD } from "./fitness-ui"
 
 const MediaComposer = dynamic(

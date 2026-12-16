@@ -13,7 +13,7 @@ const fs = require("fs")
 const path = require("path")
 
 const ROOT = path.join(__dirname, "..")
-const SCAN_DIRS = ["app", "components"]
+const SCAN_DIRS = ["app", "components", "politica/app", "esportes/app"]
 
 // Diretórios/arquivos fora de escopo de tradução.
 const EXCLUDE_RE = [

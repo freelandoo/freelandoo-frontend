@@ -1,4 +1,24 @@
-// Zona de Esportes: a página é a do site principal (app/(header-only)/academia/[slug]/primeiro-acesso/page.tsx), reexportada.
-// Fica assim até a PF11 mover o arquivo de verdade para cá.
-export { metadata } from "@/app/(header-only)/academia/[slug]/primeiro-acesso/page"
-export { default } from "@/app/(header-only)/academia/[slug]/primeiro-acesso/page"
+import type { Metadata } from "next"
+import { Suspense } from "react"
+import { Loader2 } from "lucide-react"
+import { FirstAccessContent } from "./first-access-content"
+
+// Link pessoal de primeiro acesso (vem no WhatsApp da academia): nunca indexar.
+export const metadata: Metadata = {
+  title: "Primeiro acesso",
+  robots: { index: false, follow: false },
+}
+
+export default function AcademyFirstAccessPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="fl-root fl-paper-texture flex min-h-[100dvh] items-center justify-center">
+          <Loader2 className="h-9 w-9 animate-spin text-[#F2B705]" aria-hidden />
+        </div>
+      }
+    >
+      <FirstAccessContent />
+    </Suspense>
+  )
+}

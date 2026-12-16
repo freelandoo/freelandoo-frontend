@@ -1,3 +1,6 @@
-// Zona de Esportes: a página é a do site principal (app/(header-only)/academias/[slug]/membros/page.tsx), reexportada.
-// Fica assim até a PF11 mover o arquivo de verdade para cá.
-export { default } from "@/app/(header-only)/academias/[slug]/membros/page"
+import { AcademyMembersView } from "./_components/academy-members-view"
+
+export default async function AcademyMembersPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  return <AcademyMembersView slug={slug} />
+}

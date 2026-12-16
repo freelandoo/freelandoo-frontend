@@ -24,7 +24,7 @@ import { toast } from "sonner"
 import { ArrowLeft, ArrowRight, Dumbbell, Loader2, MapPin, Plus, Search, Users, X } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { getToken } from "@/lib/auth"
-import { FitnessShell } from "@/app/(header-only)/esportes/_components/fitness-shell"
+import { FitnessShell } from "@/esportes/app/esportes/_components/fitness-shell"
 import {
   BANNER_LAYERS,
   BTN_DARK,
@@ -36,7 +36,7 @@ import {
   PANEL,
   StateBox,
   initialsOf,
-} from "@/app/(header-only)/esportes/_components/fitness-ui"
+} from "@/esportes/app/esportes/_components/fitness-ui"
 
 type Academy = {
   id_academy: string

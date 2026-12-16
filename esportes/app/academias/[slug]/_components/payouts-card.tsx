@@ -22,9 +22,9 @@ import { Banknote, CheckCircle2, Loader2, Pencil, Wallet, XCircle } from "lucide
 import { getToken } from "@/lib/auth"
 import { useLocale, useTranslations } from "@/components/i18n/I18nProvider"
 import { BTN_DARK, BTN_GOLD, H_SECTION, PANEL } from "./academy-ui"
-import { INPUT } from "@/app/(header-only)/esportes/_components/fitness-ui"
-import { SP, TX } from "@/app/(header-only)/esportes/_components/ui/sp-tokens"
-import { CountUp, Reveal } from "@/app/(header-only)/esportes/_components/ui/motion-kit"
+import { INPUT } from "@/esportes/app/esportes/_components/fitness-ui"
+import { SP, TX } from "@/esportes/app/esportes/_components/ui/sp-tokens"
+import { CountUp, Reveal } from "@/esportes/app/esportes/_components/ui/motion-kit"
 
 type Account = {
   pix_key_type: string

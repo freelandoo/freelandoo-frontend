@@ -2,5 +2,5 @@
   "framework": "nextjs",
   "installCommand": "cd .. && npm ci",
   "buildCommand": "cd .. && npx next build esportes",
-  "ignoreCommand": "sh ../scripts/vercel-ignore-zona.sh esportes \"app/(header-only)/esportes\" \"app/(header-only)/academias\" \"app/(header-only)/academia\" \"app/(header-only)/comunidades\" \"app/(header-only)/wallet\""
+  "ignoreCommand": "sh ../scripts/vercel-ignore-zona.sh esportes \"app/(header-only)/comunidades\" \"app/(header-only)/wallet\""
 }

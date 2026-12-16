@@ -2,14 +2,14 @@
 //
 // Por quê: a Política (portal + simulador 3D, ~21 mil linhas) pesa no build do principal. Mesmo molde
 // da zona mundo/, com UMA diferença de propósito: aqui não há `basePath`. As páginas desta zona
-// reexportam as do principal (app/(header-only)/politica/*), que usam <Link href="/politica/...">
+// (só aqui desde a PF11; antes moravam em app/(header-only)/politica/*) usam <Link href="/politica/...">
 // e router.push("/politica/..."); com basePath "/politica" esses links virariam
 // "/politica/politica/...". Então as rotas moram em app/politica/* e só os arquivos do Next saem por
 // `assetPrefix` "/politica-static" (o padrão de multi-zones da documentação do Next).
 //
 // Como continua parecendo um site só: o principal repassa `/politica`, `/politica/*` e
 // `/politica-static/*` para cá (rewrite beforeFiles em next.config.mjs da raiz, env POLITICA_ORIGIN).
-// Sem a env o principal serve as próprias páginas, como sempre. Mesmo domínio: login
+// Sem a env essas rotas dão 404 no principal (as páginas só existem aqui). Mesmo domínio: login
 // (localStorage), `/api/*`, `/_next/image` e os arquivos de public/ (simulador-3d, ícones) seguem
 // saindo do principal.
 //

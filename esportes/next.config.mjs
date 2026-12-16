@@ -2,15 +2,15 @@
 // à parte do site principal.
 //
 // Por quê: Fitness (~10 mil linhas de front) pesa no build do principal. Mesmo molde da zona
-// politica/ (separação PF7): sem `basePath`, porque as páginas desta zona reexportam as do principal
-// (app/(header-only)/{esportes,academias,academia}/*), que usam <Link href="/esportes/...">,
+// politica/ (separação PF7): sem `basePath`, porque as páginas desta zona (só aqui desde a PF11;
+// antes em app/(header-only)/{esportes,academias,academia}/*) usam <Link href="/esportes/...">,
 // "/academias/..." e "/academia/..."; com basePath esses links quebrariam. Então as rotas moram em
 // app/{esportes,academias,academia}/* com o mesmo endereço de hoje e só os arquivos do Next saem
 // por `assetPrefix` "/esportes-static" (padrão de multi-zones da documentação do Next).
 //
 // Como continua parecendo um site só: o principal repassa `/esportes`, `/academias`, `/academia`
 // (com e sem subcaminho) e `/esportes-static/*` para cá (rewrite beforeFiles em next.config.mjs da
-// raiz, env ESPORTES_ORIGIN). Sem a env o principal serve as próprias páginas, como sempre. Mesmo
+// raiz, env ESPORTES_ORIGIN). Sem a env essas rotas dão 404 no principal (as páginas só existem aqui). Mesmo
 // domínio: login (localStorage), `/api/*`, `/_next/image` e os arquivos de public/ seguem saindo
 // do principal.
 //
