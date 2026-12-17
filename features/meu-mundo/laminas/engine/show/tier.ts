@@ -6,7 +6,8 @@
 //   degrau 0  < 2.000   só o chão: fumaça pequena, faísca, número na cor do golpe, tremor leve
 //   degrau 1  2.000+    + clarão no alvo, fumaça maior
 //   degrau 2  5.000+    + lampejo em cruz, mais brilho (bloom), tremor médio
-//   degrau 3  10.000+   máximo: cenário escurece, bloom cheio, número maior, tremor forte
+//   degrau 3  10.000+   máximo: cenário escurece LEVE no Poder, bloom cheio, número maior, tremor forte
+// 17/12 (o Alex reprovou): nada de tingir a tela; o escuro é leve, neutro e só na hora do Poder.
 // Cada camada declara o degrau mínimo em `SHOW_MIN`; dentro do degrau a força sobe suave (`k`).
 // Só desenho: o degrau nunca muda dano, alcance nem recarga.
 
@@ -25,7 +26,7 @@ export const SHOW_MIN = {
   flare: 1,
   /** Lampejo em cruz por cima do clarão (habilidade, crítico, Poder). */
   cross: 2,
-  /** Cenário escurecendo no golpe forte e no Poder. */
+  /** Cenário escurecendo (leve) na hora do Poder. */
   dim: 3,
 } as const
 export type ShowLayer = keyof typeof SHOW_MIN
@@ -57,8 +58,14 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 /** Valor que sobe pela escada (de `lo` no Poder 0 até `hi` no máximo). */
 export const byTier = (t: ShowTier, lo: number, hi: number) => lerp(lo, hi, t.all)
 
-/** Força da camada de brilho da luta (a GlowLayer já era 0,5 para todos: nunca abaixo disso; máximo 0,65). */
-export const glowOf = (t: ShowTier) => byTier(t, 0.5, 0.65)
+/** Força da camada de brilho da luta (a GlowLayer já era 0,5 para todos: nunca abaixo disso; máximo 0,56). */
+export const glowOf = (t: ShowTier) => byTier(t, 0.5, 0.56)
+/** No Poder a camada de brilho baixa para isto (× glowOf): os acertos empilhados estouravam em branco. */
+export const GLOW_ULT = 0.3
+/** Quanto o mundo fica na hora do Poder (0,78 = 22% mais escuro: leve, para o poder brilhar). */
+export const DIM_POWER = 0.78
+/** Quadro de anime de quem é da onda: escuro neutro (antes a cor do golpe cobria a tela inteira de vinho). */
+export const SHOW_FRAME = "#0b0b10"
 /** Multiplica tremor e parada (degrau 0 = leve; máximo = a tabela cheia). */
 export const feelOf = (t: ShowTier) => byTier(t, 0.45, 1)
 /** Multiplica o tamanho da fumaça e o número de baforadas. */

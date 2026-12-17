@@ -36,6 +36,8 @@ export function isGlowFx(mat: Material | null | undefined): boolean {
 export interface FightGlow {
   /** Quantas malhas de efeito entraram (prova no harness). */
   readonly count: number
+  /** Multiplica a força da camada (1 = a do degrau). */
+  scale: (f: number) => void
   dispose: () => void
 }
 
@@ -44,6 +46,7 @@ export function fightGlow(scene: Scene, intensity: number): FightGlow | null {
   const g = scene.getGlowLayerByName("vfx-glow") as GlowLayer | null
   if (!g) return null
   g.intensity = intensity
+  let lastF = 1
   const seen = new WeakSet<AbstractMesh>()
   let count = 0
   const take = (m: AbstractMesh) => {
@@ -80,6 +83,11 @@ export function fightGlow(scene: Scene, intensity: number): FightGlow | null {
   return {
     get count() {
       return count
+    },
+    scale(f: number) {
+      if (f === lastF) return
+      lastF = f
+      g.intensity = intensity * f
     },
     dispose() {
       scene.onNewMeshAddedObservable.remove(add)
