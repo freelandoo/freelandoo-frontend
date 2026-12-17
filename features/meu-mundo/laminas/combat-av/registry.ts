@@ -12,6 +12,7 @@ import { GOLEM_KIT } from "./kits/golem"
 import { VAMPIRO_SHOW_BODIES, vampiroAdultoKit } from "./kits/vampiro-adulto"
 import { BRASA_SHOW_BODIES, brasaKit } from "./kits/brasa"
 import { ROCHEDO_SHOW_BODIES, rochedoKit } from "./kits/rochedo"
+import { RAPOSA_SHOW_BODIES, raposaKit } from "./kits/raposa"
 
 const HAND: AvKit[] = [ZEPHYRA_KIT, GOLEM_KIT]
 
@@ -25,6 +26,8 @@ export function avKitOf(body: string | null | undefined, arch: AvArch | null): A
   if (BRASA_SHOW_BODIES.includes(b)) return brasaKit(b, arch)
   // 17/12 ("Começa o Rochedo"): a linha Rochedo com as peças dela
   if (ROCHEDO_SHOW_BODIES.includes(b)) return rochedoKit(b, arch)
+  // 17/12 ("sim vamos la"): a raposa da classe base com as peças dela
+  if (RAPOSA_SHOW_BODIES.includes(b)) return raposaKit(b, arch)
   return familyKit(b, arch)
 }
 
