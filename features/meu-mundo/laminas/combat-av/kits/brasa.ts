@@ -266,7 +266,10 @@ function brasaDash(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-brasa-dash")
   const { scene } = ctx
   const H = () => heightOf(ctx)
-  const imps = new Solids(k, URL.imp, 6, "av-brasa-imp", { rim: RIM, rimGain: 1.1, grain: "fx_flame", vein: [2, 3.6] })
+  const imps = new Solids(k, URL.imp, 6, "av-brasa-imp", { rim: RIM, rimGain: 2.0, grain: "fx_flame", vein: [3.2, 5.6] })
+  // adversário (cast/impact trazem aim): os demoninhos olham para ele e, no fim, são atirados nele
+  const foe = new Vector3()
+  let foeOn = false
   const trail = k.part(taperStrip(scene, "av-brasa-dtrail", 0.03, 1.5), "ribbon", RAMP, { tex: k.tex("fx_flame", true), scroll: [-4, 0], tile: [3, 1], noise: 0.55, taper: 0.06, gain: 1.1 }, null)
   const wake = k.part(taperStrip(scene, "av-brasa-wake", 0.02, 1.1), "ribbon", PINK, { tex: k.tex("fx_flame", true), scroll: [-6, 0], tile: [3, 1], noise: 0.55, taper: 0.06, gain: 0.8 }, null)
   const gusts = new Gusts(k, "av-brasa-dgust", RIM, EMBER, 8)
@@ -324,6 +327,8 @@ function brasaDash(ctx: AvContext): SkillFx {
         dropped = 0
         side = 1
         yaw = a.facing
+        foeOn = !!a.aim
+        if (a.aim) foe.copyFrom(a.aim)
         start.copyFrom(a.at)
         at.copyFrom(a.at)
         trail.mesh.setEnabled(true)
@@ -335,6 +340,16 @@ function brasaDash(ctx: AvContext): SkillFx {
         on = false
         fadeT = 0
         gusts.fire(at.x, at.z, 5.4)
+        fog.fire(tmp.set(at.x, 0.3, at.z), 10)
+        if (a.aim) {
+          foeOn = true
+          foe.copyFrom(a.aim)
+        }
+        // depois da fumaça, cada demoninho é atirado no adversário, um atrás do outro
+        if (foeOn) {
+          let n = 0
+          for (const p of imps.items) if (p.on && p.spin !== 3) p.hold = 0.35 + n++ * 0.12
+        }
         chips.fire(tmp.set(at.x, 0.8, at.z), 20)
         motes.fire(tmp.set(at.x, 0.5, at.z), 30)
         if (m === "impact") ctx.shake(0.22)
@@ -363,7 +378,7 @@ function brasaDash(ctx: AvContext): SkillFx {
         const u = clamp01((fadeT - 0.5) / 1.2)
         trail.m.set(t, 1, 0.9 * (1 - u * 0.5), u, 1.05, 0)
         wake.m.set(t, 1, 0.55 * (1 - u), u, 1.05, 0)
-        if (u >= 1) {
+        if (u >= 1 && !imps.items.some((q) => q.on)) {
           trail.mesh.setEnabled(false)
           wake.mesh.setEnabled(false)
           fadeT = -1
@@ -374,6 +389,31 @@ function brasaDash(ctx: AvContext): SkillFx {
       for (const p of imps.items) {
         if (!p.on) continue
         p.t += dt
+        if (p.spin === 3) {
+          // voando contra o adversário (acelera, arco curto) e estoura nele
+          const u = clamp01(p.t / 0.3)
+          const ty = H() * 0.55
+          const k2 = u * u
+          p.node.position.set(p.base.x + (foe.x - p.base.x) * k2, p.base.y + (ty - p.base.y) * k2 + Math.sin(u * Math.PI) * 0.5, p.base.z + (foe.z - p.base.z) * k2)
+          p.node.rotation.set(-0.5, Math.atan2(foe.x - p.base.x, foe.z - p.base.z) + FACE.imp, 0)
+          motes.fire(tmp.copyFrom(p.node.position), 2)
+          if (u >= 1) {
+            chips.fire(tmp.set(foe.x, ty, foe.z), 14)
+            fog.fire(tmp.set(foe.x, ty * 0.6, foe.z), 4)
+            gusts.fire(foe.x, foe.z, 2.4)
+            ctx.shake(0.12)
+            imps.hide(p)
+          } else alive = true
+          continue
+        }
+        if (p.hold >= 0 && fadeT >= p.hold) {
+          p.base.copyFrom(p.node.position)
+          p.spin = 3
+          p.t = 0
+          fog.fire(tmp.set(p.base.x, 0.3, p.base.z), 3)
+          alive = true
+          continue
+        }
         // 0–0,22 s brota agachado; 0,35–1,15 s PULA para a frente (parábola) batendo as asas; cai e afunda
         const rise = backOut(clamp01(p.t / 0.22))
         const crouch = p.t < 0.35 ? 1 - 0.18 * Math.sin(clamp01((p.t - 0.18) / 0.17) * Math.PI) : 1
@@ -392,12 +432,15 @@ function brasaDash(ctx: AvContext): SkillFx {
           gusts.fire(lx, lz, 3.2)
           fog.fire(tmp.set(lx, 0.2, lz), 3)
         }
-        const sink = clamp01((p.t - 1.25 - p.seed * 0.2) / 0.5)
+        // com adversário eles ficam (esperam ser atirados); sem, afundam como antes
+        const sink = foeOn ? 0 : clamp01((p.t - 1.25 - p.seed * 0.2) / 0.5)
         const s = Math.max(0.001, rise * (1 - ease(sink)) * p.size)
         p.node.scaling.set(s, s * crouch, s)
         p.node.position.set(lx, hop - sink * p.size * 0.6, lz)
         // olha para a frente do caminho, inclina no pulo e bate as asas (balanço rápido)
-        p.node.rotation.set(-0.5 * Math.sin(j * Math.PI) + Math.sin(t * 22 + p.seed * 7) * 0.06 * (j > 0 && j < 1 ? 1 : 0), p.yaw + FACE.imp, p.roll * 0.12)
+        // de frente para o adversário (sem adversário, para a frente do caminho)
+        const look = foeOn ? Math.atan2(foe.x - lx, foe.z - lz) : p.yaw
+        p.node.rotation.set(-0.5 * Math.sin(j * Math.PI) + Math.sin(t * 22 + p.seed * 7) * 0.06 * (j > 0 && j < 1 ? 1 : 0), look + FACE.imp, p.roll * 0.12)
         if (sink >= 1) imps.hide(p)
         else {
           alive = true
@@ -639,8 +682,8 @@ function brasaUlt(ctx: AvContext): SkillFx {
   }
   const handNow = () => {
     handOf(ctx, hero, facing, hand)
-    hand.x += Math.sin(facing) * 0.35
-    hand.z += Math.cos(facing) * 0.35
+    hand.x += Math.sin(facing) * 0.22
+    hand.z += Math.cos(facing) * 0.22
     return hand
   }
 
@@ -688,8 +731,9 @@ function brasaUlt(ctx: AvContext): SkillFx {
       if (m === "cast") {
         facing = a.facing
         hero.copyFrom(a.at)
-        const d = a.aim ? Math.min(7.5, Math.max(5.5, Math.hypot(a.aim.x - a.at.x, a.aim.z - a.at.z))) : 6
-        at.set(a.at.x + Math.sin(facing) * d, 0, a.at.z + Math.cos(facing) * d)
+        // o pentagrama do chão nasce BEM embaixo dos pés do adversário
+        if (a.aim) at.set(a.aim.x, 0, a.aim.z)
+        else at.set(a.at.x + Math.sin(facing) * 6, 0, a.at.z + Math.cos(facing) * 6)
         rt = 0
         boom = false
         gust2 = false
@@ -724,7 +768,8 @@ function brasaUlt(ctx: AvContext): SkillFx {
         handSigil.mesh.position.copyFrom(handNow())
         // virado ~30° para o lado da câmera do close (de perfil ele sumia num risco)
         handSigil.mesh.rotation.set(0, facing + 0.55, rt * 4.5)
-        handSigil.mesh.scaling.setAll((0.8 + 1.9 * backOut(hu)) * (1 + hOut * 0.6))
+        // pequeno, do tamanho da cabeça (um pouco maior), colado na mão (Alex 17/12)
+        handSigil.mesh.scaling.setAll(H() * 0.38 * (0.35 + 0.65 * backOut(hu)) * (1 + hOut * 0.3))
         handSigil.m.set(t, hu, 1 - hOut, hOut * 0.8)
         spark -= dt
         if (spark <= 0 && hOut < 1) {
@@ -737,7 +782,7 @@ function brasaUlt(ctx: AvContext): SkillFx {
         if (!floorSigil.mesh.isEnabled()) floorSigil.mesh.setEnabled(true)
         const fu = clamp01((rt - 0.85) / 0.35)
         const out = clamp01((rt - 3.3) / 0.7)
-        floorSigil.mesh.scaling.setAll(6.4)
+        floorSigil.mesh.scaling.setAll(H() * 1.35)
         floorSigil.mesh.rotation.y = -rt * 0.6
         floorSigil.m.set(t, fu, 0.9 * (1 - out), out)
         if (out >= 1) floorSigil.mesh.setEnabled(false)
@@ -771,7 +816,9 @@ function brasaUlt(ctx: AvContext): SkillFx {
           fog.fire(tmp.set(q.base.x, 0.3, q.base.z), 8)
         })
         const roar = Math.sin(clamp01((p.t - 0.4) / 0.5) * Math.PI)
-        p.node.rotation.set(-0.15 * roar, p.yaw + FACE.skull + Math.sin(t * 1.4) * 0.08, 0)
+        // depois de subir, a cabeça GIRA no próprio eixo (Alex 17/12)
+        const turn = Math.max(0, p.t - 0.6) * 2.6 * ease(clamp01((p.t - 0.6) / 0.4))
+        p.node.rotation.set(-0.15 * roar, p.yaw + FACE.skull + turn, 0)
         p.node.position.set(p.base.x, -p.size * 0.8 * (1 - ease(clamp01(p.t / 0.7))) + H() * 0.2 + Math.sin(t * 2.2) * 0.06, p.base.z)
         puff -= dt
         if (puff <= 0 && p.out === 0 && p.t > 0.3) {
@@ -832,7 +879,7 @@ export function brasaKit(body: string, arch: AvArch): AvKit {
   const base = familyKit(body, arch)
   const s = base.skills
   if (s.slash) s.slash = { ...s.slash, fx: brasaSlash }
-  if (s.dash) s.dash = { ...s.dash, fx: brasaDash }
+  if (s.dash) s.dash = { ...s.dash, fx: brasaDash, drip: { wait: 0.75, every: 0.12, parts: 5 } }
   if (s.shield) s.shield = { ...s.shield, fx: brasaShield }
   if (s.ult) s.ult = { ...s.ult, fx: brasaUlt, own: { camera: ULT_CAMERA }, body: { clip: "RCast", from: 0, to: 1 }, kimodo: undefined }
   return { ...base, id: `${body}-show:${arch}`, textures: [...new Set([...base.textures, "fx_ripple", "fx_flame", "gl_cracks"])] }

@@ -1440,11 +1440,25 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   }
   // Show na luta (17/12, ordem do Alex): o dano do Poder entra em parcelas (100, 200, 150…) enquanto o efeito gira,
   // e a barra do oponente desce junto. Só na tela: a regra continua com o mesmo acerto e o mesmo total.
-  type Drip = { id: number; parts: number[]; at: Vector3; wait: number; left: number; total: number; pal: Pal; tier: ShowTier }
+  type Drip = { id: number; parts: number[]; at: Vector3; wait: number; every: number; left: number; total: number; pal: Pal; tier: ShowTier }
+  // adversário vivo mais perto (o efeito mira nele: Investida do Brasa atira os demoninhos)
+  const nearFoe = (x: number, z: number) => {
+    let best = 12
+    let out: Vector3 | null = null
+    for (const m of fight.mobs) {
+      if (m.hp <= 0) continue
+      const d = Math.hypot(m.x - x, m.z - z)
+      if (d < best) {
+        best = d
+        out = new Vector3(m.x, 0, m.z)
+      }
+    }
+    return out
+  }
   const drips: Drip[] = []
   const dripLeft = (id: number) => drips.reduce((a, d) => a + (d.id === id ? d.left : 0), 0)
-  const splitDmg = (total: number) => {
-    const n = Math.max(1, Math.min(10, total))
+  const splitDmg = (total: number, most = 10) => {
+    const n = Math.max(1, Math.min(most, total))
     const w = Array.from({ length: n }, () => 0.6 + Math.random() * 0.8)
     const sum = w.reduce((a, b) => a + b, 0)
     const parts = w.map((x) => Math.max(1, Math.round((x / sum) * total)))
@@ -1464,7 +1478,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       const v = d.parts.shift()
       if (v != null) {
         d.left -= v
-        d.wait = 0.17
+        d.wait = d.every
         showPop(d.at.add(new Vector3((Math.random() - 0.5) * 1.4, Math.random() * 1.2, (Math.random() - 0.5) * 1.4)), String(v), d.pal, "skill", 26, d.tier)
       } else {
         showPop(d.at.add(new Vector3(0, 1.4, 0)), String(d.total), d.pal, "ult", 40, d.tier)
@@ -1842,7 +1856,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
               if (seg) hero.boxeAct(seg.clip as BoxeClip, seg.dur ?? SKILLS.dash.dur, seg.from, seg.to)
               else if (moves) hero.boxeAct(moves.dodge.clip, SKILLS.dash.dur, moves.dodge.from, moves.dodge.to)
               else hero.boxeAct("BDodge", SKILLS.dash.dur, 0, 0.49)
-              av.mark("dash", "cast", { at: feet, facing: fight.me.facing })
+              av.mark("dash", "cast", { at: feet, facing: fight.me.facing, aim: nearFoe(feet.x, feet.z) })
               if (!av.hasSound("dash", "cast") && !smp.dash()) {
                 audio.dash()
                 sfx.family(strike, "dash")
@@ -1957,7 +1971,9 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             }
             // Show na luta: o número na cor de quem bate, nasce grande no impacto e encolhe até o alvo
             if (showHero) {
-              if (e.src === "ult") drips.push({ id: e.id, parts: splitDmg(e.dmg), at: at.clone(), wait: 0.25, left: e.dmg, total: e.dmg, pal, tier: heroTier })
+              const dashDrip = e.src === "skill" && fight.me.state === "skill" && fight.me.skill === "dash" ? av?.kit.skills.dash?.drip : undefined
+              if (e.src === "ult") drips.push({ id: e.id, parts: splitDmg(e.dmg), at: at.clone(), wait: 0.25, every: 0.17, left: e.dmg, total: e.dmg, pal, tier: heroTier })
+              else if (dashDrip) drips.push({ id: e.id, parts: splitDmg(e.dmg, dashDrip.parts), at: at.clone(), wait: dashDrip.wait, every: dashDrip.every, left: e.dmg, total: e.dmg, pal, tier: heroTier })
               else if (e.src === "skill") showPop(at.add(new Vector3(0, 0.5, 0)), String(e.dmg), pal, "skill", 24, heroTier)
               else showPop(at.add(new Vector3(0, 0.5, 0)), e.rank >= 2 ? `${RANKS[e.rank]} ${e.dmg}` : String(e.dmg), pal, e.rank >= 2 ? "crit" : "basic", RANK_SIZE[e.rank], heroTier)
             } else if (e.src === "ult") pop(at.add(new Vector3(0, 0.7, 0)), String(e.dmg), ULT_NUM, 24, 3)
@@ -2376,7 +2392,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     const dashing = p.state === "skill" && p.skill === "dash"
     const avDash = av && avOn("dash")
     if (!dashing && wasDashing) {
-      if (av && avDash) av.mark("dash", "impact", { at: new Vector3(p.x, 0, p.z), facing: p.facing })
+      if (av && avDash) av.mark("dash", "impact", { at: new Vector3(p.x, 0, p.z), facing: p.facing, aim: nearFoe(p.x, p.z) })
       else skillFx.dashEnd(new Vector3(p.x, 0, p.z))
     }
     wasDashing = dashing

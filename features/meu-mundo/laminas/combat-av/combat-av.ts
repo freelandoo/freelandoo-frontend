@@ -93,6 +93,8 @@ export interface SkillAv {
    * vem daqui (AbilityDirector, mistura sobre a câmera do jogo; o "calmo" zera).
    */
   own?: { camera: CamKey[]; time?: TimeKey[]; closeUntil?: number }
+  /** Show na luta: o número do dano sai em parcelas (efeito que acerta várias vezes) — espera, intervalo e quantas. Só na tela. */
+  drip?: { wait: number; every: number; parts: number }
 }
 
 export interface AvContext {
