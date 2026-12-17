@@ -592,12 +592,14 @@ function brasaShield(ctx: AvContext): SkillFx {
 // como uma jaula, arcos em espiral finos→grossos sobem. A tela escurece um pouco; câmera atrás e acima.
 
 // o Brasa adulto tem ~2,9 m: a câmera sobe e vai para o lado para ele não tampar o que nasce à frente
+// Ordem do Alex (17/12): levanta a mão, pentagrama girando na frente dela com a câmera PERTO dele; depois a câmera
+// volta para o oponente, onde o pentagrama do chão acende e o chifrudo sobe com as rodas girando.
 const ULT_CAMERA: CamKey[] = [
-  { t: 0, yaw: 34, dist: 3.6, high: 1.3, look: 0.9, lead: 0.4, fov: 0.95 },
-  { t: 0.5, yaw: 48, dist: 6.0, high: 2.4, look: 0.6, lead: 3.4, fov: 1.04 },
-  { t: 0.9, yaw: 55, dist: 8.4, high: 3.2, look: 0.45, lead: 6.0, fov: 1.1 },
-  { t: 2.6, yaw: 46, dist: 8.8, high: 3.3, look: 0.45, lead: 6.0, fov: 1.1 },
-  { t: 3.1, yaw: 0, dist: 3.8, high: 1.0, look: 0.5, lead: 2, fov: 0.92 },
+  { t: 0, yaw: 68, dist: 2.7, high: 1.15, look: 0.85, lead: 1.0, fov: 0.9 },
+  { t: 0.7, yaw: 74, dist: 2.2, high: 1.1, look: 0.85, lead: 1.1, fov: 0.86 },
+  { t: 1.0, yaw: 32, dist: 7.0, high: 2.2, look: 0.55, lead: 6.2, fov: 1.05 },
+  { t: 2.9, yaw: 40, dist: 7.6, high: 2.5, look: 0.55, lead: 6.2, fov: 1.08 },
+  { t: 3.5, yaw: 0, dist: 3.8, high: 1.0, look: 0.5, lead: 2, fov: 0.92 },
 ]
 
 function brasaUlt(ctx: AvContext): SkillFx {
@@ -607,10 +609,10 @@ function brasaUlt(ctx: AvContext): SkillFx {
   const skull = new Solids(k, URL.skull, 1, "av-brasa-skull", { rim: RIM, rimGain: 2.2, grain: "fx_flame", vein: [3.4, 6] })
   const claws = new Solids(k, URL.claw, 6, "av-brasa-uclaw", { rim: RIM, rimGain: 1.25, grain: "fx_flame", vein: [1.6, 3.4] })
   const wheels = new Solids(k, URL.wheel, 4, "av-brasa-uwheel", { rim: RIM, rimGain: 1.3, grain: "fx_flame", vein: [1.8, 3.6], spiral: true })
-  const hTex = sigilTex(scene, "av-brasa-hsig", tier === "low" ? 256 : 512, "horns")
+  const hTex = sigilTex(scene, "av-brasa-hsig", tier === "low" ? 256 : 512, "pentagram")
   const fTex = sigilTex(scene, "av-brasa-fsig", tier === "low" ? 512 : 1024, "pentagram")
   k.texs.push(hTex, fTex)
-  const handSigil = k.part(quadMesh(scene, "av-brasa-hsigil", 1, true), "radial", RIM, { tex: hTex, noise: 0.1, gain: 1.7, ring: 0.06 }, null)
+  const handSigil = k.part(quadMesh(scene, "av-brasa-hsigil", 1, true), "radial", RAMP, { tex: hTex, noise: 0.1, gain: 2.0, ring: 0.06 }, null)
   const floorSigil = k.part(quadMesh(scene, "av-brasa-fsigil", 1), "radial", PINK, { tex: fTex, noise: 0.1, gain: 1.3, ring: 0.04 }, null)
   const spirals = [0, 1].map((i) => k.part(taperArc(scene, `av-brasa-uspiral-${i}`, 2.1 + i * 0.4, 4.2, 0.04, 0.75), "ribbon", i ? PINK : RAMP, { tex: k.tex("fx_flame", true), scroll: [-1.2, 0], noise: 0.4, taper: 0.06, gain: 1.0 }, null))
   const chips = shards(k, "chips", 60, EMBER)
@@ -626,6 +628,7 @@ function brasaUlt(ctx: AvContext): SkillFx {
   let t = 0
   let rt = -1
   let boom = false
+  let gust2 = false
   let dimK = 1
   let spark = 0
   let puff = 0
@@ -645,8 +648,8 @@ function brasaUlt(ctx: AvContext): SkillFx {
     boom = true
     const p = skull.take()
     // atrás do alvo e gigante: dentro do alvo (1,2×) ele sumia no corpo do Brutamontes (folha 7a)
-    p.base.set(at.x + Math.sin(facing) * 2.2, 0, at.z + Math.cos(facing) * 2.2)
-    p.size = H() * 2.2
+    p.base.set(at.x + Math.sin(facing) * 1.0, 0, at.z + Math.cos(facing) * 1.0)
+    p.size = H() * 2.4
     p.hold = 2.1
     p.yaw = facing + Math.PI
     p.node.position.copyFrom(p.base)
@@ -667,6 +670,16 @@ function brasaUlt(ctx: AvContext): SkillFx {
     ctx.shake(0.55)
     ctx.hitStop(0.08)
     for (const s of spirals) s.mesh.setEnabled(true)
+    wheels.items.forEach((w, i) => {
+      wheels.use(w)
+      w.base.copyFrom(ringPos(i, 4, 2.5, Math.PI / 4))
+      w.size = H() * 0.75
+      w.hold = 2.3 + i * 0.05
+      w.t = -0.15 - i * 0.07
+      w.spin = (i % 2 ? -1 : 1) * 3.2
+      w.node.scaling.setAll(0.001)
+      w.node.position.copyFrom(w.base)
+    })
   }
 
   return {
@@ -679,6 +692,7 @@ function brasaUlt(ctx: AvContext): SkillFx {
         at.set(a.at.x + Math.sin(facing) * d, 0, a.at.z + Math.cos(facing) * d)
         rt = 0
         boom = false
+        gust2 = false
         handSigil.mesh.setEnabled(true)
         handSigil.mesh.position.copyFrom(handNow())
         floorSigil.mesh.position.set(at.x, 0.06, at.z)
@@ -687,16 +701,8 @@ function brasaUlt(ctx: AvContext): SkillFx {
           s.mesh.position.set(at.x, 0.1, at.z)
           s.mesh.setEnabled(false)
         }
-        wheels.items.forEach((p, i) => {
-          wheels.use(p)
-          p.base.copyFrom(ringPos(i, 4, 2.7, Math.PI / 4))
-          p.size = H() * 0.75
-          p.hold = 3.0 + i * 0.05
-          p.t = -0.4 - i * 0.07
-          p.spin = (i % 2 ? -1 : 1) * 2.6
-          p.node.scaling.setAll(0.001)
-          p.node.position.copyFrom(p.base)
-        })
+        // as rodas nascem no disparo (fire), já com a câmera no oponente
+        wheels.items.forEach((p) => wheels.hide(p))
       } else if (m === "impact") {
         if (rt >= 0 && !boom) fire()
       }
@@ -708,16 +714,17 @@ function brasaUlt(ctx: AvContext): SkillFx {
       t += dt
       if (rt < 0) return false
       rt += dt
-      const want = rt < 3.4 ? 0.8 : 1
+      const want = rt < 3.4 ? 0.74 : 1
       dimK += (want - dimK) * Math.min(1, dt * (want < 1 ? 6 : 2.5))
       ctx.dim?.(dimK)
       let alive = rt < 4.2
       if (handSigil.mesh.isEnabled()) {
         const hu = clamp01(rt / 0.45)
-        const hOut = clamp01((rt - 0.9) / 0.35)
+        const hOut = clamp01((rt - 0.95) / 0.3)
         handSigil.mesh.position.copyFrom(handNow())
-        handSigil.mesh.rotation.set(0, facing, rt * 2.5)
-        handSigil.mesh.scaling.setAll((0.5 + 1.1 * backOut(hu)) * (1 + hOut * 0.6))
+        // virado ~30° para o lado da câmera do close (de perfil ele sumia num risco)
+        handSigil.mesh.rotation.set(0, facing + 0.55, rt * 4.5)
+        handSigil.mesh.scaling.setAll((0.8 + 1.9 * backOut(hu)) * (1 + hOut * 0.6))
         handSigil.m.set(t, hu, 1 - hOut, hOut * 0.8)
         spark -= dt
         if (spark <= 0 && hOut < 1) {
@@ -726,20 +733,21 @@ function brasaUlt(ctx: AvContext): SkillFx {
         }
         if (hOut >= 1) handSigil.mesh.setEnabled(false)
       }
-      if (rt > 0.4 && rt < 4.2) {
+      if (rt > 0.85 && rt < 4.2) {
         if (!floorSigil.mesh.isEnabled()) floorSigil.mesh.setEnabled(true)
-        const fu = clamp01((rt - 0.4) / 0.45)
-        const out = clamp01((rt - 3.2) / 0.7)
+        const fu = clamp01((rt - 0.85) / 0.35)
+        const out = clamp01((rt - 3.3) / 0.7)
         floorSigil.mesh.scaling.setAll(6.4)
         floorSigil.mesh.rotation.y = -rt * 0.6
         floorSigil.m.set(t, fu, 0.9 * (1 - out), out)
         if (out >= 1) floorSigil.mesh.setEnabled(false)
       }
       // rodas: sobem do chão de pé, de frente para o centro, e giram no próprio eixo (mais rápido no dano)
-      wheels.items.forEach((p) => {
+      wheels.items.forEach((p, i) => {
         if (!p.on) return
         const live = grow(p, dt, 0.45, (q) => chips.fire(tmp.set(q.base.x, 0.5, q.base.z), 8))
-        p.node.position.set(p.base.x, Math.sin(t * 2 + p.seed * 6) * 0.06, p.base.z)
+        p.base.copyFrom(ringPos(i, 4, 2.5, Math.PI / 4 + (rt - 0.85) * 1.3))
+        p.node.position.set(p.base.x, H() * 0.45 * ease(clamp01(p.t / 0.5)) + Math.sin(t * 2 + p.seed * 6) * 0.1, p.base.z)
         p.node.rotation.set(0, Math.atan2(at.x - p.base.x, at.z - p.base.z) + Math.PI / 2, 0)
         p.inner.rotation.x += dt * p.spin * (boom ? 2.2 : 1)
         if (!live) wheels.hide(p)
@@ -764,11 +772,11 @@ function brasaUlt(ctx: AvContext): SkillFx {
         })
         const roar = Math.sin(clamp01((p.t - 0.4) / 0.5) * Math.PI)
         p.node.rotation.set(-0.15 * roar, p.yaw + FACE.skull + Math.sin(t * 1.4) * 0.08, 0)
-        p.node.position.set(p.base.x, H() * 0.35 * ease(clamp01(p.t / 0.6)) + Math.sin(t * 2.2) * 0.06, p.base.z)
+        p.node.position.set(p.base.x, -p.size * 0.8 * (1 - ease(clamp01(p.t / 0.7))) + H() * 0.2 + Math.sin(t * 2.2) * 0.06, p.base.z)
         puff -= dt
         if (puff <= 0 && p.out === 0 && p.t > 0.3) {
           puff = 0.025
-          breath.fire(tmp.set(p.base.x, p.size * 0.55 + H() * 0.35, p.base.z), 4)
+          breath.fire(tmp.set(p.base.x, p.size * 0.55 + H() * 0.2, p.base.z), 4)
         }
         if (!live) skull.hide(p)
         else alive = true
@@ -784,10 +792,15 @@ function brasaUlt(ctx: AvContext): SkillFx {
           if (sOut >= 1) s.mesh.setEnabled(false)
         })
       }
+      if (boom && !gust2 && rt > 1.9) {
+        gust2 = true
+        gusts.fire(at.x, at.z, 6)
+        fog.fire(tmp.set(at.x, 0.3, at.z), 12)
+      }
       if (gusts.step(t, dt)) alive = true
       skull.tick(t, 1.2 + 0.4 * Math.sin(t * 5))
       claws.tick(t, 1.2 + 0.4 * (0.5 + 0.5 * Math.sin(t * 6)))
-      wheels.tick(t, 1.2 + 0.3 * Math.sin(t * 7))
+      wheels.tick(t, 1.7 + 0.5 * Math.sin(t * 7))
       if (!alive && dimK > 0.995) {
         ctx.dim?.(1)
         rt = -1
@@ -821,7 +834,7 @@ export function brasaKit(body: string, arch: AvArch): AvKit {
   if (s.slash) s.slash = { ...s.slash, fx: brasaSlash }
   if (s.dash) s.dash = { ...s.dash, fx: brasaDash }
   if (s.shield) s.shield = { ...s.shield, fx: brasaShield }
-  if (s.ult) s.ult = { ...s.ult, fx: brasaUlt, own: { camera: ULT_CAMERA } }
+  if (s.ult) s.ult = { ...s.ult, fx: brasaUlt, own: { camera: ULT_CAMERA }, body: { clip: "RCast", from: 0, to: 1 }, kimodo: undefined }
   return { ...base, id: `${body}-show:${arch}`, textures: [...new Set([...base.textures, "fx_ripple", "fx_flame", "gl_cracks"])] }
 }
 

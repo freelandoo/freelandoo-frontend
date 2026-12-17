@@ -1438,6 +1438,40 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     const s = toScreen(at)
     if (s) showNumber(layer, { x: s.x, y: s.y, text, pal: from, kind, size: Math.round(size * numberOf(t)), width: canvas.clientWidth })
   }
+  // Show na luta (17/12, ordem do Alex): o dano do Poder entra em parcelas (100, 200, 150…) enquanto o efeito gira,
+  // e a barra do oponente desce junto. Só na tela: a regra continua com o mesmo acerto e o mesmo total.
+  type Drip = { id: number; parts: number[]; at: Vector3; wait: number; left: number; total: number; pal: Pal; tier: ShowTier }
+  const drips: Drip[] = []
+  const dripLeft = (id: number) => drips.reduce((a, d) => a + (d.id === id ? d.left : 0), 0)
+  const splitDmg = (total: number) => {
+    const n = Math.max(1, Math.min(10, total))
+    const w = Array.from({ length: n }, () => 0.6 + Math.random() * 0.8)
+    const sum = w.reduce((a, b) => a + b, 0)
+    const parts = w.map((x) => Math.max(1, Math.round((x / sum) * total)))
+    let diff = total - parts.reduce((a, b) => a + b, 0)
+    for (let i = parts.length - 1; diff !== 0 && i >= 0; i--) {
+      const d = diff > 0 ? diff : Math.max(diff, 1 - parts[i])
+      parts[i] += d
+      diff -= d
+    }
+    return parts.filter((x) => x > 0)
+  }
+  const stepDrips = (dt: number) => {
+    for (let i = drips.length - 1; i >= 0; i--) {
+      const d = drips[i]
+      d.wait -= dt
+      if (d.wait > 0) continue
+      const v = d.parts.shift()
+      if (v != null) {
+        d.left -= v
+        d.wait = 0.17
+        showPop(d.at.add(new Vector3((Math.random() - 0.5) * 1.4, Math.random() * 1.2, (Math.random() - 0.5) * 1.4)), String(v), d.pal, "skill", 26, d.tier)
+      } else {
+        showPop(d.at.add(new Vector3(0, 1.4, 0)), String(d.total), d.pal, "ult", 40, d.tier)
+        drips.splice(i, 1)
+      }
+    }
+  }
   const feel = (force: number, t: ShowTier, onMe = false) => {
     const f = impactFeel(force, calm, onMe)
     const m = feelOf(t)
@@ -1923,7 +1957,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
             }
             // Show na luta: o número na cor de quem bate, nasce grande no impacto e encolhe até o alvo
             if (showHero) {
-              if (e.src === "ult") showPop(at.add(new Vector3(0, 0.7, 0)), String(e.dmg), pal, "ult", 40, heroTier)
+              if (e.src === "ult") drips.push({ id: e.id, parts: splitDmg(e.dmg), at: at.clone(), wait: 0.25, left: e.dmg, total: e.dmg, pal, tier: heroTier })
               else if (e.src === "skill") showPop(at.add(new Vector3(0, 0.5, 0)), String(e.dmg), pal, "skill", 24, heroTier)
               else showPop(at.add(new Vector3(0, 0.5, 0)), e.rank >= 2 ? `${RANKS[e.rank]} ${e.dmg}` : String(e.dmg), pal, e.rank >= 2 ? "crit" : "basic", RANK_SIZE[e.rank], heroTier)
             } else if (e.src === "ult") pop(at.add(new Vector3(0, 0.7, 0)), String(e.dmg), ULT_NUM, 24, 3)
@@ -2200,6 +2234,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     }
     stepTint(realDt)
     showDim.tick(realDt, director.playing)
+    if (drips.length) stepDrips(realDt)
     if (ultGlow > 0) {
       ultGlow -= realDt
       showGlow?.scale(ultGlow > 0 ? GLOW_ULT : 1)
@@ -2728,7 +2763,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         hpMax: p.hpMax,
         stam: p.stam,
         power: p.power,
-        mobs: fight.mobs.map((m) => ({ id: m.id, kind: m.kind, hp: m.hp, hpMax: m.hpMax })),
+        mobs: fight.mobs.map((m) => ({ id: m.id, kind: m.kind, hp: Math.min(m.hpMax, m.hp + dripLeft(m.id)), hpMax: m.hpMax })),
         over: fight.over ? { win: fight.over.win } : null,
         danger,
         dangerHeavy,
