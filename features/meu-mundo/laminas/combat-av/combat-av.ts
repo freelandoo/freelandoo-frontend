@@ -55,6 +55,8 @@ export interface SkillFx {
   clock?(t: number): void
   stop(): void
   dispose(): void
+  /** Peças que chegam por arquivo (load-model.ts): o warm espera (máx. 8 s) para o 1º golpe não sair sem elas. */
+  ready?: Promise<unknown>
 }
 
 export interface ClipSeg {
@@ -201,9 +203,10 @@ export class CombatAv {
     // Prova de 07/12: sem isto o PRIMEIRO golpe saía invisível (textura ainda baixando = material
     // "não pronto" = o Babylon pula a malha). Espera as texturas do kit e compila cada material
     // na malha dele antes da luta começar (máx. 8 s; se faltar, o golpe só sai sem aquela camada).
+    const until = (p: Promise<unknown>) => Promise.race([p, new Promise((r) => setTimeout(r, 8000))])
+    await until(Promise.all([...this.live.values()].map((l) => l.fx.ready?.catch(() => undefined))))
     const texs = scene.textures.filter((t) => !tex0.has(t) && !t.isReady())
     const mats = scene.materials.filter((m) => !mats0.has(m))
-    const until = (p: Promise<unknown>) => Promise.race([p, new Promise((r) => setTimeout(r, 8000))])
     await Promise.all([
       until(Promise.all(texs.map((t) => new Promise<void>((r) => (t.isReady() ? r() : (t as { onLoadObservable?: { addOnce: (f: () => void) => void } }).onLoadObservable?.addOnce(() => r()) ?? r()))))),
       this.sfx.warm(this.kit.sounds),

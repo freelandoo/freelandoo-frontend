@@ -1413,7 +1413,8 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     stateWord(layer, s.x, s.y, text, color, anton.style.fontFamily, n)
   }
   const flat = (colors: string[], alpha: number) => {
-    if (!calm && !director.playing) flatFrame(layer, colors, alpha)
+    // Show na luta (17/12): o acerto forte/nocaute também tingia a tela de vinho — quem é da onda leva o quadro neutro
+    if (!calm && !director.playing) flatFrame(layer, showHero ? [SHOW_FRAME] : colors, showHero ? Math.min(alpha, 0.3) : alpha)
   }
   const pal = sig?.pal ?? ["#1a1208", "#a8761e", "#ffb02e", "#ffe09a", "#fff8e8"]
   // ── fatia B (05/12): as camadas de todo golpe que acerta ─────────────────

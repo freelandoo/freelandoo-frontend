@@ -9,6 +9,7 @@ import type { AvArch } from "./archetypes"
 import { familyKit } from "./family/kit"
 import { ZEPHYRA_KIT } from "./kits/zephyra"
 import { GOLEM_KIT } from "./kits/golem"
+import { vampiroAdultoKit } from "./kits/vampiro-adulto"
 
 const HAND: AvKit[] = [ZEPHYRA_KIT, GOLEM_KIT]
 
@@ -16,6 +17,8 @@ export function avKitOf(body: string | null | undefined, arch: AvArch | null): A
   if (!arch) return null
   const b = String(body ?? "").replace(/_jovem$/, "")
   if (arch === "zp" || arch === "gl") return HAND.find((k) => k.bodies.includes(b)) ?? null
+  // Show na luta (17/12): piloto do refazer, peças sólidas do Tripo — só o vampiro adulto até o OK do Alex
+  if (b === "vampiro_adulto") return vampiroAdultoKit(arch)
   return familyKit(b, arch)
 }
 
