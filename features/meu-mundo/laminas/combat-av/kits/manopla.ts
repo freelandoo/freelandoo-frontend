@@ -5,7 +5,7 @@
 // line_manopla: família gear, manoplas de latão com cristal verde → mecha de mão e canhão, atira com as MÃOS,
 // engrenagem, tiro largo, gêiser de vapor da caldeira): peças próprias do Tripo (nº 77–81) em latão e bronze com
 // cristal e runas VERDES acesas — manopla mecânica gigante, engrenagem com núcleo de cristal, canhão de latão,
-// caldeira a vapor monumental e chaminé de vapor com válvula. Fora do vampiro (lua/rosa/vinha), do Brasa
+// cabeça de raposa mecânica com chifres de oni (nº 82, no lugar da caldeira nº 80) e chaminé de vapor com válvula. Fora do vampiro (lua/rosa/vinha), do Brasa
 // (garra/diabrete/placa/crânio/roda), do Rochedo (martelo/coluna/asa/runa/cristal) e da raposa base
 // (cauda/cabeça/raposinha/lanterna/joia). Motor comum em show-motor.ts.
 
@@ -23,7 +23,7 @@ const URL = {
   fist: `${SHOW_TRIPO}manopla-punho-e92f9e.glb`,
   gear: `${SHOW_TRIPO}manopla-engrenagem-d8baa6.glb`,
   cannon: `${SHOW_TRIPO}manopla-canhao-548dcd.glb`,
-  boiler: `${SHOW_TRIPO}manopla-caldeira-1b64f7.glb`,
+  head: `${SHOW_TRIPO}manopla-cabeca-88c527.glb`,
   vent: `${SHOW_TRIPO}manopla-chamine-8d20be.glb`,
 }
 
@@ -39,8 +39,8 @@ const DUST: Tone = { grain: "zp_spark", hi: "#c8ff9a", lo: "#2a1a04", smokeHi: "
  */
 // manopla: dedos e runas para −X do arquivo (no gancho do Corte o punho lidera para o alvo); engrenagem fina em X
 // (o disco fica no plano YZ: rotation.y = direção já faz rolar como roda, eixo = x local); canhão e bico da chaminé
-// inclinam para −Z do arquivo (π: apontam para o alvo)
-const FACE = { fist: 0, gear: 0, cannon: Math.PI, boiler: 0, vent: Math.PI }
+// inclinam para −Z do arquivo (π: apontam para o alvo); a cabeça de raposa oni: +π/2 (com −π/2 aparecia a nuca de aço, conferido no jogo)
+const FACE = { fist: 0, gear: 0, cannon: Math.PI, head: Math.PI / 2, vent: Math.PI }
 
 const heightOf = (ctx: AvContext) => Math.min(2.6, Math.max(1.6, ctx.bodyHeight()))
 /** De onde sai o golpe: a mão (o jogo dá a cada quadro) ou à frente do peito. */
@@ -61,8 +61,8 @@ function steam(k: Kit, name: string, cap = 60, big = 1) {
   return b
 }
 /** Círculo de engrenagem no chão (selo "gear", girando). */
-function gearFloor(k: Kit, name: string, px = 512, ramp: Ramp = RAMP) {
-  const tex = sigilTex(k.ctx.scene, `${k.root.name}-${name}-tex`, k.ctx.tier === "low" ? px / 2 : px, "gear")
+function gearFloor(k: Kit, name: string, px = 512, ramp: Ramp = RAMP, id: "gear" | "pentagram" = "gear") {
+  const tex = sigilTex(k.ctx.scene, `${k.root.name}-${name}-tex`, k.ctx.tier === "low" ? px / 2 : px, id)
   k.texs.push(tex)
   return k.part(quadMesh(k.ctx.scene, `${k.root.name}-${name}`, 1), "radial", ramp, { tex, noise: 0.15, gain: 1.3, ring: 0.04 }, null)
 }
@@ -526,21 +526,20 @@ function manoplaDash(ctx: AvContext): SkillFx {
   }
 }
 
-// ─────────────────────────── ESCUDO: Manoplas em Cruz ───────────────────────────
-// Duas manoplas mecânicas gigantes SOBEM do chão à frente dela e se cruzam em X (a guarda); atrás, uma engrenagem
-// grande de pé gira como um halo; três engrenagens pequenas orbitam na altura do peito com espirais; arcos verde e
-// latão finos→grossos e a engrenagem de luz no chão. Golpe recebido: tudo acende e solta vapor.
+// ─────────────────────────── ESCUDO: Manoplas de Guarda ───────────────────────────
+// Pedido do Alex (17/12, v2): nada de manoplas cruzadas. Uma manopla mecânica de pé de CADA LADO dela (a guarda),
+// um arco verde fino→grosso atrás, PENTAGRAMA verde no chão embaixo dela, e engrenagens ORBITANDO em volta dela,
+// cada uma girando no próprio eixo e brilhando (espirais). Golpe recebido: tudo acende e solta vapor.
 
 function manoplaShield(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-man-shield")
   const { scene } = ctx
   const H = () => heightOf(ctx)
-  const fists = new Solids(k, URL.fist, 2, "av-man-hfist", { rim: RIM, rimGain: 0.6, grain: "zp_spark", vein: [2.4, 4.4] })
-  // a engrenagem grande fica DEITADA acima da cabeça (de pé atrás dela virava um clarão na frente da câmera)
-  const halo = new Solids(k, URL.gear, 1, "av-man-hhalo", { rim: BRASS, rimGain: 0.5, grain: "zp_spark", vein: [1.4, 2.6] })
-  const gears = new Solids(k, URL.gear, 3, "av-man-hgear", { rim: RIM, rimGain: 1.4, grain: "zp_spark", vein: [2.4, 4.4], spiral: true })
-  const guard = [0, 1].map((i) => k.part(taperArc(scene, `av-man-guard-${i}`, 1.95 + i * 0.25, 2.4, 0.04, 0.6), "ribbon", i ? BRASS : RAMP, { tex: k.tex("zp_spark", true), scroll: [-0.8, 0], noise: 0.4, taper: 0.06, gain: 1.0 }, null))
-  const floor = gearFloor(k, "hfloor", 512, BRASS)
+  const NG = 4
+  const fists = new Solids(k, URL.fist, 2, "av-man-hfist", { rim: RIM, rimGain: 0.55, grain: "zp_spark", vein: [2.4, 4.4] })
+  const gears = new Solids(k, URL.gear, NG, "av-man-hgear", { rim: RIM, rimGain: 1.6, grain: "zp_spark", vein: [2.8, 5.0], spiral: true })
+  const guard = k.part(taperArc(scene, "av-man-guard", 2.1, 2.6, 0.04, 0.65), "ribbon", RAMP, { tex: k.tex("zp_spark", true), scroll: [-0.8, 0], noise: 0.4, taper: 0.06, gain: 1.05 }, null)
+  const floor = gearFloor(k, "hfloor", 512, RAMP, "pentagram")
   const fog = smoke(k, "fog", 24, 1, DUST)
   const up = sparks(k, "up", 100)
   const jet = steam(k, "jet", 50)
@@ -556,15 +555,12 @@ function manoplaShield(ctx: AvContext): SkillFx {
 
   const lay = () => {
     floor.mesh.position.set(at.x, 0.05, at.z)
-    floor.mesh.scaling.setAll(H() * 2.0)
-    guard.forEach((p, i) => {
-      p.mesh.position.set(at.x, 0.2 + i * 0.15, at.z)
-      p.mesh.rotation.set(-Math.PI / 2 + 0.25, facing + Math.PI + (i ? 0.18 : -0.12), 0)
-    })
+    guard.mesh.position.set(at.x - Math.sin(facing) * 0.35, 0.25, at.z - Math.cos(facing) * 0.35)
+    guard.mesh.rotation.set(-Math.PI / 2 + 0.25, facing + Math.PI, 0)
   }
 
   return {
-    ready: Promise.all([fists.ready, halo.ready, gears.ready]),
+    ready: Promise.all([fists.ready, gears.ready]),
     mark(m: AvMark, a: MarkArgs) {
       if (m === "cast") {
         facing = a.facing
@@ -574,27 +570,20 @@ function manoplaShield(ctx: AvContext): SkillFx {
         fists.items.forEach((p, i) => {
           fists.use(p)
           p.roll = i ? 1 : -1
-          p.size = H() * 1.4
+          p.size = H() * 1.0
           p.hold = -1
           p.t = -i * 0.08
           p.node.scaling.setAll(0.001)
         })
-        halo.items.forEach((p) => {
-          halo.use(p)
-          p.size = H() * 0.55
-          p.hold = -1
-          p.t = -0.2
-          p.node.scaling.setAll(0.001)
-        })
         gears.items.forEach((p, i) => {
           gears.use(p)
-          p.yaw = (i / 3) * Math.PI * 2
-          p.size = H() * 0.24
+          p.yaw = (i / NG) * Math.PI * 2
+          p.size = H() * (i % 2 ? 0.26 : 0.33)
           p.hold = -1
-          p.t = -0.3 - i * 0.08
+          p.t = -0.25 - i * 0.07
           p.node.scaling.setAll(0.001)
         })
-        for (const p of guard) p.mesh.setEnabled(true)
+        guard.mesh.setEnabled(true)
         floor.mesh.setEnabled(true)
         lay()
         fog.fire(tmp.set(at.x, 0.2, at.z), 10)
@@ -610,7 +599,6 @@ function manoplaShield(ctx: AvContext): SkillFx {
         if (upT < 0 || endT >= 0) return
         endT = 0
         fists.items.forEach((p, i) => (p.hold = p.t - 0.3 + 1.0 + i * 0.05))
-        halo.items.forEach((p) => (p.hold = p.t - 0.3 + 1.0))
         gears.items.forEach((p, i) => (p.hold = p.t - 0.35 + 0.9 + i * 0.05))
       }
     },
@@ -629,36 +617,27 @@ function manoplaShield(ctx: AvContext): SkillFx {
       let alive = false
       const fx = Math.sin(facing)
       const fz = Math.cos(facing)
-      // as duas manoplas: sobem à frente dela, uma de cada lado, e se inclinam uma para a outra até cruzar em X
+      // uma manopla de pé de cada lado dela (punho para cima, levemente para fora), respirando como pistão
       fists.items.forEach((p) => {
         if (!p.on) return
         const live = grow(p, dt, 0.26, (q) => fog.fire(tmp.set(q.node.position.x, 0.4, q.node.position.z), 5))
-        const cross = ease(clamp01((p.t - 0.15) / 0.35))
-        const off = 0.75 * p.roll
-        p.node.position.set(at.x + fx * 1.35 + fz * off, Math.sin(t * 2 + p.seed * 5) * 0.02, at.z + fz * 1.35 - fx * off)
-        // rotation.z > 0 deita a ponta para −x local: a da direita (+x) deita para dentro com z > 0
-        p.node.rotation.set(0, facing + FACE.fist, p.roll * (0.1 + 0.32 * cross) + Math.sin(t * 3 + p.seed * 5) * 0.03)
+        const side = 1.5 * p.roll
+        const pump = Math.max(0, Math.sin(t * 3.2 + p.seed * 5)) * 0.06
+        p.node.position.set(at.x + fx * 0.15 + fz * side, pump, at.z + fz * 0.15 - fx * side)
+        p.node.rotation.set(0, facing + FACE.fist, -p.roll * 0.1 + Math.sin(t * 2.4 + p.seed * 5) * 0.03)
         if (!live) fists.hide(p)
         else alive = true
       })
-      // halo: engrenagem grande de pé atrás dela, girando no próprio eixo
-      halo.items.forEach((p) => {
-        if (!p.on) return
-        const live = grow(p, dt, 0.32)
-        // deitada (z = π/2: o eixo x local fica de pé) acima da cabeça, girando como uma coroa
-        p.node.position.set(at.x, H() * 1.05 + Math.sin(t * 2) * 0.04, at.z)
-        p.node.rotation.set(0, facing + FACE.gear, Math.PI / 2)
-        p.inner.rotation.x += dt * (0.9 + flare * 3)
-        if (!live) halo.hide(p)
-        else alive = true
-      })
-      gears.items.forEach((p) => {
+      // engrenagens em órbita em volta dela (alturas e raios alternados, órbita inclinada), girando no próprio eixo
+      gears.items.forEach((p, i) => {
         if (!p.on) return
         const live = grow(p, dt, 0.35)
-        const ang = p.yaw - upT * 1.6
-        p.node.position.set(at.x + Math.sin(ang) * 1.15, H() * 0.5 + Math.sin(t * 3 + p.seed * 6) * 0.12, at.z + Math.cos(ang) * 1.15)
+        const ang = p.yaw + upT * (1.3 + flare)
+        const r = 1.5 + (i % 2) * 0.25
+        const y = H() * (0.55 + 0.25 * Math.sin(ang + i)) + Math.sin(t * 3 + p.seed * 6) * 0.06
+        p.node.position.set(at.x + Math.sin(ang) * r, y, at.z + Math.cos(ang) * r)
         p.node.rotation.set(0, ang + FACE.gear, 0)
-        p.inner.rotation.x += dt * 5
+        p.inner.rotation.x += dt * (i % 2 ? -6 : 6) * (1 + flare)
         if (!live) gears.hide(p)
         else alive = true
       })
@@ -666,21 +645,21 @@ function manoplaShield(ctx: AvContext): SkillFx {
         moteT = 0.035
         const a = Math.random() * Math.PI * 2
         up.fire(tmp.set(at.x + Math.sin(a) * 1.5, 0.1, at.z + Math.cos(a) * 1.5), 2)
-        if (Math.random() < 0.15) jet.fire(tmp.set(at.x + fx * 0.95, H() * 0.9, at.z + fz * 0.95), 1)
+        if (Math.random() < 0.12) {
+          const s = Math.random() < 0.5 ? -1 : 1
+          jet.fire(tmp.set(at.x + fz * 1.25 * s, H() * 1.2, at.z - fx * 1.25 * s), 1)
+        }
       }
       fists.tick(t, 0.6 + flare * 1.2 + 0.15 * Math.sin(t * 7))
-      halo.tick(t, 0.5 + flare * 0.8 + 0.1 * Math.sin(t * 5))
-      gears.tick(t, 1.4 + 0.3 * Math.sin(t * 6))
+      gears.tick(t, 1.6 + flare + 0.4 * Math.sin(t * 6))
       if (gusts.step(t, dt)) alive = true
       const out = endT < 0 ? 0 : clamp01((endT - 0.9) / 0.6)
-      guard.forEach((p, i) => {
-        const u = upT - 0.12 - i * 0.08
-        p.m.set(t, clamp01(u), u < 0 ? 0 : 0.85 * (1 - out), out, clamp01(u / 0.35) * 1.05, 1.6)
-        p.mesh.rotation.y += dt * (i ? -0.25 : 0.2)
-        if (out >= 1) p.mesh.setEnabled(false)
-      })
-      floor.m.set(t, clamp01(upT / 0.5), 0.3 * (1 - out), out)
-      floor.mesh.rotation.y += dt * 0.7
+      const u = upT - 0.12
+      guard.m.set(t, clamp01(u), u < 0 ? 0 : 0.85 * (1 - out), out, clamp01(u / 0.35) * 1.05, 1.6)
+      if (out >= 1) guard.mesh.setEnabled(false)
+      floor.mesh.scaling.setAll(H() * 1.7 * (0.3 + 0.7 * ease(clamp01(upT / 0.35))))
+      floor.m.set(t, clamp01(upT / 0.4), (0.75 + flare * 0.25) * (1 - out), out)
+      floor.mesh.rotation.y += dt * 0.8
       if (out >= 1) floor.mesh.setEnabled(false)
       if (out < 1) alive = true
       if (!alive) upT = -1
@@ -689,26 +668,25 @@ function manoplaShield(ctx: AvContext): SkillFx {
     stop() {
       upT = endT = -1
       fists.stop()
-      halo.stop()
       gears.stop()
       gusts.stop()
       k.stop()
     },
     dispose() {
       fists.dispose()
-      halo.dispose()
       gears.dispose()
       k.dispose()
     },
   }
 }
 
-// ─────────────────────────── PODER: Caldeira de Latão ───────────────────────────
+// ─────────────────────────── PODER: Raposa Oni de Latão ───────────────────────────
 // Padrão aprovado pelo Alex (Brasa/Rochedo/raposa, 17/12): ergue a mão (RCast) com um pentagrama PEQUENO colado nela,
 // girando, câmera perto sobre o ombro até 0,7 s; a câmera vira para o oponente: pentagrama embaixo dos pés DELE,
 // quatro chaminés brotam em roda soltando gêiseres de vapor, quatro canhões de latão sobem por fora e disparam
-// raios verdes nele, a CALDEIRA monumental sobe do chão atrás dele e gira com a fornalha verde acesa e vapor
-// pelas chaminés, cinco engrenagens orbitam; tela um pouco escura, vento e fumaça; o dano sobe em parcelas.
+// raios verdes nele, a CABEÇA DE RAPOSA mecânica de latão com chifres de oni (pedido do Alex 17/12, no lugar da
+// caldeira) sobe do chão atrás dele de boca aberta, olhos verdes, balança e ruge soltando brilho verde pela boca,
+// cinco engrenagens orbitam; tela um pouco escura, vento e fumaça; o dano sobe em parcelas.
 
 const ULT_CAMERA: CamKey[] = [
   { t: 0, yaw: 68, dist: 2.7, high: 1.15, look: 0.85, lead: 1.0, fov: 0.9 },
@@ -718,15 +696,15 @@ const ULT_CAMERA: CamKey[] = [
   { t: 3.5, yaw: 0, dist: 3.8, high: 1.0, look: 0.5, lead: 2, fov: 0.92 },
 ]
 
-/** quanto a caldeira nasce atrás do alvo (m) */
-const BACK = 2.6
+/** quanto a cabeça nasce atrás do alvo (m) */
+const BACK = 2.4
 const NC = 4
 
 function manoplaUlt(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-man-ult")
   const { scene, tier } = ctx
   const H = () => heightOf(ctx)
-  const boilers = new Solids(k, URL.boiler, 1, "av-man-boiler", { rim: RIM, rimGain: 2.6, grain: "zp_spark", vein: [4, 7] })
+  const heads = new Solids(k, URL.head, 1, "av-man-head", { rim: RIM, rimGain: 2.2, grain: "zp_spark", vein: [4, 7] })
   const vents = new Solids(k, URL.vent, 4, "av-man-uvent", { rim: RIM, rimGain: 1.2, grain: "zp_spark", vein: [2.4, 4.4] })
   const cannons = new Solids(k, URL.cannon, NC, "av-man-ucannon", { rim: RIM, rimGain: 1.4, grain: "zp_spark", vein: [2.6, 4.8] })
   const gears = new Solids(k, URL.gear, 5, "av-man-ugear", { rim: BRASS, rimGain: 1.3, grain: "zp_spark", vein: [2.4, 4.4], spiral: true })
@@ -778,8 +756,8 @@ function manoplaUlt(ctx: AvContext): SkillFx {
 
   const fire = () => {
     boom = true
-    const g = boilers.take()
-    // atrás do alvo (dentro dele o Brutamontes tampava) e grande, olhando para quem lançou
+    const g = heads.take()
+    // atrás do alvo (dentro dele o Brutamontes tampava) e grande, de boca aberta para quem lançou
     g.base.set(at.x + Math.sin(facing) * BACK, 0, at.z + Math.cos(facing) * BACK)
     g.size = H() * 2.7
     g.hold = 2.1
@@ -798,7 +776,7 @@ function manoplaUlt(ctx: AvContext): SkillFx {
     })
     cannons.items.forEach((c, i) => {
       cannons.use(c)
-      // por fora, dois de cada LADO (na frente tampavam a câmera; atrás fica a caldeira)
+      // por fora, dois de cada LADO (na frente tampavam a câmera; atrás fica a cabeça)
       const ang = facing + (i < 2 ? 1 : -1) * (Math.PI / 2 + (i % 2 ? 0.45 : -0.15))
       c.base.set(at.x + Math.sin(ang) * 3.2, 0, at.z + Math.cos(ang) * 3.2)
       c.yaw = Math.atan2(at.x - c.base.x, at.z - c.base.z)
@@ -830,7 +808,7 @@ function manoplaUlt(ctx: AvContext): SkillFx {
   }
 
   return {
-    ready: Promise.all([boilers.ready, vents.ready, cannons.ready, gears.ready]),
+    ready: Promise.all([heads.ready, vents.ready, cannons.ready, gears.ready]),
     mark(m: AvMark, a: MarkArgs) {
       if (m === "cast") {
         facing = a.facing
@@ -957,33 +935,37 @@ function manoplaUlt(ctx: AvContext): SkillFx {
           boltT[i] = -1
         } else alive = true
       })
-      // caldeira: sobe do chão atrás do alvo, passa do tamanho e GIRA; vapor pelas chaminés de cima
-      for (const p of boilers.items) {
+      // cabeça: sobe do chão atrás do alvo, passa do tamanho, balança e ruge com brilho verde pela boca
+      for (const p of heads.items) {
         if (!p.on) continue
         const live = grow(p, dt, 0.5, (q) => {
           glow.fire(tmp.set(q.base.x, 1, q.base.z), 40)
           fog.fire(tmp.set(q.base.x, 0.3, q.base.z), 8)
           geyser.fire(tmp.set(q.base.x, 0.4, q.base.z), 20)
         })
-        const turn = Math.max(0, p.t - 0.6) * 1.8 * ease(clamp01((p.t - 0.6) / 0.4))
-        p.node.rotation.set(0, p.yaw + FACE.boiler + turn, 0)
+        // olha para quem lançou, balança a cabeça de um lado a outro e levanta o focinho no rugido (1,2 s)
+        const sway = Math.sin(Math.max(0, p.t - 0.5) * 2.2) * 0.32 * ease(clamp01((p.t - 0.5) / 0.4))
+        const lift = 0.18 * Math.sin(Math.PI * clamp01((p.t - 1.1) / 0.6))
+        p.node.rotation.set(0, p.yaw + FACE.head + sway, lift)
+        const mx = p.base.x + Math.sin(p.yaw + sway) * p.size * 0.38
+        const mz = p.base.z + Math.cos(p.yaw + sway) * p.size * 0.38
         p.node.position.set(p.base.x, -p.size * 0.9 * (1 - ease(clamp01(p.t / 0.7))) - p.size * 0.04 + Math.sin(t * 2.2) * 0.05, p.base.z)
         puff -= dt
         if (puff <= 0 && p.out === 0 && p.t > 0.4) {
           puff = 0.03
-          geyser.fire(tmp.set(p.base.x, p.size * 0.98, p.base.z), 2)
+          glow.fire(tmp.set(mx, p.size * 0.32, mz), 2)
         }
         if (!roar && p.t > 1.2) {
           roar = true
-          geyser.fire(tmp.set(p.base.x, p.size * 0.9, p.base.z), 40)
-          glow.fire(tmp.set(p.base.x, p.size * 0.5, p.base.z), 50)
+          glow.fire(tmp.set(mx, p.size * 0.32, mz), 60)
+          geyser.fire(tmp.set(mx, p.size * 0.3, mz), 16)
           gusts.fire(p.base.x, p.base.z, 5)
           ctx.shake(0.3)
         }
-        if (!live) boilers.hide(p)
+        if (!live) heads.hide(p)
         else alive = true
       }
-      // engrenagens: orbitam a caldeira em alturas diferentes, girando no próprio eixo
+      // engrenagens: orbitam a cabeça em alturas diferentes, girando no próprio eixo
       gears.items.forEach((p, i) => {
         if (!p.on) return
         const live = grow(p, dt, 0.35)
@@ -1015,7 +997,7 @@ function manoplaUlt(ctx: AvContext): SkillFx {
         geyser.fire(tmp.set(at.x, 0.3, at.z), 16)
       }
       if (gusts.step(t, dt)) alive = true
-      boilers.tick(t, 2.4 + 0.6 * Math.sin(t * 5))
+      heads.tick(t, 2.4 + 0.6 * Math.sin(t * 5))
       vents.tick(t, 1.2 + 0.4 * (0.5 + 0.5 * Math.sin(t * 6)))
       cannons.tick(t, 1.4 + 0.5 * Math.sin(t * 8))
       gears.tick(t, 1.5 + 0.5 * Math.sin(t * 7))
@@ -1033,7 +1015,7 @@ function manoplaUlt(ctx: AvContext): SkillFx {
       boltT.fill(-1)
       floor.mesh.setEnabled(false)
       for (const b of bolts) b.mesh.setEnabled(false)
-      boilers.stop()
+      heads.stop()
       vents.stop()
       cannons.stop()
       gears.stop()
@@ -1041,7 +1023,7 @@ function manoplaUlt(ctx: AvContext): SkillFx {
       k.stop()
     },
     dispose() {
-      boilers.dispose()
+      heads.dispose()
       vents.dispose()
       cannons.dispose()
       gears.dispose()
