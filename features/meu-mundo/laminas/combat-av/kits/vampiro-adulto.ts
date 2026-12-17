@@ -551,12 +551,14 @@ function vampShield(ctx: AvContext): SkillFx {
 // GIRAM e brilham com espirais de energia e chicoteiam no dano (0,85 s da regra), e a ROSA gigante,
 // meio transparente, girando no meio. A tela escurece um pouco; câmera atrás e acima mostra tudo.
 
+// Alex (17/12): levanta a mão e o pentagrama pequeno aparece na frente dela ANTES da rosa → close sobre o ombro
+// até 0,7 s (de frente o oponente colado tapava), depois vira para o oponente.
 const ULT_CAMERA: CamKey[] = [
-  { t: 0, yaw: 32, dist: 2.9, high: 1.05, look: 0.9, lead: 0.4, fov: 0.95 },
-  { t: 0.5, yaw: 26, dist: 4.4, high: 1.5, look: 0.75, lead: 2.6, fov: 1.04 },
-  { t: 0.9, yaw: 18, dist: 6.2, high: 2.1, look: 0.6, lead: 5.4, fov: 1.12 },
-  { t: 1.7, yaw: 12, dist: 6.6, high: 2.3, look: 0.6, lead: 5.4, fov: 1.12 },
-  { t: 2.2, yaw: 0, dist: 3.6, high: 0.9, look: 0.5, lead: 2, fov: 0.92 },
+  { t: 0, yaw: 68, dist: 2.7, high: 1.15, look: 0.85, lead: 1.0, fov: 0.9 },
+  { t: 0.7, yaw: 74, dist: 2.2, high: 1.1, look: 0.85, lead: 1.1, fov: 0.86 },
+  { t: 1.0, yaw: 18, dist: 6.2, high: 2.1, look: 0.6, lead: 5.4, fov: 1.12 },
+  { t: 1.9, yaw: 12, dist: 6.6, high: 2.3, look: 0.6, lead: 5.4, fov: 1.12 },
+  { t: 2.4, yaw: 0, dist: 3.6, high: 0.9, look: 0.5, lead: 2, fov: 0.92 },
 ]
 
 
@@ -570,7 +572,7 @@ function vampUlt(ctx: AvContext): SkillFx {
   const ptex = sigilTex(scene, "av-vampA-penta", tier === "low" ? 512 : 1024)
   k.texs.push(ptex)
   // pentagrama da mão (em pé, de frente para onde ele olha) e o do chão (grande, na frente)
-  const handSigil = k.part(quadMesh(scene, "av-vampA-hsigil", 1, true), "radial", RIM, { tex: ptex, noise: 0.1, gain: 1.7, ring: 0.06 }, null)
+  const handSigil = k.part(quadMesh(scene, "av-vampA-hsigil", 1, true), "radial", RIM, { tex: ptex, noise: 0.1, gain: 2.0, ring: 0.06 }, null)
   const floorSigil = k.part(quadMesh(scene, "av-vampA-fsigil", 1), "radial", RIM, { tex: ptex, noise: 0.1, gain: 1.35, ring: 0.04 }, null)
   const spirals = [0, 1].map((i) => k.part(taperArc(scene, `av-vampA-uspiral-${i}`, 2.1 + i * 0.4, 4.2, 0.04, 0.75), "ribbon", i ? VIOLET : RAMP, { tex: k.tex("fx_blood", true), scroll: [-1.2, 0], noise: 0.35, taper: 0.06, gain: 1.0 }, null))
   const chips = shards(k, "chips", 60)
@@ -596,8 +598,8 @@ function vampUlt(ctx: AvContext): SkillFx {
     if (b) hand.copyFrom(b)
     else hand.set(hero.x + Math.sin(facing) * 0.4, H() * 0.85, hero.z + Math.cos(facing) * 0.4)
     // um palmo à frente da mão
-    hand.x += Math.sin(facing) * 0.35
-    hand.z += Math.cos(facing) * 0.35
+    hand.x += Math.sin(facing) * 0.22
+    hand.z += Math.cos(facing) * 0.22
     return hand
   }
 
@@ -681,10 +683,11 @@ function vampUlt(ctx: AvContext): SkillFx {
       // pentagrama da MÃO: abre girando (0–0,45 s), brilha, solta faíscas e se apaga quando o chão acende
       if (handSigil.mesh.isEnabled()) {
         const hu = clamp01(rt / 0.45)
-        const hOut = clamp01((rt - 0.9) / 0.35)
+        const hOut = clamp01((rt - 0.95) / 0.3)
         handSigil.mesh.position.copyFrom(handNow())
-        handSigil.mesh.rotation.set(0, facing, rt * 2.5)
-        handSigil.mesh.scaling.setAll((0.5 + 1.1 * backOut(hu)) * (1 + hOut * 0.6))
+        // pequeno (do tamanho da cabeça, um pouco maior), colado na mão, virado para a câmera do close
+        handSigil.mesh.rotation.set(0, facing + 0.55, rt * 4.5)
+        handSigil.mesh.scaling.setAll(H() * 0.38 * (0.35 + 0.65 * backOut(hu)) * (1 + hOut * 0.3))
         handSigil.m.set(t, hu, 1 - hOut, hOut * 0.8)
         spark -= dt
         if (spark <= 0 && hOut < 1) {
