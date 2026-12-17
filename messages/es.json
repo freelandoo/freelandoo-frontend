@@ -18137,7 +18137,8 @@
     "svSwitchServer": "Cambiar de servidor",
     "svFriendOn": "{nome} está jugando en el servidor {servidor}.",
     "svFriendFull": "Está lleno: pide una invitación o un cambio de cupo.",
-    "svGoToFriend": "Ir al servidor de {nome}"
+    "svGoToFriend": "Ir al servidor de {nome}",
+    "laminasBtnJump": "SALTAR"
   },
   "Sports": {
     "eyebrow": "Deportes",

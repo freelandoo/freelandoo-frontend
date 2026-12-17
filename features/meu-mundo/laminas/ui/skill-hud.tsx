@@ -19,10 +19,10 @@
 // bloqueado e ligado. A arte do ícone não leva aro: tudo isso é camada do botão.
 
 import { useEffect, useRef, useState } from "react"
-import { Swords, Wind } from "lucide-react"
+import { ChevronsUp, Swords, Wind } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { anton } from "../../ui/hud/fight-plate"
-import { POWER, SKILLS, type Cooldowns, type SkillId } from "../sim/fight"
+import { JUMP, POWER, SKILLS, type Cooldowns, type SkillId } from "../sim/fight"
 import type { AbilityKit, AbilitySlot } from "../abilities/registry"
 import s from "./skill-hud.module.css"
 
@@ -36,6 +36,8 @@ const LAYOUT = {
   slash: { r: 459, b: 475, d: 160 },
   ult: { r: 298, b: 535, d: 160 },
   shield: { r: 124, b: 480, d: 160 },
+  /** Show na luta (16/12): SALTAR (o pulo), por cima do Poder e do Escudo (longe do joystick). */
+  jump: { r: 211, b: 690, d: 140 },
 }
 /** A referência tem a margem do aparelho embutida (~16 px na tela dela). */
 const REF_MARGIN = 36
@@ -59,8 +61,12 @@ export interface SkillHudProps {
   /** Computador: mostra as teclas. */
   keys: boolean
   /** Habilidade recusada agora (o botão treme). */
-  denied: { id: SkillId | "ult"; n: number } | null
+  denied: { id: SkillId | "ult" | "jump"; n: number } | null
   onAttack: () => void
+  /** Show na luta: este corpo pula (onda 1 — canJump); sem isto o botão não aparece. */
+  jump?: boolean
+  /** Show na luta: pular (no ar, atacar = mergulho). */
+  onJump: () => void
   onDodge: () => void
   onSkill: (id: SkillId) => void
   onPower: () => void
@@ -90,7 +96,7 @@ export function useButtonLook(): ButtonLook {
 
 /** Onde acaba (de baixo para cima, em px, sem a margem segura) a zona dos botões: a borda de cima do botão mais alto. */
 export function skillZoneTop(k: number) {
-  return Math.round((LAYOUT.ult.b - REF_MARGIN + LAYOUT.ult.d / 2) * k)
+  return Math.round((Math.max(LAYOUT.ult.b + LAYOUT.ult.d / 2, LAYOUT.jump.b + LAYOUT.jump.d / 2) - REF_MARGIN) * k)
 }
 
 /** Escala: px da tela por px da referência (celular em pé ≈ largura/941). */
@@ -282,7 +288,46 @@ function SkillButton({
   )
 }
 
-export function SkillHud({ kit, casting, locked, cd, power, shield, keys, denied, onAttack, onDodge, onSkill, onPower }: SkillHudProps) {
+/** Show na luta (16/12): o botão SALTAR (pulo) — redondo, com a recarga da regra (cd.jump) por cima. */
+function JumpButton({ k, left, locked, denied, keyName, label, onFire }: { k: number; left: number; locked: boolean; denied: number; keyName: string | null; label: string; onFire: () => void }) {
+  const L = LAYOUT.jump
+  const size = Math.max(48, L.d * k)
+  const cooling = left > 0.05
+  const shake = usePulse(denied, 320, denied > 0)
+  const p = usePress()
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      data-tour="fight-jump"
+      className={s.btn}
+      data-state={locked ? "disabled" : cooling ? "cooldown" : "ready"}
+      data-denied={shake ? "1" : "0"}
+      data-press={p["data-press"]}
+      style={{ right: (L.r - REF_MARGIN) * k, bottom: (L.b - REF_MARGIN) * k, width: size, height: size, opacity: locked ? 0.45 : 1 }}
+      onPointerDown={(e) => {
+        e.preventDefault()
+        p.press()
+        onFire()
+      }}
+      onPointerUp={p.onPointerUp}
+      onPointerCancel={p.onPointerCancel}
+      onPointerLeave={p.onPointerLeave}
+    >
+      <div className={s.face}>
+        <div className={s.plainFace}>
+          <ChevronsUp className={s.plainIcon} style={{ width: "48%", height: "48%", marginTop: "-16%" }} aria-hidden />
+          <span className={`${s.plainLabel} ${anton.className}`}>{label}</span>
+          {cooling && <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: `conic-gradient(rgba(0,0,0,0.55) ${(left / JUMP.cd) * 360}deg, transparent 0)` }} />}
+        </div>
+        <span className={s.plainRing} />
+        {keyName && <span className={s.key}>{keyName}</span>}
+      </div>
+    </button>
+  )
+}
+
+export function SkillHud({ kit, casting, locked, cd, power, shield, keys, denied, onAttack, onDodge, onSkill, onPower, onJump, jump }: SkillHudProps) {
   const t = useTranslations("MeuMundo")
   const k = useSkillScale()
   const look = useButtonLook()
@@ -291,7 +336,7 @@ export function SkillHud({ kit, casting, locked, cd, power, shield, keys, denied
   const dg = usePress()
   const fill = Math.max(0, Math.min(1, power / POWER.max))
   const max = fill >= 1 && cd.ult <= 0.05
-  const deniedN = (id: SkillId | "ult") => (denied && denied.id === id ? denied.n : 0)
+  const deniedN = (id: SkillId | "ult" | "jump") => (denied && denied.id === id ? denied.n : 0)
   const nameOf = (slot: AbilitySlot) => t(kit.slots[slot].name.key, kit.slots[slot].name.fallback)
   const common = (slot: AbilitySlot) => ({ icon: kit.slots[slot].icon, casting: casting === slot, locked, family: kit.family, toneOf: kit.tone, plain })
   const A = LAYOUT.attack
@@ -301,6 +346,7 @@ export function SkillHud({ kit, casting, locked, cd, power, shield, keys, denied
       <SkillButton id="dash" k={k} {...common("dash")} label={nameOf("dash")} keyName={keys ? "2" : null} left={cd.dash} total={SKILLS.dash.cd} fill={null} max={false} denied={deniedN("dash")} active={false} onFire={() => onSkill("dash")} />
       <SkillButton id="slash" k={k} {...common("slash")} label={nameOf("slash")} keyName={keys ? "1" : null} left={cd.slash} total={SKILLS.slash.cd} fill={null} max={false} denied={deniedN("slash")} active={false} onFire={() => onSkill("slash")} />
       <SkillButton id="ult" k={k} {...common("ult")} label={nameOf("ult")} keyName={keys ? "Q" : null} left={cd.ult} total={SKILLS.ult.cd} fill={fill} max={max} denied={deniedN("ult")} active={false} onFire={onPower} />
+      {jump && <JumpButton k={k} left={cd.jump ?? 0} locked={locked} denied={deniedN("jump")} keyName={keys ? "C" : null} label={t("laminasBtnJump", "SALTAR")} onFire={onJump} />}
       <SkillButton id="shield" k={k} {...common("shield")} label={nameOf("shield")} keyName={keys ? "3" : null} left={cd.shield} total={SKILLS.shield.cd} fill={null} max={false} denied={deniedN("shield")} active={shield > 0} onFire={() => onSkill("shield")} />
       <button
         type="button"

@@ -18157,7 +18157,8 @@
     "svSwitchServer": "Switch server",
     "svFriendOn": "{nome} is playing on server {servidor}.",
     "svFriendFull": "It's full: ask for an invite or a slot swap.",
-    "svGoToFriend": "Go to {nome}'s server"
+    "svGoToFriend": "Go to {nome}'s server",
+    "laminasBtnJump": "JUMP"
   },
   "Sports": {
     "eyebrow": "Sports",

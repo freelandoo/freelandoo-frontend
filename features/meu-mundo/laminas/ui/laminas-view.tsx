@@ -36,7 +36,7 @@ import { createLaminasGame, type FightSheet, type FightSummary, type LaminasGame
 import { HEAVY_WARN } from "../engine/impact-fx"
 import { VersusScreen } from "./versus-screen"
 import { PrepPicker } from "./prep-picker"
-import { MOB_KINDS, peerOf, type MobKind, type SkillId } from "../sim/fight"
+import { MOB_KINDS, canJump, peerOf, type MobKind, type SkillId } from "../sim/fight"
 import { SkillHud, skillZoneTop, useSkillScale } from "./skill-hud"
 import { HallOfFame } from "./hall-of-fame"
 import { abilityKit } from "../abilities/registry"
@@ -326,7 +326,7 @@ function LaminasScreen({
     return () => clearTimeout(id)
   }, [quitArmed])
   const [veil, setVeil] = useState(portal)
-  const [denied, setDenied] = useState<{ id: SkillId | "ult"; n: number } | null>(null)
+  const [denied, setDenied] = useState<{ id: SkillId | "ult" | "jump"; n: number } | null>(null)
   const [isTouch] = useState(() => typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0))
   const endRef = useRef(onEnd)
   useEffect(() => {
@@ -693,6 +693,8 @@ function LaminasScreen({
             onDodge={() => gameRef.current?.dodge()}
             onSkill={(id) => gameRef.current?.skill(id)}
             onPower={() => gameRef.current?.power()}
+            jump={canJump(body)}
+            onJump={() => gameRef.current?.jump()}
           />
         </div>
       )}

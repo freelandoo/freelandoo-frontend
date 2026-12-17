@@ -226,8 +226,10 @@ export interface LaminasGameHandle {
   power: () => void
   /** Habilidades (2026-11-03): Corte Mágico, Investida, Escudo. */
   skill: (id: SkillId) => void
+  /** Show na luta (16/12): pular; no ar, atacar = mergulho. */
+  jump: () => void
   /** Avisa quando uma habilidade foi recusada (recarga) — a tela treme o botão. */
-  onDenied: (fn: ((id: SkillId | "ult") => void) | null) => void
+  onDenied: (fn: ((id: SkillId | "ult" | "jump") => void) | null) => void
   /** mm3d-72: Desistir (a luta acaba em derrota; vai na gravação). */
   quit: () => void
   /** mm3d-59: a entrada gravada (1 bloco por trecho igual) para o servidor conferir. */
@@ -1144,7 +1146,12 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   let wantPower = false
   let wantQuit = false
   const wantSkill = { slash: false, dash: false, shield: false }
-  let deniedFn: ((id: SkillId | "ult") => void) | null = null
+  let wantJump = false
+  let deniedFn: ((id: SkillId | "ult" | "jump") => void) | null = null
+  const jump = () => {
+    audio.resume()
+    wantJump = true
+  }
   const skill = (id: SkillId) => {
     audio.resume()
     wantSkill[id] = true
@@ -1166,7 +1173,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   }
   const onKey = (e: KeyboardEvent, down: boolean) => {
     const k = e.key.toLowerCase()
-    if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", " ", "j", "k", "shift", "q", "1", "2", "3", "e", "r", "f"].includes(k)) e.preventDefault()
+    if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", " ", "j", "k", "shift", "q", "1", "2", "3", "e", "r", "f", "c", "l"].includes(k)) e.preventDefault()
     if (down) {
       if ((k === "j" || k === " ") && !e.repeat) attack()
       else if ((k === "k" || k === "shift") && !e.repeat) dodge()
@@ -1174,6 +1181,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       else if ((k === "1" || k === "e") && !e.repeat) skill("slash")
       else if ((k === "2" || k === "r") && !e.repeat) skill("dash")
       else if ((k === "3" || k === "f") && !e.repeat) skill("shield")
+      else if ((k === "c" || k === "l") && !e.repeat) jump()
       keys.add(k)
     } else keys.delete(k)
   }
@@ -1225,7 +1233,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     const fz = Math.cos(camYaw)
     const mx = fx * y + fz * x
     const mz = fz * y - fx * x
-    const inp: Input = { mx, mz, run: n > 0.85 && !fight.target(), attack: wantAttack, dodge: wantDodge, power: wantPower, slash: wantSkill.slash, dash: wantSkill.dash, shield: wantSkill.shield, quit: wantQuit }
+    const inp: Input = { mx, mz, run: n > 0.85 && !fight.target(), attack: wantAttack, dodge: wantDodge, power: wantPower, slash: wantSkill.slash, dash: wantSkill.dash, shield: wantSkill.shield, quit: wantQuit, jump: wantJump }
     return inp
   }
 
@@ -2127,6 +2135,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     wantDodge = false
     wantPower = false
     wantSkill.slash = wantSkill.dash = wantSkill.shield = false
+    wantJump = false
   }
   const stepOutro = (realDt: number) => {
     if (!outro) return
@@ -2197,6 +2206,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       wantPower = false
       wantQuit = false
       wantSkill.slash = wantSkill.dash = wantSkill.shield = false
+      wantJump = false
       duelBefore()
       fight.step(inp)
       duelAfter()
@@ -2212,7 +2222,8 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
 
     // jogador
     const p = fight.me
-    hero.place(p.x, p.z, p.facing, 0, 0)
+    hero.place(p.x, p.z, p.facing, p.y, 0)
+    hero.setAir(p.air)
     const sp = Math.hypot(p.vx, p.vz)
     const tgt = fight.target()
     if (av && avReady) av.motion.feed({ vx: p.vx, vz: p.vz, facing: p.facing, target: tgt ? avTarget.set(tgt.x, hero.height * 0.6, tgt.z) : null, combat: p.hp > 0, still: p.hp <= 0 || hero.boxeHolding })
@@ -2837,6 +2848,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       wantDodge = false
       wantPower = false
       wantSkill.slash = wantSkill.dash = wantSkill.shield = false
+      wantJump = false
       // apresentação 11: chicote + plano de abertura; a regra anda quando ele fecha (ou no toque)
       if (calm || intro || !held) {
         held = false
@@ -2866,6 +2878,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     dodge,
     power,
     skill,
+    jump,
     quit,
     onDenied: (fn) => {
       deniedFn = fn
