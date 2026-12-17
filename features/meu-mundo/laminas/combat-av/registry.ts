@@ -17,6 +17,7 @@ import { MANOPLA_SHOW_BODIES, manoplaKit } from "./kits/manopla"
 import { BRUXA_SHOW_BODIES, bruxaKit } from "./kits/bruxa"
 import { MORKHAN_SHOW_BODIES, morkhanKit } from "./kits/morkhan"
 import { AURION_SHOW_BODIES, aurionKit } from "./kits/aurion"
+import { KRAGOR_SHOW_BODIES, kragorKit } from "./kits/kragor"
 
 const HAND: AvKit[] = [ZEPHYRA_KIT, GOLEM_KIT]
 
@@ -40,6 +41,8 @@ export function avKitOf(body: string | null | undefined, arch: AvArch | null): A
   if (MORKHAN_SHOW_BODIES.includes(b)) return morkhanKit(b, arch)
   // 17/12 (ordem do Alex: deuses sem pedir OK — Morkhan → Aurion): o deus Aurion com as peças dele
   if (AURION_SHOW_BODIES.includes(b)) return aurionKit(b, arch)
+  // 17/12 (ordem do Alex: deuses sem pedir OK — Aurion → Kragor): o deus Kragor com as peças dele
+  if (KRAGOR_SHOW_BODIES.includes(b)) return kragorKit(b, arch)
   return familyKit(b, arch)
 }
 
