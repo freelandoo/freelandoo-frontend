@@ -107,6 +107,8 @@ export interface AvContext {
   bodyHeight: () => number
   /** 08/12: de onde sai o poder de quem lança com as MÃOS (Brasa, Manopla), a cada quadro; sem = à frente do peito. */
   hand?: () => Vector3 | null
+  /** 17/12: posição de um osso de quem lança (mão erguida do Poder do vampiro). */
+  bone?: (name: string) => Vector3 | null
   /** Malhas do corpo de quem lança (duplo/estátua da pose de agora). Sem = o efeito usa um cartão. */
   body?: () => AbstractMesh[]
   /** Escurece o fundo (1 = normal). Sem = não escurece. */

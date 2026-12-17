@@ -1318,6 +1318,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         hitStop: (s) => (hitStop = Math.max(hitStop, calm ? 0 : s)),
         bodyHeight: () => hero.height,
         hand: () => (castHands ? castPoint() : null),
+        bone: (n) => hero.bonePosition(n),
         // Diretor Cinematográfico (07/12): o Poder dono da ficha usa o corpo (duplo da Zephyra), o céu e os anciãos do Golem
         body: () => hero.bodyMeshes,
         dim: (k) => setDim(calm ? 1 - (1 - k) * 0.4 : k),
