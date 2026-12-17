@@ -10,23 +10,14 @@
 // Versão TOTAL (Poder 10.000) para o Alex aprovar; a escada (minTier) vem depois do OK.
 
 import { Vector3 } from "@babylonjs/core/Maths/math.vector"
-import { Mesh } from "@babylonjs/core/Meshes/mesh"
-import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData"
-import { TransformNode } from "@babylonjs/core/Meshes/transformNode"
-import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh"
-import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture"
-import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial"
 import type { CamKey } from "../../abilities/director"
-import type { Scene } from "@babylonjs/core/scene"
 import type { AvArch } from "../archetypes"
 import type { AvContext, AvKit, AvMark, MarkArgs, SkillFx } from "../combat-av"
-import { EnergyMaterial } from "../energy-material"
 import { Kit, type Ramp } from "../family/fx"
 import { familyKit } from "../family/kit"
 import { quadMesh } from "../geo"
-import { loadAvModel } from "../load-model"
-import { drawSigil } from "../special/sigils"
 import { Burst } from "../parts"
+import { Solids, backOut, clamp01, ease, grow, shards, sigilTex, smoke, taperArc, taperStrip, type Piece } from "./show-motor"
 
 const BASE = "/meu-mundo/laminas/av/tripo/"
 const URL = {
@@ -44,346 +35,6 @@ const VIOLET: Ramp = ["#12001e", "#8a1fd6", "#d58bff"]
 
 /** Inclinação do arco do Corte: a crescente sai do chão e fica de pé na frente. */
 const ARC_PITCH = -1.1
-const ease = (u: number) => u * u * (3 - 2 * u)
-const clamp01 = (u: number) => Math.max(0, Math.min(1, u))
-const backOut = (u: number) => {
-  const c = 1.9
-  const x = u - 1
-  return 1 + (c + 1) * x * x * x + c * x * x
-}
-
-// ─────────────────────────── geometria fino → grosso ───────────────────────────
-
-function make(scene: Scene, name: string, pos: number[], uv: number[], idx: number[]) {
-  const m = new Mesh(name, scene)
-  const vd = new VertexData()
-  vd.positions = pos
-  vd.indices = idx
-  vd.uvs = uv
-  const nor: number[] = []
-  VertexData.ComputeNormals(pos, idx, nor)
-  vd.normals = nor
-  vd.applyToMesh(m)
-  m.isPickable = false
-  m.doNotSyncBoundingInfo = true
-  m.alwaysSelectAsActiveMesh = true
-  m.setEnabled(false)
-  return m
-}
-
-/** Largura ao longo do golpe: linha no começo, largura cheia no fim, ponta arredondada (estilo dos arcos de espada de anime). */
-const widthAt = (u: number, w0: number, w1: number) => {
-  const tip = Math.max(0, (u - 0.86) / 0.14)
-  return (w0 + (w1 - w0) * Math.pow(u, 1.35)) * Math.sqrt(Math.max(0, 1 - tip * tip))
-}
-
-/** Arco no plano XZ, aberto para +Z, que ENGROSSA de w0 a w1 (u ao longo, v através; a lâmina fica do lado de fora). */
-function taperArc(scene: Scene, name: string, r: number, sweep: number, w0: number, w1: number, segs = 40) {
-  const pos: number[] = []
-  const uv: number[] = []
-  const idx: number[] = []
-  for (let i = 0; i <= segs; i++) {
-    const u = i / segs
-    const a = -sweep / 2 + sweep * u
-    const w = widthAt(u, w0, w1)
-    for (let j = 0; j < 2; j++) {
-      const rr = j === 0 ? r - w * 0.8 : r + w * 0.2
-      pos.push(Math.sin(a) * rr, 0, Math.cos(a) * rr)
-      uv.push(u, j)
-    }
-    if (i < segs) {
-      const k = i * 2
-      idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
-    }
-  }
-  return make(scene, name, pos, uv, idx)
-}
-
-/** Faixa reta ao longo de +Z (comprimento 1) que engrossa de w0 a w1. */
-function taperStrip(scene: Scene, name: string, w0: number, w1: number, segs = 16) {
-  const pos: number[] = []
-  const uv: number[] = []
-  const idx: number[] = []
-  for (let i = 0; i <= segs; i++) {
-    const u = i / segs
-    const w = widthAt(u, w0, w1) / 2
-    pos.push(-w, 0, u, w, 0, u)
-    uv.push(u, 0, u, 1)
-    if (i < segs) {
-      const k = i * 2
-      idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3)
-    }
-  }
-  return make(scene, name, pos, uv, idx)
-}
-
-// ─────────────────────────── peças sólidas ───────────────────────────
-
-/** Uma peça no ar: nó que o efeito move; dentro, o eixo do meio (gira) com o sólido, a casca e as espirais. */
-interface Piece {
-  node: TransformNode
-  /** eixo no MEIO da peça (0,5 m da base): girar aqui roda a peça no lugar */
-  inner: TransformNode
-  on: boolean
-  t: number
-  /** quanto tempo fica de pé depois de nascer (s); −1 = até mandarem sair */
-  hold: number
-  /** 0..1 da saída (afunda e encolhe) */
-  out: number
-  size: number
-  base: Vector3
-  yaw: number
-  roll: number
-  spin: number
-  seed: number
-}
-
-/**
- * Inscrições (17/12, Alex: "as pontas do Brutamontes têm inscrições que ficam brilhando"): runas e veios
- * brancos no preto. A casca mostra a borda (Fresnel) + estas linhas acesas por cima do sólido. Uma por cena.
- */
-const runeCache = new WeakMap<Scene, DynamicTexture>()
-function runeTex(scene: Scene) {
-  const old = runeCache.get(scene)
-  if (old) return old
-  const px = 512
-  const t = new DynamicTexture("av-vampA-runes", { width: px, height: px }, scene, true)
-  const g = t.getContext() as CanvasRenderingContext2D
-  g.fillStyle = "#000"
-  g.fillRect(0, 0, px, px)
-  g.strokeStyle = "#fff"
-  g.lineCap = "round"
-  g.lineJoin = "round"
-  let s = 7
-  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647
-  // veios que serpenteiam
-  g.lineWidth = 3
-  for (let i = 0; i < 16; i++) {
-    let x = rnd() * px
-    let y = rnd() * px
-    g.beginPath()
-    g.moveTo(x, y)
-    for (let j = 0; j < 9; j++) {
-      x += (rnd() - 0.5) * 80
-      y += (rnd() - 0.5) * 80
-      g.lineTo(x, y)
-    }
-    g.stroke()
-  }
-  // runas góticas pequenas
-  g.lineWidth = 4
-  for (let i = 0; i < 46; i++) {
-    const cx = rnd() * px
-    const cy = rnd() * px
-    const r = 8 + rnd() * 12
-    const kind = Math.floor(rnd() * 4)
-    g.beginPath()
-    if (kind === 0) {
-      g.moveTo(cx, cy - r)
-      g.lineTo(cx, cy + r)
-      g.moveTo(cx - r * 0.6, cy - r * 0.3)
-      g.lineTo(cx + r * 0.6, cy + r * 0.3)
-    } else if (kind === 1) {
-      g.arc(cx, cy, r * 0.7, 0.6, 5.2)
-      g.moveTo(cx, cy - r)
-      g.lineTo(cx, cy + r)
-    } else if (kind === 2) {
-      g.moveTo(cx - r, cy + r)
-      g.lineTo(cx, cy - r)
-      g.lineTo(cx + r, cy + r)
-      g.moveTo(cx - r * 0.5, cy + r * 0.1)
-      g.lineTo(cx + r * 0.5, cy + r * 0.1)
-    } else {
-      g.moveTo(cx - r, cy)
-      g.lineTo(cx + r, cy)
-      g.moveTo(cx, cy - r)
-      g.lineTo(cx, cy + r)
-      g.moveTo(cx + r * 0.45, cy)
-      g.arc(cx, cy, r * 0.45, 0, Math.PI * 2)
-    }
-    g.stroke()
-  }
-  t.update(false)
-  runeCache.set(scene, t)
-  return t
-}
-
-/** Espiral chata no plano YZ (a vinha em caracol é fina em X), raio 0,05 → 0,5, fina → grossa. */
-function spiralMesh(scene: Scene, name: string, turns = 2.6, segs = 96) {
-  const pos: number[] = []
-  const uv: number[] = []
-  const idx: number[] = []
-  for (let i = 0; i <= segs; i++) {
-    const u = i / segs
-    const a = u * turns * Math.PI * 2
-    const r = 0.05 + 0.45 * u
-    const w = widthAt(u, 0.008, 0.075)
-    for (let j = 0; j < 2; j++) {
-      const rr = r + (j === 0 ? -w / 2 : w / 2)
-      pos.push(0, Math.sin(a) * rr, Math.cos(a) * rr)
-      uv.push(u, j)
-    }
-    if (i < segs) {
-      const k = i * 2
-      idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
-    }
-  }
-  return make(scene, name, pos, uv, idx)
-}
-
-interface SolidOpts {
-  rimGain?: number
-  /** espirais de energia dos dois lados da peça (as vinhas em caracol) */
-  spiral?: boolean
-  /** opacidade do sólido (a rosa do Poder, meio transparente) */
-  ghost?: number
-}
-
-/**
- * N cópias de uma peça do Tripo: o sólido (PBR do arquivo, veio vermelho aceso e pulsando) + uma casca
- * levemente maior com a borda e as inscrições acesas na cor do vampiro (entra na camada de brilho).
- */
-class Solids {
-  readonly items: Piece[]
-  readonly ready: Promise<unknown>
-  private readonly insts: InstancedMesh[] = []
-  private readonly own: Mesh[] = []
-  readonly rim: EnergyMaterial
-  private readonly spiralM: EnergyMaterial | null
-  private mat: PBRMaterial | null = null
-  private dead = false
-  constructor(k: Kit, url: string, n: number, tag: string, o: SolidOpts = {}) {
-    const scene = k.ctx.scene
-    this.rim = new EnergyMaterial(scene, `${tag}-rim-m`, { mode: "shell", ramp: RIM, tex: runeTex(scene), tile: [2, 2], fresnel: 3.4, noise: 0.3, gain: o.rimGain ?? 1.3 })
-    this.spiralM = o.spiral ? new EnergyMaterial(scene, `${tag}-spiral-m`, { mode: "ribbon", ramp: RIM, tex: k.tex("fx_blood", true), scroll: [-2.5, 0], tile: [4, 1], noise: 0.3, taper: 0.05, gain: 1.6, twoSided: true }) : null
-    this.items = Array.from({ length: n }, (_, i) => {
-      const node = new TransformNode(`${tag}-${i}`, scene)
-      const inner = new TransformNode(`${tag}-${i}-in`, scene)
-      inner.parent = node
-      inner.position.set(0, 0.5, 0)
-      node.setEnabled(false)
-      return { node, inner, on: false, t: 0, hold: 1, out: 0, size: 1, base: new Vector3(), yaw: 0, roll: 0, spin: 0, seed: Math.random() }
-    })
-    this.ready = loadAvModel(scene, url).then((src) => {
-      if (!src || this.dead) return
-      if (src.material instanceof PBRMaterial) {
-        this.mat = src.material
-        if (o.ghost != null) {
-          this.mat.alpha = o.ghost
-          this.mat.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND
-          this.mat.needDepthPrePass = true
-        }
-      }
-      const rim = src.clone(`${tag}-rim`, null, true)
-      rim.material = this.rim.mat
-      rim.position.y = -200
-      rim.setEnabled(true)
-      this.own.push(rim)
-      let sp: Mesh | null = null
-      if (this.spiralM) {
-        sp = spiralMesh(scene, `${tag}-spiral`)
-        sp.material = this.spiralM.mat
-        sp.position.y = -200
-        sp.setEnabled(true)
-        this.own.push(sp)
-      }
-      this.items.forEach((p, i) => {
-        const a = src.createInstance(`${tag}-solid-${i}`)
-        a.parent = p.inner
-        a.position.set(0, -0.5, 0)
-        a.isPickable = false
-        const b = rim.createInstance(`${tag}-shell-${i}`)
-        b.parent = p.inner
-        b.position.set(0, -0.51, 0)
-        b.scaling.setAll(1.045)
-        b.isPickable = false
-        this.insts.push(a, b)
-        if (sp) {
-          for (const x of [-0.13, 0.13]) {
-            const c = sp.createInstance(`${tag}-spiral-${i}-${x > 0 ? "a" : "b"}`)
-            c.parent = p.inner
-            c.position.set(x, 0, 0)
-            c.rotation.x = x > 0 ? 0 : Math.PI / 3
-            c.isPickable = false
-            this.insts.push(c)
-          }
-        }
-      })
-    })
-  }
-
-  /** Um quadro: borda, inscrições e veio do sólido pulsando; espirais correndo. */
-  tick(t: number, gain?: number) {
-    this.rim.set(t, 1, 1, 0)
-    if (gain != null) this.rim.gain(gain)
-    if (this.mat) this.mat.emissiveIntensity = 1.5 + 1.7 * (0.5 + 0.5 * Math.sin(t * 4.5))
-    this.spiralM?.set(t, 1, 1, 0, 1.05, 0)
-  }
-
-  /** Acende uma peça livre (ou a mais antiga). */
-  take(): Piece {
-    return this.use(this.items.find((x) => !x.on) ?? this.items.reduce((a, b) => (a.t > b.t ? a : b)))
-  }
-
-  /** Acende ESTA peça. */
-  use(p: Piece): Piece {
-    p.on = true
-    p.t = 0
-    p.out = 0
-    p.seed = Math.random()
-    p.inner.rotation.setAll(0)
-    p.node.setEnabled(true)
-    return p
-  }
-
-  hide(p: Piece) {
-    p.on = false
-    p.node.setEnabled(false)
-  }
-
-  any() {
-    return this.items.some((p) => p.on)
-  }
-
-  stop() {
-    for (const p of this.items) this.hide(p)
-  }
-
-  dispose() {
-    this.dead = true
-    for (const i of this.insts) i.dispose()
-    for (const m of this.own) m.dispose()
-    this.rim.dispose()
-    this.spiralM?.dispose()
-    for (const p of this.items) p.node.dispose()
-  }
-}
-
-/** Grãos de sangue (lascas que voam quando uma peça se desfaz) e fumaça escura vermelha do chão. */
-function shards(k: Kit, name: string, cap = 40) {
-  return k.burst(new Burst(k.ctx.scene, `${k.root.name}-${name}`, k.ctx.tier, { tex: k.tex("fx_blood"), cap, from: "#ff4d78", to: "#5a0214", size: [0.06, 0.2], life: [0.4, 0.9], speed: [2.5, 6.5], gravity: -11, up: true, spin: 4, stretch: true }))
-}
-function smoke(k: Kit, name: string, cap = 26, big = 1) {
-  return k.burst(new Burst(k.ctx.scene, `${k.root.name}-${name}`, k.ctx.tier, { tex: k.smokeTex(), cap, from: "#4a0716", to: "#14020a", size: [1.2 * big, 2.8 * big], life: [1.0, 2.0], speed: [0.6, 2.2], gravity: 0.35, smoke: true, up: true, spin: 0.8 }))
-}
-
-/**
- * Peça saindo do chão: sobe enterrada → passa um pouco do tamanho → assenta (backOut), fica `hold`
- * segundos e afunda encolhendo. Devolve false quando acabou.
- */
-function grow(p: Piece, dt: number, rise: number, onOut?: (p: Piece) => void) {
-  p.t += dt
-  const u = clamp01(p.t / rise)
-  let s = backOut(u)
-  if (p.hold >= 0 && p.t > rise + p.hold) {
-    if (p.out === 0) onOut?.(p)
-    p.out = clamp01((p.t - rise - p.hold) / 0.55)
-    s *= 1 - ease(p.out)
-  }
-  const k = Math.max(0.001, s) * p.size
-  p.node.scaling.set(k, k, k)
-  return !(p.out >= 1)
-}
 
 // ─────────────────────────── CORTE: Foice Carmesim ───────────────────────────
 // Arco de espada que nasce como uma linha e termina da largura da lâmina (dois arcos: o golpe passa 2×),
@@ -396,7 +47,7 @@ function vampSlash(ctx: AvContext): SkillFx {
   const H = () => Math.max(1.6, ctx.bodyHeight())
   const arcs = [0, 1].map((i) => k.part(taperArc(scene, `av-vampA-arc-${i}`, 2.0 + i * 0.4, 2.8, 0.03, 0.75 + i * 0.12), "ribbon", i ? VIOLET : RAMP, { tex: k.tex("fx_blood", true), scroll: [-1.5, 0], noise: 0.35, taper: 0.06, gain: 1.15 }, null))
   const trail = k.part(taperStrip(scene, "av-vampA-trail", 0.02, 0.9), "ribbon", RAMP, { tex: k.tex("fx_blood", true), scroll: [-3, 0], tile: [3, 1], noise: 0.45, taper: 0.06, gain: 1.0 }, null)
-  const moons = new Solids(k, URL.moon, 8, "av-vampA-moon")
+  const moons = new Solids(k, URL.moon, 8, "av-vampA-moon", { rim: RIM })
   const chips = shards(k, "chips")
   const fog = smoke(k, "fog", 22)
   const flies: Piece[] = []
@@ -558,7 +209,7 @@ function vampDash(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-vampA-dash")
   const { scene } = ctx
   const H = () => Math.max(1.6, ctx.bodyHeight())
-  const wings = new Solids(k, URL.wing, 6, "av-vampA-wing", { rimGain: 1.0 })
+  const wings = new Solids(k, URL.wing, 6, "av-vampA-wing", { rim: RIM, rimGain: 1.0 })
   const trail = k.part(taperStrip(scene, "av-vampA-dtrail", 0.03, 1.5), "ribbon", RAMP, { tex: k.tex("fx_blood", true), scroll: [-4, 0], tile: [3, 1], noise: 0.5, taper: 0.06, gain: 1.1 }, null)
   const wake = k.part(taperStrip(scene, "av-vampA-wake", 0.02, 1.1), "ribbon", VIOLET, { tex: k.tex("fx_blood", true), scroll: [-6, 0], tile: [3, 1], noise: 0.55, taper: 0.06, gain: 0.8 }, null)
   // pressão de ar: anéis no chão (um por batida) — o anel corre para fora dentro do quadrado (modo radial)
@@ -752,8 +403,8 @@ function vampShield(ctx: AvContext): SkillFx {
   const { scene } = ctx
   const H = () => Math.max(1.6, ctx.bodyHeight())
   const NP = 6
-  const panes = new Solids(k, URL.pane, NP, "av-vampA-pane", { rimGain: 1.2 })
-  const vines = new Solids(k, URL.vine, 3, "av-vampA-svine", { rimGain: 1.2, spiral: true })
+  const panes = new Solids(k, URL.pane, NP, "av-vampA-pane", { rim: RIM, rimGain: 1.2 })
+  const vines = new Solids(k, URL.vine, 3, "av-vampA-svine", { rim: RIM, rimGain: 1.2, spiral: true })
   const guard = [0, 1].map((i) => k.part(taperArc(scene, `av-vampA-guard-${i}`, 1.95 + i * 0.25, 2.4, 0.04, 0.6), "ribbon", i ? VIOLET : RAMP, { tex: k.tex("fx_blood", true), scroll: [-0.8, 0], noise: 0.35, taper: 0.06, gain: 1.0 }, null))
   const floor = k.part(quadMesh(scene, "av-vampA-sfloor", 5.2), "radial", RAMP, { tex: k.tex("fx_ripple"), noise: 0.3, gain: 0.9, ring: 0.06 }, null)
   const chips = shards(k, "chips", 40)
@@ -908,29 +559,15 @@ const ULT_CAMERA: CamKey[] = [
   { t: 2.2, yaw: 0, dist: 3.6, high: 0.9, look: 0.5, lead: 2, fov: 0.92 },
 ]
 
-/** Pentagrama branco no preto (o shader usa o canal r como máscara). */
-function pentaTex(scene: Scene, name: string, px: number) {
-  const dt = new DynamicTexture(name, { width: px, height: px }, scene, true)
-  const g = dt.getContext() as CanvasRenderingContext2D
-  g.fillStyle = "#000"
-  g.fillRect(0, 0, px, px)
-  g.strokeStyle = "#fff"
-  g.fillStyle = "#fff"
-  g.lineCap = "round"
-  g.lineJoin = "round"
-  drawSigil(g, px, "pentagram")
-  dt.update(false)
-  return dt
-}
 
 function vampUlt(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-vampA-ult")
   const { scene, tier } = ctx
   const H = () => Math.max(1.6, ctx.bodyHeight())
-  const rose = new Solids(k, URL.rose, 1, "av-vampA-rose", { rimGain: 1.3, ghost: 0.62 })
-  const vines = new Solids(k, URL.vine, 6, "av-vampA-uvine", { rimGain: 1.35, spiral: true })
-  const moons = new Solids(k, URL.moon, 3, "av-vampA-umoon", { rimGain: 1.2 })
-  const ptex = pentaTex(scene, "av-vampA-penta", tier === "low" ? 512 : 1024)
+  const rose = new Solids(k, URL.rose, 1, "av-vampA-rose", { rim: RIM, rimGain: 1.3, ghost: 0.62 })
+  const vines = new Solids(k, URL.vine, 6, "av-vampA-uvine", { rim: RIM, rimGain: 1.35, spiral: true })
+  const moons = new Solids(k, URL.moon, 3, "av-vampA-umoon", { rim: RIM, rimGain: 1.2 })
+  const ptex = sigilTex(scene, "av-vampA-penta", tier === "low" ? 512 : 1024)
   k.texs.push(ptex)
   // pentagrama da mão (em pé, de frente para onde ele olha) e o do chão (grande, na frente)
   const handSigil = k.part(quadMesh(scene, "av-vampA-hsigil", 1, true), "radial", RIM, { tex: ptex, noise: 0.1, gain: 1.7, ring: 0.06 }, null)
