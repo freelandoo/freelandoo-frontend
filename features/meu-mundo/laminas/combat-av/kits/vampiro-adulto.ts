@@ -1156,15 +1156,16 @@ function vampUlt(ctx: AvContext): SkillFx {
 }
 
 /** Ficha do vampiro adulto: corpo e sons da família (sangue) + os 4 efeitos novos. */
-export function vampiroAdultoKit(arch: AvArch): AvKit {
-  const base = familyKit("vampiro_adulto", arch)
+export function vampiroAdultoKit(body: string, arch: AvArch): AvKit {
+  const base = familyKit(body, arch)
   const s = base.skills
   if (s.slash) s.slash = { ...s.slash, fx: vampSlash }
   if (s.dash) s.dash = { ...s.dash, fx: vampDash }
   if (s.shield) s.shield = { ...s.shield, fx: vampShield }
   // Poder: ergue a mão (RCast da biblioteca dos clãs) e o pentagrama nasce nela; câmera atrás mostrando a frente
   if (s.ult) s.ult = { ...s.ult, fx: vampUlt, own: { camera: ULT_CAMERA }, body: { clip: "RCast", from: 0, to: 1 }, kimodo: undefined }
-  return { ...base, id: `vampiro_adulto-show:${arch}`, textures: [...base.textures, "fx_ripple"] }
+  return { ...base, id: `${body}-show:${arch}`, textures: [...base.textures, "fx_ripple"] }
 }
 
-export const VAMPIRO_ADULTO_BODIES = ["vampiro_adulto"]
+/** 17/12 (Alex aprovou): o vampiro da classe base, jovem e adulto (as vampiras são a mesma classe). Brasa e Rochedo terão as deles. */
+export const VAMPIRO_SHOW_BODIES = ["vampiro", "vampira", "vampiro_adulto", "vampira_adulta"]
