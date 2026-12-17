@@ -14,6 +14,7 @@ import { BRASA_SHOW_BODIES, brasaKit } from "./kits/brasa"
 import { ROCHEDO_SHOW_BODIES, rochedoKit } from "./kits/rochedo"
 import { RAPOSA_SHOW_BODIES, raposaKit } from "./kits/raposa"
 import { MANOPLA_SHOW_BODIES, manoplaKit } from "./kits/manopla"
+import { BRUXA_SHOW_BODIES, bruxaKit } from "./kits/bruxa"
 
 const HAND: AvKit[] = [ZEPHYRA_KIT, GOLEM_KIT]
 
@@ -31,6 +32,8 @@ export function avKitOf(body: string | null | undefined, arch: AvArch | null): A
   if (RAPOSA_SHOW_BODIES.includes(b)) return raposaKit(b, arch)
   // 17/12 (ordem do Alex: raposa base → Manopla → Bruxa): a raposa da linha Manopla com as peças dela
   if (MANOPLA_SHOW_BODIES.includes(b)) return manoplaKit(b, arch)
+  // 17/12 (ordem do Alex: Manopla → Bruxa → deuses): a raposa da linha Bruxa com as peças dela
+  if (BRUXA_SHOW_BODIES.includes(b)) return bruxaKit(b, arch)
   return familyKit(b, arch)
 }
 
