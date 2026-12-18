@@ -19,6 +19,7 @@ import { MORKHAN_SHOW_BODIES, morkhanKit } from "./kits/morkhan"
 import { AURION_SHOW_BODIES, aurionKit } from "./kits/aurion"
 import { KRAGOR_SHOW_BODIES, kragorKit } from "./kits/kragor"
 import { MARU_SHOW_BODIES, maruKit } from "./kits/maru"
+import { IRIS_SHOW_BODIES, irisKit } from "./kits/iris"
 
 const HAND: AvKit[] = [ZEPHYRA_KIT, GOLEM_KIT]
 
@@ -46,6 +47,8 @@ export function avKitOf(body: string | null | undefined, arch: AvArch | null): A
   if (KRAGOR_SHOW_BODIES.includes(b)) return kragorKit(b, arch)
   // 18/12 (ordem do Alex: deuses sem pedir OK — Kragor → Maru; a Zephyra tem ficha à mão e fica para o fim): a deusa Maru com as peças dela
   if (MARU_SHOW_BODIES.includes(b)) return maruKit(b, arch)
+  // 18/12 (ordem do Alex: deuses sem pedir OK — Maru → Iris): a deusa Iris com as peças dela
+  if (IRIS_SHOW_BODIES.includes(b)) return irisKit(b, arch)
   return familyKit(b, arch)
 }
 
