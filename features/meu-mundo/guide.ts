@@ -8,6 +8,7 @@
 //    nenhum: é só apresentação, então não precisa do servidor.
 
 import type { GuideSpec } from "./engine/guide-target"
+import { myClan } from "./classes"
 
 /** Prédios do centro por função (ids de `meuMundoCenter.js`). */
 export const FOOD_PLACES = ["hamburgueria", "pizzaria", "supermercado"] as const
@@ -21,6 +22,8 @@ const NPC_SPOT: Record<string, GuideSpec> = {
   raposa_velha: { to: "praca" },
   vampiro_velho: { to: "praca" },
   ciborgue: { to: "place", id: "laminas" },
+  // 18/12 (auditoria): o Fulvo fica em cima do monumento da praça (de noite)
+  fulvo: { to: "monument" },
   pipa: { to: "place", id: "boxe" },
   cavaleiro: { to: "portal" },
 }
@@ -36,6 +39,9 @@ const VISIT_SPOT: Record<string, GuideSpec> = {
   laminas_fundo: { to: "place", id: "laminas" },
   boxe_pipa: { to: "place", id: "boxe" },
   portal_cavaleiro: { to: "portal" },
+  // 18/12 (auditoria): a clareira da Pedra Verde e o Golem ficam no Domínio da Floresta
+  pedraverde: { to: "gate", domain: "floresta" },
+  golem: { to: "gate", domain: "floresta" },
 }
 
 /** O tipo e o argumento do objetivo ("visit:praca" → ["visit", "praca"]). */
@@ -57,11 +63,18 @@ export function questGuide(check: string | undefined, food = 0): GuideSpec | nul
       // 01/12 (Alex): compra no mercado e come na geladeira de casa
       return food > 0 ? { to: "fridge" } : { to: "place", id: "supermercado" }
     case "sleep":
-      return { to: "home" }
+      // 18/12 (auditoria): na rua leva à porta de casa; dentro de casa, até a cama
+      return { to: "bed" }
     case "buy":
       return arg === "food" || arg === "drink" || !arg ? { to: "place", id: "supermercado" } : null
     case "practice":
-      return arg === "studying" ? { to: "nearest", ids: STUDY_PLACES } : { to: "place", id: "academia" }
+      if (arg === "studying") return { to: "nearest", ids: STUDY_PLACES }
+      // 18/12 (auditoria): rezar é na Igreja, não na Academia
+      return arg === "praying" ? { to: "place", id: "igreja" } : { to: "place", id: "academia" }
+    case "stat":
+      return { to: "place", id: "academia" }
+    case "mix":
+      return { to: "place", id: "criolab" }
     case "armory":
       return { to: "place", id: "arsenal" }
     case "forge":
@@ -74,13 +87,16 @@ export function questGuide(check: string | undefined, food = 0): GuideSpec | nul
     case "minigame":
       return { to: "nearest", ids: GAME_PLACES }
     case "fightWin":
-      return { to: "place", id: "laminas" }
+      // 18/12 (auditoria): o Campeão (brute) é o adversário do ringue do Boxe
+      return arg === "brute" ? { to: "place", id: "boxe" } : { to: "place", id: "laminas" }
     case "nightKill":
       return { to: "mob" }
     case "hallChallenge":
-      return { to: "place", id: "hall" }
+      // 18/12 (auditoria): o Hall fica dentro da Arena das Lâminas (não há prédio "hall")
+      return { to: "place", id: "laminas" }
     case "nectar":
-      return { to: "monument" }
+      // 18/12 (auditoria): Raposa entrega ao Aurion (meio do bairro); Vampiro ao Morkhan (praça do centro)
+      return myClan() === "raposa" ? { to: "aurion" } : { to: "monument" }
     case "paintTop":
       return { to: "place", id: "paint" }
     default:

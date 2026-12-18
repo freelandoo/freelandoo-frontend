@@ -1110,7 +1110,7 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
         onOpenGear={(tab) => (tab === "armory" ? setShop({ tab: "gear", shelf: "armory" }) : setBagOpen(true))}
       />
       {/* 01/12: o tour do guia (1ª entrada / "Rever o tour") e o "tem um monstro ali" */}
-      <TourHost body={avatar} name={scene.me.name} ready={!overlayOpen && !asleep && !fightUp && !gameCovered} fighting={fightUp || gameCovered} />
+      <TourHost body={avatar} name={soul?.nickname || (scene.me.name || "").split(" ")[0]} ready={!overlayOpen && !asleep && !fightUp && !gameCovered} fighting={fightUp || gameCovered} />
       <LessonHost body={avatar} ready={!overlayOpen && !asleep && !fightUp && !gameCovered} held={fightUp || asleep} />
       {tutorialFight && (
         <LaminasView

@@ -35,7 +35,7 @@
   "gdMobGo": ["Vamos!", "Let's go!", "¡Vamos!"],
   "gdMobNo": ["Agora não", "Not now", "Ahora no"],
   "gdMobNear": ["Chega pertinho dele: o botão LUTAR vermelho aparece em cima do monstro.", "Get close to it: the red FIGHT button shows up above the monster.", "Acércate a él: el botón rojo PELEAR aparece encima del monstruo."],
-  "gdTw1": ["Oi! Sou eu, {name}. Vou te mostrar como tudo funciona por aqui — é rapidinho.", "Hi! It's me, {name}. Let me show you how everything works around here — it's quick.", "¡Hola! Soy yo, {name}. Te muestro cómo funciona todo por aquí — es rapidito."],
+  "gdTw1": ["Oi, {name}! Vou te mostrar como tudo funciona por aqui — é rapidinho.", "Hi, {name}! Let me show you how everything works around here — it's quick.", "¡Hola, {name}! Te muestro cómo funciona todo por aquí — es rapidito."],
   "gdTwMoveTouch": ["Pra andar, arrasta aqui no círculo. Arrastou até a borda, a gente corre.", "To walk, drag inside this circle. Drag all the way to the edge and we run.", "Para caminar, arrastra dentro de este círculo. Hasta el borde y corremos."],
   "gdTwMoveDesk": ["Pra andar, usa W A S D ou as setas; segura Shift pra correr. Arrastar o mouse gira a câmera.", "To walk, use W A S D or the arrow keys; hold Shift to run. Drag the mouse to turn the camera.", "Para caminar, usa W A S D o las flechas; mantén Shift para correr. Arrastra el ratón para girar la cámara."],
   "gdTwHud": ["Esse aqui sou eu. O número grande é o meu nível, e a barra é o XP que falta pro próximo.", "This is me. The big number is my level, and the bar is the XP left for the next one.", "Este soy yo. El número grande es mi nivel y la barra es la XP que falta para el siguiente."],

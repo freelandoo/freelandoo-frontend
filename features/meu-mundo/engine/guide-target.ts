@@ -24,6 +24,10 @@ export type GuideSpec =
   | { to: "eat" }
   /** A geladeira de casa (já tem comida comprada): centro → portal, bairro → casa, casa → geladeira. */
   | { to: "fridge" }
+  /** 18/12: dormir — na rua a porta de casa, dentro de casa a cama mais perto. */
+  | { to: "bed" }
+  /** 18/12: o portão de um Domínio no muro do centro (a cena do Domínio é outra tela). */
+  | { to: "gate"; domain: string }
   /** 03/12: um ponto que a pessoa tocou no mapa (ou um pino sem destino próprio), na cena dele. */
   | { to: "point"; x: number; z: number; scene: GuideScene; key: string }
 
@@ -57,7 +61,7 @@ const statusListeners = new Set<() => void>()
 /** A cena onde cada destino mora. */
 export function sceneOf(spec: GuideSpec): GuideScene | null {
   if (spec.to === "point") return spec.scene
-  if (spec.to === "home" || spec.to === "aurion" || spec.to === "exit" || spec.to === "fridge") return "bairro"
+  if (spec.to === "home" || spec.to === "aurion" || spec.to === "exit" || spec.to === "fridge" || spec.to === "bed") return "bairro"
   if (spec.to === "mob" || spec.to === "eat") return null
   return "centro"
 }

@@ -16324,7 +16324,7 @@
     "gdMobGo": "Let's go!",
     "gdMobNo": "Not now",
     "gdMobNear": "Get close to it: the red FIGHT button shows up above the monster.",
-    "gdTw1": "Hi! It's me, {name}. Let me show you how everything works around here — it's quick.",
+    "gdTw1": "Hi, {name}! Let me show you how everything works around here — it's quick.",
     "gdTwMoveTouch": "To walk, drag inside this circle. Drag all the way to the edge and we run.",
     "gdTwMoveDesk": "To walk, use W A S D or the arrow keys; hold Shift to run. Drag the mouse to turn the camera.",
     "gdTwHud": "This is me. The big number is my level, and the bar is the XP left for the next one.",

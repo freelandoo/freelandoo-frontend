@@ -290,7 +290,19 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
   let guideReportAt = 0
   const guideGoal = () => {
     const spec = getGuide()?.spec
-    if (!spec || spec.to === "home" || input.blocked || fridgeOpen || def.floors[body.floor].y > 0.2) return null
+    if (!spec || spec.to === "home" || input.blocked || fridgeOpen) return null
+    // 18/12 (auditoria): dormir — a seta leva até a cama livre mais perto neste andar
+    if (spec.to === "bed") {
+      if (rest) return null
+      let best: { x: number; z: number; d: number } | null = null
+      for (const b of beds) {
+        if (b.floor !== body.floor) continue
+        const d = Math.hypot(b.stand.x - body.x, b.stand.z - body.z)
+        if (!best || d < best.d) best = { x: b.stand.x, z: b.stand.z, d }
+      }
+      return best ? { x: best.x, z: best.z, key: "bed", r: 1.4, via: "direct" as const } : null
+    }
+    if (def.floors[body.floor].y > 0.2) return null
     if (spec.to === "fridge" || spec.to === "eat") {
       if (!isOwner) return null
       let best: { x: number; z: number; d: number } | null = null
@@ -718,7 +730,7 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
     interior.showUpTo(body.floor)
     fridgeDoor.tick(dt, body.floor)
     {
-      const home = getGuide()?.spec.to === "home"
+      const home = getGuide()?.spec.to === "home" || (getGuide()?.spec.to === "bed" && !!rest)
       const goal = guideGoal()
       const r = guide.update(dt, { x: body.x, z: body.z }, goal, viewBoxes(), guideBounds)
       guideReportAt -= dt
