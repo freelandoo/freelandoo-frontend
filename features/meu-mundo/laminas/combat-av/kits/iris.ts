@@ -8,6 +8,9 @@
 // PARTE em três cores (violeta, rosa, amarelo) e, onde as cores caem, a peça se MATERIALIZA no ar girando, refratada
 // (tremendo de lado como o camaleão que aparece), e assenta (a Maru sobe da água; o Kragor sobe da fenda; o Aurion
 // cai do céu; o Morkhan rompe do chão). Arco-íris contido: nenhuma cor soma em branco. Motor comum em show-motor.ts.
+// Deuses diferentes (18/12, Alex: "cada um com uma particularidade"): coreografia só dela — o camaleão se MONTA no
+// ar de cacos que vêm de toda parte e se estilhaça sobre o alvo, giroscópio de triângulos de pé, câmera em volta do
+// alvo; leque de flechas nas costas no Corte; prismas que disparam raios atrasados na Investida; carrossel de vitrais.
 
 import { Vector3 } from "@babylonjs/core/Maths/math.vector"
 import type { CamKey } from "../../abilities/director"
@@ -76,8 +79,6 @@ function sigilFloor(k: Kit, name: string, px = 512, ramp: Ramp = VIOLET, id: Sig
   k.texs.push(tex)
   return k.part(quadMesh(k.ctx.scene, `${k.root.name}-${name}`, 1), "radial", ramp, { tex, noise: 0.2, gain: 0.95, ring: 0.04 }, null)
 }
-/** Pulso que vai e volta: 0 → amt → 0 entre `at` e `at + dur`. */
-const pulse = (t: number, at: number, dur: number, amt: number) => amt * Math.sin(Math.PI * clamp01((t - at) / dur))
 
 /**
  * A luz que se parte (o movimento da Iris): um raio desce de um ponto no céu e se abre em três feixes (violeta, rosa,
@@ -164,33 +165,56 @@ function refract(p: Piece, dt: number, rise: number, face: number, lean = 0, lif
   return was < rise && p.t >= rise
 }
 
+/**
+ * Põe uma peça de ponta (a flecha: ponta para −Y no arquivo) com o MEIO em (cx,cy,cz) e a ponta na direção (dx,dy,dz).
+ * O nó gira (pitch, yaw) e o inner deita a flecha (ponta → +Z do nó); o meio da peça fica 0,5×escala acima do nó,
+ * então o nó recua esse tanto já girado.
+ */
+function aimAt(p: Piece, cx: number, cy: number, cz: number, dx: number, dy: number, dz: number, spin = 0) {
+  const pitch = Math.atan2(-dy, Math.hypot(dx, dz))
+  const yaw = Math.atan2(dx, dz)
+  const h = 0.5 * p.node.scaling.y
+  p.node.rotation.set(pitch, yaw, 0)
+  p.node.position.set(cx - h * Math.sin(pitch) * Math.sin(yaw), cy - h * Math.cos(pitch), cz - h * Math.sin(pitch) * Math.cos(yaw))
+  p.inner.rotation.set(-Math.PI / 2, 0, spin)
+}
+
 // ─────────────────────────── CORTE: Flecha Espectral ───────────────────────────
-// Da mão saem dois arcos (violeta e rosa) finos→grossos e a FLECHA de cristal voa na linha do golpe deixando um rastro
-// de três cores (o arco-íris partido). No alvo, um raio de luz desce e se parte em três cores; duas GARRAS de cristal
-// se materializam no ar DOS LADOS dele, girando, e a 0,5 s cortam em X; seis flechas aparecem no céu em volta dele e
-// CHOVEM cravando no chão, uma a uma. Fica ~2 s e se apaga em lascas coloridas.
+// Deuses diferentes (18/12, Alex): o Corte da Iris é um LEQUE. Da mão saem dois arcos e a flecha de cristal voa na linha
+// do golpe (rastro de três cores). Enquanto ela voa, sete flechas se materializam nas COSTAS da Iris, abertas em arco
+// por cima dos ombros (uma cauda de pavão de vidro), pontas para fora. No impacto elas disparam uma a uma, cada uma numa
+// curva larga para o seu lado (sobe e abre), e CONVERGEM no alvo, cravando; a última acende o selo de triângulos no chão.
+
+const NF = 7
 
 function irisSlash(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-irs-slash")
   const { scene } = ctx
   const H = () => heightOf(ctx)
-  const NR = 6
   const arcs = [0, 1].map((i) => k.part(taperArc(scene, `av-irs-arc-${i}`, 1.9 + i * 0.45, 2.7, 0.03, 0.75 + i * 0.12), "ribbon", i ? PINK : VIOLET, { tex: k.tex("fx_rays", true), scroll: [-1.6, 0], noise: 0.45, taper: 0.06, gain: 0.9 }, null))
   const trails = SPECTRUM.map((ramp, i) => k.part(taperStrip(scene, `av-irs-trail-${i}`, 0.015, 0.4), "ribbon", ramp, { tex: k.tex("fx_rays", true), scroll: [-3, 0], tile: [3, 1], noise: 0.5, taper: 0.06, gain: 0.8 }, null))
   const flyer = new Solids(k, URL.arrow, 1, "av-irs-sfly", { rim: RIM, rimGain: 1.0, grain: "zp_spark", vein: [1.2, 2.2] })
-  const claws = new Solids(k, URL.claw, 2, "av-irs-sclaw", { rim: RIM, rimGain: 1.0, grain: "zp_spark", vein: [1.2, 2.2] })
-  const rain = new Solids(k, URL.arrow, NR, "av-irs-srain", { rim: RIM, rimGain: 0.9, grain: "zp_spark", vein: [1.2, 2.2] })
+  const fan = new Solids(k, URL.arrow, NF, "av-irs-sfan", { rim: RIM, rimGain: 1.1, grain: "zp_spark", vein: [1.3, 2.5] })
   const floor = sigilFloor(k, "sfloor", 512, VIOLET, "triangles")
-  const light = new Refraction(k, "av-irs-sref", 3)
+  const light = new Refraction(k, "av-irs-sref", 2)
   const fog = smoke(k, "fog", 22, 1.0, MIST)
-  const chips = new Chips(k, "chips", 60)
+  const chips = new Chips(k, "chips", 70)
   const haze = motes(k, "motes", 40)
-  const gusts = new Gusts(k, "av-irs-sgust", RIM, MIST, 4)
+  const gusts = new Gusts(k, "av-irs-sgust", RIM, MIST, 5)
   const start = new Vector3()
   const head = new Vector3()
   const hit = new Vector3()
   const tmp = new Vector3()
   const castHand = new Vector3()
+  const feet = new Vector3()
+  const anchor = new Vector3()
+  // a curva de cada flecha do leque: sai (p0), abre para o lado (p1), crava (p2)
+  const p0 = Array.from({ length: NF }, () => new Vector3())
+  const p1 = Array.from({ length: NF }, () => new Vector3())
+  const p2 = Array.from({ length: NF }, () => new Vector3())
+  const tan = Array.from({ length: NF }, () => new Vector3(0, 0, 1))
+  const go = new Array<number>(NF).fill(-1)
+  const stuck = new Array<boolean>(NF).fill(false)
   let fly: Piece | null = null
   let castAt = -9
   let yaw = 0
@@ -198,9 +222,11 @@ function irisSlash(ctx: AvContext): SkillFx {
   let arcT = -1
   let trailT = -1
   let floorT = -1
+  let fanT = -1
+  let launch = -1
+  let hits = 0
   let flying = false
   let puff = 0
-  let cutDone = false
 
   const placeTrail = () => {
     const len = Math.max(0.05, Math.hypot(head.x - start.x, head.z - start.z))
@@ -210,22 +236,40 @@ function irisSlash(ctx: AvContext): SkillFx {
       p.mesh.scaling.set(1, 1, len)
     })
   }
+  /** onde a flecha i fica no leque (o arco atrás dos ombros) e para onde aponta */
+  const fanSlot = (i: number, open: number, out: Vector3, dir: Vector3) => {
+    const s = (i / (NF - 1)) * 2 - 1
+    const phi = s * 1.3
+    const rx = Math.cos(yaw)
+    const rz = -Math.sin(yaw)
+    const fx = Math.sin(yaw)
+    const fz = Math.cos(yaw)
+    const R = H() * 0.62 * (0.25 + 0.75 * open)
+    const sx = Math.sin(phi)
+    const cy = Math.cos(phi)
+    out.set(anchor.x + rx * sx * R, H() * 0.6 + cy * R, anchor.z + rz * sx * R)
+    dir.set(rx * sx - fx * 0.3, cy, rz * sx - fz * 0.3)
+  }
 
   return {
-    ready: Promise.all([flyer.ready, claws.ready, rain.ready]),
+    ready: Promise.all([flyer.ready, fan.ready]),
     mark(m: AvMark, a: MarkArgs) {
       if (m === "cast") {
-        if (a.hand) {
-          castHand.copyFrom(a.hand)
-          castAt = t
-        }
+        feet.copyFrom(a.at)
+        castAt = t
+        if (a.hand) castHand.copyFrom(a.hand)
         return
       }
       if (m === "spawn") {
         yaw = a.facing
-        if (t - castAt < 1.2) start.copyFrom(castHand)
+        const recent = t - castAt < 1.2
+        if (recent && castHand.lengthSquared() > 0) start.copyFrom(castHand)
         else handOf(ctx, a.at, yaw, start)
         head.copyFrom(a.at)
+        if (recent) anchor.set(feet.x, 0, feet.z)
+        else anchor.set(a.at.x - Math.sin(yaw) * 0.5, 0, a.at.z - Math.cos(yaw) * 0.5)
+        anchor.x -= Math.sin(yaw) * 0.3
+        anchor.z -= Math.cos(yaw) * 0.3
         arcs.forEach((p, i) => {
           p.mesh.position.set(start.x - Math.sin(yaw) * 0.6, start.y - 1.2 - i * 0.2, start.z - Math.cos(yaw) * 0.6)
           p.mesh.rotation.set(-1.1, yaw, i ? 0.35 : -0.25)
@@ -241,6 +285,21 @@ function irisSlash(ctx: AvContext): SkillFx {
         fly = p
         flying = true
         chips.fire(start, 12)
+        // o leque nasce nas costas dela, abrindo do meio para fora
+        fanT = 0
+        launch = -1
+        hits = 0
+        fan.items.forEach((q, i) => {
+          fan.use(q)
+          q.size = H() * 0.62
+          q.hold = -1
+          q.t = -Math.abs(i - (NF - 1) / 2) * 0.03
+          q.node.scaling.setAll(0.001)
+          go[i] = -1
+          stuck[i] = false
+        })
+        light.fire(anchor.x, anchor.z, H() * 3.0, 0.6, yaw)
+        haze.fire(tmp.set(anchor.x, H() * 0.9, anchor.z), 10)
       } else if (m === "impact" || m === "end") {
         if (!flying) return
         flying = false
@@ -250,41 +309,11 @@ function irisSlash(ctx: AvContext): SkillFx {
           flyer.hide(fly)
           fly = null
         }
-        cutDone = false
-        // as duas garras: DOS LADOS do alvo, no ar, com o gancho para ele
-        claws.items.forEach((p, i) => {
-          claws.use(p)
-          const ang = yaw + (i ? -1.57 : 1.57)
-          p.base.set(hit.x + Math.sin(ang) * 2.0, 0, hit.z + Math.cos(ang) * 2.0)
-          p.size = H() * 1.7
-          p.hold = 1.9 + i * 0.05
-          p.t = -0.04 - i * 0.07
-          p.roll = i ? -1 : 1
-          p.yaw = ang + Math.PI
-          p.node.scaling.setAll(0.001)
-          light.fire(p.base.x, p.base.z, H() * 3.2, 0.9, yaw + i)
-        })
-        // a chuva: seis flechas aparecem no céu em volta dele (atrás e dos lados) e caem uma a uma
-        rain.items.forEach((p, i) => {
-          rain.use(p)
-          const ang = yaw + [0, 0.7, -0.7, 1.3, -1.3, 0.35][i]
-          const r = 1.0 + (i % 3) * 0.35
-          p.base.set(hit.x + Math.sin(ang) * r, 0, hit.z + Math.cos(ang) * r)
-          p.size = H() * (0.9 + (i % 2) * 0.2)
-          p.hold = 1.3 + i * 0.04
-          p.t = -0.25 - i * 0.11
-          p.roll = 0
-          p.yaw = ang
-          p.node.scaling.setAll(0.001)
-        })
-        floorT = 0
-        floor.mesh.setEnabled(true)
-        floor.mesh.position.set(hit.x, 0.055, hit.z)
-        chips.fire(tmp.set(hit.x, 0.8, hit.z), 30)
-        haze.fire(tmp.set(hit.x, 0.4, hit.z), 12)
-        gusts.fire(hit.x, hit.z, 4.0)
-        ctx.shake(0.18)
-        ctx.hitStop(0.05)
+        chips.fire(tmp.set(hit.x, 0.9, hit.z), 18)
+        gusts.fire(hit.x, hit.z, 2.4)
+        ctx.shake(0.12)
+        // dispara o leque (se ainda está nas costas)
+        if (fanT >= 0) launch = 0
       }
     },
     track(_id: number, at: Vector3) {
@@ -316,7 +345,7 @@ function irisSlash(ctx: AvContext): SkillFx {
           trailT = -1
         } else alive = true
       }
-      // a flecha voa de ponta para a frente na linha do golpe (o arquivo tem a ponta para baixo: deita no inner)
+      // a flecha da mão voa de ponta para a frente na linha do golpe
       for (const p of flyer.items) {
         if (!p.on || p !== fly) continue
         p.t += dt
@@ -332,47 +361,77 @@ function irisSlash(ctx: AvContext): SkillFx {
         }
         alive = true
       }
-      // garras: materializam girando em 0,35 s; a 0,5 s cortam em X (o gancho desce sobre ele)
-      for (const p of claws.items) {
-        if (!p.on) continue
-        const live = grow(p, dt, 0.08, (q) => chips.fire(tmp.set(q.node.position.x, H() * 0.8, q.node.position.z), 12))
-        const lean = pulse(p.t, 0.5, 0.45, 0.7) + ease(clamp01((p.t - 0.5) / 0.2)) * 0.12
-        if (refract(p, dt, 0.35, FACE.claw, lean, 0.08, 1)) {
-          chips.fire(tmp.set(p.base.x, H() * 0.7, p.base.z), 18)
-          gusts.fire(p.base.x, p.base.z, 2.2)
-          ctx.shake(0.12)
-        }
-        if (!cutDone && p.t > 0.66) {
-          cutDone = true
-          chips.fire(tmp.set(hit.x, H() * 0.8, hit.z), 36)
-          haze.fire(tmp.set(hit.x, H() * 1.1, hit.z), 14)
-          gusts.fire(hit.x, hit.z, 3.2)
-          ctx.shake(0.22)
-        }
-        if (!live) claws.hide(p)
+      // o leque: abre nas costas; no impacto, uma a uma (das pontas para o meio) faz a curva e crava no alvo
+      if (fanT >= 0) {
+        fanT += dt
+        if (launch >= 0) launch += dt
+        const open = ease(clamp01(fanT / 0.35))
+        const order = [0, 6, 1, 5, 2, 4, 3]
+        fan.items.forEach((p, i) => {
+          if (!p.on) return
+          const live = grow(p, dt, 0.16, (q) => chips.one(tmp.set(q.node.position.x, q.node.position.y + 0.3, q.node.position.z), 6, i))
+          if (go[i] < 0) {
+            fanSlot(i, open, tmp, tan[i])
+            const sway = Math.sin(t * 3 + i) * 0.04
+            aimAt(p, tmp.x, tmp.y + sway, tmp.z, tan[i].x, tan[i].y, tan[i].z, (1 - open) * p.t * 10)
+            if (p.t > 0 && p.t - dt <= 0) chips.one(tmp, 5, i)
+            if (launch >= 0 && launch >= order.indexOf(i) * 0.06) {
+              go[i] = 0
+              p0[i].copyFrom(tmp)
+              const out = tan[i]
+              p1[i].set(tmp.x + out.x * 2.4, tmp.y + 1.2 + out.y * 1.2, tmp.z + out.z * 2.4)
+              const spread = ((i / (NF - 1)) * 2 - 1) * 0.35
+              p2[i].set(hit.x + Math.cos(yaw) * spread, H() * (0.45 + (i % 3) * 0.12), hit.z - Math.sin(yaw) * spread)
+              chips.one(p0[i], 6, i)
+            }
+          } else if (!stuck[i]) {
+            go[i] += dt
+            const u = clamp01(go[i] / 0.42)
+            const v = u * u * (2 - u)
+            const a0 = (1 - v) * (1 - v)
+            const a1 = 2 * (1 - v) * v
+            const a2 = v * v
+            tmp.set(a0 * p0[i].x + a1 * p1[i].x + a2 * p2[i].x, a0 * p0[i].y + a1 * p1[i].y + a2 * p2[i].y, a0 * p0[i].z + a1 * p1[i].z + a2 * p2[i].z)
+            tan[i].set(2 * (1 - v) * (p1[i].x - p0[i].x) + 2 * v * (p2[i].x - p1[i].x), 2 * (1 - v) * (p1[i].y - p0[i].y) + 2 * v * (p2[i].y - p1[i].y), 2 * (1 - v) * (p1[i].z - p0[i].z) + 2 * v * (p2[i].z - p1[i].z))
+            aimAt(p, tmp.x, tmp.y, tmp.z, tan[i].x, tan[i].y, tan[i].z, go[i] * 14)
+            if (Math.random() < 0.5) chips.one(tmp, 1, i)
+            if (u >= 1) {
+              stuck[i] = true
+              p.hold = Math.max(0, p.t - 0.16) + 0.35
+              hits++
+              chips.one(p2[i], 14, i)
+              chips.one(p2[i], 5, i + 1)
+              gusts.fire(p2[i].x, p2[i].z, 1.6)
+              ctx.shake(0.07)
+              if (hits >= NF) {
+                floorT = 0
+                floor.mesh.setEnabled(true)
+                floor.mesh.position.set(hit.x, 0.055, hit.z)
+                chips.fire(tmp.set(hit.x, H() * 0.7, hit.z), 40)
+                haze.fire(tmp.set(hit.x, H() * 0.9, hit.z), 16)
+                fog.fire(tmp.set(hit.x, 0.3, hit.z), 6)
+                gusts.fire(hit.x, hit.z, 4.2)
+                light.fire(hit.x, hit.z, H() * 3.2, 1.0, yaw)
+                ctx.shake(0.24)
+                ctx.hitStop(0.05)
+              }
+            }
+          } else {
+            // cravada: fica onde parou, tremendo, e encolhe
+            const q = Math.sin(t * 60 + i) * 0.015 * (1 - p.out)
+            aimAt(p, p2[i].x + q, p2[i].y, p2[i].z, tan[i].x, tan[i].y, tan[i].z, 0)
+          }
+          if (!live) fan.hide(p)
+          else alive = true
+        })
+        // sem impacto (golpe cortado): o leque se apaga nas costas depois de um tempo
+        if (launch < 0 && fanT > 2.5) for (const p of fan.items) if (p.on && p.hold < 0) p.hold = Math.max(0, p.t - 0.16)
+        if (!fan.any()) fanT = -1
         else alive = true
       }
-      // a chuva: cada flecha aparece alto (girando no eixo, como luz), cai de ponta e crava
-      rain.items.forEach((p, i) => {
-        if (!p.on) return
-        const first = p.t <= 0.2
-        const live = grow(p, dt, 0.1, (q) => chips.one(tmp.set(q.base.x, 0.4, q.base.z), 8, i))
-        const fall = ease(clamp01((p.t - 0.18) / 0.22))
-        const sky = H() * 3.4
-        p.node.position.set(p.base.x, sky * (1 - fall) - p.size * 0.12 * fall, p.base.z)
-        p.node.rotation.set(0.12 * Math.sin(p.yaw * 3), p.yaw, 0)
-        p.inner.rotation.y = (1 - fall) * p.t * 9
-        if (first && p.t > 0.4) {
-          chips.one(tmp.set(p.base.x, 0.2, p.base.z), 14, i)
-          fog.fire(tmp.set(p.base.x, 0.2, p.base.z), 2)
-          ctx.shake(0.06)
-        }
-        if (!live) rain.hide(p)
-        else alive = true
-      })
       if (floorT >= 0) {
         floorT += dt
-        const out = clamp01((floorT - 2.2) / 0.6)
+        const out = clamp01((floorT - 1.4) / 0.6)
         floor.mesh.scaling.setAll(H() * (1.0 + 1.4 * ease(clamp01(floorT / 0.35))))
         floor.mesh.rotation.y += dt * 0.8
         floor.m.set(t, clamp01(floorT / 0.3), 0.6 * (1 - out), out)
@@ -384,37 +443,34 @@ function irisSlash(ctx: AvContext): SkillFx {
       if (light.step(t, dt)) alive = true
       if (gusts.step(t, dt)) alive = true
       flyer.tick(t, 1.1 + 0.3 * Math.sin(t * 8))
-      claws.tick(t, 1.0 + 0.3 * Math.sin(t * 7))
-      rain.tick(t, 0.9 + 0.25 * Math.sin(t * 6))
+      fan.tick(t, 1.1 + 0.35 * Math.sin(t * 9))
       return alive
     },
     stop() {
       flying = false
       fly = null
-      arcT = trailT = floorT = -1
+      arcT = trailT = floorT = fanT = launch = -1
       floor.mesh.setEnabled(false)
       for (const p of trails) p.mesh.setEnabled(false)
       flyer.stop()
-      claws.stop()
-      rain.stop()
+      fan.stop()
       light.stop()
       gusts.stop()
       k.stop()
     },
     dispose() {
       flyer.dispose()
-      claws.dispose()
-      rain.dispose()
+      fan.dispose()
       k.dispose()
     },
   }
 }
 
 // ─────────────────────────── INVESTIDA: Passo Camaleão ───────────────────────────
-// Enquanto ela arranca, prismas se materializam no ar pelo caminho (lados alternados), girando e tremendo como o
-// camaleão que muda de cor, com um rastro de três cores no chão. Na chegada os prismas se desfazem em lascas e cinco
-// FLECHAS aparecem no ar em volta do adversário (atrás e dos lados), apontadas para ele, e disparam uma a uma no
-// ritmo do dano em parcelas (drip).
+// Deuses diferentes (18/12): enquanto ela arranca, PRISMAS se materializam no ar pelo caminho (lados alternados),
+// girando e tremendo, com um rastro de três cores no chão. Na chegada cada prisma, na ordem em que foi deixado (o mais
+// antigo primeiro), ATRASADO, dispara um raio de luz (violeta, rosa, amarelo) até o adversário, no ritmo do dano em
+// parcelas (drip), e se desfaz em lascas.
 
 function irisDash(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-irs-dash")
@@ -422,17 +478,23 @@ function irisDash(ctx: AvContext): SkillFx {
   const H = () => heightOf(ctx)
   const NV = 5
   const path = new Solids(k, URL.prism, NV, "av-irs-dpath", { rim: RIM, rimGain: 0.8, grain: "zp_spark", vein: [1.2, 2.2] })
-  const shots = new Solids(k, URL.arrow, NV, "av-irs-dshot", { rim: RIM, rimGain: 1.0, grain: "zp_spark", vein: [1.4, 2.6] })
   const trails = SPECTRUM.map((ramp, i) => k.part(taperStrip(scene, `av-irs-dtrail-${i}`, 0.02, 0.5), "ribbon", ramp, { tex: k.tex("fx_rays", true), scroll: [-2.5, 0], tile: [3, 1], noise: 0.5, taper: 0.06, gain: 0.85 }, null))
+  // um raio = duas fitas cruzadas (lê de qualquer lado)
+  const rays = Array.from({ length: NV }, (_, i) => [0, 1].map((c) => {
+    const p = k.part(taperStrip(scene, `av-irs-dray-${i}-${c}`, 0.1, 0.42), "ribbon", SPECTRUM[i % 3], { tex: k.tex("fx_rays", true), scroll: [-6, 0], tile: [2, 1], noise: 0.3, taper: 0.04, gain: 1.5, twoSided: true }, null)
+    p.mesh.setEnabled(false)
+    return p
+  }))
+  const rayT = new Array<number>(NV).fill(-1)
   const gusts = new Gusts(k, "av-irs-dgust", RIM, MIST, 8)
-  const chips = new Chips(k, "chips", 80)
+  const chips = new Chips(k, "chips", 90)
   const fog = smoke(k, "fog", 26, 1, MIST)
   const haze = motes(k, "motes", 40)
-  const light = new Refraction(k, "av-irs-dref", 2)
   const start = new Vector3()
   const at = new Vector3()
   const foe = new Vector3()
   const tmp = new Vector3()
+  const order: Piece[] = []
   let foeOn = false
   let yaw = 0
   let t = 0
@@ -457,7 +519,7 @@ function irisDash(ctx: AvContext): SkillFx {
       const d = 0.3 + dropped * 0.9
       const fx = Math.sin(yaw)
       const fz = Math.cos(yaw)
-      plant(start.x + fx * d + fz * side * 0.9, start.z + fz * d - fx * side * 0.9, side)
+      plant(start.x + fx * d + fz * side * 1.5, start.z + fz * d - fx * side * 1.5, side)
       side = -side
     }
   }
@@ -465,32 +527,49 @@ function irisDash(ctx: AvContext): SkillFx {
   const plant = (x: number, z: number, s: number) => {
     const p = path.take()
     p.base.set(x, 0, z)
-    p.size = H() * 0.42
+    p.size = H() * 0.3
     p.hold = -1
     p.t = 0
     p.roll = s
     p.yaw = yaw
     p.node.scaling.setAll(0.001)
+    order.push(p)
     dropped++
   }
 
-  /** uma flecha aparece no ar em volta dele (atrás e dos lados: na frente tampa a câmera), apontada para ele */
-  const shoot = (n: number) => {
-    const p = shots.take()
-    // yaw aponta dela para o adversário: 0 = atrás do adversário
-    const ang = yaw + [0, 0.9, -0.9, 1.6, -1.6][n % 5]
-    p.base.set(foe.x + Math.sin(ang) * 2.0, H() * (1.2 + (n % 2) * 0.4), foe.z + Math.cos(ang) * 2.0)
-    p.size = H() * 0.8
-    p.hold = 0.55
-    p.t = 0
-    p.roll = n
-    p.yaw = ang + Math.PI
-    p.node.scaling.setAll(0.001)
-    light.fire(p.base.x, p.base.z, H() * 3, 0.5, ang)
+  /** o prisma n dispara o raio até ele e se desfaz */
+  const beam = (n: number) => {
+    const p = order[n]
+    if (!p || !p.on) return
+    const sx = p.node.position.x
+    const sy = p.node.position.y + p.node.scaling.y * 0.5
+    const sz = p.node.position.z
+    const tx = foe.x
+    const ty = H() * 0.7
+    const tz = foe.z
+    const dx = tx - sx
+    const dy = ty - sy
+    const dz = tz - sz
+    const horiz = Math.hypot(dx, dz)
+    const len = Math.hypot(horiz, dy)
+    rays[n].forEach((r, c) => {
+      r.mesh.position.set(sx, sy, sz)
+      r.mesh.rotation.set(Math.atan2(-dy, horiz), Math.atan2(dx, dz), c ? Math.PI / 2 : 0)
+      r.mesh.scaling.set(1, 1, len)
+      r.mesh.setEnabled(true)
+    })
+    rayT[n] = 0
+    p.hold = Math.max(0, p.t - 0.12) + 0.12
+    chips.one(tmp.set(sx, sy, sz), 14, n)
+    chips.one(tmp.set(tx, ty, tz), 16, n)
+    chips.one(tmp, 6, n + 1)
+    haze.fire(tmp, 4)
+    gusts.fire(tx, tz, 2.0)
+    ctx.shake(0.1)
   }
 
   return {
-    ready: Promise.all([path.ready, shots.ready]),
+    ready: path.ready,
     mark(m: AvMark, a: MarkArgs) {
       if (m === "cast") {
         on = true
@@ -498,6 +577,7 @@ function irisDash(ctx: AvContext): SkillFx {
         volley = -1
         t = 0
         dropped = 0
+        order.length = 0
         side = 1
         yaw = a.facing
         foeOn = !!a.aim
@@ -519,11 +599,10 @@ function irisDash(ctx: AvContext): SkillFx {
           foeOn = true
           foe.copyFrom(a.aim)
         }
-        for (const p of path.items) if (p.on) p.hold = p.t + 0.3
-        if (foeOn) {
+        if (foeOn && order.length) {
           volley = 0
           volleyN = 0
-        }
+        } else for (const p of path.items) if (p.on) p.hold = p.t + 0.3
         chips.fire(tmp.set(at.x, 0.9, at.z), 18)
         if (m === "impact") ctx.shake(0.18)
       }
@@ -548,148 +627,116 @@ function irisDash(ctx: AvContext): SkillFx {
         fadeT += dt
         const u = clamp01((fadeT - 0.9) / 1.2)
         for (const p of trails) p.m.set(t, 1, 0.8 * (1 - u * 0.5), u, 1.05, 0)
-        if (u >= 1 && !path.any() && !shots.any()) {
+        if (u >= 1 && !path.any()) {
           for (const p of trails) p.mesh.setEnabled(false)
           fadeT = -1
         } else alive = true
       }
-      // as flechas do adversário: espera e uma a cada 0,12 s (o ritmo do drip)
+      // os raios: esperam (o drip começa a 0,75 s) e saem um a cada 0,12 s, do prisma mais antigo para o mais novo
       if (volley >= 0) {
         volley += dt
-        while (volleyN < NV && volley >= 0.3 + volleyN * 0.12) shoot(volleyN++)
-        if (volleyN >= NV) volley = -1
+        while (volleyN < order.length && volley >= 0.72 + volleyN * 0.12) beam(volleyN++)
+        if (volleyN >= order.length) volley = -1
         alive = true
       }
+      rays.forEach((pair, n) => {
+        if (rayT[n] < 0) return
+        rayT[n] += dt
+        const u = rayT[n]
+        const fade = clamp01((u - 0.22) / 0.3)
+        for (const r of pair) r.m.set(t, clamp01(u / 0.05), 0.95 * (1 - fade), fade, clamp01(u / 0.05) * 1.05, 0)
+        if (fade >= 1) {
+          for (const r of pair) r.mesh.setEnabled(false)
+          rayT[n] = -1
+        } else alive = true
+      })
       if (gusts.step(t, dt)) alive = true
-      if (light.step(t, dt)) alive = true
-      // prismas do caminho: materializam girando no ar e flutuam, trocando de cor nas lascas
+      // prismas do caminho: materializam girando no ar e flutuam; carregam (pulsam) antes de disparar
       path.items.forEach((p, i) => {
         if (!p.on) return
-        const live = grow(p, dt, 0.12, (q) => chips.fire(tmp.set(q.base.x, q.size * 1.6, q.base.z), 12))
-        if (refract(p, dt, 0.3, 0, 0.25 * p.roll, 1.5, 1.5)) {
-          chips.one(tmp.set(p.base.x, p.size * 1.8, p.base.z), 10, i)
+        const live = grow(p, dt, 0.12, (q) => chips.fire(tmp.set(q.node.position.x, q.size * 2.6, q.node.position.z), 14))
+        if (refract(p, dt, 0.3, 0, 0.25 * p.roll, 2.2, 1.5)) {
+          chips.one(tmp.set(p.base.x, p.size * 2.6, p.base.z), 10, i)
           gusts.fire(p.base.x, p.base.z, 1.8)
         }
-        p.inner.rotation.y += p.t * 2.5
-        if (p.out === 0 && Math.random() < 0.12) chips.one(tmp.set(p.base.x, p.size * 1.8, p.base.z), 1, i + Math.floor(t * 6))
+        p.inner.rotation.y += p.t * (volley >= 0 ? 6 : 2.5)
+        if (volley >= 0 && p.out === 0) {
+          const s = p.node.scaling.x * (1 + 0.08 * Math.sin(t * 30 + i))
+          p.node.scaling.setAll(s)
+        }
+        if (p.out === 0 && Math.random() < 0.12) chips.one(tmp.set(p.base.x, p.size * 2.6, p.base.z), 1, i + Math.floor(t * 6))
         if (!live) path.hide(p)
         else alive = true
       })
-      // flechas: aparecem girando (0,15 s), miram e disparam até ele em 0,12 s; somem nele em lascas
-      shots.items.forEach((p, i) => {
-        if (!p.on) return
-        const live = grow(p, dt, 0.1)
-        const go = ease(clamp01((p.t - 0.18) / 0.12))
-        const tx = foe.x
-        const ty = H() * 0.6
-        const tz = foe.z
-        const dx = tx - p.base.x
-        const dy = ty - p.base.y
-        const dz = tz - p.base.z
-        const horiz = Math.hypot(dx, dz)
-        p.node.position.set(p.base.x + dx * go * 0.9, p.base.y + dy * go * 0.9 - p.size * 0.5, p.base.z + dz * go * 0.9)
-        // o nó aponta para ele; o arquivo tem a ponta para baixo: deita no inner (ponta → +Z do nó)
-        p.node.rotation.set(Math.atan2(-dy, horiz), Math.atan2(dx, dz), 0)
-        p.inner.rotation.set(-Math.PI / 2, 0, (1 - go) * p.t * 12)
-        if (go >= 1 && p.hold > 0.1) {
-          p.hold = 0.05
-          p.t = Math.max(p.t, 0.1)
-          chips.one(tmp.set(tx, ty, tz), 16, i)
-          haze.fire(tmp.set(tx, ty, tz), 4)
-          gusts.fire(tx, tz, 2.0)
-          ctx.shake(0.1)
-        }
-        if (!live) shots.hide(p)
-        else alive = true
-      })
-      path.tick(t, 0.8 + 0.25 * Math.sin(t * 7))
-      shots.tick(t, 1.0 + 0.4 * Math.sin(t * 11))
+      path.tick(t, 0.8 + 0.25 * Math.sin(t * 7) + (volley >= 0 ? 0.5 : 0))
       return alive
     },
     stop() {
       on = false
       fadeT = volley = -1
       for (const p of trails) p.mesh.setEnabled(false)
+      rays.forEach((pair, n) => {
+        rayT[n] = -1
+        for (const r of pair) r.mesh.setEnabled(false)
+      })
       gusts.stop()
-      light.stop()
       path.stop()
-      shots.stop()
       k.stop()
     },
     dispose() {
       path.dispose()
-      shots.dispose()
       k.dispose()
     },
   }
 }
 
 // ─────────────────────────── ESCUDO: Véu Prismático ───────────────────────────
-// A luz desce sobre ela e se parte; quatro VITRAIS góticos se materializam em volta (na frente e dos lados: a câmera do
-// escudo fica ATRÁS dela) começando de lado, de quina, e giram até abrirem de frente para fora como um leque de vidro;
-// selo de triângulos no chão, um arco atrás, três prismas orbitam girando, poeira de luz. Golpe recebido: as runas
-// acendem, os vitrais tremem e soltam lascas coloridas.
+// Deuses diferentes (18/12): um CARROSSEL de vitrais. A luz desce sobre ela e se parte; seis vitrais góticos de vidro
+// translúcido entram em espiral de longe e fecham uma roda completa em volta dela, de frente para fora, girando RÁPIDO
+// (desacelera até um giro firme); selo de triângulos no chão. Golpe recebido: o carrossel acelera, os vitrais tremem e
+// soltam lascas coloridas. No fim o carrossel abre para fora e se apaga.
 
 function irisShield(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-irs-shield")
-  const { scene } = ctx
   const H = () => heightOf(ctx)
-  const NS = 4
-  const NG = 3
-  const panes = new Solids(k, URL.pane, NS, "av-irs-hpane", { rim: RIM, rimGain: 0.6, grain: "zp_spark", vein: [1.0, 1.8] })
-  const prisms = new Solids(k, URL.prism, NG, "av-irs-hprism", { rim: RIM, rimGain: 0.9, grain: "zp_spark", vein: [1.2, 2.2], spiral: true })
-  const guard = k.part(taperArc(scene, "av-irs-guard", 2.1, 2.6, 0.04, 0.65), "ribbon", PINK, { tex: k.tex("fx_rays", true), scroll: [-0.8, 0], noise: 0.45, taper: 0.06, gain: 0.8 }, null)
+  const NS = 6
+  const panes = new Solids(k, URL.pane, NS, "av-irs-hpane", { rim: RIM, rimGain: 0.9, grain: "zp_spark", vein: [1.0, 1.8], ghost: 0.62 })
   const floor = sigilFloor(k, "hfloor", 512, VIOLET, "triangles")
   const light = new Refraction(k, "av-irs-href", 1)
   const fog = smoke(k, "fog", 20, 1, MIST)
-  const chips = new Chips(k, "chips", 50)
+  const chips = new Chips(k, "chips", 60)
   const haze = motes(k, "motes", 60)
   const gusts = new Gusts(k, "av-irs-hgust", RIM, MIST, 2)
   const at = new Vector3()
   const tmp = new Vector3()
-  // na frente e dos lados (atrás tampariam tudo)
-  const ANG = [0.5, -0.5, 1.4, -1.4]
   let facing = 0
   let t = 0
   let upT = -1
   let endT = -1
   let flash = 0
   let moteT = 0
-
-  const lay = () => {
-    floor.mesh.position.set(at.x, 0.05, at.z)
-    guard.mesh.position.set(at.x - Math.sin(facing) * 0.35, 0.25, at.z - Math.cos(facing) * 0.35)
-    guard.mesh.rotation.set(-Math.PI / 2 + 0.25, facing + Math.PI, 0)
-  }
+  let spin = 0
+  let whir = 0
 
   return {
-    ready: Promise.all([panes.ready, prisms.ready]),
+    ready: panes.ready,
     mark(m: AvMark, a: MarkArgs) {
       if (m === "cast") {
         facing = a.facing
         at.copyFrom(a.at)
         upT = 0
         endT = -1
+        spin = 0
         panes.items.forEach((p, i) => {
           panes.use(p)
-          p.roll = ANG[i]
-          p.size = H() * (i < 2 ? 0.95 : 1.05)
+          p.size = H() * 0.78
           p.hold = -1
-          p.t = -0.1 - i * 0.08
+          p.t = -i * 0.05
           p.node.scaling.setAll(0.001)
         })
-        prisms.items.forEach((p, i) => {
-          prisms.use(p)
-          p.yaw = (i / NG) * Math.PI * 2
-          p.size = H() * 0.26
-          p.hold = -1
-          p.t = -0.3 - i * 0.08
-          p.node.scaling.setAll(0.001)
-        })
-        guard.mesh.setEnabled(true)
         floor.mesh.setEnabled(true)
-        lay()
-        light.fire(at.x, at.z, H() * 3.4, 1.4, facing)
+        floor.mesh.position.set(at.x, 0.05, at.z)
+        light.fire(at.x, at.z, H() * 3.4, 1.3, facing)
         fog.fire(tmp.set(at.x, 0.2, at.z), 8)
         chips.fire(tmp.set(at.x, 1.0, at.z), 24)
         gusts.fire(at.x, at.z, 4.4)
@@ -700,71 +747,61 @@ function irisShield(ctx: AvContext): SkillFx {
       } else if (m === "end") {
         if (upT < 0 || endT >= 0) return
         endT = 0
-        panes.items.forEach((p, i) => (p.hold = p.t - 0.3 + 1.0 + i * 0.05))
-        prisms.items.forEach((p, i) => (p.hold = p.t - 0.35 + 0.9 + i * 0.05))
+        panes.items.forEach((p, i) => (p.hold = Math.max(0, p.t - 0.25) + 0.45 + i * 0.03))
       }
     },
     track(_id: number, p: Vector3) {
       if (upT < 0 || endT >= 0) return
       at.set(p.x, 0, p.z)
-      lay()
+      floor.mesh.position.set(at.x, 0.05, at.z)
     },
     step(dt: number) {
       t += dt
       if (upT < 0) return false
       upT += dt
       if (endT >= 0) endT += dt
-      flash = Math.max(0, flash - dt * 3)
+      flash = Math.max(0, flash - dt * 2.5)
       moteT -= dt
       let alive = false
-      // vitrais: materializam de quina (de lado) e giram até ficarem de frente para FORA, flutuando um pouco
+      // velocidade do carrossel: entra muito rápido, firma em ~2,6 rad/s; o golpe acelera; no fim dispara para fora
+      const w = 2.6 + 7 * Math.max(0, 1 - upT / 0.8) + flash * 6 + (endT >= 0 ? endT * 9 : 0)
+      spin += dt * w
+      const R = 1.25 * (1 + 1.2 * (1 - ease(clamp01(upT / 0.55)))) * (1 + (endT >= 0 ? ease(clamp01(endT / 0.6)) * 0.9 : 0))
       panes.items.forEach((p, i) => {
         if (!p.on) return
         const first = p.t <= 0
-        const live = grow(p, dt, 0.3, (q) => chips.fire(tmp.set(q.node.position.x, H() * 0.6, q.node.position.z), 10))
-        const ang = facing + p.roll
-        const x = at.x + Math.sin(ang) * 1.4
-        const z = at.z + Math.cos(ang) * 1.4
+        const live = grow(p, dt, 0.25, (q) => chips.one(tmp.set(q.node.position.x, H() * 0.6, q.node.position.z), 10, i))
+        const ang = facing + (i / NS) * Math.PI * 2 + spin
+        const x = at.x + Math.sin(ang) * R
+        const z = at.z + Math.cos(ang) * R
         if (first && p.t > 0) chips.one(tmp.set(x, H() * 0.5, z), 12, i)
-        const u = ease(clamp01(p.t / 0.55))
-        const shim = (1 - u) * 0.25 * Math.sin(p.t * 47 + p.seed * 9)
-        p.node.position.set(x + Math.cos(ang) * shim, 0.06 + Math.sin(t * 2 + p.seed * 6) * 0.03, z - Math.sin(ang) * shim)
-        p.node.rotation.set(-0.05, ang, Math.sin(t * 9 + p.seed * 5) * 0.006 * (1 + flash * 6))
-        // de quina (+π/2 a mais) → de frente
-        p.inner.rotation.y = FACE.pane + (1 - u) * (Math.PI / 2) * (i % 2 ? -1 : 1)
+        const shake = flash * 0.05 * Math.sin(t * 50 + i * 2)
+        p.node.position.set(x + Math.cos(ang) * shake, 0.08 + Math.sin(t * 2 + i) * 0.04, z - Math.sin(ang) * shake)
+        // de frente para fora; inclina um pouco para trás no sentido do giro (o vento do carrossel)
+        p.node.rotation.set(-0.04, ang, -0.08 - Math.min(0.2, w * 0.012))
+        p.inner.rotation.y = FACE.pane
         if (!live) panes.hide(p)
         else alive = true
       })
-      // prismas em órbita (alturas alternadas), girando
-      prisms.items.forEach((p, i) => {
-        if (!p.on) return
-        const live = grow(p, dt, 0.35)
-        const ang = p.yaw + upT * (1.3 + flash)
-        const r = 0.95
-        const y = H() * (0.4 + 0.22 * Math.sin(ang * 2 + i)) + Math.sin(t * 3 + p.seed * 6) * 0.06
-        p.node.position.set(at.x + Math.sin(ang) * r, y, at.z + Math.cos(ang) * r)
-        p.node.rotation.set(0, ang, 0)
-        p.inner.rotation.y += dt * (i % 2 ? -2.5 : 2.5) * (1 + flash)
-        if (!live) prisms.hide(p)
-        else alive = true
-      })
-      if (moteT <= 0 && endT < 0.9) {
-        moteT = 0.05
-        const a = Math.random() * Math.PI * 2
-        haze.fire(tmp.set(at.x + Math.sin(a) * 1.5, 0.1, at.z + Math.cos(a) * 1.5), 1)
-        if (Math.random() < 0.3) chips.one(tmp.set(at.x + Math.sin(a) * 1.4, 0.3, at.z + Math.cos(a) * 1.4), 1, Math.floor(Math.random() * 3))
+      // o vento do carrossel: lascas soltas na borda da roda
+      whir -= dt
+      if (whir <= 0 && endT < 0.6) {
+        whir = 0.035
+        const a = facing + spin + Math.random() * Math.PI * 2
+        chips.one(tmp.set(at.x + Math.sin(a) * R, H() * (0.2 + Math.random() * 0.7), at.z + Math.cos(a) * R), 1, Math.floor(Math.random() * 3))
       }
-      panes.tick(t, 0.7 + flash * 1.2 + 0.2 * Math.sin(t * 5))
-      prisms.tick(t, 1.1 + flash + 0.3 * Math.sin(t * 6))
+      if (moteT <= 0 && endT < 0.9) {
+        moteT = 0.06
+        const a = Math.random() * Math.PI * 2
+        haze.fire(tmp.set(at.x + Math.sin(a) * 1.0, 0.1, at.z + Math.cos(a) * 1.0), 1)
+      }
+      panes.tick(t, 0.9 + flash * 1.2 + 0.25 * Math.sin(t * 5))
       if (gusts.step(t, dt)) alive = true
       if (light.step(t, dt)) alive = true
-      const out = endT < 0 ? 0 : clamp01((endT - 0.9) / 0.6)
-      const u = upT - 0.12
-      guard.m.set(t, clamp01(u), u < 0 ? 0 : 0.75 * (1 - out), out, clamp01(u / 0.35) * 1.05, 1.6)
-      if (out >= 1) guard.mesh.setEnabled(false)
-      floor.mesh.scaling.setAll(H() * 1.8 * (0.3 + 0.7 * ease(clamp01(upT / 0.35))))
-      floor.m.set(t, clamp01(upT / 0.4), (0.6 + flash * 0.2) * (1 - out), out)
-      floor.mesh.rotation.y += dt * 0.6
+      const out = endT < 0 ? 0 : clamp01((endT - 0.6) / 0.6)
+      floor.mesh.scaling.setAll(H() * 1.6 * (0.3 + 0.7 * ease(clamp01(upT / 0.35))))
+      floor.m.set(t, clamp01(upT / 0.4), (0.55 + flash * 0.25) * (1 - out), out)
+      floor.mesh.rotation.y = -spin * 0.5
       if (out >= 1) floor.mesh.setEnabled(false)
       if (out < 1) alive = true
       if (!alive) upT = -1
@@ -772,57 +809,53 @@ function irisShield(ctx: AvContext): SkillFx {
     },
     stop() {
       upT = endT = -1
+      floor.mesh.setEnabled(false)
       panes.stop()
-      prisms.stop()
       light.stop()
       gusts.stop()
       k.stop()
     },
     dispose() {
       panes.dispose()
-      prisms.dispose()
       k.dispose()
     },
   }
 }
 
 // ─────────────────────────── PODER: Prisma das Cores ───────────────────────────
-// Padrão aprovado pelo Alex (Brasa/Rochedo/raposas/Morkhan/Aurion/Kragor/Maru, 17/12): ergue a mão (RCast) com um selo
-// de triângulos PEQUENO colado nela, girando, câmera perto sobre o ombro até 0,7 s; a câmera vira para o oponente: a
-// luz desce sobre ele e se parte em três cores, seis GARRAS se materializam no ar em roda e se fecham sobre ele, o
-// CAMALEÃO-deus se materializa atrás dele (girando e tremendo, como quem sai da camuflagem) e, a 1,2 s, dá o bote: a
-// FLECHA gigante cai do céu e crava bem atrás do adversário; lascas nas três cores explodem nele no ritmo do dano em
-// parcelas; quatro prismas orbitam o camaleão; tela um pouco escura, vento e poeira de luz.
+// Deuses diferentes (18/12): o camaleão SE MONTA NO AR. Ergue a mão (RCast) e a luz junta nela em lascas; a 0,85 s um
+// GIROSCÓPIO de três triângulos de luz (violeta, rosa, amarelo), em planos de pé, acende em volta do alvo e gira em
+// eixos diferentes. Cacos de cristal (prismas, garras, flechas) voam de TODA PARTE e se juntam acima do alvo; o
+// CAMALEÃO-deus se monta ali, refratado, de cara para ela. A 2,3 s ele se ESTILHAÇA: chuva de lascas e dos próprios
+// cacos sobre o alvo; lascas nas três cores no ritmo das parcelas. A câmera dá uma volta inteira em torno do alvo.
 
 const ULT_CAMERA: CamKey[] = [
   { t: 0, yaw: 68, dist: 2.7, high: 1.15, look: 0.85, lead: 1.0, fov: 0.9 },
   { t: 0.7, yaw: 74, dist: 2.2, high: 1.1, look: 0.85, lead: 1.1, fov: 0.86 },
-  { t: 1.0, yaw: 32, dist: 7.0, high: 2.2, look: 0.55, lead: 6.2, fov: 1.05 },
-  { t: 2.9, yaw: 40, dist: 7.6, high: 2.5, look: 0.55, lead: 6.2, fov: 1.08 },
-  { t: 3.5, yaw: 0, dist: 3.8, high: 1.0, look: 0.5, lead: 2, fov: 0.92 },
+  { t: 1.0, yaw: 25, dist: 5.8, high: 1.6, look: 1.45, lead: 5.0, fov: 1.12 },
+  { t: 3.0, yaw: 385, dist: 5.8, high: 1.8, look: 1.2, lead: 5.0, fov: 1.12 },
+  { t: 3.5, yaw: 360, dist: 3.8, high: 1.0, look: 0.5, lead: 2, fov: 0.92 },
 ]
 
-/** quanto o camaleão nasce atrás do alvo (m); ele é comprido (1,37× a altura) e o rosto fica para o alvo */
-const BACK = 3.6
-const NR = 6
+const NSH = 12
+/** a que altura o camaleão se monta (m): acima da cabeça do alvo */
+const CHAM_UP = 3.2
+const ASSEMBLE = 0.85
+const SHATTER = 2.3
 
 function irisUlt(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-irs-ult")
   const { scene, tier } = ctx
   const H = () => heightOf(ctx)
   const chams = new Solids(k, URL.chameleon, 1, "av-irs-cham", { rim: RIM, rimGain: 1.3, grain: "zp_spark", vein: [1.4, 2.4] })
-  const claws = new Solids(k, URL.claw, NR, "av-irs-uclaw", { rim: RIM, rimGain: 0.9, grain: "zp_spark", vein: [1.2, 2.2] })
-  const arrows = new Solids(k, URL.arrow, 1, "av-irs-uarrow", { rim: RIM, rimGain: 1.2, grain: "zp_spark", vein: [1.4, 2.6] })
-  const prisms = new Solids(k, URL.prism, 4, "av-irs-uprism", { rim: RIM, rimGain: 1.0, grain: "zp_spark", vein: [1.2, 2.4], spiral: true })
-  const hTex = sigilTex(scene, "av-irs-hsig", tier === "low" ? 256 : 512, "triangles")
-  const fTex = sigilTex(scene, "av-irs-fsig", tier === "low" ? 512 : 1024, "triangles")
-  k.texs.push(hTex, fTex)
-  const handSigil = k.part(quadMesh(scene, "av-irs-hsigil", 1, true), "radial", PINK, { tex: hTex, noise: 0.1, gain: 1.3, ring: 0.06 }, null)
-  const floorSigil = k.part(quadMesh(scene, "av-irs-fsigil", 1), "radial", VIOLET, { tex: fTex, noise: 0.1, gain: 0.95, ring: 0.04 }, null)
-  const spirals = [0, 1, 2].map((i) => k.part(taperArc(scene, `av-irs-uspiral-${i}`, 2.0 + i * 0.35, 4.0, 0.04, 0.6), "ribbon", SPECTRUM[i], { tex: k.tex("fx_rays", true), scroll: [-1.2, 0], noise: 0.45, taper: 0.06, gain: 0.8 }, null))
+  // os cacos: três peças diferentes, quatro de cada
+  const bits = [URL.prism, URL.claw, URL.arrow].map((u, i) => new Solids(k, u, NSH / 3, `av-irs-ubit${i}`, { rim: RIM, rimGain: 1.0, grain: "zp_spark", vein: [1.2, 2.4] }))
+  const gTex = sigilTex(scene, "av-irs-gsig", tier === "low" ? 512 : 1024, "triangles")
+  k.texs.push(gTex)
+  const gyro = SPECTRUM.map((ramp, i) => k.part(quadMesh(scene, `av-irs-gyro-${i}`, 1, true), "radial", ramp, { tex: gTex, noise: 0.15, gain: 1.15, ring: 0.05, twoSided: true }, null))
   const light = new Refraction(k, "av-irs-uref", 3)
   const fog = smoke(k, "fog", 30, 1.3, MIST)
-  const chips = new Chips(k, "chips", 120, 1.4)
+  const chips = new Chips(k, "chips", 140, 1.4)
   const hsparks = k.burst(new Burst(scene, `${k.root.name}-hspark`, tier, { tex: k.tex("zp_spark"), cap: 40, from: "#ff8ad8", to: "#2a0424", size: [0.05, 0.15], life: [0.3, 0.7], speed: [1, 3.5], gravity: 0, spin: 4, stretch: true }))
   const haze = motes(k, "motes", 80)
   const gusts = new Gusts(k, "av-irs-ugust", RIM, MIST, 3)
@@ -830,16 +863,22 @@ function irisUlt(ctx: AvContext): SkillFx {
   const at = new Vector3()
   const hand = new Vector3()
   const tmp = new Vector3()
+  const top = new Vector3()
+  // cada caco: de onde vem (longe), onde para no camaleão, onde cai no chão
+  const from = Array.from({ length: NSH }, () => new Vector3())
+  const slot = Array.from({ length: NSH }, () => new Vector3())
+  const land = Array.from({ length: NSH }, () => new Vector3())
+  const pieces: Piece[] = []
   let facing = 0
   let t = 0
   let rt = -1
   let boom = false
-  let gust2 = false
-  let lunged = false
+  let broke = false
   let dimK = 1
   let spark = 0
   let puff = 0
   let burstN = 0
+  let gyroT = -1
 
   const handNow = () => {
     handOf(ctx, hero, facing, hand)
@@ -850,155 +889,188 @@ function irisUlt(ctx: AvContext): SkillFx {
 
   const fire = () => {
     boom = true
+    broke = false
+    burstN = 0
+    gyroT = 0
+    top.set(at.x, CHAM_UP + 0.7, at.z)
+    for (const g of gyro) {
+      g.mesh.position.set(at.x, H() * 0.95, at.z)
+      g.mesh.setEnabled(true)
+    }
+    // os cacos nascem longe, em volta e no alto, e voam até o lugar de cada um no corpo do camaleão
+    pieces.length = 0
+    bits.forEach((b) => b.items.forEach((p) => pieces.push(b.use(p))))
+    pieces.forEach((p, i) => {
+      const a = facing + (i / NSH) * Math.PI * 2 + (i % 2) * 0.3
+      const r = 6 + (i % 3) * 1.5
+      from[i].set(at.x + Math.sin(a) * r, 0.6 + (i % 4) * 1.6, at.z + Math.cos(a) * r)
+      const sa = (i / NSH) * Math.PI * 2
+      slot[i].set(top.x + Math.sin(sa) * 0.9, top.y + Math.cos(sa * 2) * 0.4 + 0.3, top.z + Math.cos(sa) * 0.9)
+      const la = sa + 0.4
+      const lr = 0.6 + (i % 3) * 0.45
+      land[i].set(at.x + Math.sin(la) * lr, 0, at.z + Math.cos(la) * lr)
+      p.size = H() * (0.32 + (i % 3) * 0.06)
+      p.hold = -1
+      p.t = -(i % 6) * 0.05
+      p.roll = i % 2 ? 1 : -1
+      p.node.scaling.setAll(0.001)
+    })
     const g = chams.take()
-    // atrás do alvo (dentro dele o Brutamontes tampava), de cara para quem lançou
-    g.base.set(at.x + Math.sin(facing) * BACK, 0, at.z + Math.cos(facing) * BACK)
-    g.size = H() * 1.8
-    g.hold = 2.1
+    g.base.set(top.x, 0, top.z)
+    g.size = H() * 1.7
+    g.hold = -1
+    g.t = -0.15
     g.yaw = facing + Math.PI
     g.node.scaling.setAll(0.001)
-    // seis garras em roda (a da frente fica de fora: tampava a câmera), materializando uma a uma
-    claws.items.forEach((c, i) => {
-      claws.use(c)
-      const ang = facing + Math.PI + (i - (NR - 1) / 2) * 0.95
-      c.base.set(at.x + Math.sin(ang) * 1.6, 0, at.z + Math.cos(ang) * 1.6)
-      c.size = H() * (1.25 + (i % 2) * 0.2)
-      c.hold = 2.0 + i * 0.04
-      c.t = -0.05 - i * 0.08
-      c.roll = i % 2 ? -1 : 1
-      // o nó olha para o centro: o gancho desce sobre ele
-      c.yaw = ang + Math.PI
-      c.node.scaling.setAll(0.001)
-    })
-    prisms.items.forEach((r, i) => {
-      prisms.use(r)
-      r.yaw = (i / 4) * Math.PI * 2
-      r.size = H() * 0.3
-      r.hold = 2.3 + i * 0.05
-      r.t = -0.2 - i * 0.06
-      r.roll = i % 2 ? 1 : -1
-      r.node.scaling.setAll(0.001)
-    })
-    burstN = 0
     light.fire(at.x, at.z, H() * 4, 1.6, facing)
-    light.fire(g.base.x, g.base.z, H() * 4.5, 2.2, facing + 1)
-    chips.fire(tmp.set(at.x, 0.8, at.z), 50)
-    fog.fire(tmp.set(at.x, 0.3, at.z), 12)
-    haze.fire(tmp.set(at.x, 0.5, at.z), 24)
-    gusts.fire(at.x, at.z, 7)
-    ctx.shake(0.4)
-    ctx.hitStop(0.08)
-    for (const s of spirals) s.mesh.setEnabled(true)
+    chips.fire(tmp.set(at.x, 1.0, at.z), 40)
+    fog.fire(tmp.set(at.x, 0.3, at.z), 10)
+    haze.fire(tmp.set(at.x, 0.5, at.z), 20)
+    gusts.fire(at.x, at.z, 6)
+    ctx.shake(0.3)
+    ctx.hitStop(0.06)
   }
 
-  /** o bote do camaleão: a flecha gigante cai do céu e crava bem atrás do adversário */
-  const strike = () => {
-    lunged = true
-    const c = arrows.take()
-    c.base.set(at.x + Math.sin(facing) * 0.9, 0, at.z + Math.cos(facing) * 0.9)
-    c.size = H() * 2.0
-    c.hold = 1.3
-    c.t = 0
-    c.roll = 1
-    c.yaw = facing + Math.PI
-    c.node.scaling.setAll(0.001)
-    light.fire(c.base.x, c.base.z, H() * 4.5, 1.0, facing + 2)
+  /** o camaleão se estilhaça: some numa explosão de lascas e os cacos caem no alvo */
+  const shatter = () => {
+    broke = true
+    for (const g of chams.items) if (g.on) chams.hide(g)
+    chips.fire(tmp.copyFrom(top), 90)
+    chips.fire(tmp.set(top.x, top.y - 0.6, top.z), 40)
+    haze.fire(tmp.copyFrom(top), 30)
+    light.fire(at.x, at.z, H() * 4.2, 1.2, facing + 1)
+    gusts.fire(at.x, at.z, 7)
+    ctx.shake(0.42)
+    ctx.hitStop(0.08)
+    pieces.forEach((p, i) => {
+      p.t = Math.max(p.t, 0.3)
+      p.seed = i
+      from[i].copyFrom(p.node.position)
+      from[i].y += p.node.scaling.y * 0.5
+    })
   }
 
   return {
-    ready: Promise.all([chams.ready, claws.ready, arrows.ready, prisms.ready]),
+    ready: Promise.all([chams.ready, ...bits.map((b) => b.ready)]),
     mark(m: AvMark, a: MarkArgs) {
       if (m === "cast") {
         facing = a.facing
         hero.copyFrom(a.at)
-        // a luz cai BEM em cima do adversário
         if (a.aim) at.set(a.aim.x, 0, a.aim.z)
         else at.set(a.at.x + Math.sin(facing) * 6, 0, a.at.z + Math.cos(facing) * 6)
         rt = 0
         boom = false
-        gust2 = false
-        lunged = false
-        handSigil.mesh.setEnabled(true)
-        handSigil.mesh.position.copyFrom(handNow())
-        floorSigil.mesh.position.set(at.x, 0.06, at.z)
-        floorSigil.mesh.setEnabled(false)
-        for (const s of spirals) {
-          s.mesh.position.set(at.x, 0.1, at.z)
-          s.mesh.setEnabled(false)
-        }
+        broke = false
+        gyroT = -1
+        for (const g of gyro) g.mesh.setEnabled(false)
       } else if (m === "impact") {
         if (rt >= 0 && !boom) fire()
       }
     },
     clock(tr: number) {
-      if (rt >= 0 && !boom && tr >= 0.85) fire()
+      if (rt >= 0 && !boom && tr >= ASSEMBLE) fire()
+      if (rt >= 0 && boom && !broke && tr >= SHATTER) shatter()
     },
     step(dt: number) {
       t += dt
       if (rt < 0) return false
       rt += dt
-      const want = rt < 3.4 ? 0.74 : 1
+      const want = rt < 3.4 ? 0.72 : 1
       dimK += (want - dimK) * Math.min(1, dt * (want < 1 ? 6 : 2.5))
       ctx.dim?.(dimK)
       let alive = rt < 4.2
-      if (handSigil.mesh.isEnabled()) {
-        const hu = clamp01(rt / 0.45)
-        const hOut = clamp01((rt - 0.95) / 0.3)
-        handSigil.mesh.position.copyFrom(handNow())
-        handSigil.mesh.rotation.set(0, facing + 0.55, rt * 4.5)
-        // pequeno, do tamanho da cabeça (um pouco maior), colado na mão
-        handSigil.mesh.scaling.setAll(H() * 0.38 * (0.35 + 0.65 * backOut(hu)) * (1 + hOut * 0.3))
-        handSigil.m.set(t, hu, 1 - hOut, hOut * 0.8)
+      // a luz junta na mão erguida (lascas que chegam até ela), até disparar
+      if (rt < ASSEMBLE + 0.1) {
+        handNow()
         spark -= dt
-        if (spark <= 0 && hOut < 1) {
-          spark = 0.04
+        if (spark <= 0) {
+          spark = 0.035
           hsparks.fire(hand, 3)
+          if (Math.random() < 0.4) chips.one(hand, 1, Math.floor(t * 9))
         }
-        if (hOut >= 1) handSigil.mesh.setEnabled(false)
       }
-      if (rt > 0.85 && rt < 4.2) {
-        if (!floorSigil.mesh.isEnabled()) floorSigil.mesh.setEnabled(true)
-        const fu = clamp01((rt - 0.85) / 0.35)
-        const out = clamp01((rt - 3.3) / 0.7)
-        floorSigil.mesh.scaling.setAll(H() * 1.4)
-        floorSigil.mesh.rotation.y = -rt * 0.6
-        floorSigil.m.set(t, fu, 0.75 * (1 - out), out)
-        if (out >= 1) floorSigil.mesh.setEnabled(false)
+      if (boom && !broke && rt > SHATTER + 0.25) shatter()
+      // o giroscópio: três triângulos de pé em volta do alvo, cada um girando no seu eixo
+      if (gyroT >= 0) {
+        gyroT += dt
+        const gu = ease(clamp01(gyroT / 0.4))
+        const out = clamp01((gyroT - 2.5) / 0.6)
+        gyro.forEach((g, i) => {
+          const s = H() * (1.55 + i * 0.18) * (0.3 + 0.7 * backOut(clamp01(gyroT / 0.45))) * (1 + out * 0.3)
+          g.mesh.scaling.setAll(s)
+          g.mesh.position.set(at.x, H() * 0.95, at.z)
+          const w = [1.9, -2.6, 3.3][i] * (broke ? 1.8 : 1)
+          g.mesh.rotation.set([0, 0.55, -0.55][i] + Math.sin(gyroT * 1.3 + i) * 0.15, facing + (i * Math.PI) / 3 + gyroT * w, gyroT * (i % 2 ? 1.2 : -1.2))
+          g.m.set(t, gu, 0.8 * (1 - out), out)
+        })
+        if (out >= 1) {
+          for (const g of gyro) g.mesh.setEnabled(false)
+          gyroT = -1
+        }
       }
-      // garras: materializam girando e, depois de assentar, se fecham sobre ele
-      claws.items.forEach((p, i) => {
+      // os cacos: voam de longe girando até o camaleão (que se monta); depois do estilhaço caem no alvo e cravam
+      pieces.forEach((p, i) => {
         if (!p.on) return
-        const live = grow(p, dt, 0.08, (q) => chips.one(tmp.set(q.base.x, H() * 0.8, q.base.z), 10, i))
-        const lean = 0.35 * ease(clamp01((p.t - 0.35) / 0.35)) + pulse(p.t, 0.35, 0.6, 0.25)
-        if (refract(p, dt, 0.35, FACE.claw, lean, 0.08, 1)) {
-          chips.one(tmp.set(p.base.x, H() * 0.6, p.base.z), 12, i)
-          ctx.shake(0.05)
+        const live = grow(p, dt, 0.12)
+        const isArrow = i >= (NSH * 2) / 3
+        if (!broke) {
+          const u = ease(clamp01((p.t - 0.05) / 0.75))
+          const arc = Math.sin(Math.PI * u) * 1.2
+          tmp.set(from[i].x + (slot[i].x - from[i].x) * u, from[i].y + (slot[i].y - from[i].y) * u + arc, from[i].z + (slot[i].z - from[i].z) * u)
+          if (u >= 1) {
+            // assentado no corpo dele: some aos poucos dentro do camaleão (vira parte dele)
+            const sink = clamp01((p.t - 0.85) / 0.3)
+            p.node.scaling.setAll(Math.max(0.001, p.size * (1 - sink * 0.85)))
+          }
+          if (isArrow) aimAt(p, tmp.x, tmp.y, tmp.z, slot[i].x - from[i].x, slot[i].y - from[i].y, slot[i].z - from[i].z, p.t * 10)
+          else {
+            p.node.position.set(tmp.x, tmp.y - p.node.scaling.y * 0.5, tmp.z)
+            p.node.rotation.set(p.t * 3 * p.roll, p.t * 5 * p.roll, 0)
+            p.inner.rotation.y = FACE.claw + p.t * 8
+          }
+          if (u < 1 && Math.random() < 0.35) chips.one(tmp, 1, i)
+          if (p.t - dt < 0.8 && p.t >= 0.8) chips.one(tmp, 6, i)
+        } else {
+          // estilhaço: tamanho cheio de novo, cai de onde estava até o chão em volta do alvo
+          const ft = p.t - 0.3
+          const u = clamp01(ft / (0.35 + (p.seed % 4) * 0.05))
+          const v = u * u
+          const s = p.size * (1 - p.out)
+          if (p.out === 0) p.node.scaling.setAll(Math.max(0.001, s))
+          tmp.set(from[i].x + (land[i].x - from[i].x) * u, from[i].y + (land[i].y + 0.15 - from[i].y) * v, from[i].z + (land[i].z - from[i].z) * u)
+          aimAt(p, tmp.x, tmp.y, tmp.z, land[i].x - from[i].x, -2.5, land[i].z - from[i].z, (1 - u) * ft * 12)
+          if (u >= 1 && p.hold < 0) {
+            p.hold = Math.max(0, p.t - 0.12) + 0.4
+            chips.one(tmp.set(land[i].x, 0.2, land[i].z), 10, i)
+            if (i % 3 === 0) fog.fire(tmp, 2)
+            ctx.shake(0.05)
+          }
         }
-        if (!live) claws.hide(p)
+        if (!live) bits[Math.floor(i / (NSH / 3))].hide(p)
         else alive = true
       })
-      // a flecha gigante: aparece alto girando, cai de ponta e crava
-      for (const p of arrows.items) {
+      // o camaleão: se monta acima do alvo (cresce girando e tremendo, refratado) enquanto os cacos chegam
+      for (const p of chams.items) {
         if (!p.on) continue
-        const live = grow(p, dt, 0.08, (q) => fog.fire(tmp.set(q.base.x, 0.4, q.base.z), 8))
-        const was = p.t - dt
-        const fall = ease(clamp01((p.t - 0.12) / 0.2))
-        p.node.position.set(p.base.x, H() * 4 * (1 - fall) - p.size * 0.15 * fall, p.base.z)
-        p.node.rotation.set(0, p.yaw, 0)
-        p.inner.rotation.y = (1 - fall) * p.t * 10
-        if (was < 0.32 && p.t >= 0.32) {
-          chips.fire(tmp.set(p.base.x, 0.5, p.base.z), 60)
-          fog.fire(tmp.set(p.base.x, 0.2, p.base.z), 10)
-          haze.fire(tmp.set(at.x, H() * 0.8, at.z), 20)
-          gusts.fire(p.base.x, p.base.z, 5)
-          ctx.shake(0.38)
+        p.t += dt
+        const u = ease(clamp01(p.t / 0.9))
+        const s = Math.max(0.001, p.size * (0.15 + 0.85 * u))
+        p.node.scaling.setAll(p.t < 0 ? 0.001 : s)
+        const shim = (1 - u) * 0.3 * Math.sin(p.t * 47)
+        const bob = Math.sin(p.t * 2.2) * 0.08
+        p.node.position.set(top.x + Math.cos(facing) * shim, CHAM_UP - 0.1 + (1 - u) * 0.5 + bob, top.z - Math.sin(facing) * shim)
+        p.node.rotation.set(0, p.yaw, Math.sin(Math.max(0, p.t - 0.9) * 1.6) * 0.07)
+        p.inner.rotation.y = FACE.chameleon + (1 - u) * Math.PI * 1.5
+        puff -= dt
+        if (puff <= 0 && p.t > 0) {
+          puff = 0.05
+          chips.one(tmp.set(top.x + (Math.random() - 0.5) * s, top.y + (Math.random() - 0.3) * s * 0.5, top.z + (Math.random() - 0.5) * s * 0.6), 1, Math.floor(t * 5))
         }
-        if (!live) arrows.hide(p)
-        else alive = true
+        alive = true
       }
       // lascas das três cores explodem nele no ritmo das parcelas do dano
       if (boom) {
-        const u = rt - 0.85
+        const u = rt - ASSEMBLE
         while (burstN < 10 && u >= 0.55 + burstN * 0.17) {
           const ang = Math.random() * Math.PI * 2
           const r = 0.15 + Math.random() * 0.35
@@ -1009,70 +1081,10 @@ function irisUlt(ctx: AvContext): SkillFx {
           burstN++
         }
       }
-      // o camaleão: materializa atrás do alvo (girando e tremendo, saindo da camuflagem) e, a 1,2 s, dá o bote
-      for (const p of chams.items) {
-        if (!p.on) continue
-        const live = grow(p, dt, 0.5, (q) => {
-          chips.fire(tmp.set(q.base.x, q.size * 0.5, q.base.z), 40)
-          fog.fire(tmp.set(q.base.x, 0.3, q.base.z), 8)
-        })
-        const lean = pulse(p.t, 1.1, 0.7, 0.22)
-        refract(p, dt, 0.7, FACE.chameleon, lean, 0, 0.5)
-        const sway = Math.sin(Math.max(0, p.t - 0.7) * 1.4) * 0.06 * ease(clamp01((p.t - 0.7) / 0.4))
-        p.node.rotation.z = sway
-        puff -= dt
-        if (puff <= 0 && p.out === 0 && p.t > 0.4) {
-          puff = 0.06
-          chips.one(tmp.set(p.base.x + (Math.random() - 0.5) * p.size, p.size * (0.3 + Math.random() * 0.5), p.base.z + (Math.random() - 0.5) * p.size * 0.6), 1, Math.floor(t * 5))
-          if (Math.random() < 0.3) haze.fire(tmp.set(p.base.x + (Math.random() - 0.5) * p.size, p.size * 0.8, p.base.z), 1)
-        }
-        if (!lunged && p.t > 1.2) {
-          strike()
-          const mx = p.base.x + Math.sin(p.yaw) * p.size * 0.6
-          const mz = p.base.z + Math.cos(p.yaw) * p.size * 0.6
-          chips.fire(tmp.set(mx, p.size * 0.45, mz), 30)
-          haze.fire(tmp.set(p.base.x, p.size * 0.9, p.base.z), 16)
-        }
-        if (!live) chams.hide(p)
-        else alive = true
-      }
-      // prismas: orbitam o camaleão em alturas diferentes, girando
-      prisms.items.forEach((p, i) => {
-        if (!p.on) return
-        const live = grow(p, dt, 0.35)
-        const cx = at.x + Math.sin(facing) * BACK
-        const cz = at.z + Math.cos(facing) * BACK
-        const ang = p.yaw + (rt - 0.85) * 1.3 * p.roll
-        const r = H() * 1.6
-        p.node.position.set(cx + Math.sin(ang) * r, H() * (0.7 + (i % 2) * 0.6) + Math.sin(t * 2.5 + p.seed * 6) * 0.12, cz + Math.cos(ang) * r)
-        p.node.rotation.set(0, ang, 0)
-        p.inner.rotation.y += dt * 3 * p.roll
-        if (!live) prisms.hide(p)
-        else alive = true
-      })
-      if (boom) {
-        const u = rt - 0.85
-        const sOut = clamp01((u - 1.9) / 0.8)
-        spirals.forEach((s, i) => {
-          const v = u - i * 0.08
-          s.mesh.position.y = 0.2 + Math.min(1, Math.max(0, v) / 0.6) * (1.0 + i * 0.6)
-          s.mesh.rotation.set(0.2 * (i % 2 ? -1 : 1), facing + v * (i % 2 ? -2.4 : 2.8) + i * 2.1, 0)
-          s.m.set(t, clamp01(v), v < 0 ? 0 : 0.75 * (1 - sOut), sOut, clamp01(v / 0.25) * 1.05, 1.6)
-          if (sOut >= 1) s.mesh.setEnabled(false)
-        })
-      }
-      if (boom && !gust2 && rt > 1.9) {
-        gust2 = true
-        gusts.fire(at.x, at.z, 6)
-        fog.fire(tmp.set(at.x, 0.3, at.z), 10)
-        haze.fire(tmp.set(at.x, 1.0, at.z), 16)
-      }
       if (light.step(t, dt)) alive = true
       if (gusts.step(t, dt)) alive = true
       chams.tick(t, 1.3 + 0.4 * Math.sin(t * 5))
-      claws.tick(t, 0.9 + 0.3 * (0.5 + 0.5 * Math.sin(t * 6)))
-      arrows.tick(t, 1.1 + 0.3 * Math.sin(t * 8))
-      prisms.tick(t, 1.1 + 0.4 * Math.sin(t * 7))
+      for (const b of bits) b.tick(t, 1.0 + 0.35 * Math.sin(t * 7))
       if (!alive && dimK > 0.995) {
         ctx.dim?.(1)
         rt = -1
@@ -1084,19 +1096,17 @@ function irisUlt(ctx: AvContext): SkillFx {
       if (rt >= 0) ctx.dim?.(1)
       rt = -1
       dimK = 1
+      gyroT = -1
+      for (const g of gyro) g.mesh.setEnabled(false)
       chams.stop()
-      claws.stop()
-      arrows.stop()
-      prisms.stop()
+      for (const b of bits) b.stop()
       light.stop()
       gusts.stop()
       k.stop()
     },
     dispose() {
       chams.dispose()
-      claws.dispose()
-      arrows.dispose()
-      prisms.dispose()
+      for (const b of bits) b.dispose()
       k.dispose()
     },
   }
