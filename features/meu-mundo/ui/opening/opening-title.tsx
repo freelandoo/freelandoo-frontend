@@ -29,6 +29,7 @@ import { Cinzel } from "next/font/google";
 import { useTranslations } from "@/components/i18n/I18nProvider";
 import { MenuItem } from "../hud/hud-kit";
 import { archivo } from "../status/evo-skin";
+import { filmFor, stillFor } from "./film-src";
 import s from "./opening-title.module.css";
 
 const STILL = "/meu-mundo/abertura/abertura-v1-fim.webp";
@@ -87,6 +88,8 @@ export function OpeningTitle({
   const [muted, setMuted] = useState(false);
   const [touch, setTouch] = useState(false);
   const [film, setFilm] = useState(FULL);
+  // o banner parado depois do filme: em pé, o último quadro do filme em pé (o banner centralizado)
+  const [still, setStill] = useState(STILL);
   /** Já está na "Antes da noite": pode pular para o banner. */
   const [canSkip, setCanSkip] = useState(false);
   /** Já tocou no título: o convite vira o botão. */
@@ -97,7 +100,10 @@ export function OpeningTitle({
 
   useEffect(() => {
     setTouch(window.matchMedia?.("(pointer: coarse)").matches ?? false);
-    setFilm(seenFull() ? SHORT : FULL);
+    const f = seenFull() ? SHORT : FULL;
+    // celular em pé: a versão em pé do mesmo filme (film-src.ts)
+    setFilm({ ...f, src: filmFor(f.src) });
+    setStill(stillFor(STILL));
     setStage(skipFilm() ? "title" : "film");
   }, []);
 
@@ -190,7 +196,7 @@ export function OpeningTitle({
       {/* eslint-disable-next-line @next/next/no-img-element -- quadro final do filme, uma imagem só */}
       <img
         className={s.still}
-        src={STILL}
+        src={still}
         alt={t("opTitleAlt", "Falling Tails: Blood & Sun")}
         decoding="async"
       />

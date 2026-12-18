@@ -15,6 +15,7 @@ import { SkipForward, Volume2 } from "lucide-react";
 import { Cinzel } from "next/font/google";
 import { useTranslations } from "@/components/i18n/I18nProvider";
 import { INTRO_LYRICS } from "./intro-lyrics";
+import { filmFor } from "./film-src";
 import s from "./intro-film.module.css";
 
 const FILM = "/meu-mundo/abertura/intro-v2d.mp4";
@@ -42,6 +43,8 @@ export function IntroFilm({ onDone }: { onDone: () => void }) {
   const [muted, setMuted] = useState(false);
   const [line, setLine] = useState(-1);
   const done = useRef(false);
+  // celular em pé: a versão em pé do filme (escolhida ao abrir; girar no meio não troca)
+  const [src] = useState(() => filmFor(FILM));
 
   const finish = () => {
     if (done.current) return;
@@ -85,7 +88,7 @@ export function IntroFilm({ onDone }: { onDone: () => void }) {
       <video
         ref={video}
         className={s.film}
-        src={FILM}
+        src={src}
         playsInline
         preload="auto"
         onEnded={finish}
