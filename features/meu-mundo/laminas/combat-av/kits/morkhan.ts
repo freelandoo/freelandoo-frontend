@@ -355,7 +355,11 @@ function morkhanDash(ctx: AvContext): SkillFx {
   const foe = new Vector3()
   const tmp = new Vector3()
   /** o corpo dele: some na sombra (visibilidade) e volta na chegada */
+  // o material do corpo vem CONGELADO (freeze): congelado, a visibilidade < 1 não liga a mistura e ele não some.
+  // Descongela enquanto afunda e congela de novo quando volta.
+  type FrozenMat = { isFrozen?: boolean; freeze(): void; unfreeze(): void }
   let saved: { m: { visibility: number }; v: number }[] = []
+  let thawed: FrozenMat[] = []
   let ghost = 1
   let ghostWant = 1
   let foeOn = false
@@ -372,7 +376,15 @@ function morkhanDash(ctx: AvContext): SkillFx {
     for (const s of saved) s.m.visibility = s.v * g
   }
   const sink = () => {
-    saved = (ctx.body?.() ?? []).map((m) => ({ m, v: m.visibility }))
+    const ms = ctx.body?.() ?? []
+    saved = ms.map((m) => ({ m, v: m.visibility }))
+    for (const m of ms) {
+      const mt = m.material as unknown as FrozenMat | null
+      if (mt?.isFrozen && !thawed.includes(mt)) {
+        mt.unfreeze()
+        thawed.push(mt)
+      }
+    }
     ghostWant = 0.06
   }
   const rise = () => {
@@ -382,6 +394,11 @@ function morkhanDash(ctx: AvContext): SkillFx {
     setGhost(1)
     saved = []
     ghostWant = 1
+    if (thawed.length) {
+      const mats = thawed
+      thawed = []
+      scene.onAfterRenderObservable.addOnce(() => mats.forEach((mt) => mt.freeze()))
+    }
   }
 
   const place = () => {
