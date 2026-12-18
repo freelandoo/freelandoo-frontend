@@ -22,6 +22,7 @@ import { MARU_SHOW_BODIES, maruKit } from "./kits/maru"
 import { IRIS_SHOW_BODIES, irisKit } from "./kits/iris"
 import { NOCTIS_SHOW_BODIES, noctisKit } from "./kits/noctis"
 import { AERYN_SHOW_BODIES, aerynKit } from "./kits/aeryn"
+import { VARKOS_SHOW_BODIES, varkosKit } from "./kits/varkos"
 
 const HAND: AvKit[] = [ZEPHYRA_KIT, GOLEM_KIT]
 
@@ -55,6 +56,8 @@ export function avKitOf(body: string | null | undefined, arch: AvArch | null): A
   if (NOCTIS_SHOW_BODIES.includes(b)) return noctisKit(b, arch)
   // 18/12 (ordem do Alex: deuses sem pedir OK — Noctis → Aeryn): o deus Aeryn com as peças dele
   if (AERYN_SHOW_BODIES.includes(b)) return aerynKit(b, arch)
+  // 18/12 (ordem do Alex: deuses sem pedir OK — Aeryn → Varkos, o último): o deus Varkos com as peças dele
+  if (VARKOS_SHOW_BODIES.includes(b)) return varkosKit(b, arch)
   return familyKit(b, arch)
 }
 
