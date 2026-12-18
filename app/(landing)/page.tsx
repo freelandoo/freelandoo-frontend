@@ -5,7 +5,7 @@ import { safeJsonLd } from "@/lib/json-ld"
 
 const TITLE = "Freelandoo — A rede social que paga quem participa"
 const DESCRIPTION =
-  "Mostre seu trabalho para quem está perto, converse com todo mundo que está online, venda nas comunidades e jogue o Meu Mundo 3D. Rede social, mercado local, delivery de condomínio e carteira numa conta só."
+  "Mostre seu trabalho para quem está perto, converse com todo mundo que está online, venda nas comunidades e jogue o Falling Tails. Rede social, mercado local, delivery de condomínio e carteira numa conta só."
 
 export const metadata: Metadata = {
   title: TITLE,

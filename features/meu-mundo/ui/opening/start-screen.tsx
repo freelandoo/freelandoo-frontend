@@ -26,6 +26,7 @@ import type { CharacterSummary } from "../../types"
 import type { Hero } from "./hero"
 import { StartLab } from "./start-lab"
 import { StartSettings } from "./start-settings"
+import { FallingTailsLogo } from "../brand/falling-tails-logo"
 import s from "./start.module.css"
 
 const BLACK_MS = 320
@@ -102,10 +103,7 @@ export function StartScreen({ done, total, hero, species, canLab, admin, onEnter
 
       {/* ── topo ── */}
       <div className={s.logo}>
-        <span className={`${anton.className} ${s.logoName}`} style={{ fontFamily: anton.style.fontFamily }}>
-          {t("opLogo", "Meu Mundo")}
-        </span>
-        <span className={s.logoTag}>{t("opTagline", "Observatório de Éter")}</span>
+        <FallingTailsLogo size={58} vw={9} align="left" heading />
       </div>
       <button type="button" className={s.corner} onClick={onExit} aria-label={t("back", "Voltar ao perfil")} title={t("back", "Voltar ao perfil")}>
         <LogOut />

@@ -586,7 +586,7 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
 
   return (
     <div className="fixed inset-0 z-[60] touch-none select-none overflow-hidden bg-[#A8D4F2]">
-      {!off && <canvas key={attempt} ref={canvasRef} className="block h-full w-full outline-none" style={{ touchAction: "none" }} aria-label={t("canvasAriaCenter", "Centro da cidade do Meu Mundo")} />}
+      {!off && <canvas key={attempt} ref={canvasRef} className="block h-full w-full outline-none" style={{ touchAction: "none" }} aria-label={t("canvasAriaCenter", "Centro da cidade do Falling Tails")} />}
 
       {statsOpen && (
         <div className="pointer-events-auto absolute left-0 max-w-[min(92vw,320px)]" style={{ top: "max(12px, env(safe-area-inset-top))", marginLeft: SAFE.left }}>

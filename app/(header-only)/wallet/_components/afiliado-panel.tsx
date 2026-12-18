@@ -354,16 +354,16 @@ export function AfiliadoPanel() {
 
       {/* A8: o que o Meu Mundo rendeu — 10% do dinheiro real que os convidados
           gastam no jogo (Gold comprado lá dentro). */}
-      <Panel title={tr("mmTitle", "Meu Mundo")}>
+      <Panel title={tr("mmTitle", "Falling Tails")}>
         <p className="mb-4 text-[12px] leading-relaxed text-[#6B6457]">
           {tr(
             "mmDesc",
-            "Quem entra pelo seu link do botão Compartilhar do jogo e gasta dinheiro de verdade no Meu Mundo rende 10% para você. Esmeralda não conta; compra estornada é desfeita."
+            "Quem entra pelo seu link do botão Compartilhar do jogo e gasta dinheiro de verdade no Falling Tails rende 10% para você. Esmeralda não conta; compra estornada é desfeita."
           )}
         </p>
         {mmRows.length === 0 ? (
           <div className="border-2 border-dashed border-[#0B0B0D]/20 p-5 text-center text-[13px] text-[#6B6457]">
-            {tr("mmEmpty", "Nenhuma compra pelo seu link do Meu Mundo ainda.")}
+            {tr("mmEmpty", "Nenhuma compra pelo seu link do Falling Tails ainda.")}
           </div>
         ) : (
           <div className="space-y-4">

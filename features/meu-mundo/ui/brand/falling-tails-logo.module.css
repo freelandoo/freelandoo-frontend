@@ -1,0 +1,138 @@
+/* features/meu-mundo/ui/brand/falling-tails-logo.module.css — logo do jogo (18/12/2026).
+   Três camadas por palavra: o texto do próprio span (transparente) só dá o tamanho; ::before é o
+   contorno grosso roxo-noite com o brilho do Morkhan; ::after é o miolo dourado do Aurion (gradiente
+   recortado no texto). Background-clip no próprio span ficaria por baixo do contorno, por isso as
+   duas camadas são pseudo. Só transform/opacity/background-position animam. */
+
+.logo {
+  --ft-size: 64px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+  font-weight: normal;
+}
+.logo[data-align="left"] {
+  align-items: flex-start;
+}
+
+/* ── FALLING TAILS ── */
+.name {
+  position: relative;
+  display: block;
+  font-size: var(--ft-size);
+  line-height: 1.02;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: transparent;
+  padding: 0 0.06em;
+}
+.name::before,
+.name::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  white-space: nowrap;
+}
+.name::before {
+  z-index: 0;
+  color: #1a0730;
+  -webkit-text-stroke: 0.16em #1a0730;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.05em 0 #0a0214,
+    0 0 0.22em rgba(150, 70, 255, 0.85),
+    0 0 0.6em rgba(110, 40, 210, 0.6),
+    0 0 1.2em rgba(242, 183, 5, 0.18);
+}
+.name::after {
+  z-index: 1;
+  color: transparent;
+  background-image:
+    linear-gradient(100deg, transparent 0%, transparent 38%, rgba(255, 255, 255, 0.85) 46%, transparent 54%, transparent 100%),
+    linear-gradient(180deg, #fff8dc 0%, #ffe39a 24%, #f2b705 52%, #c26f12 74%, #ffd67a 76%, #8a4a0c 100%);
+  background-size: 260% 100%, 100% 100%;
+  background-position: 160% 0, 0 0;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 0.012em rgba(255, 244, 214, 0.55);
+}
+.logo[data-shimmer] .name::after {
+  animation: ft-shine 5.5s 1.2s ease-in-out infinite;
+}
+@keyframes ft-shine {
+  0%,
+  62% {
+    background-position: 160% 0, 0 0;
+  }
+  100% {
+    background-position: -60% 0, 0 0;
+  }
+}
+
+/* ── Blood & Sun ── */
+.subRow {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ft-size) * 0.14);
+  margin-top: calc(var(--ft-size) * -0.2);
+  transform: rotate(-3deg);
+  position: relative;
+  z-index: 2;
+}
+.logo[data-align="left"] .subRow {
+  align-self: center;
+}
+.sub {
+  position: relative;
+  display: block;
+  font-size: calc(var(--ft-size) * 0.62);
+  line-height: 1.15;
+  white-space: nowrap;
+  color: transparent;
+  padding: 0 0.12em;
+}
+.sub::before,
+.sub::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  white-space: nowrap;
+}
+.sub::before {
+  color: #12041f;
+  -webkit-text-stroke: 0.11em #12041f;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.04em 0 #000,
+    0 0 0.35em rgba(200, 30, 60, 0.55);
+}
+.sub::after {
+  color: transparent;
+  background-image: linear-gradient(90deg, #ff4a5e 0%, #e0203f 34%, #ff9b3d 66%, #ffd25a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.rule {
+  display: block;
+  width: calc(var(--ft-size) * 0.9);
+  height: max(1px, calc(var(--ft-size) * 0.03));
+  background: linear-gradient(90deg, transparent, #b06bff 55%, #f2b705);
+  box-shadow: 0 0 calc(var(--ft-size) * 0.12) rgba(150, 70, 255, 0.7);
+  border-radius: 99px;
+}
+.rule[data-r] {
+  background: linear-gradient(270deg, transparent, #b06bff 55%, #f2b705);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo[data-shimmer] .name::after {
+    animation: none;
+  }
+}

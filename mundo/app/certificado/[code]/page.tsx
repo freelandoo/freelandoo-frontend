@@ -15,6 +15,7 @@ import { useLocale, useTranslations } from "@/components/i18n/I18nProvider"
 import { fetchCertificate } from "@/features/meu-mundo/data"
 import type { CertificateParent, CharacterCertificate } from "@/features/meu-mundo/types"
 import { speciesName } from "@/features/meu-mundo/characters/names"
+import { FallingTailsLogo } from "@/features/meu-mundo/ui/brand/falling-tails-logo"
 import { toCharRank } from "@/features/meu-mundo/characters/life-rank"
 import { WaxSeal, charRankLabel } from "@/features/meu-mundo/ui/kit/rank-seal"
 import type { Rank } from "@/features/meu-mundo/ui/kit/aether-tokens"
@@ -57,13 +58,16 @@ export default function CertificadoPage() {
   return (
     <main className="fl-sharp mx-auto min-h-[100dvh] max-w-xl overflow-y-auto bg-[#0b0804] px-4 pb-24 pt-6 text-[#F5F1E8]">
       <PageBackLink href="/admin" />
+      <div className="mt-4 flex justify-center">
+        <FallingTailsLogo size={56} vw={10} heading />
+      </div>
       {missing ? (
         <p className="mt-10 text-center text-sm text-[#9A938A]">{t("ctMissing", "Certificado não encontrado.")}</p>
       ) : !cert ? (
         <Loader2 className="mx-auto mt-10 h-6 w-6 animate-spin text-[#9A938A]" />
       ) : (
         <section className="fl-sharp mt-6 border-2 border-[#F2B705] bg-[#15120E] p-5">
-          <p className="text-center text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#9A938A]">{t("ctTitle", "Certificado de personagem · Meu Mundo")}</p>
+          <p className="text-center text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#9A938A]">{t("ctTitle", "Certificado de personagem · Falling Tails")}</p>
           {/* CLASSE do personagem (10/12/2026): o lacre de cera da classe */}
           {toCharRank(cert.rank ?? cert.genetics.rank?.id) && (
             <div className="mt-3 flex justify-center">

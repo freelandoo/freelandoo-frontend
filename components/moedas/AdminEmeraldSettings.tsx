@@ -11,7 +11,7 @@ type EmeraldSettings = Record<string, number | boolean | string | null>
 
 const NUMBERS: { key: string; label: string; help: string }[] = [
   { key: "engagement_daily_cap", label: "Teto diário de engajamento", help: "Esmeraldas por pessoa por dia (curtir/salvar/comentar/compartilhar + alcance dos posts)." },
-  { key: "work_daily_cap", label: "Teto diário do trabalho no Meu Mundo", help: "Separado do engajamento." },
+  { key: "work_daily_cap", label: "Teto diário do trabalho no Falling Tails", help: "Separado do engajamento." },
   { key: "points_like", label: "Curtir", help: "Esmeraldas por curtida." },
   { key: "points_save", label: "Salvar", help: "Esmeraldas por post salvo." },
   { key: "points_comment", label: "Comentar", help: "Esmeraldas por comentário." },

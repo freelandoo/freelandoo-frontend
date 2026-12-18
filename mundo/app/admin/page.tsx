@@ -23,6 +23,7 @@ import { speciesName } from "@/features/meu-mundo/characters/names"
 import { CharacterCard } from "@/features/meu-mundo/ui/opening/character-card"
 import { setHero, useHero } from "@/features/meu-mundo/ui/opening/hero"
 import { bannerOf } from "@/features/meu-mundo/ui/loading/banners"
+import { FallingTailsLogo } from "@/features/meu-mundo/ui/brand/falling-tails-logo"
 import { getGameServer, setGameServer } from "@/features/meu-mundo/game-server"
 import {
   SERVER_SWITCH,
@@ -91,7 +92,8 @@ async function preloadHero(payload: ScenePayload) {
 
 function Splash({ children }: { children?: React.ReactNode }) {
   return (
-    <div className="fl-sharp fixed inset-0 flex items-center justify-center bg-[#A8D4F2] p-6 text-center">
+    <div className="fl-sharp fixed inset-0 flex flex-col items-center justify-center gap-8 bg-[radial-gradient(ellipse_at_50%_35%,#3a1a66_0%,#160a2c_55%,#07030f_100%)] p-6 text-center">
+      <FallingTailsLogo size={72} vw={10.5} heading />
       {children ?? (
         <div className="border-2 border-[#0B0B0D] bg-[#F7F0D9] px-4 py-3 text-sm font-bold uppercase tracking-wider text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D]">
           …
@@ -392,7 +394,7 @@ export default function MeuMundoAdminPage() {
         </div>
         <p className="mt-2 text-sm">
           {forbidden
-            ? t("forbiddenDesc", "O Meu Mundo ainda está em desenvolvimento e só abre para administradores.")
+            ? t("forbiddenDesc", "O Falling Tails ainda está em desenvolvimento e só abre para administradores.")
             : t("loadErrorDesc", "O bairro não carregou. Confira a conexão e tente de novo.")}
         </p>
         <div className="mt-4 flex gap-2">

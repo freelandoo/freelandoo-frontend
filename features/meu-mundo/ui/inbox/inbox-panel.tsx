@@ -74,7 +74,7 @@ export default function InboxPanel({ initial, body, counts, onCounts, onClose, o
   const [openMail, setOpenMail] = useState<string | null>(initial.view === "mail" ? (initial.open ?? null) : null)
   const [tab, setTab] = useState<MailTab | "messages">(initial.view === "mail" ? (initial.tab ?? "gift") : "gift")
   return (
-    <EvoDialog fixed z="z-[78]" labelId="mm-inbox" eyebrow={t("ibEyebrow", "Meu Mundo")} title={view === "notices" ? t("ibNoticesTitle", "Notificações") : t("ibMailTitle", "Caixa de entrada")} onClose={onClose} width="max-w-lg">
+    <EvoDialog fixed z="z-[78]" labelId="mm-inbox" eyebrow={t("ibEyebrow", "Falling Tails")} title={view === "notices" ? t("ibNoticesTitle", "Notificações") : t("ibMailTitle", "Caixa de entrada")} onClose={onClose} width="max-w-lg">
       <div className="mb-3 grid grid-cols-2 gap-1 rounded-none p-1" role="tablist" aria-label={t("ibViews", "Notificações e caixa de entrada")} style={{ background: "rgba(0,0,0,0.28)", border: `1px solid ${MM.border}` }}>
         <Seg active={view === "notices"} onClick={() => setView("notices")} icon={<Bell className="h-4 w-4" />} count={counts?.notices ?? 0} label={t("ibNoticesTitle", "Notificações")} />
         <Seg
@@ -441,7 +441,7 @@ function Letters({ t, tab, onOpen, onCounts }: { t: Tr; tab: MailTab; onOpen: (i
                     {mailTitle(m, t)}
                   </span>
                   <span className="block truncate text-[12px]" style={{ color: MM.muted }}>
-                    {m.kind === "gift" ? (m.claimedAt ? t("ibClaimed", "Resgatado") : t("ibToClaim", "Toque para resgatar")) : t("ibFromPlatform", "Meu Mundo")} · {when.full(m.createdAt)}
+                    {m.kind === "gift" ? (m.claimedAt ? t("ibClaimed", "Resgatado") : t("ibToClaim", "Toque para resgatar")) : t("ibFromPlatform", "Falling Tails")} · {when.full(m.createdAt)}
                   </span>
                 </span>
                 {!m.read && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: MM.ruby }} aria-label={t("ibNew", "Não lida")} />}
@@ -543,7 +543,7 @@ function MailDetail({ id, t, onBack, onCounts, onClaimed }: { id: string; t: Tr;
                 {mailTitle(mail, t)}
               </h3>
               <p className="text-[12px]" style={{ color: MM.muted }}>
-                {t("ibFromPlatform", "Meu Mundo")} · {when.full(mail.createdAt)}
+                {t("ibFromPlatform", "Falling Tails")} · {when.full(mail.createdAt)}
               </p>
             </div>
           </div>

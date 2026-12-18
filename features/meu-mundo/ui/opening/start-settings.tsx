@@ -208,7 +208,7 @@ export function StartSettings({ onClose, admin = false }: { onClose: () => void;
               <p className={s.lead}>
                 {t(
                   "stResetLead",
-                  "Apaga TODO o progresso do Meu Mundo desta conta para testar o jogo do zero: personagens, mochila, missões, nível do treinador, néctar, Arquivo, Domínios, classe, casa e placares. Não dá para desfazer."
+                  "Apaga TODO o progresso do Falling Tails desta conta para testar o jogo do zero: personagens, mochila, missões, nível do treinador, néctar, Arquivo, Domínios, classe, casa e placares. Não dá para desfazer."
                 )}
               </p>
               <p className={s.note}>{t("stResetKeeps", "Fica como está: Esmeralda, Pólens, convites trocados com outras pessoas e as configurações deste aparelho.")}</p>

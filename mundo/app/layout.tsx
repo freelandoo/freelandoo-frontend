@@ -22,7 +22,7 @@ const caveat = Caveat({ subsets: ["latin"], weight: ["400", "700"], variable: "-
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.freelandoo.com.br"),
-  title: "Meu Mundo",
+  title: "Falling Tails — Blood & Sun",
   robots: { index: false, follow: false },
 }
 

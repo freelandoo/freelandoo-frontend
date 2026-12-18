@@ -225,7 +225,7 @@ function GlobalTab({ lines, onSend, onReport, onDirectTo }: { lines: Line[]; onS
           </div>
         ))}
       </div>
-      <Composer max={GLOBAL_MAX} onSend={onSend} placeholder={t("chGlobalPh", "Fale com todos do Meu Mundo")} />
+      <Composer max={GLOBAL_MAX} onSend={onSend} placeholder={t("chGlobalPh", "Fale com todos do Falling Tails")} />
     </>
   )
 }

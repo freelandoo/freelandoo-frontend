@@ -72,7 +72,7 @@ export default function AdminVendaPersonagensPage() {
       <header className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-black uppercase">Venda de personagens (R$)</h1>
-          <p className="text-sm text-muted-foreground">Meu Mundo: faixa vigente, anúncios em revisão e estornos depois da garantia.</p>
+          <p className="text-sm text-muted-foreground">Falling Tails: faixa vigente, anúncios em revisão e estornos depois da garantia.</p>
         </div>
         <button type="button" onClick={() => void load()} className="fl-sharp flex items-center gap-1.5 border-2 border-foreground px-3 py-1.5 text-xs font-bold uppercase">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Atualizar

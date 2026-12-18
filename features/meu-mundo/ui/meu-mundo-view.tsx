@@ -479,7 +479,7 @@ export default function MeuMundoView({
           ref={canvasRef}
           className="block h-full w-full outline-none"
           style={{ touchAction: "none" }}
-          aria-label={t("canvasAria", "Bairro do Meu Mundo")}
+          aria-label={t("canvasAria", "Bairro do Falling Tails")}
         />
       )}
 
