@@ -55,56 +55,9 @@
   }
 }
 
-/* enfeites de ouro */
+/* enfeites de ouro: ui/kit/gold-ornaments (a cor vem daqui) */
 .orn {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
   color: var(--gold);
-  pointer-events: none;
-}
-.ornCorner {
-  position: absolute;
-  width: 34px;
-  height: 34px;
-}
-.ornCorner svg,
-.ornMid svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.tl {
-  top: -3px;
-  left: -3px;
-}
-.tr {
-  top: -3px;
-  right: -3px;
-  transform: scaleX(-1);
-}
-.bl {
-  bottom: -3px;
-  left: -3px;
-  transform: scaleY(-1);
-}
-.br {
-  right: -3px;
-  bottom: -3px;
-  transform: scale(-1, -1);
-}
-.ornMid {
-  position: absolute;
-  left: 50%;
-  width: 120px;
-  height: 18px;
-  transform: translateX(-50%);
-}
-.top {
-  top: -9px;
-}
-.bottom {
-  bottom: -9px;
 }
 
 /* ── cabeçalho ── */

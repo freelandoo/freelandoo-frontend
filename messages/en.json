@@ -18209,7 +18209,20 @@
     "svSelected": "{nome} selected",
     "svNoneSelected": "Choose a server",
     "svEnterServer": "Enter server",
-    "svConnecting": "Connecting…"
+    "svConnecting": "Connecting…",
+    "clanCreateTitle": "Create your character",
+    "clanBack": "Back",
+    "clanSpecies": "Species",
+    "clanLineage": "Lineage",
+    "clanCharacter": "Character",
+    "clanPhase": "Stage",
+    "clanPhaseHint": "You start young. Hold “Adult” to see how they turn out.",
+    "clanClassTab": "Class",
+    "clanStageClassicV": "Classic Vampire",
+    "clanStageClassicF": "Classic Fox",
+    "clanPetPlaceholder": "Type the name",
+    "clanPetRule": "2 to 20 letters",
+    "clanCreate": "Create character"
   },
   "Sports": {
     "eyebrow": "Sports",

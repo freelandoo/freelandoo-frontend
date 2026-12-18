@@ -18189,7 +18189,20 @@
     "svSelected": "{nome} seleccionado",
     "svNoneSelected": "Elige un servidor",
     "svEnterServer": "Entrar al servidor",
-    "svConnecting": "Conectando…"
+    "svConnecting": "Conectando…",
+    "clanCreateTitle": "Crea tu personaje",
+    "clanBack": "Volver",
+    "clanSpecies": "Especie",
+    "clanLineage": "Linaje",
+    "clanCharacter": "Personaje",
+    "clanPhase": "Fase",
+    "clanPhaseHint": "Empiezas joven. Mantén pulsado “Adulto” para ver cómo queda.",
+    "clanClassTab": "Clase",
+    "clanStageClassicV": "Vampiro clásico",
+    "clanStageClassicF": "Zorro clásico",
+    "clanPetPlaceholder": "Escribe el nombre",
+    "clanPetRule": "2 a 20 letras",
+    "clanCreate": "Crear personaje"
   },
   "Sports": {
     "eyebrow": "Deportes",

@@ -388,6 +388,7 @@ export default function MeuMundoAdminPage() {
   if (phase.kind === "clan")
     return (
       <ClanChoice
+        onBack={() => setStarted(false)}
         onChosen={() => {
           setPhase({ kind: "checking" })
           setAttempt((a) => a + 1)

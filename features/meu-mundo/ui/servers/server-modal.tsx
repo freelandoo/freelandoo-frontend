@@ -17,6 +17,7 @@ import type { GameServerInfo, ServerList, ServerSituation } from "../../servers"
 import { archivo } from "../status/evo-skin"
 import { SwapRequest } from "./server-select"
 import st from "./server-modal.module.css"
+import { GoldOrnaments } from "../kit/gold-ornaments"
 
 const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600", "700"], display: "swap" })
 
@@ -128,7 +129,7 @@ export function ServerModal({ list, currentId, error, busyId, title, onPick, onC
       onClick={(e) => e.stopPropagation()}
     >
       <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={heading} className={st.dialog}>
-        <Ornaments />
+        <GoldOrnaments className={st.orn} />
         {/* ── cabeçalho com os portais ── */}
         <header className={st.head}>
           <div className={st.headArt} style={{ backgroundImage: `url(${ART}cabecalho-portais.webp)` }} aria-hidden />
@@ -357,35 +358,6 @@ function LaurelIcon() {
         {[leaf(4.6, 9.5, -8), leaf(4.6, 14, -40), leaf(7, 18.4, -62), leaf(19.4, 9.5, 8), leaf(19.4, 14, 40), leaf(17, 18.4, 62)]}
       </g>
     </svg>
-  )
-}
-
-// moldura: filete de ouro velho com os enfeites no meio de cima/baixo e nos cantos (SVG leve, sem imagem)
-function Ornaments() {
-  const corner = (
-    <svg viewBox="0 0 40 40" aria-hidden>
-      <path d="M2 38 V10 Q2 2 10 2 H38" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M7 38 V13 Q7 7 13 7 H38" fill="none" stroke="currentColor" strokeWidth="0.8" opacity=".6" />
-      <path d="M2 2 h7 l-7 7 z" fill="currentColor" />
-    </svg>
-  )
-  const mid = (
-    <svg viewBox="0 0 120 18" aria-hidden>
-      <path d="M0 9 H44 M76 9 H120" stroke="currentColor" strokeWidth="1" />
-      <path d="M60 1 L69 9 L60 17 L51 9 Z" fill="#1a0f24" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M60 5 L64 9 L60 13 L56 9 Z" fill="currentColor" />
-      <path d="M44 9 Q48 3 51 9 M76 9 Q72 3 69 9" fill="none" stroke="currentColor" strokeWidth="1" />
-    </svg>
-  )
-  return (
-    <div className={st.orn} aria-hidden>
-      <span className={`${st.ornCorner} ${st.tl}`}>{corner}</span>
-      <span className={`${st.ornCorner} ${st.tr}`}>{corner}</span>
-      <span className={`${st.ornCorner} ${st.bl}`}>{corner}</span>
-      <span className={`${st.ornCorner} ${st.br}`}>{corner}</span>
-      <span className={`${st.ornMid} ${st.top}`}>{mid}</span>
-      <span className={`${st.ornMid} ${st.bottom}`}>{mid}</span>
-    </div>
   )
 }
 
