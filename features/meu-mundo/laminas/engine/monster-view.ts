@@ -696,6 +696,12 @@ export class MonsterModel {
     const index = this.char.bone(GRIP_BONES.index)
     const thumb = this.char.bone(GRIP_BONES.thumb)
     if (!hand || !index || !thumb) return
+    // pesada/machado: o braço acompanha a arma parada (PoseFix.axe); o ajuste roda ANTES da pegada
+    const heavyHold = this.armsLen ? haftShift(this.armsLen) > 0 : this.kind === "brute"
+    if (heavyHold && !this.fix) {
+      const ch = this.char
+      this.fix = new PoseFix(this.scene, (n) => ch.bone(n), null)
+    }
     this.axeGrip = new WeaponGrip(this.scene, { hand, index, thumb }, this.axe, `mm-mob-axe-${this.root.name}`)
     // Alex, 18/12 (engine/weapon-size.ts): toda arma de monstro também mede 120% da altura dele
     const h = this.char.height
@@ -813,7 +819,11 @@ export class MonsterModel {
     // pesada parada ou andando: cabeça para a direita, 45° para cima (no golpe volta para a mão da animação)
     if (this.axeGrip?.aim) {
       const busy = p.state === "windup" || p.state === "strike" || p.state === "recover" || p.state === "hurt" || p.state === "dead" || p.state === "spawn" || p.state === "roar" || c.boxeBusy
-      this.axeGrip.aimW += ((busy ? 0 : 1) - this.axeGrip.aimW) * Math.min(1, dt * 8)
+      if (this.fix) {
+        this.fix.axeWant = busy ? 0 : 1
+        this.fix.axeYaw = p.facing
+        this.axeGrip.aimW = this.fix.axeW
+      } else this.axeGrip.aimW += ((busy ? 0 : 1) - this.axeGrip.aimW) * Math.min(1, dt * 8)
       heavyRestAim(p.facing, this.axeGrip.aim)
     }
     if (this.kind === "ciborgue" && this.fix) {

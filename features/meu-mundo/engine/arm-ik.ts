@@ -9,6 +9,7 @@
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector"
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode"
 import type { Scene } from "@babylonjs/core/scene"
+import { heavyRestAim } from "./weapon-size"
 
 export interface ArmChain {
   upper: TransformNode
@@ -226,6 +227,15 @@ export class PoseFix {
   /** Arma de fogo do Ciborgue na cintura: 1 enquanto carrega ou atira. */
   gunWant = 0
   gunW = 0
+  /**
+   * Machado/pesada parado (Alex, 18/12): mão direita ao lado do quadril, cotovelo dobrado e o pulso girado
+   * para o polegar (eixo da arma) apontar para a direita, 45° para cima (weapon-size heavyRestAim).
+   * Entra devagar e sai rápido (o golpe não espera).
+   */
+  axeWant = 0
+  axeW = 0
+  axeYaw = 0
+  private readonly axeDir = new Vector3()
   /** Rumo do personagem (rad): os clipes de fuzil giram o tronco, a linha dos ombros não serve de frente. */
   gunYaw = 0
   /** Frente do corpo no mundo, para a arma ficar nivelada (WeaponGrip.front). */
@@ -250,6 +260,7 @@ export class PoseFix {
     this.guardW += (this.guardWant - this.guardW) * k
     this.staffW += (this.staffWant - this.staffW) * k
     this.gunW += (this.gunWant - this.gunW) * k
+    this.axeW += (this.axeWant - this.axeW) * (1 - Math.exp(-(this.axeWant > this.axeW ? 6 : 16) * dt))
     if (this.guard && this.guardW > 0.01) {
       const g = guardFists(this.bone, ...this.guard)
       if (g) {
@@ -277,6 +288,38 @@ export class PoseFix {
       }
     }
     if (this.gunW > 0.01) this.holdGun()
+    if (this.axeW > 0.01) this.holdAxe()
+  }
+
+  private holdAxe() {
+    const c = armChain(this.bone, "Right")
+    const thumb = this.bone("mixamorig:RightHandThumb1")
+    const index = this.bone("mixamorig:RightHandIndex1")
+    if (!c || !thumb || !index) return
+    refresh(c)
+    const w = Math.min(1, this.axeW)
+    const fwd = new Vector3(Math.sin(this.axeYaw), 0, Math.cos(this.axeYaw))
+    const right = Vector3.Cross(Vector3.Up(), fwd)
+    const S = pos(c.upper)
+    const arm = pos(c.lower).subtract(S).length() + pos(c.end).subtract(pos(c.lower)).length()
+    // punho ao lado do quadril, um pouco à frente; cotovelo para trás e para fora
+    const T = S.add(Vector3.Down().scale(arm * 0.6)).add(fwd.scale(arm * 0.38)).add(right.scale(arm * 0.22))
+    reachPole(c, T, w, Vector3.Down().add(fwd.scale(-0.7)).add(right.scale(0.5)).normalize())
+    refresh(c)
+    thumb.computeWorldMatrix(true)
+    index.computeWorldMatrix(true)
+    // pulso: o polegar (eixo da arma, weapon-grip) vai para a direção do machado parado
+    const h = pos(c.end)
+    const f = pos(index).subtract(h).normalize()
+    const s = pos(thumb).subtract(h)
+    s.subtractInPlace(f.scale(Vector3.Dot(s, f)))
+    if (s.lengthSquared() < 1e-8) return
+    s.normalize()
+    heavyRestAim(this.axeYaw, this.axeDir)
+    const to = Vector3.Lerp(s, this.axeDir, w)
+    if (to.lengthSquared() < 1e-8) return
+    turn(c.end, s, to)
+    c.end.computeWorldMatrix(true)
   }
 
   /**

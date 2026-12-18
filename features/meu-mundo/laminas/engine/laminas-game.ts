@@ -2372,8 +2372,10 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     if (grip) grip.upright = heroFix.staffW
     // pesada parada ou andando: cabeça para a direita, 45° para cima (no golpe volta para a mão da animação)
     if (grip?.aim) {
-      const want = still && p.state === "idle" && !grip.onBack ? 1 : 0
-      grip.aimW += (want - grip.aimW) * Math.min(1, realDt * 8)
+      // o braço e o pulso vão junto (PoseFix.axe); a pegada só termina o acerto do eixo
+      heroFix.axeWant = still && p.state === "idle" && !grip.onBack ? 1 : 0
+      heroFix.axeYaw = p.facing
+      grip.aimW = heroFix.axeW
       heavyRestAim(p.facing, grip.aim)
     }
     // o personagem Ciborgue carrega a arma como o monstro: cintura, cotovelo em L
