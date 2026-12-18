@@ -1,0 +1,141 @@
+/* features/meu-mundo/ui/opening/opening-title.module.css — abertura e título (18/12).
+   Fica entre o menu antigo da tela de início (z 2) e os painéis (z 5) / a cortina preta (z 9).
+   Só transform e opacity animam. */
+
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  background: #000;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.still,
+.film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 45%;
+}
+.root[data-stage="film"] .still {
+  opacity: 0;
+}
+.root[data-stage="title"] .still {
+  animation: ot-fade 400ms ease-out both;
+}
+/* em pé o logo do quadro ficaria cortado: mostra o quadro inteiro */
+@media (orientation: portrait) {
+  .still,
+  .film {
+    object-fit: contain;
+  }
+}
+
+.filmBar {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 8px;
+  animation: ot-fade 600ms 1.2s ease-out both;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 226, 166, 0.45);
+  border-radius: 999px;
+  background: rgba(10, 4, 24, 0.55);
+  color: #ffe2a6;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.chip svg {
+  width: 16px;
+  height: 16px;
+}
+
+.press {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(5vh, calc(env(safe-area-inset-bottom) + 18px));
+  padding: 28px 16px 0;
+  text-align: center;
+  font-weight: 700;
+  font-size: clamp(16px, 2.4vw, 30px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fff4d6;
+  text-shadow:
+    0 2px 0 #12041f,
+    0 0 6px #12041f,
+    0 0 16px rgba(150, 70, 255, 0.95),
+    0 0 34px rgba(242, 183, 5, 0.5);
+  background: linear-gradient(0deg, rgba(8, 0, 20, 0.6), rgba(8, 0, 20, 0));
+  pointer-events: none;
+  animation:
+    ot-rise 700ms 300ms ease-out both,
+    ot-pulse 1.6s 1s ease-in-out infinite;
+}
+
+.corners {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  gap: 8px;
+  animation: ot-fade 500ms 400ms ease-out both;
+}
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 226, 166, 0.4);
+  border-radius: 999px;
+  background: rgba(10, 4, 24, 0.55);
+  color: #ffe2a6;
+  cursor: pointer;
+}
+.icon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+@keyframes ot-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ot-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes ot-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press {
+    animation: none;
+  }
+}

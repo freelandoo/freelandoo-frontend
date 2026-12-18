@@ -18158,7 +18158,13 @@
     "svFriendOn": "{nome} is playing on server {servidor}.",
     "svFriendFull": "It's full: ask for an invite or a slot swap.",
     "svGoToFriend": "Go to {nome}'s server",
-    "laminasBtnJump": "JUMP"
+    "laminasBtnJump": "JUMP",
+    "opTapAnywhere": "Tap anywhere on the screen",
+    "opPressAnyKey": "Press any key",
+    "opSkip": "Skip",
+    "opSoundOn": "Turn sound on",
+    "opFilmLabel": "Game opening",
+    "opTitleAlt": "Falling Tails: Blood & Sun"
   },
   "Sports": {
     "eyebrow": "Sports",

@@ -17572,7 +17572,13 @@
     "svFriendOn": "{nome} está jogando no servidor {servidor}.",
     "svFriendFull": "Está lotado: peça um convite ou uma troca de vaga.",
     "svGoToFriend": "Ir para o servidor de {nome}",
-    "laminasBtnJump": "SALTAR"
+    "laminasBtnJump": "SALTAR",
+    "opTapAnywhere": "Toque em qualquer lugar da tela",
+    "opPressAnyKey": "Aperte qualquer tecla",
+    "opSkip": "Pular",
+    "opSoundOn": "Ligar o som",
+    "opFilmLabel": "Abertura do jogo",
+    "opTitleAlt": "Falling Tails: Blood & Sun"
   },
   "Sports": {
     "eyebrow": "Esportes",

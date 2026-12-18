@@ -14,6 +14,10 @@
 // start.module.css; a lógica (botões, painéis, troca) não muda. `banner` = a arte de cena do herói
 // (ui/loading/banners.ts `bannerOf`, quando existir), apagada atrás dele.
 // low e movimento reduzido: tudo parado. Só transform e opacity animam.
+//
+// 18/12: por cima de tudo fica a ABERTURA + TÍTULO (opening-title.tsx): filme uma vez por sessão, depois o
+// quadro final com "Toque em qualquer lugar / Aperte qualquer tecla" = entrar; Laboratório e Configurações nos
+// cantos abrem os mesmos painéis daqui. O menu abaixo continua montado (painéis e pré-carga), só fica coberto.
 
 import { useEffect, useRef, useState } from "react"
 import { FlaskConical, LogOut, Play, Settings } from "lucide-react"
@@ -26,6 +30,7 @@ import type { CharacterSummary } from "../../types"
 import type { Hero } from "./hero"
 import { StartLab } from "./start-lab"
 import { StartSettings } from "./start-settings"
+import { OpeningTitle } from "./opening-title"
 import { FallingTailsLogo } from "../brand/falling-tails-logo"
 import s from "./start.module.css"
 
@@ -147,6 +152,15 @@ export function StartScreen({ done, total, hero, species, canLab, admin, onEnter
         </div>
       </div>
 
+      {/* 18/12: abertura + título por cima de tudo; o toque/tecla do título é o "Entrar no jogo" */}
+      <OpeningTitle
+        onEnter={enter}
+        onLab={() => setPanel("lab")}
+        onSettings={() => setPanel("settings")}
+        onExit={onExit}
+        canLab={canLab}
+        blocked={panel != null}
+      />
       {panel === "lab" && <StartLab admin={admin} onClose={() => setPanel(null)} onChanged={onHeroChange} />}
       {panel === "settings" && <StartSettings admin={admin} onClose={() => setPanel(null)} />}
       <div className={s.black} data-on={leaving ? "" : undefined} />
