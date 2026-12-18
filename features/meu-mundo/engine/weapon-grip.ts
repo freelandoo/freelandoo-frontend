@@ -109,6 +109,20 @@ export class WeaponGrip {
   /** Com `level`: leva a arma do pulso até o punho visível (mundo). */
   shift: Vector3 | null = null
   second: SecondHand | null = null
+  /**
+   * Chão da arma comprida (pesada, 18/12): com `reach` > 0, a ponta (pegada + eixo·reach, em metros do
+   * mundo) não desce abaixo de `floor()` + `spread`; a arma levanta só o necessário, girando na mão.
+   * `spread` = meia largura da cabeça (a lâmina de lado também não entra no chão).
+   */
+  floor: (() => number) | null = null
+  /**
+   * 0–1: eixo da arma para `aim` (mundo). Pesada parada (Alex, 18/12): a cabeça para o lado DIREITO de quem
+   * segura, ~45° para cima — não atravessada na frente do corpo como espada.
+   */
+  aimW = 0
+  aim: Vector3 | null = null
+  reach = 0
+  spread = 0
   private obs: Observer<Scene> | null
   private readonly h = new Vector3()
   private readonly f = new Vector3()
@@ -226,6 +240,26 @@ export class WeaponGrip {
       f.scaleInPlace(1 - w).addInPlace(this.front.scale(w)).normalize()
       s.scaleInPlace(1 - w).addInPlace(Vector3.Up().scale(w))
       s.subtractInPlace(f.scale(Vector3.Dot(s, f))).normalize()
+    }
+    if (this.aimW > 0 && this.aim) {
+      const w = Math.min(1, this.aimW)
+      s.scaleInPlace(1 - w).addInPlace(this.aim.scale(w)).normalize()
+      f.subtractInPlace(s.scale(Vector3.Dot(f, s)))
+      if (f.lengthSquared() < 1e-6) f.set(0, 1, 0).subtractInPlace(s.scale(s.y))
+      f.normalize()
+    }
+    if (this.floor && this.reach > 0) {
+      const min = this.floor() + this.spread
+      if (py + s.y * this.reach < min) {
+        const sy = Math.max(-1, Math.min(1, (min - py) / this.reach))
+        const hl = Math.hypot(s.x, s.z)
+        const k = Math.sqrt(Math.max(0, 1 - sy * sy))
+        if (hl > 1e-4) s.set((s.x / hl) * k, sy, (s.z / hl) * k)
+        else s.set(k, sy, 0)
+        f.subtractInPlace(s.scale(Vector3.Dot(f, s)))
+        if (f.lengthSquared() < 1e-6) f.set(0, 1, 0).subtractInPlace(s.scale(s.y))
+        f.normalize()
+      }
     }
     Vector3.CrossToRef(f, s, this.n)
     const n = this.n.normalize()

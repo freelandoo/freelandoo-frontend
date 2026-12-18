@@ -82,7 +82,7 @@ import { avKitOf } from "../combat-av/registry"
 import { growthOfLife, setAvGrowth } from "../combat-av/growth"
 import type { AvKit, AvSlot as FoeAvSlot } from "../combat-av/combat-av"
 import { isFlyer } from "../../engine/anim-machine"
-import { weaponScale } from "../../engine/weapon-size"
+import { HEAVY_HEAD_HALF, HEAVY_TIP, haftShift, heavyRestAim, weaponScale } from "../../engine/weapon-size"
 import { archOf, castHandsOf } from "../combat-av/archetypes"
 import { FAM_FALL_DUR, familyMoves, FLY_FAM, KI_BALLS, type FamSeg } from "../combat-av/family/common"
 import type { AvSlot } from "../combat-av/combat-av"
@@ -841,7 +841,9 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       .catch(() => {})
   }
   // pontos da lâmina/cabeça no eixo +Y da arma (build_armas.py: espada 0,15→0,93 m; cajado: a pedra 0,55→0,95 m)
-  const bladeLocal: [Vector3, Vector3] = clan === "raposa" ? [new Vector3(0, 0.55, 0), new Vector3(0, 0.95, 0)] : clan ? [new Vector3(0, 0.15, 0), new Vector3(0, 0.93, 0)] : brute ? [new Vector3(0, AXE_EDGE[0], 0), new Vector3(0, AXE_EDGE[1], 0)] : [new Vector3(0, 0.15, 0), new Vector3(0, 1.15, 0)]
+  // pesada/machado (arquivos de 3 m): a mão vai para a ponta do cabo, a cabeça para fora (weapon-size haftShift)
+  const haft = heroArms ? haftShift(heroArms.len) : brute && !clan ? haftShift(heavy ? "pesada" : "machado") : 0
+  const bladeLocal: [Vector3, Vector3] = haft ? [new Vector3(0, AXE_EDGE[0] + haft, 0), new Vector3(0, AXE_EDGE[1] + haft, 0)] : clan === "raposa" ? [new Vector3(0, 0.55, 0), new Vector3(0, 0.95, 0)] : clan ? [new Vector3(0, 0.15, 0), new Vector3(0, 0.93, 0)] : brute ? [new Vector3(0, AXE_EDGE[0], 0), new Vector3(0, AXE_EDGE[1], 0)] : [new Vector3(0, 0.15, 0), new Vector3(0, 1.15, 0)]
   // pedra do cajado (local +Y da arma): sempre acesa, carrega até o disparo
   const STONE = gun ? new Vector3(0.6, 0.1, 0) : bow ? new Vector3(0.08, 0, 0) : new Vector3(0, 0.82, 0)
   // o que a magia da raposa pinta de fogo, a arqueira pinta na cor do arco
@@ -961,6 +963,18 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       else if (clan === "raposa") grip.root.scaling.setAll(weaponScale(hero.height, "cajado", fly))
       // pesada da loja/do deus e o machado (arquivos de 3 m): antes iam no tamanho do arquivo
       else if (brute) grip.root.scaling.setAll(weaponScale(hero.height, heavy ? "pesada" : "machado", fly))
+      if (haft) {
+        const slide = new TransformNode("laminas-haft", scene)
+        slide.parent = grip.root
+        slide.position.y = haft
+        weaponRoot.parent = slide
+        // a cabeça, agora mais longe da mão, não entra no chão no golpe de cima para baixo
+        const k = grip.root.scaling.y
+        grip.reach = (HEAVY_TIP + haft) * k
+        grip.spread = HEAVY_HEAD_HALF * k
+        grip.floor = () => 0 // a luta põe o chão em y = 0 (hero.place(..., groundY = 0))
+        grip.aim = new Vector3()
+      }
       if (castHands) {
         const hips = hero.bone("mixamorig:Hips")
         const neck = hero.bone("mixamorig:Neck")
@@ -2356,6 +2370,12 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     heroFix.guardWant = still && base === "BGuard" ? 1 : 0
     heroFix.staffWant = still && !ranged && clan === "raposa" && base === GUARD && sp < 0.3 && !grip?.onBack ? 1 : 0
     if (grip) grip.upright = heroFix.staffW
+    // pesada parada ou andando: cabeça para a direita, 45° para cima (no golpe volta para a mão da animação)
+    if (grip?.aim) {
+      const want = still && p.state === "idle" && !grip.onBack ? 1 : 0
+      grip.aimW += (want - grip.aimW) * Math.min(1, realDt * 8)
+      heavyRestAim(p.facing, grip.aim)
+    }
     // o personagem Ciborgue carrega a arma como o monstro: cintura, cotovelo em L
     if (gun && kitBody === "ciborgue") {
       heroFix.gunWant = p.hp > 0 && p.state !== "win" && p.state !== "hurt" && p.state !== "down" && p.state !== "dodge" ? 1 : 0

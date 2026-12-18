@@ -25,7 +25,7 @@
 // boxeador normal, Lobos = trio magro e ligeiro, Golem = o pesadão (gordo),
 // Brutamontes = o campeão (forte). A harpia voa: não entra no ringue.
 
-import { weaponScale } from "../../engine/weapon-size"
+import { HEAVY_HEAD_HALF, HEAVY_TIP, haftShift, heavyRestAim, weaponScale } from "../../engine/weapon-size"
 import type { Scene } from "@babylonjs/core/scene"
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode"
 import type { Mesh } from "@babylonjs/core/Meshes/mesh"
@@ -419,6 +419,8 @@ export class MonsterModel {
   private bruteAtk = ""
   /** Comprimento do arquivo da arma da loja (0 = a arma do tipo, escala 1). */
   private armsLen = 0
+  /** Deslocamento da arma ao longo do cabo (pesada/machado), em unidades do arquivo. */
+  private haft = 0
 
   constructor(
     private readonly scene: Scene,
@@ -709,6 +711,19 @@ export class MonsterModel {
       turn.rotation.y = Math.PI
       this.axe.parent = turn
     }
+    // pesada/machado: a mão na ponta do cabo, a cabeça para fora (weapon-size haftShift)
+    this.haft = this.armsLen ? haftShift(this.armsLen) : this.kind === "brute" ? haftShift("machado") : 0
+    if (this.haft) {
+      const slide = new TransformNode(`mm-mob-haft-${this.root.name}`, this.scene)
+      slide.parent = this.axeGrip.root
+      slide.position.y = this.haft
+      this.axe.parent = slide
+      const s = this.axeGrip.root.scaling.y
+      this.axeGrip.reach = (HEAVY_TIP + this.haft) * s
+      this.axeGrip.spread = HEAVY_HEAD_HALF * s
+      this.axeGrip.floor = () => this.root.position.y
+      this.axeGrip.aim = new Vector3()
+    }
     this.axe.setEnabled(true)
   }
 
@@ -755,8 +770,8 @@ export class MonsterModel {
     const r = this.axeGrip?.root
     if (!r || !r.isEnabled() || this.last !== "strike") return null
     const m = r.getWorldMatrix()
-    const edge = this.kind === "cavaleiro" ? SWORD_EDGE : AXE_EDGE
-    return [Vector3.TransformCoordinates(new Vector3(0, edge[0], 0), m), Vector3.TransformCoordinates(new Vector3(0, edge[1], 0), m)]
+    const edge = this.haft ? AXE_EDGE : this.kind === "cavaleiro" ? SWORD_EDGE : AXE_EDGE
+    return [Vector3.TransformCoordinates(new Vector3(0, edge[0] + this.haft, 0), m), Vector3.TransformCoordinates(new Vector3(0, edge[1] + this.haft, 0), m)]
   }
 
   /** Salto: a altura do arco na fase do golpe (o avanço é da regra). */
@@ -795,6 +810,12 @@ export class MonsterModel {
       this.last = p.state
     }
     const moving = p.speed > 0.25 && (p.state === "chase" || p.state === "circle" || !!p.calm)
+    // pesada parada ou andando: cabeça para a direita, 45° para cima (no golpe volta para a mão da animação)
+    if (this.axeGrip?.aim) {
+      const busy = p.state === "windup" || p.state === "strike" || p.state === "recover" || p.state === "hurt" || p.state === "dead" || p.state === "spawn" || p.state === "roar" || c.boxeBusy
+      this.axeGrip.aimW += ((busy ? 0 : 1) - this.axeGrip.aimW) * Math.min(1, dt * 8)
+      heavyRestAim(p.facing, this.axeGrip.aim)
+    }
     if (this.kind === "ciborgue" && this.fix) {
       this.fix.gunWant = p.state === "hurt" || p.state === "dead" ? 0 : 1
       this.fix.gunYaw = p.facing
