@@ -17,7 +17,7 @@
 //               os fragmentos dos outros personagens (historia/v2/01-mitologia-base.md).
 //   3. "you"   — "Agora coloque o seu nome": o personagem vai te chamar por ele (POST /life/nickname).
 //   4. "end"   — a última fala dela e "Levantar" entra no jogo.
-// Sem fundo por enquanto (Alex, 02/12: "deixa sem fundo pra fazermos depois"): só o escuro.
+// Fundo (18/12, Alex): o último plano da intro grande, que toca logo antes desta tela na 1ª vez.
 // Aparelho fraco (data-mm-fx="low") ou sem WebGL: o retrato no lugar do palco.
 // Recarregou no meio: o page.tsx abre a tela dos apelidos (nickname-choice), que já vem com o
 // nome do personagem preenchido.
@@ -37,7 +37,6 @@ import type { CharacterStage } from "../../engine/character-stage"
 import type { BodyId } from "../../types"
 import { choiceBody, lineOf } from "./choice-body"
 import AdminAgePick, { type AdminStage, useMmAdmin } from "./admin-age-pick"
-import { BACKDROP, StageBackdrop } from "../kit/stage-backdrop"
 import ClanCards from "./clan-cards"
 import TEXT from "../talk/npc-text.json"
 
@@ -70,6 +69,9 @@ const nameOk = (v: string) => {
 function lowTier() {
   return typeof document !== "undefined" && document.documentElement.getAttribute("data-mm-fx") === "low"
 }
+
+/** o último plano da intro grande (public/meu-mundo/abertura, 2:12,5 do filme) */
+const INTRO_END = "/meu-mundo/abertura/intro-v2d-escolha.webp"
 
 export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
   const t = useTranslations("MeuMundo") as T
@@ -196,13 +198,11 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
         color: MM.text,
       }}
     >
-      <StageBackdrop
-        ids={[BACKDROP.clanNone, BACKDROP.clanRaposa, BACKDROP.clanVampiro]}
-        active={clan === "raposa" ? BACKDROP.clanRaposa : clan === "vampiro" ? BACKDROP.clanVampiro : BACKDROP.clanNone}
-        position="50% 70%"
-        shade={0.42}
-        topShade={0.7}
-      />
+      {/* 18/12 (Alex): o fundo é o ÚLTIMO PLANO da intro grande (a Bruxa-raposa e o Vampiro diante do deus):
+          a intro acaba e a escolha continua na mesma cena (ui/opening/intro-film.tsx) */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- quadro do filme, uma imagem só */}
+      <img src={INTRO_END} alt="" aria-hidden draggable={false} className="pointer-events-none absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 45%" }} />
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(5,3,12,0.7) 0%, rgba(5,3,12,0.35) 30%, rgba(5,3,12,0.42) 70%, rgba(5,3,12,0.75) 100%)" }} />
       {/* o palco: o personagem de pé, girando quando se arrasta */}
       {flat ? (
         body && (

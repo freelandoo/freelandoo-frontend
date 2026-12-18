@@ -124,8 +124,9 @@ export default function MeuMundoAdminPage() {
   const [goingTo, setGoingTo] = useState<string | null>(null)
   const [title, setTitle] = useState<string | null>(null)
   const [entering, setEntering] = useState(false)
-  // 18/12: a intro grande (com a letra da música) passa uma vez no aparelho antes de entrar no mundo
-  const [introThen, setIntroThen] = useState<(() => void) | null>(null)
+  // 18/12: a intro grande (com a letra da música) passa só para quem joga pela 1ª vez (sem personagem),
+  // depois do servidor e logo antes da escolha do personagem; uma vez no aparelho
+  const [introOk, setIntroOk] = useState(false)
   /** Escolheu o servidor (ou trocou): ao ficar pronto, entra sem passar pela tela de início. */
   const autoEnter = useRef(false)
   const payload = phase.kind === "ready" || phase.kind === "nickname" ? phase.payload : null
@@ -275,13 +276,7 @@ export default function MeuMundoAdminPage() {
   }, [])
 
   /** S6: Entrar num servidor da lista. O mesmo já carregado = entra; outro = relê o bairro lá. */
-  const viaIntro = (go: () => void) => {
-    if (!introPending()) return go()
-    setPicking(false)
-    setIntroThen(() => go)
-  }
-  const pickServer = (s: GameServerInfo) => viaIntro(() => pickServerNow(s))
-  const pickServerNow = (s: GameServerInfo) => {
+  const pickServer = (s: GameServerInfo) => {
     setPickError(null)
     const cur = getGameServer()
     if (cur?.id === s.id && (phase.kind === "ready" || phase.kind === "nickname")) {
@@ -321,7 +316,7 @@ export default function MeuMundoAdminPage() {
   const enterWorld = () => {
     // S6: com servidores, "Entrar no jogo" abre a lista (18/12: o modal por cima do título)
     if (servers) return openServers()
-    viaIntro(goWorld)
+    goWorld()
   }
   const openServers = () => {
     refreshList()
@@ -361,18 +356,8 @@ export default function MeuMundoAdminPage() {
         onRefresh={refreshList}
       />
     ) : null
-  const intro = introThen ? (
-    <IntroFilm
-      onDone={() => {
-        const go = introThen
-        setIntroThen(null)
-        go()
-      }}
-    />
-  ) : null
   if (!started && phase.kind !== "forbidden" && phase.kind !== "error")
     return (
-      <>
       <StartScreen
         done={phase.kind === "picking" ? 3 : (phase.kind === "checking" ? 0 : 1) + loaded}
         total={3}
@@ -388,8 +373,6 @@ export default function MeuMundoAdminPage() {
         onChooseServer={servers ? openServers : undefined}
         modal={serverModal}
       />
-      {intro}
-      </>
     )
   if (entering) return <Loading />
   if (phase.kind === "ready") return <MeuMundoShell initial={phase.payload} />
@@ -400,6 +383,8 @@ export default function MeuMundoAdminPage() {
     const payload = phase.payload
     return <NicknameChoice soul={phase.soul} onDone={() => setPhase({ kind: "ready", payload })} />
   }
+  if (phase.kind === "clan" && !introOk && introPending())
+    return <IntroFilm onDone={() => setIntroOk(true)} />
   if (phase.kind === "clan")
     return (
       <ClanChoice

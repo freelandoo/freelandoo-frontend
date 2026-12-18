@@ -3,8 +3,9 @@
 // features/meu-mundo/ui/opening/intro-film.tsx — a INTRO GRANDE do Falling Tails (v2d, 2:14) com a música
 // "Capsule Three (Godslayer)" e a LETRA em legenda (18/12, pedido do Alex).
 //
-// Toca uma vez neste aparelho, na hora de entrar no mundo (mundo/app/admin/page.tsx chama antes de goWorld /
-// da troca de servidor). A legenda segue o idioma do jogador (pt-BR/en/es pelas chaves ilLNN; em inglês é a letra
+// Só para quem joga pela 1ª vez (ainda sem personagem): depois do servidor, logo antes da escolha do personagem
+// (mundo/app/admin/page.tsx, fase "clan"); uma vez neste aparelho. O último plano do filme (a Bruxa-raposa e o
+// Vampiro) é o fundo da escolha (clan-choice.tsx), então o filme acaba e a escolha continua na mesma cena. A legenda segue o idioma do jogador (pt-BR/en/es pelas chaves ilLNN; em inglês é a letra
 // original), pequena, embaixo, na mesma letra do convite do título, e cada verso entra com uma animação rápida.
 // Filme e mixagem: MEU MUNDO 3D/arte/cinematicas/intro/musica-godslayer (montar.py) → public/meu-mundo/abertura/.
 // Pular a qualquer momento; o navegador pode barrar o som sem gesto → o filme segue mudo e aparece o botão de som.
