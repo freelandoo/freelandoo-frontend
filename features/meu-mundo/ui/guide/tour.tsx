@@ -144,14 +144,16 @@ export function TourRunner({ steps, body, eyebrow, onEnd }: { steps: TourStep[];
             ))}
           </div>
           <svg className={s.pointer} data-up={pointerUp ? "" : undefined} style={{ left: px, top: py }} viewBox="0 0 44 44" aria-hidden>
+            {/* mesma flecha da seta do caminho no mundo (engine/guide-path.ts arrowMesh): ponta larga,
+                haste fina, dourado aceso sem contorno, com o halo dourado atrás */}
             <defs>
-              <linearGradient id="mm-tour-arrow" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#fff3c4" />
-                <stop offset="0.5" stopColor="#ffc54a" />
-                <stop offset="1" stopColor="#c47a12" />
-              </linearGradient>
+              <radialGradient id="mm-tour-halo">
+                <stop offset="0" stopColor="#ffc74d" stopOpacity="0.75" />
+                <stop offset="1" stopColor="#ffc74d" stopOpacity="0" />
+              </radialGradient>
             </defs>
-            <path d={pointerUp ? "M22 4 L38 24 L28 24 L28 40 L16 40 L16 24 L6 24 Z" : "M22 40 L38 20 L28 20 L28 4 L16 4 L16 20 L6 20 Z"} fill="url(#mm-tour-arrow)" stroke="#5a3508" strokeWidth="2" strokeLinejoin="round" />
+            <circle cx="22" cy="22" r="22" fill="url(#mm-tour-halo)" />
+            <path d={pointerUp ? "M22 3.4 L35.8 19.6 L27.1 19.6 L27.1 37 L16.9 37 L16.9 19.6 L8.2 19.6 Z" : "M22 40.6 L35.8 24.4 L27.1 24.4 L27.1 7 L16.9 7 L16.9 24.4 L8.2 24.4 Z"} fill="#ffeb9e" />
           </svg>
         </>
       ) : (

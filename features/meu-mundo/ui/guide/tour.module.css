@@ -82,20 +82,22 @@
   height: 44px;
   margin-left: -22px;
   pointer-events: none;
-  filter: drop-shadow(0 0 8px rgba(255, 200, 90, 0.95)) drop-shadow(0 3px 0 rgba(0, 0, 0, 0.6));
+  overflow: visible;
+  filter: drop-shadow(0 0 6px rgba(255, 199, 77, 0.95)) drop-shadow(0 0 14px rgba(255, 199, 77, 0.6));
   animation: bounceDown 0.9s ease-in-out infinite;
 }
 .pointer[data-up] {
   animation-name: bounceUp;
 }
+/* quica e pulsa como a seta do caminho no mundo */
 @keyframes bounceDown {
   50% {
-    transform: translateY(9px);
+    transform: translateY(9px) scale(1.08);
   }
 }
 @keyframes bounceUp {
   50% {
-    transform: translateY(-9px);
+    transform: translateY(-9px) scale(1.08);
   }
 }
 .card {
