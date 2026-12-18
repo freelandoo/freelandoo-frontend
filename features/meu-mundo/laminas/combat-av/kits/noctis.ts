@@ -8,6 +8,10 @@
 // escura que gira, e se LEVANTA pela base (passa um pouco e assenta) enquanto um crescente de prata varre por trás,
 // fino → grosso (a Iris se materializa no ar; a Maru sobe da água; o Kragor sobe da fenda; o Aurion cai do céu; o
 // Morkhan rompe do chão). Luar contido: azul e prata, nada soma em branco. Motor comum em show-motor.ts.
+// Deuses diferentes (18/12, Alex: "cada um com uma particularidade"): coreografia só dele — o lobo sai da SOMBRA do
+// adversário (que se estica para trás) e salta nele, com o halo da lua de pé nas costas do Noctis e a tela em noite,
+// câmera atrás do alvo olhando para o Noctis; shuriken que ricocheteia 3 vezes e kris que sai da sombra e apunhala no
+// Corte; shurikens em órbita disparadas juntas na Investida; espelhos que piscam no Escudo.
 
 import { Vector3 } from "@babylonjs/core/Maths/math.vector"
 import type { CamKey } from "../../abilities/director"
@@ -163,27 +167,40 @@ function standUp(p: Piece, dt: number, rise: number, face: number, lean = 0, fli
 // DOS LADOS dele (deitadas para fora, como sombras) e a 0,5 s cortam em X; quatro kris se levantam atrás dele, uma a
 // uma; selo da lua no chão. Fica ~2 s e se apaga em luar.
 
+// ─────────────────────────── CORTE: Tiro de Prata ───────────────────────────
+// Deuses diferentes (18/12): da mão saem dois arcos e a SHURIKEN da lua voa deitada girando como serra. No alvo ela
+// RICOCHETEIA 3 vezes em zigue-zague em volta dele (cada corda raspa o corpo: corte + faísca em cada quique, em alturas
+// alternadas) e sobe se apagando; então a sombra DELE se abre atrás (meio de lado, para a câmera ver) e uma KRIS se
+// levanta dela e o apunhala pelas costas. Selo da lua no chão.
+
+/** ângulos dos quiques em volta do alvo (0 = atrás dele, visto de quem lançou); cada corda passa a ~0,5 m do meio */
+const RICO = [Math.PI + 0.3, Math.PI + 2.9, Math.PI + 5.5, Math.PI + 8.1]
+const RICO_R = 2.2
+const RICO_SEG = 0.2
+
 function noctisSlash(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-nct-slash")
   const { scene } = ctx
   const H = () => heightOf(ctx)
-  const NB = 4
   const arcs = [0, 1].map((i) => k.part(taperArc(scene, `av-nct-arc-${i}`, 1.9 + i * 0.45, 2.7, 0.03, 0.75 + i * 0.12), "ribbon", i ? SILVER : NIGHT, { tex: k.tex("fx_rays", true), scroll: [-1.6, 0], noise: 0.45, taper: 0.06, gain: 0.9 }, null))
   const trails = [NIGHT, SILVER].map((ramp, i) => k.part(taperStrip(scene, `av-nct-trail-${i}`, 0.015, 0.45), "ribbon", ramp, { tex: k.tex("fx_rays", true), scroll: [-3, 0], tile: [3, 1], noise: 0.5, taper: 0.06, gain: 0.8 }, null))
-  const flyer = new Solids(k, URL.star, 1, "av-nct-sfly", { rim: RIM, rimGain: 1.0, grain: "zp_spark", vein: [1.2, 2.2] })
-  const blades = new Solids(k, URL.kris, 2, "av-nct-sblade", { rim: RIM, rimGain: 1.0, grain: "zp_spark", vein: [1.2, 2.2] })
-  const back = new Solids(k, URL.kris, NB, "av-nct-sback", { rim: RIM, rimGain: 0.9, grain: "zp_spark", vein: [1.2, 2.2] })
+  const flyer = new Solids(k, URL.star, 1, "av-nct-sfly", { rim: RIM, rimGain: 1.1, grain: "zp_spark", vein: [1.3, 2.4] })
+  // o rastro de cada corda do ricochete: fita de prata DE PÉ (lê de longe, da câmera atrás dele)
+  const zig = RICO.slice(1).map((_, i) => k.part(taperStrip(scene, `av-nct-zig-${i}`, 0.03, 0.42), "ribbon", i % 2 ? NIGHT : SILVER, { tex: k.tex("fx_rays", true), scroll: [-3, 0], tile: [2, 1], noise: 0.4, taper: 0.06, gain: 1.1, twoSided: true }, null))
+  const zigT = zig.map(() => -1)
+  const stab = new Solids(k, URL.kris, 1, "av-nct-sstab", { rim: RIM, rimGain: 1.1, grain: "zp_spark", vein: [1.2, 2.2] })
   const floor = sigilFloor(k, "sfloor", 512, NIGHT, "moon")
-  const shade = new Shadows(k, "av-nct-sshade", 6)
+  const shade = new Shadows(k, "av-nct-sshade", 3)
   const fog = smoke(k, "fog", 22, 1.0, MIST)
-  const glints = new Glints(k, "glints", 60)
+  const glints = new Glints(k, "glints", 70)
   const haze = motes(k, "motes", 40)
-  const gusts = new Gusts(k, "av-nct-sgust", RIM, MIST, 4)
+  const gusts = new Gusts(k, "av-nct-sgust", RIM, MIST, 5)
   const start = new Vector3()
   const head = new Vector3()
   const hit = new Vector3()
   const tmp = new Vector3()
   const castHand = new Vector3()
+  const pts = RICO.map(() => new Vector3())
   let fly: Piece | null = null
   let castAt = -9
   let yaw = 0
@@ -192,8 +209,11 @@ function noctisSlash(ctx: AvContext): SkillFx {
   let trailT = -1
   let floorT = -1
   let flying = false
+  let ricoT = -1
+  let ricoN = 0
+  let cutN = 0
+  let stabbed = false
   let puff = 0
-  let cutDone = false
 
   const placeTrail = () => {
     const len = Math.max(0.05, Math.hypot(head.x - start.x, head.z - start.z))
@@ -204,8 +224,23 @@ function noctisSlash(ctx: AvContext): SkillFx {
     })
   }
 
+  /** a kris sai da sombra dele atrás (meio de lado) */
+  const rise = () => {
+    const p = stab.take()
+    const ang = yaw + 0.95
+    p.base.set(hit.x + Math.sin(ang) * 1.4, 0, hit.z + Math.cos(ang) * 1.4)
+    p.size = H() * 1.5
+    p.hold = 0.9
+    p.t = 0
+    p.yaw = ang + Math.PI
+    p.node.scaling.setAll(0.001)
+    stabbed = false
+    shade.fire(p.base.x, p.base.z, p.size * 0.8, p.yaw)
+    fog.fire(tmp.set(p.base.x, 0.2, p.base.z), 4)
+  }
+
   return {
-    ready: Promise.all([flyer.ready, blades.ready, back.ready]),
+    ready: Promise.all([flyer.ready, stab.ready]),
     mark(m: AvMark, a: MarkArgs) {
       if (m === "cast") {
         if (a.hand) {
@@ -226,11 +261,12 @@ function noctisSlash(ctx: AvContext): SkillFx {
         })
         arcT = 0
         trailT = 0
+        ricoT = -1
         for (const p of trails) p.mesh.setEnabled(true)
         placeTrail()
         const p = flyer.take()
         p.hold = -1
-        p.size = H() * 0.6
+        p.size = H() * 0.85
         fly = p
         flying = true
         glints.fire(start, 12)
@@ -239,46 +275,21 @@ function noctisSlash(ctx: AvContext): SkillFx {
         flying = false
         trailT = Math.max(trailT, 0.0001)
         hit.set(a.at.x, 0, a.at.z)
-        if (fly) {
-          flyer.hide(fly)
-          fly = null
-        }
-        cutDone = false
-        // as duas kris: DOS LADOS do alvo, deitadas para fora; levantam com a ponta para ele
-        blades.items.forEach((p, i) => {
-          blades.use(p)
-          const ang = yaw + (i ? -1.57 : 1.57)
-          p.base.set(hit.x + Math.sin(ang) * 2.0, 0, hit.z + Math.cos(ang) * 2.0)
-          p.size = H() * 1.8
-          p.hold = 1.9 + i * 0.05
-          p.t = -0.04 - i * 0.07
-          p.roll = i ? -1 : 1
-          p.yaw = ang + Math.PI
-          p.node.scaling.setAll(0.001)
-          shade.fire(p.base.x, p.base.z, p.size * 0.7, p.yaw)
+        RICO.forEach((th, i) => {
+          const ang = yaw + th
+          pts[i].set(hit.x + Math.sin(ang) * RICO_R, H() * (i % 2 ? 1.15 : 0.75), hit.z + Math.cos(ang) * RICO_R)
         })
-        // quatro kris atrás dele (e meio de lado), levantando uma a uma
-        back.items.forEach((p, i) => {
-          back.use(p)
-          const ang = yaw + [0.35, -0.35, 0.95, -0.95][i]
-          const r = 1.3 + (i % 2) * 0.3
-          p.base.set(hit.x + Math.sin(ang) * r, 0, hit.z + Math.cos(ang) * r)
-          p.size = H() * (1.0 + (i % 2) * 0.2)
-          p.hold = 1.4 + i * 0.05
-          p.t = -0.2 - i * 0.12
-          p.roll = 0
-          p.yaw = ang + Math.PI
-          p.node.scaling.setAll(0.001)
-        })
+        ricoT = 0
+        ricoN = 0
+        cutN = 0
         floorT = 0
         floor.mesh.setEnabled(true)
         floor.mesh.position.set(hit.x, 0.055, hit.z)
-        glints.fire(tmp.set(hit.x, 0.8, hit.z), 30)
-        haze.fire(tmp.set(hit.x, 0.4, hit.z), 12)
-        fog.fire(tmp.set(hit.x, 0.2, hit.z), 6)
-        gusts.fire(hit.x, hit.z, 4.0)
-        ctx.shake(0.18)
-        ctx.hitStop(0.05)
+        glints.fire(tmp.set(hit.x, 0.8, hit.z), 24)
+        haze.fire(tmp.set(hit.x, 0.4, hit.z), 10)
+        gusts.fire(hit.x, hit.z, 3.6)
+        ctx.shake(0.16)
+        ctx.hitStop(0.04)
       }
     },
     track(_id: number, at: Vector3) {
@@ -310,59 +321,106 @@ function noctisSlash(ctx: AvContext): SkillFx {
           trailT = -1
         } else alive = true
       }
-      // a shuriken voa DEITADA girando como serra (a chapa do arquivo tem a normal em Z: deita no inner.x)
       for (const p of flyer.items) {
         if (!p.on || p !== fly) continue
         p.t += dt
         const s = Math.min(1, p.t / 0.1) * p.size
         p.node.scaling.set(s, s, s)
-        p.node.position.set(head.x, Math.max(0.7, head.y) - p.size * 0.5, head.z)
-        p.node.rotation.set(0, yaw, 0)
-        p.inner.rotation.set(Math.PI / 2, 0, p.t * 22)
+        if (flying) {
+          // voo até o alvo: deitada girando como serra
+          p.node.position.set(head.x, Math.max(0.7, head.y) - p.size * 0.5, head.z)
+          p.node.rotation.set(0, yaw, 0)
+        } else if (ricoT >= 0) {
+          // o ricochete: da frente dele, de quique em quique (cordas que raspam o corpo)
+          ricoT += dt
+          const seg = Math.min(RICO.length - 2, Math.floor(ricoT / RICO_SEG))
+          const u = clamp01((ricoT - seg * RICO_SEG) / RICO_SEG)
+          const a0 = ricoT < RICO_SEG ? head : pts[seg]
+          const a1 = pts[seg + 1]
+          const ay = ricoT < RICO_SEG ? Math.max(0.7, head.y) : a0.y
+          const x = a0.x + (a1.x - a0.x) * u
+          const z = a0.z + (a1.z - a0.z) * u
+          const y = ay + (a1.y - ay) * u
+          p.node.position.set(x, y - p.size * 0.5, z)
+          const sy = Math.atan2(a1.x - a0.x, a1.z - a0.z)
+          p.node.rotation.set(0, sy, (seg % 2 ? 0.35 : -0.35))
+          const zg = zig[seg]
+          if (zigT[seg] < 0) {
+            zigT[seg] = 0
+            zg.mesh.setEnabled(true)
+          }
+          const hz = Math.hypot(x - a0.x, z - a0.z)
+          zg.mesh.position.set(a0.x, ay, a0.z)
+          zg.mesh.rotation.set(Math.atan2(-(y - ay), hz), sy, Math.PI / 2)
+          zg.mesh.scaling.set(1, 1, Math.max(0.05, Math.hypot(hz, y - ay)))
+          if (cutN <= seg && u >= 0.5) {
+            cutN = seg + 1
+            glints.fire(tmp.set(x, y, z), 26)
+            gusts.fire(hit.x, hit.z, 2.6)
+            ctx.shake(0.16)
+            ctx.hitStop(0.03)
+          }
+          while (ricoN < RICO.length - 1 && ricoT >= (ricoN + 1) * RICO_SEG) {
+            const q = pts[ricoN + 1]
+            glints.one(q, 18, ricoN)
+            haze.fire(q, 4)
+            ricoN++
+            ctx.shake(0.07)
+          }
+          if (ricoT >= (RICO.length - 1) * RICO_SEG) {
+            // depois do último quique sobe girando e se apaga em luar
+            const up = ricoT - (RICO.length - 1) * RICO_SEG
+            const last = pts[RICO.length - 1]
+            p.node.position.set(last.x, last.y - p.size * 0.5 + up * 4, last.z)
+            const f = 1 - clamp01(up / 0.35)
+            p.node.scaling.setAll(Math.max(0.001, p.size * f))
+            if (up >= 0.35) {
+              flyer.hide(p)
+              fly = null
+              ricoT = -1
+              rise()
+            }
+          }
+        }
+        p.inner.rotation.set(Math.PI / 2, 0, p.t * 24)
         puff -= dt
         if (puff <= 0) {
-          puff = 0.04
-          glints.fire(tmp.copyFrom(head), 3)
+          puff = 0.035
+          glints.fire(tmp.copyFrom(p.node.position).addInPlaceFromFloats(0, p.size * 0.5, 0), 3)
         }
         alive = true
       }
-      // kris dos lados: levantam da sombra em 0,4 s; a 0,5 s cortam em X (o topo desce sobre ele)
-      for (const p of blades.items) {
+      zig.forEach((zg, i) => {
+        if (zigT[i] < 0) return
+        zigT[i] += dt
+        const fade = clamp01((zigT[i] - RICO_SEG - 0.3) / 0.5)
+        zg.m.set(t, 1, 0.9 * (1 - fade), fade, 1.05, 0)
+        if (fade >= 1) {
+          zg.mesh.setEnabled(false)
+          zigT[i] = -1
+        } else alive = true
+      })
+      // a kris: levanta da sombra (0,3 s), recua o topo e apunhala (o topo desce sobre ele), fica e afunda
+      for (const p of stab.items) {
         if (!p.on) continue
-        const live = grow(p, dt, 0.06, (q) => glints.fire(tmp.set(q.node.position.x, H() * 0.8, q.node.position.z), 12))
-        const lean = pulse(p.t, 0.5, 0.45, 0.75) + ease(clamp01((p.t - 0.5) / 0.2)) * 0.1
-        if (standUp(p, dt, 0.4, 0, lean, KRIS_FLIP)) {
-          glints.fire(tmp.set(p.base.x, H() * 0.7, p.base.z), 18)
-          gusts.fire(p.base.x, p.base.z, 2.2)
-          ctx.shake(0.12)
+        const live = grow(p, dt, 0.06, (q) => glints.fire(tmp.set(q.base.x, H() * 0.6, q.base.z), 12))
+        const lean = -pulse(p.t, 0.3, 0.22, 0.35) + ease(clamp01((p.t - 0.42) / 0.1)) * 0.85
+        standUp(p, dt, 0.3, 0, lean, KRIS_FLIP)
+        if (!stabbed && p.t > 0.52) {
+          stabbed = true
+          glints.fire(tmp.set(hit.x, H() * 0.75, hit.z), 44)
+          haze.fire(tmp.set(hit.x, H() * 1.0, hit.z), 14)
+          fog.fire(tmp.set(hit.x, 0.3, hit.z), 4)
+          gusts.fire(hit.x, hit.z, 3.4)
+          ctx.shake(0.26)
+          ctx.hitStop(0.06)
         }
-        if (!cutDone && p.t > 0.66) {
-          cutDone = true
-          glints.fire(tmp.set(hit.x, H() * 0.8, hit.z), 36)
-          haze.fire(tmp.set(hit.x, H() * 1.1, hit.z), 14)
-          gusts.fire(hit.x, hit.z, 3.2)
-          ctx.shake(0.22)
-        }
-        if (!live) blades.hide(p)
+        if (!live) stab.hide(p)
         else alive = true
       }
-      // kris de trás: cada uma abre a poça, levanta inclinada para ele e fica
-      back.items.forEach((p, i) => {
-        if (!p.on) return
-        const first = p.t <= 0
-        const live = grow(p, dt, 0.06, (q) => glints.one(tmp.set(q.base.x, 0.4, q.base.z), 8, i))
-        if (first && p.t > 0) shade.fire(p.base.x, p.base.z, p.size * 0.6, p.yaw)
-        if (standUp(p, dt, 0.35, 0, 0.22, KRIS_FLIP)) {
-          glints.one(tmp.set(p.base.x, 0.3, p.base.z), 14, i)
-          fog.fire(tmp.set(p.base.x, 0.2, p.base.z), 2)
-          ctx.shake(0.06)
-        }
-        if (!live) back.hide(p)
-        else alive = true
-      })
       if (floorT >= 0) {
         floorT += dt
-        const out = clamp01((floorT - 2.2) / 0.6)
+        const out = clamp01((floorT - 2.0) / 0.6)
         floor.mesh.scaling.setAll(H() * (1.0 + 1.4 * ease(clamp01(floorT / 0.35))))
         floor.mesh.rotation.y += dt * 0.8
         floor.m.set(t, clamp01(floorT / 0.3), 0.6 * (1 - out), out)
@@ -373,49 +431,50 @@ function noctisSlash(ctx: AvContext): SkillFx {
       }
       if (shade.step(t, dt)) alive = true
       if (gusts.step(t, dt)) alive = true
-      flyer.tick(t, 1.1 + 0.3 * Math.sin(t * 8))
-      blades.tick(t, 1.0 + 0.3 * Math.sin(t * 7))
-      back.tick(t, 0.9 + 0.25 * Math.sin(t * 6))
+      flyer.tick(t, 1.2 + 0.3 * Math.sin(t * 8))
+      stab.tick(t, 1.1 + 0.3 * Math.sin(t * 7))
       return alive
     },
     stop() {
       flying = false
       fly = null
-      arcT = trailT = floorT = -1
+      arcT = trailT = floorT = ricoT = -1
       floor.mesh.setEnabled(false)
       for (const p of trails) p.mesh.setEnabled(false)
+      zig.forEach((zg, i) => {
+        zg.mesh.setEnabled(false)
+        zigT[i] = -1
+      })
       flyer.stop()
-      blades.stop()
-      back.stop()
+      stab.stop()
       shade.stop()
       gusts.stop()
       k.stop()
     },
     dispose() {
       flyer.dispose()
-      blades.dispose()
-      back.dispose()
+      stab.dispose()
       k.dispose()
     },
   }
 }
 
 // ─────────────────────────── INVESTIDA: Rastro Noturno ───────────────────────────
-// Enquanto ele arranca, um rastro de sombra corre no chão e KRIS se levantam da sombra pelo caminho (lados alternados,
-// deitadas para fora e erguidas). Na chegada as kris afundam e cinco SHURIKENS se levantam das poças em volta do
-// adversário (atrás e dos lados), de pé girando como serras, e disparam nele uma a uma no ritmo do dano em parcelas.
+// Deuses diferentes (18/12): enquanto ele arranca, um rastro de sombra corre no chão e cinco SHURIKENS nascem uma a
+// uma e ORBITAM o Noctis, deitadas e girando como serras (sobem e descem em volta dele). Na chegada param no lugar,
+// viram de pé para o adversário e disparam TODAS nele, uma a cada 0,12 s (o ritmo do dano em parcelas).
+
+const NV = 5
 
 function noctisDash(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-nct-dash")
   const { scene } = ctx
   const H = () => heightOf(ctx)
-  const NV = 5
-  const path = new Solids(k, URL.kris, NV, "av-nct-dpath", { rim: RIM, rimGain: 0.85, grain: "zp_spark", vein: [1.2, 2.2] })
-  const shots = new Solids(k, URL.star, NV, "av-nct-dshot", { rim: RIM, rimGain: 1.0, grain: "zp_spark", vein: [1.4, 2.6] })
+  const shots = new Solids(k, URL.star, NV, "av-nct-dshot", { rim: RIM, rimGain: 1.1, grain: "zp_spark", vein: [1.4, 2.6] })
   const trails = [SHADE, NIGHT].map((ramp, i) => k.part(taperStrip(scene, `av-nct-dtrail-${i}`, 0.03, i ? 0.5 : 1.2), "ribbon", ramp, { tex: k.tex("fx_rays", true), scroll: [-2.5, 0], tile: [3, 1], noise: 0.5, taper: 0.06, gain: i ? 0.8 : 0.9 }, null))
-  const shade = new Shadows(k, "av-nct-dshade", 10)
+  const ring = k.part(taperArc(scene, "av-nct-dring", 1, 5.6, 0.02, 0.22), "ribbon", SILVER, { tex: k.tex("fx_rays", true), scroll: [-3, 0], noise: 0.4, taper: 0.06, gain: 0.7 }, null)
   const gusts = new Gusts(k, "av-nct-dgust", RIM, MIST, 8)
-  const glints = new Glints(k, "glints", 80)
+  const glints = new Glints(k, "glints", 90)
   const fog = smoke(k, "fog", 26, 1, MIST)
   const haze = motes(k, "motes", 40)
   const start = new Vector3()
@@ -426,9 +485,10 @@ function noctisDash(ctx: AvContext): SkillFx {
   let yaw = 0
   let t = 0
   let on = false
+  let orbT = -1
+  let orbA = 0
   let fadeT = -1
-  let dropped = 0
-  let side = 1
+  let born = 0
   let puff = 0
   let volley = -1
   let volleyN = 0
@@ -441,60 +501,33 @@ function noctisDash(ctx: AvContext): SkillFx {
       p.mesh.rotation.set(0, yaw, 0)
       p.mesh.scaling.set(1, 1, len)
     })
-    while (dropped < NV && len > 0.3 + dropped * 0.9) {
-      const d = 0.3 + dropped * 0.9
-      const fx = Math.sin(yaw)
-      const fz = Math.cos(yaw)
-      plant(start.x + fx * d + fz * side * 0.9, start.z + fz * d - fx * side * 0.9, side)
-      side = -side
-    }
   }
 
-  const plant = (x: number, z: number, s: number) => {
-    const p = path.take()
-    p.base.set(x, 0, z)
-    p.size = H() * 0.75
-    p.hold = -1
-    p.t = 0
-    p.roll = s
-    // deitada para FORA do caminho: o nó olha para dentro (o topo levanta e fica inclinado para o caminho)
-    p.yaw = yaw + (s > 0 ? -Math.PI / 2 : Math.PI / 2)
-    p.node.scaling.setAll(0.001)
-    shade.fire(x, z, p.size * 0.7, p.yaw)
-    dropped++
-  }
-
-  /** uma shuriken se levanta da poça em volta dele (atrás e dos lados: na frente tampa a câmera) */
-  const shoot = (n: number) => {
-    const p = shots.take()
-    // yaw aponta dele para o adversário: 0 = atrás do adversário
-    const ang = yaw + [0, 0.9, -0.9, 1.6, -1.6][n % 5]
-    p.base.set(foe.x + Math.sin(ang) * 2.1, H() * (0.9 + (n % 2) * 0.35), foe.z + Math.cos(ang) * 2.1)
-    p.size = H() * 0.6
-    p.hold = 0.6
-    p.t = 0
-    p.roll = n
-    p.yaw = ang + Math.PI
-    p.node.scaling.setAll(0.001)
-    shade.fire(p.base.x, p.base.z, p.size * 1.1, p.yaw)
+  /** onde a shuriken i está na órbita agora (o meio dela) */
+  const orbit = (p: Piece, i: number, out: Vector3) => {
+    const ang = p.yaw + orbA
+    const r = 1.25 + 0.1 * Math.sin(orbT * 3 + i)
+    return out.set(at.x + Math.sin(ang) * r, H() * (0.55 + 0.18 * Math.sin(ang * 2 + i * 1.3)), at.z + Math.cos(ang) * r)
   }
 
   return {
-    ready: Promise.all([path.ready, shots.ready]),
+    ready: shots.ready,
     mark(m: AvMark, a: MarkArgs) {
       if (m === "cast") {
         on = true
         fadeT = -1
         volley = -1
+        orbT = 0
+        orbA = 0
+        born = 0
         t = 0
-        dropped = 0
-        side = 1
         yaw = a.facing
         foeOn = !!a.aim
         if (a.aim) foe.copyFrom(a.aim)
         start.copyFrom(a.at)
         at.copyFrom(a.at)
         for (const p of trails) p.mesh.setEnabled(true)
+        ring.mesh.setEnabled(true)
         gusts.fire(a.at.x, a.at.z, 3.2)
         glints.fire(tmp.set(a.at.x, 0.6, a.at.z), 15)
         fog.fire(tmp.set(a.at.x, 0.2, a.at.z), 4)
@@ -510,11 +543,10 @@ function noctisDash(ctx: AvContext): SkillFx {
           foeOn = true
           foe.copyFrom(a.aim)
         }
-        for (const p of path.items) if (p.on) p.hold = p.t + 0.3
         if (foeOn) {
           volley = 0
           volleyN = 0
-        }
+        } else for (const p of shots.items) if (p.on) p.hold = p.t + 0.2
         glints.fire(tmp.set(at.x, 0.9, at.z), 18)
         if (m === "impact") ctx.shake(0.18)
       }
@@ -528,6 +560,23 @@ function noctisDash(ctx: AvContext): SkillFx {
       t += dt
       let alive = false
       puff -= dt
+      if (orbT >= 0) {
+        orbT += dt
+        orbA += dt * 5.2 * (on ? 1 : Math.max(0.25, 1 - fadeT * 1.5))
+      }
+      // as shurikens nascem uma a uma na órbita (uma a cada 0,12 s)
+      while (on && born < NV && orbT >= born * 0.12) {
+        const p = shots.take()
+        p.yaw = (born / NV) * Math.PI * 2
+        p.size = H() * 0.5
+        p.hold = -1
+        p.roll = 0
+        p.spin = -1
+        p.node.scaling.setAll(0.001)
+        orbit(p, born, tmp)
+        glints.one(tmp, 10, born)
+        born++
+      }
       if (on) {
         for (const p of trails) p.m.set(t, t, 0.8, 0, 1.05, 0)
         if (puff <= 0) {
@@ -540,74 +589,80 @@ function noctisDash(ctx: AvContext): SkillFx {
         fadeT += dt
         const u = clamp01((fadeT - 0.9) / 1.2)
         for (const p of trails) p.m.set(t, 1, 0.8 * (1 - u * 0.5), u, 1.05, 0)
-        if (u >= 1 && !path.any() && !shots.any()) {
+        if (u >= 1 && !shots.any()) {
           for (const p of trails) p.mesh.setEnabled(false)
           fadeT = -1
         } else alive = true
       }
-      // as shurikens do adversário: espera e uma a cada 0,12 s (o ritmo do drip)
+      // o anel de luar da órbita, girando com elas
+      if (ring.mesh.isEnabled()) {
+        const out = on ? 0 : clamp01(fadeT / 0.6)
+        ring.mesh.position.set(at.x, H() * 0.55, at.z)
+        ring.mesh.rotation.set(0, orbA, 0)
+        ring.mesh.scaling.setAll(1.25)
+        ring.m.set(t, clamp01(orbT / 0.3), 0.6 * (1 - out), out, 1.05, 0)
+        if (out >= 1) ring.mesh.setEnabled(false)
+      }
+      // a rajada: cada uma solta da órbita a 0,6 s + 0,12·n e chega nele em 0,15 s (o drip: 0,75 + 0,12·n)
       if (volley >= 0) {
         volley += dt
-        while (volleyN < NV && volley >= 0.3 + volleyN * 0.12) shoot(volleyN++)
+        while (volleyN < NV && volley >= 0.6 + volleyN * 0.12) {
+          const p = shots.items.find((q) => q.on && q.spin < 0)
+          volleyN++
+          if (!p) continue
+          p.spin = 0
+          p.base.copyFrom(p.node.position).addInPlaceFromFloats(0, p.size * 0.5, 0)
+        }
         if (volleyN >= NV) volley = -1
         alive = true
       }
       if (gusts.step(t, dt)) alive = true
-      if (shade.step(t, dt)) alive = true
-      // kris do caminho: levantam da sombra inclinadas para o caminho
-      path.items.forEach((p, i) => {
-        if (!p.on) return
-        const live = grow(p, dt, 0.05, (q) => glints.fire(tmp.set(q.base.x, q.size * 0.6, q.base.z), 10))
-        if (standUp(p, dt, 0.3, 0, 0.25, KRIS_FLIP)) {
-          glints.one(tmp.set(p.base.x, p.size * 0.8, p.base.z), 10, i)
-          gusts.fire(p.base.x, p.base.z, 1.8)
-        }
-        if (!live) path.hide(p)
-        else alive = true
-      })
-      // shurikens: levantam de pé (0,2 s) girando como serra, miram e disparam até ele em 0,12 s; somem nele em luar
       shots.items.forEach((p, i) => {
         if (!p.on) return
-        const live = grow(p, dt, 0.1)
-        const go = ease(clamp01((p.t - 0.22) / 0.12))
-        const tx = foe.x
-        const ty = H() * 0.6
-        const tz = foe.z
-        const dx = tx - p.base.x
-        const dy = ty - p.base.y
-        const dz = tz - p.base.z
-        const up = ease(clamp01(p.t / 0.2))
-        p.node.position.set(p.base.x + dx * go * 0.9, p.base.y * up + dy * go * 0.9 - p.size * 0.5, p.base.z + dz * go * 0.9)
-        // o nó aponta para ele; a chapa fica de pé no plano do voo (normal para o lado) e gira no próprio eixo
-        p.node.rotation.set(0, Math.atan2(dx, dz), 0)
-        p.inner.rotation.set(0, Math.PI / 2, p.t * 26)
-        if (go >= 1 && p.hold > 0.1) {
-          p.hold = 0.05
-          p.t = Math.max(p.t, 0.1)
-          glints.one(tmp.set(tx, ty, tz), 16, i)
-          haze.fire(tmp.set(tx, ty, tz), 4)
-          gusts.fire(tx, tz, 2.0)
-          ctx.shake(0.1)
+        const live = grow(p, dt, 0.12)
+        if (p.spin < 0) {
+          // na órbita: deitada, girando; depois da chegada fica parada (a órbita desacelera) esperando a vez
+          orbit(p, i, tmp)
+          p.node.position.set(tmp.x, tmp.y - p.size * 0.5, tmp.z)
+          p.node.rotation.set(0, p.yaw + orbA + Math.PI / 2, 0)
+          p.inner.rotation.set(Math.PI / 2, 0, p.t * 24)
+        } else {
+          // disparo: de pé no plano do voo, até o peito dele
+          p.spin += dt
+          const go = ease(clamp01(p.spin / 0.15))
+          const dx = foe.x - p.base.x
+          const dy = H() * 0.65 - p.base.y
+          const dz = foe.z - p.base.z
+          p.node.position.set(p.base.x + dx * go * 0.9, p.base.y + dy * go * 0.9 - p.size * 0.5, p.base.z + dz * go * 0.9)
+          p.node.rotation.set(0, Math.atan2(dx, dz), 0)
+          p.inner.rotation.set(0, Math.PI / 2, p.t * 28)
+          if (go >= 1 && p.hold < 0) {
+            p.hold = p.t - 0.12 + 0.05
+            tmp.set(foe.x, H() * 0.65, foe.z)
+            glints.one(tmp, 18, i)
+            haze.fire(tmp, 4)
+            gusts.fire(foe.x, foe.z, 2.0)
+            ctx.shake(0.1)
+          }
         }
         if (!live) shots.hide(p)
         else alive = true
       })
-      path.tick(t, 0.85 + 0.25 * Math.sin(t * 7))
+      if (shots.any()) alive = true
       shots.tick(t, 1.0 + 0.4 * Math.sin(t * 11))
+      if (!alive) orbT = -1
       return alive
     },
     stop() {
       on = false
-      fadeT = volley = -1
+      fadeT = volley = orbT = -1
       for (const p of trails) p.mesh.setEnabled(false)
+      ring.mesh.setEnabled(false)
       gusts.stop()
-      shade.stop()
-      path.stop()
       shots.stop()
       k.stop()
     },
     dispose() {
-      path.dispose()
       shots.dispose()
       k.dispose()
     },
@@ -615,34 +670,34 @@ function noctisDash(ctx: AvContext): SkillFx {
 }
 
 // ─────────────────────────── ESCUDO: Eclipse ───────────────────────────
-// A sombra se abre em volta dele; quatro ESPELHOS da lua se levantam do chão (deitados de cara para baixo, como
-// sombras) na frente e dos lados (a câmera do escudo fica ATRÁS dele e vê o vidro), selo da lua no chão, um crescente
-// de prata atrás, três luas crescentes orbitam girando, poeira de luar. Golpe recebido: as runas acendem, os espelhos
-// tremem e soltam luar.
+// Deuses diferentes (18/12): os ESPELHOS das fases PISCAM — cada um aparece num lugar em volta dele com um clarão de
+// prata, fica um instante e some, e reaparece em outro (nunca nas costas: tampariam a câmera do escudo). Golpe
+// recebido: piscam mais rápido e soltam luar. Selo da lua no chão e o crescente de prata atrás.
+
+const NS = 4
+/** lugares possíveis em volta dele (0 = de frente para onde olha) */
+const BLINK = [0, 0.55, -0.55, 1.1, -1.1, 1.6, -1.6, 2.1, -2.1, 0.3, -0.3, 0.85, -0.85, 1.35, -1.35]
+const CYCLE = 0.62
 
 function noctisShield(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-nct-shield")
   const { scene } = ctx
   const H = () => heightOf(ctx)
-  const NS = 4
-  const NG = 3
-  const mirrors = new Solids(k, URL.mirror, NS, "av-nct-hmirror", { rim: RIM, rimGain: 0.7, grain: "zp_spark", vein: [1.0, 1.8] })
-  const moons = new Solids(k, URL.moon, NG, "av-nct-hmoon", { rim: RIM, rimGain: 0.9, grain: "zp_spark", vein: [1.2, 2.2], spiral: true })
+  const mirrors = new Solids(k, URL.mirror, NS, "av-nct-hmirror", { rim: RIM, rimGain: 0.9, grain: "zp_spark", vein: [1.0, 1.9] })
   const guard = k.part(taperArc(scene, "av-nct-guard", 2.1, 2.6, 0.04, 0.65), "ribbon", SILVER, { tex: k.tex("fx_rays", true), scroll: [-0.8, 0], noise: 0.45, taper: 0.06, gain: 0.75 }, null)
   const floor = sigilFloor(k, "hfloor", 512, NIGHT, "moon")
-  const shade = new Shadows(k, "av-nct-hshade", NS)
   const fog = smoke(k, "fog", 20, 1, MIST)
-  const glints = new Glints(k, "glints", 50)
+  const glints = new Glints(k, "glints", 70)
   const haze = motes(k, "motes", 60)
   const gusts = new Gusts(k, "av-nct-hgust", RIM, MIST, 2)
   const at = new Vector3()
   const tmp = new Vector3()
-  // na frente e dos lados (atrás tampariam tudo)
-  const ANG = [0.5, -0.5, 1.4, -1.4]
+  const cyc = [-1, -1, -1, -1]
   let facing = 0
   let t = 0
   let upT = -1
   let endT = -1
+  let bt = 0
   let flash = 0
   let moteT = 0
 
@@ -653,30 +708,18 @@ function noctisShield(ctx: AvContext): SkillFx {
   }
 
   return {
-    ready: Promise.all([mirrors.ready, moons.ready]),
+    ready: mirrors.ready,
     mark(m: AvMark, a: MarkArgs) {
       if (m === "cast") {
         facing = a.facing
         at.copyFrom(a.at)
         upT = 0
         endT = -1
-        mirrors.items.forEach((p, i) => {
+        bt = 0
+        cyc.fill(-1)
+        mirrors.items.forEach((p) => {
           mirrors.use(p)
-          p.roll = ANG[i]
-          p.size = H() * (i < 2 ? 0.95 : 1.05)
           p.hold = -1
-          p.t = -0.1 - i * 0.08
-          // o nó olha para FORA (o yaw do espelho): deitado para dentro, levanta para fora
-          p.yaw = facing + ANG[i]
-          p.base.set(at.x + Math.sin(p.yaw) * 1.4, 0, at.z + Math.cos(p.yaw) * 1.4)
-          p.node.scaling.setAll(0.001)
-        })
-        moons.items.forEach((p, i) => {
-          moons.use(p)
-          p.yaw = (i / NG) * Math.PI * 2
-          p.size = H() * 0.3
-          p.hold = -1
-          p.t = -0.3 - i * 0.08
           p.node.scaling.setAll(0.001)
         })
         guard.mesh.setEnabled(true)
@@ -692,50 +735,51 @@ function noctisShield(ctx: AvContext): SkillFx {
       } else if (m === "end") {
         if (upT < 0 || endT >= 0) return
         endT = 0
-        mirrors.items.forEach((p, i) => (p.hold = p.t - 0.3 + 1.0 + i * 0.05))
-        moons.items.forEach((p, i) => (p.hold = p.t - 0.35 + 0.9 + i * 0.05))
       }
     },
     track(_id: number, p: Vector3) {
       if (upT < 0 || endT >= 0) return
       at.set(p.x, 0, p.z)
       lay()
-      for (const q of mirrors.items) q.base.set(at.x + Math.sin(q.yaw) * 1.4, 0, at.z + Math.cos(q.yaw) * 1.4)
     },
     step(dt: number) {
       t += dt
       if (upT < 0) return false
       upT += dt
       if (endT >= 0) endT += dt
-      flash = Math.max(0, flash - dt * 3)
+      flash = Math.max(0, flash - dt * 2.5)
+      bt += dt * (1 + flash * 1.6)
       moteT -= dt
       let alive = false
-      // espelhos: abrem a poça e se levantam, ficando de pé (o vidro para dentro: a câmera atrás dele o vê)
+      // cada espelho: aparece (0,07 s, clarão), fica, some (0,08 s) e volta em outro lugar no ciclo seguinte
       mirrors.items.forEach((p, i) => {
         if (!p.on) return
-        const first = p.t <= 0
-        const live = grow(p, dt, 0.06, (q) => glints.fire(tmp.set(q.node.position.x, H() * 0.6, q.node.position.z), 10))
-        if (first && p.t > 0) shade.fire(p.base.x, p.base.z, p.size * 0.8, p.yaw)
-        if (standUp(p, dt, 0.5, FACE.mirror, -0.05, 0, 0.04)) {
-          glints.one(tmp.set(p.base.x, H() * 0.5, p.base.z), 12, i)
-          ctx.shake(0.05)
+        p.t += dt
+        const local = bt - i * (CYCLE / NS) - 0.1
+        if (local < 0) return
+        const c = Math.floor(local / CYCLE)
+        const u = local - c * CYCLE
+        if (c !== cyc[i]) {
+          cyc[i] = c
+          if (endT >= 0) {
+            mirrors.hide(p)
+            return
+          }
+          const pick = BLINK[(i * 4 + c * 7 + Math.floor(p.seed * 5)) % BLINK.length]
+          p.yaw = facing + pick
+          p.size = H() * (0.95 + 0.15 * ((i + c) % 2))
+          p.roll = 0
+          glints.one(tmp.set(at.x + Math.sin(p.yaw) * 1.4, H() * 0.6, at.z + Math.cos(p.yaw) * 1.4), 14, i + c)
+          haze.fire(tmp, 2)
         }
-        p.node.rotation.z = Math.sin(t * 9 + p.seed * 5) * 0.006 * (1 + flash * 6)
-        if (!live) mirrors.hide(p)
-        else alive = true
-      })
-      // luas em órbita (alturas alternadas), girando
-      moons.items.forEach((p, i) => {
-        if (!p.on) return
-        const live = grow(p, dt, 0.35)
-        const ang = p.yaw + upT * (1.3 + flash)
-        const r = 0.95
-        const y = H() * (0.4 + 0.22 * Math.sin(ang * 2 + i)) + Math.sin(t * 3 + p.seed * 6) * 0.06
-        p.node.position.set(at.x + Math.sin(ang) * r, y, at.z + Math.cos(ang) * r)
-        p.node.rotation.set(0, ang, 0)
-        p.inner.rotation.y = FACE.moon + t * (i % 2 ? -1.6 : 1.6) * (1 + flash)
-        if (!live) moons.hide(p)
-        else alive = true
+        const s = u < 0.07 ? backOut(u / 0.07) : u < 0.5 ? 1 : u < 0.58 ? 1 - ease((u - 0.5) / 0.08) : 0
+        p.base.set(at.x + Math.sin(p.yaw) * 1.4, 0, at.z + Math.cos(p.yaw) * 1.4)
+        p.node.scaling.setAll(Math.max(0.001, s * p.size))
+        p.node.position.set(p.base.x, 0.04, p.base.z)
+        p.node.rotation.set(-0.05, p.yaw, Math.sin(t * 9 + p.seed * 5) * 0.006 * (1 + flash * 6))
+        p.inner.rotation.set(0, FACE.mirror, 0)
+        if (u >= 0.5 && u - dt * (1 + flash * 1.6) < 0.5) glints.one(tmp.set(p.base.x, H() * 0.5, p.base.z), 6, i)
+        alive = true
       })
       if (moteT <= 0 && endT < 0.9) {
         moteT = 0.05
@@ -743,11 +787,9 @@ function noctisShield(ctx: AvContext): SkillFx {
         haze.fire(tmp.set(at.x + Math.sin(a) * 1.5, 0.1, at.z + Math.cos(a) * 1.5), 1)
         if (Math.random() < 0.3) glints.one(tmp.set(at.x + Math.sin(a) * 1.4, 0.3, at.z + Math.cos(a) * 1.4), 1, Math.floor(Math.random() * 2))
       }
-      mirrors.tick(t, 0.75 + flash * 1.2 + 0.2 * Math.sin(t * 5))
-      moons.tick(t, 1.1 + flash + 0.3 * Math.sin(t * 6))
+      mirrors.tick(t, 0.9 + flash * 1.2 + 0.2 * Math.sin(t * 5))
       if (gusts.step(t, dt)) alive = true
-      if (shade.step(t, dt)) alive = true
-      const out = endT < 0 ? 0 : clamp01((endT - 0.9) / 0.6)
+      const out = endT < 0 ? 0 : clamp01((endT - 0.6) / 0.6)
       const u = upT - 0.12
       guard.m.set(t, clamp01(u), u < 0 ? 0 : 0.75 * (1 - out), out, clamp01(u / 0.35) * 1.05, 1.6)
       if (out >= 1) guard.mesh.setEnabled(false)
@@ -762,54 +804,50 @@ function noctisShield(ctx: AvContext): SkillFx {
     stop() {
       upT = endT = -1
       mirrors.stop()
-      moons.stop()
-      shade.stop()
       gusts.stop()
       k.stop()
     },
     dispose() {
       mirrors.dispose()
-      moons.dispose()
       k.dispose()
     },
   }
 }
 
 // ─────────────────────────── PODER: Corredor da Lua ───────────────────────────
-// Padrão aprovado pelo Alex (Brasa/Rochedo/raposas/Morkhan/Aurion/Kragor/Maru/Iris, 17–18/12): ergue a mão (RCast)
-// com um selo da lua PEQUENO colado nela, girando, câmera perto sobre o ombro até 0,7 s; a câmera vira para o
-// oponente: a terra escurece e seis KRIS se levantam da sombra em DUAS FILEIRAS atrás dele — o corredor — inclinadas
-// para dentro; no fim do corredor o LOBO-deus se levanta da sombra e, a 1,2 s, uiva (ergue o focinho): a SHURIKEN
-// gigante se levanta da sombra bem atrás do adversário, de pé, girando como serra; luar explode nele no ritmo do dano
-// em parcelas; quatro luas crescentes orbitam o lobo; tela um pouco escura, vento e poeira de luar.
+// Deuses diferentes (18/12): ergue a mão (RCast) e o HALO da lua crescente se acende de pé nas COSTAS dele (selo da
+// lua grande, vertical, e o crescente do Tripo atrás da cabeça); a tela vira NOITE. A 0,85 s a câmera corta para trás
+// do adversário, olhando para o Noctis: a SOMBRA do adversário se ESTICA no chão para trás (na direção da câmera) e,
+// na ponta dela, o LOBO-deus se levanta da própria sombra (deitado como ela, ergue-se pela base), se agacha e SALTA
+// por cima da sombra no adversário e MORDE (~1,9 s, dentro da tomada; clarão, tremor); fica cravado e afunda de volta na sombra dele.
+// Luar explode nele no ritmo das parcelas do dano.
 
 const ULT_CAMERA: CamKey[] = [
-  { t: 0, yaw: 68, dist: 2.7, high: 1.15, look: 0.85, lead: 1.0, fov: 0.9 },
-  { t: 0.7, yaw: 74, dist: 2.2, high: 1.1, look: 0.85, lead: 1.1, fov: 0.86 },
-  { t: 1.0, yaw: 32, dist: 7.0, high: 2.2, look: 0.55, lead: 6.2, fov: 1.05 },
-  { t: 2.9, yaw: 40, dist: 7.6, high: 2.5, look: 0.55, lead: 6.2, fov: 1.08 },
-  { t: 3.5, yaw: 0, dist: 3.8, high: 1.0, look: 0.5, lead: 2, fov: 0.92 },
+  { t: 0, yaw: 28, dist: 2.9, high: 1.05, look: 0.85, lead: 0.2, fov: 0.92 },
+  { t: 0.68, yaw: 36, dist: 3.3, high: 1.1, look: 0.9, lead: 0.4, fov: 0.95 },
+  { t: 0.95, yaw: 142, dist: 6.6, high: 1.9, look: 0.6, lead: 2.8, fov: 1.06 },
+  { t: 2.7, yaw: 152, dist: 6.0, high: 1.7, look: 0.6, lead: 2.6, fov: 1.06 },
+  { t: 3.3, yaw: 0, dist: 3.8, high: 1.0, look: 0.5, lead: 2, fov: 0.92 },
 ]
 
-/** quanto o lobo nasce atrás do alvo (m): no fim do corredor (a lição do ídolo do Kragor: não encher a câmera) */
-const BACK = 3.6
-const NR = 6
+/** até onde a sombra do adversário se estica para trás dele (m) — o lobo nasce na ponta */
+const STRETCH = 2.7
+const BOOM = 0.85
+const LEAP = 1.55
+const BITE = 1.9
 
 function noctisUlt(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-nct-ult")
   const { scene, tier } = ctx
   const H = () => heightOf(ctx)
   const wolves = new Solids(k, URL.wolf, 1, "av-nct-wolf", { rim: RIM, rimGain: 1.3, grain: "zp_spark", vein: [1.4, 2.4] })
-  const blades = new Solids(k, URL.kris, NR, "av-nct-ublade", { rim: RIM, rimGain: 0.9, grain: "zp_spark", vein: [1.2, 2.2] })
-  const stars = new Solids(k, URL.star, 1, "av-nct-ustar", { rim: RIM, rimGain: 1.2, grain: "zp_spark", vein: [1.4, 2.6] })
-  const moons = new Solids(k, URL.moon, 4, "av-nct-umoon", { rim: RIM, rimGain: 1.0, grain: "zp_spark", vein: [1.2, 2.4], spiral: true })
-  const hTex = sigilTex(scene, "av-nct-hsig", tier === "low" ? 256 : 512, "moon")
-  const fTex = sigilTex(scene, "av-nct-fsig", tier === "low" ? 512 : 1024, "moon")
-  k.texs.push(hTex, fTex)
-  const handSigil = k.part(quadMesh(scene, "av-nct-hsigil", 1, true), "radial", SILVER, { tex: hTex, noise: 0.1, gain: 1.2, ring: 0.06 }, null)
-  const floorSigil = k.part(quadMesh(scene, "av-nct-fsigil", 1), "radial", NIGHT, { tex: fTex, noise: 0.1, gain: 0.95, ring: 0.04 }, null)
-  const spirals = [0, 1].map((i) => k.part(taperArc(scene, `av-nct-uspiral-${i}`, 2.1 + i * 0.4, 4.2, 0.04, 0.7), "ribbon", i ? SILVER : NIGHT, { tex: k.tex("fx_rays", true), scroll: [-1.2, 0], noise: 0.45, taper: 0.06, gain: 0.8 }, null))
-  const shade = new Shadows(k, "av-nct-ushade", 9)
+  const moons = new Solids(k, URL.moon, 1, "av-nct-umoon", { rim: RIM, rimGain: 1.2, grain: "zp_spark", vein: [1.4, 2.6] })
+  const hTex = sigilTex(scene, "av-nct-hsig", tier === "low" ? 512 : 1024, "moon")
+  k.texs.push(hTex)
+  const halo = k.part(quadMesh(scene, "av-nct-halo", 1, true), "radial", SILVER, { tex: hTex, noise: 0.12, gain: 1.15, ring: 0.05 }, null)
+  const stretch = k.part(taperStrip(scene, "av-nct-stretch", 0.9, 1.9), "ribbon", SHADE, { tex: k.tex("fx_rays", true), scroll: [1.2, 0], tile: [2, 1], noise: 0.5, taper: 0.1, gain: 0.85 }, null)
+  const edge = k.part(taperStrip(scene, "av-nct-edge", 0.05, 0.3), "ribbon", NIGHT, { tex: k.tex("fx_rays", true), scroll: [2, 0], tile: [2, 1], noise: 0.4, taper: 0.06, gain: 0.8 }, null)
+  const shade = new Shadows(k, "av-nct-ushade", 3)
   const fog = smoke(k, "fog", 30, 1.3, MIST)
   const glints = new Glints(k, "glints", 120, 1.4)
   const hsparks = k.burst(new Burst(scene, `${k.root.name}-hspark`, tier, { tex: k.tex("zp_spark"), cap: 40, from: "#b4c2ee", to: "#0a1030", size: [0.05, 0.15], life: [0.3, 0.7], speed: [1, 3.5], gravity: 0, spin: 4, stretch: true }))
@@ -823,175 +861,203 @@ function noctisUlt(ctx: AvContext): SkillFx {
   let t = 0
   let rt = -1
   let boom = false
-  let gust2 = false
-  let howled = false
+  let bitten = false
+  let upDone = false
+  let leapt = false
+  let clk = -1
+  let clkRt = 0
   let dimK = 1
   let spark = 0
   let puff = 0
   let burstN = 0
 
-  const handNow = () => {
-    handOf(ctx, hero, facing, hand)
-    hand.x += Math.sin(facing) * 0.22
-    hand.z += Math.cos(facing) * 0.22
-    return hand
-  }
+  /** a ponta da sombra (onde o lobo nasce): atrás do adversário, do lado oposto ao Noctis */
+  const tipX = () => at.x + Math.sin(facing) * STRETCH
+  const tipZ = () => at.z + Math.cos(facing) * STRETCH
 
   const fire = () => {
     boom = true
-    const fx = Math.sin(facing)
-    const fz = Math.cos(facing)
+    burstN = 0
+    stretch.mesh.setEnabled(true)
+    edge.mesh.setEnabled(true)
+    shade.fire(at.x, at.z, H() * 1.6, facing + Math.PI)
+    glints.fire(tmp.set(at.x, 0.5, at.z), 30)
+    fog.fire(tmp.set(at.x, 0.3, at.z), 10)
+    gusts.fire(at.x, at.z, 6)
+    ctx.shake(0.3)
+    ctx.hitStop(0.06)
+  }
+
+  /** o lobo se levanta da ponta da sombra: deitado como ela (o topo para longe do Noctis), de cara para o Noctis */
+  const wolfUp = () => {
     const g = wolves.take()
-    // no fim do corredor, atrás do alvo, de cara para quem lançou
-    g.base.set(at.x + fx * BACK, 0, at.z + fz * BACK)
-    g.size = H() * 2.0
-    g.hold = 2.1
+    g.base.set(tipX(), 0, tipZ())
+    g.size = H() * 1.65
+    g.hold = -1
     g.yaw = facing + Math.PI
     g.node.scaling.setAll(0.001)
     shade.fire(g.base.x, g.base.z, g.size * 0.9, g.yaw)
-    // o corredor: seis kris em duas fileiras atrás dele, inclinadas para dentro, levantando uma a uma
-    blades.items.forEach((c, i) => {
-      blades.use(c)
-      const s = i % 2 ? 1 : -1
-      const along = 0.1 + Math.floor(i / 2) * 1.15
-      c.base.set(at.x + fx * along + fz * s * 1.35, 0, at.z + fz * along - fx * s * 1.35)
-      c.size = H() * (1.3 + (i % 2) * 0.15)
-      c.hold = 2.0 + i * 0.04
-      c.t = -0.05 - Math.floor(i / 2) * 0.12 - (i % 2) * 0.05
-      c.roll = s
-      // o nó olha para o eixo do corredor: o topo se inclina para dentro
-      c.yaw = Math.atan2(-fz * s, fx * s)
-      c.node.scaling.setAll(0.001)
-    })
-    moons.items.forEach((r, i) => {
-      moons.use(r)
-      r.yaw = (i / 4) * Math.PI * 2
-      r.size = H() * 0.32
-      r.hold = 2.3 + i * 0.05
-      r.t = -0.2 - i * 0.06
-      r.roll = i % 2 ? 1 : -1
-      r.node.scaling.setAll(0.001)
-    })
-    burstN = 0
-    glints.fire(tmp.set(at.x, 0.8, at.z), 50)
-    fog.fire(tmp.set(at.x, 0.3, at.z), 12)
-    haze.fire(tmp.set(at.x, 0.5, at.z), 24)
-    gusts.fire(at.x, at.z, 7)
-    ctx.shake(0.4)
-    ctx.hitStop(0.08)
-    for (const s of spirals) s.mesh.setEnabled(true)
-  }
-
-  /** o uivo do lobo: a shuriken gigante se levanta da sombra bem atrás do adversário, de pé, girando como serra */
-  const howl = () => {
-    howled = true
-    const c = stars.take()
-    c.base.set(at.x + Math.sin(facing) * 0.9, 0, at.z + Math.cos(facing) * 0.9)
-    c.size = H() * 1.9
-    c.hold = 1.3
-    c.t = 0
-    c.roll = 1
-    c.yaw = facing + Math.PI
-    c.node.scaling.setAll(0.001)
-    shade.fire(c.base.x, c.base.z, c.size * 0.8, c.yaw)
+    glints.fire(tmp.set(g.base.x, 0.4, g.base.z), 30)
+    fog.fire(tmp.set(g.base.x, 0.3, g.base.z), 8)
+    ctx.shake(0.2)
   }
 
   return {
-    ready: Promise.all([wolves.ready, blades.ready, stars.ready, moons.ready]),
+    ready: Promise.all([wolves.ready, moons.ready]),
     mark(m: AvMark, a: MarkArgs) {
       if (m === "cast") {
         facing = a.facing
         hero.copyFrom(a.at)
-        // a sombra se abre BEM em cima do adversário
         if (a.aim) at.set(a.aim.x, 0, a.aim.z)
         else at.set(a.at.x + Math.sin(facing) * 6, 0, a.at.z + Math.cos(facing) * 6)
+        // o Noctis olha para o adversário: a sombra se estica na linha dele
+        facing = Math.atan2(at.x - hero.x, at.z - hero.z) || facing
         rt = 0
         boom = false
-        gust2 = false
-        howled = false
-        handSigil.mesh.setEnabled(true)
-        handSigil.mesh.position.copyFrom(handNow())
-        floorSigil.mesh.position.set(at.x, 0.06, at.z)
-        floorSigil.mesh.setEnabled(false)
-        for (const s of spirals) {
-          s.mesh.position.set(at.x, 0.1, at.z)
-          s.mesh.setEnabled(false)
-        }
+        bitten = false
+        upDone = false
+        leapt = false
+        clk = -1
+        halo.mesh.setEnabled(true)
+        const mo = moons.take()
+        mo.size = H() * 0.6
+        mo.hold = -1
+        mo.yaw = facing + Math.PI
+        mo.node.scaling.setAll(0.001)
       } else if (m === "impact") {
         if (rt >= 0 && !boom) fire()
       }
     },
     clock(tr: number) {
-      if (rt >= 0 && !boom && tr >= 0.85) fire()
+      if (rt < 0) return
+      clk = tr
+      clkRt = rt
+      if (!boom && tr >= BOOM) fire()
     },
     step(dt: number) {
       t += dt
       if (rt < 0) return false
+      // fase pelo relógio da regra quando ele chega (o "cast" pode vir atrasado); senão, pelo tempo desde o cast.
+      // Os momentos (lobo, salto, mordida) são por flag: um tranco de quadro no disparo não pode pular nenhum.
       rt += dt
-      const want = rt < 3.4 ? 0.74 : 1
-      dimK += (want - dimK) * Math.min(1, dt * (want < 1 ? 6 : 2.5))
+      const ph = clk >= 0 ? clk + (rt - clkRt) : rt
+      // a tela vira noite (mais escura que nos outros deuses) e volta no fim
+      const want = rt < 0.25 ? 1 : rt < 3.4 ? 0.52 : 1
+      dimK += (want - dimK) * Math.min(1, dt * (want < 1 ? 3.5 : 2.5))
       ctx.dim?.(dimK)
       let alive = rt < 4.2
-      if (handSigil.mesh.isEnabled()) {
-        const hu = clamp01(rt / 0.45)
-        const hOut = clamp01((rt - 0.95) / 0.3)
-        handSigil.mesh.position.copyFrom(handNow())
-        handSigil.mesh.rotation.set(0, facing + 0.55, rt * 4.5)
-        // pequeno, do tamanho da cabeça (um pouco maior), colado na mão
-        handSigil.mesh.scaling.setAll(H() * 0.38 * (0.35 + 0.65 * backOut(hu)) * (1 + hOut * 0.3))
-        handSigil.m.set(t, hu, 1 - hOut, hOut * 0.8)
+      // o halo: de pé nas costas dele, gira devagar; acende com a mão erguida e fica até a mordida
+      if (halo.mesh.isEnabled()) {
+        const hu = clamp01(rt / 0.5)
+        const hOut = clamp01((rt - 2.9) / 0.5)
+        handOf(ctx, hero, facing, hand)
+        halo.mesh.position.set(hero.x - Math.sin(facing) * 0.32, H() * 0.82, hero.z - Math.cos(facing) * 0.32)
+        halo.mesh.rotation.set(0, facing, -rt * 0.7)
+        halo.mesh.scaling.setAll(H() * 1.25 * (0.3 + 0.7 * backOut(hu)))
+        halo.m.set(t, hu, 0.95 * (1 - hOut), hOut * 0.8)
         spark -= dt
-        if (spark <= 0 && hOut < 1) {
+        if (spark <= 0 && rt < 0.9) {
           spark = 0.04
           hsparks.fire(hand, 3)
         }
-        if (hOut >= 1) handSigil.mesh.setEnabled(false)
+        if (hOut >= 1) halo.mesh.setEnabled(false)
       }
-      if (rt > 0.85 && rt < 4.2) {
-        if (!floorSigil.mesh.isEnabled()) floorSigil.mesh.setEnabled(true)
-        const fu = clamp01((rt - 0.85) / 0.35)
-        const out = clamp01((rt - 3.3) / 0.7)
-        floorSigil.mesh.scaling.setAll(H() * 1.4)
-        floorSigil.mesh.rotation.y = -rt * 0.6
-        floorSigil.m.set(t, fu, 0.75 * (1 - out), out)
-        if (out >= 1) floorSigil.mesh.setEnabled(false)
-      }
-      // kris do corredor: cada uma abre a poça, levanta e se inclina para dentro
-      blades.items.forEach((p, i) => {
-        if (!p.on) return
-        const first = p.t <= 0
-        const live = grow(p, dt, 0.06, (q) => glints.one(tmp.set(q.base.x, H() * 0.8, q.base.z), 10, i))
-        if (first && p.t > 0) shade.fire(p.base.x, p.base.z, p.size * 0.6, p.yaw)
-        const lean = 0.3 * ease(clamp01((p.t - 0.4) / 0.35)) + pulse(p.t, 0.4, 0.6, 0.2)
-        if (standUp(p, dt, 0.4, 0, lean, KRIS_FLIP)) {
-          glints.one(tmp.set(p.base.x, H() * 0.6, p.base.z), 12, i)
-          ctx.shake(0.05)
-        }
-        if (!live) blades.hide(p)
-        else alive = true
-      })
-      // a shuriken gigante: levanta da sombra de pé e gira como serra, subindo um pouco; depois afunda
-      for (const p of stars.items) {
+      // o crescente do Tripo atrás da cabeça, de pé, balançando de leve
+      for (const p of moons.items) {
         if (!p.on) continue
-        const was = p.t - dt
-        const live = grow(p, dt, 0.08, (q) => fog.fire(tmp.set(q.base.x, 0.4, q.base.z), 8))
-        const up = backOut(clamp01(p.t / 0.35))
-        p.node.position.set(p.base.x, -p.size * 0.5 * (1 - up) + p.size * 0.12 * up, p.base.z)
-        p.node.rotation.set(0, p.yaw, 0)
-        p.inner.rotation.set(0, Math.PI / 2, p.t * 14)
-        if (was < 0.3 && p.t >= 0.3) {
-          glints.fire(tmp.set(p.base.x, p.size * 0.6, p.base.z), 60)
-          fog.fire(tmp.set(p.base.x, 0.2, p.base.z), 10)
-          haze.fire(tmp.set(at.x, H() * 0.8, at.z), 20)
-          gusts.fire(p.base.x, p.base.z, 5)
-          ctx.shake(0.38)
-        }
-        if (!live) stars.hide(p)
+        p.t += dt
+        const u = backOut(clamp01((p.t - 0.1) / 0.45))
+        const out = clamp01((p.t - 2.9) / 0.5)
+        p.node.scaling.setAll(Math.max(0.001, p.size * u * (1 - ease(out))))
+        p.node.position.set(hero.x - Math.sin(facing) * 0.4, H() * 1.08 - p.size * 0.5 + Math.sin(t * 1.6) * 0.04, hero.z - Math.cos(facing) * 0.45)
+        p.node.rotation.set(0, p.yaw, Math.sin(t * 1.1) * 0.08)
+        p.inner.rotation.set(0, FACE.moon, 0)
+        if (out >= 1) moons.hide(p)
         else alive = true
+      }
+      // a sombra do adversário se estica para trás dele (0,4 s) e fica até ele afundar
+      if (boom && stretch.mesh.isEnabled()) {
+        const u = ph - BOOM
+        const len = STRETCH * ease(clamp01(u / 0.25)) + 0.05
+        const out = clamp01((u - 2.6) / 0.6)
+        stretch.mesh.position.set(at.x, 0.05, at.z)
+        stretch.mesh.rotation.set(0, facing, 0)
+        stretch.mesh.scaling.set(1.15, 1, len + 0.6)
+        stretch.m.set(t, 1, 0.9 * (1 - out), out, 1.05, 0)
+        edge.mesh.position.set(at.x, 0.055, at.z)
+        edge.mesh.rotation.set(0, facing, 0)
+        edge.mesh.scaling.set(1.4, 1, len + 0.6)
+        edge.m.set(t, clamp01(u / 0.4), 0.7 * (1 - out), out, clamp01(u / 0.4) * 1.05, 0)
+        if (out >= 1) {
+          stretch.mesh.setEnabled(false)
+          edge.mesh.setEnabled(false)
+        }
+        if (!upDone && u >= 0.1) {
+          upDone = true
+          wolfUp()
+        }
+        puff -= dt
+        if (puff <= 0 && u < 1.3) {
+          puff = 0.05
+          const f = Math.random() * len
+          haze.fire(tmp.set(at.x + Math.sin(facing) * f, 0.1, at.z + Math.cos(facing) * f), 1)
+        }
+      }
+      // o lobo: levanta (0,7 s), se agacha (o topo recua) e salta em arco até ele; morde e fica; afunda na sombra
+      for (const p of wolves.items) {
+        if (!p.on) continue
+        p.t += dt
+        const k0 = backOut(clamp01(p.t / 0.12))
+        if (ph < LEAP) {
+          const crouch = pulse(ph, LEAP - 0.18, 0.26, 0.25)
+          standUp(p, 0, 0.42, FACE.wolf, -crouch)
+          p.node.position.y = -crouch * 0.3
+          p.node.scaling.setAll(Math.max(0.001, p.size * k0))
+          if (p.t > 0.45) {
+            puff -= dt
+            if (puff <= 0) {
+              puff = 0.06
+              glints.one(tmp.set(p.base.x + (Math.random() - 0.5) * p.size * 0.6, p.size * (0.3 + Math.random() * 0.5), p.base.z + (Math.random() - 0.5) * p.size * 0.6), 1, Math.floor(t * 5))
+            }
+          }
+        } else {
+          // o salto: da ponta da sombra até colado nele (0,6 m na frente da ponta), arco alto, o focinho mergulha
+          const u = clamp01((ph - LEAP) / (BITE - LEAP))
+          const ex = at.x + Math.sin(facing) * 0.75
+          const ez = at.z + Math.cos(facing) * 0.75
+          const x = p.base.x + (ex - p.base.x) * ease(u)
+          const z = p.base.z + (ez - p.base.z) * ease(u)
+          const y = Math.sin(Math.PI * u) * H() * 1.1 + (u >= 1 ? H() * 0.15 : u * H() * 0.15)
+          const sink = clamp01((ph - BITE - 0.6) / 0.5)
+          p.node.position.set(x, y - sink * p.size * 0.8, z)
+          p.node.rotation.set(-0.25 + u * 0.75 - (u >= 1 ? 0.15 * Math.sin(Math.min(1, (ph - BITE) / 0.2) * Math.PI) : 0), p.yaw, 0)
+          p.inner.rotation.set(0, FACE.wolf, 0)
+          p.node.scaling.setAll(Math.max(0.001, p.size * (1 - ease(sink))))
+          if (!leapt) {
+            leapt = true
+            gusts.fire(p.base.x, p.base.z, 4)
+            fog.fire(tmp.set(p.base.x, 0.3, p.base.z), 8)
+            glints.fire(tmp.set(p.base.x, 0.8, p.base.z), 24)
+          }
+          if (!bitten && ph >= BITE) {
+            bitten = true
+            glints.fire(tmp.set(at.x, H() * 0.9, at.z), 70)
+            haze.fire(tmp.set(at.x, H() * 1.0, at.z), 24)
+            fog.fire(tmp.set(at.x, 0.4, at.z), 12)
+            gusts.fire(at.x, at.z, 7)
+            ctx.shake(0.5)
+            ctx.hitStop(0.1)
+          }
+          if (sink >= 1) {
+            wolves.hide(p)
+            continue
+          }
+        }
+        alive = true
       }
       // luar explode nele no ritmo das parcelas do dano
       if (boom) {
-        const u = rt - 0.85
+        const u = ph - BOOM
         while (burstN < 10 && u >= 0.55 + burstN * 0.17) {
           const ang = Math.random() * Math.PI * 2
           const r = 0.15 + Math.random() * 0.35
@@ -1002,71 +1068,10 @@ function noctisUlt(ctx: AvContext): SkillFx {
           burstN++
         }
       }
-      // o lobo: levanta da sombra no fim do corredor e, a 1,2 s, uiva (o focinho sobe: inclina o topo para trás)
-      for (const p of wolves.items) {
-        if (!p.on) continue
-        const live = grow(p, dt, 0.08, (q) => {
-          glints.fire(tmp.set(q.base.x, q.size * 0.5, q.base.z), 40)
-          fog.fire(tmp.set(q.base.x, 0.3, q.base.z), 8)
-        })
-        const lean = -pulse(p.t, 1.1, 0.9, 0.3)
-        standUp(p, dt, 0.7, FACE.wolf, lean)
-        const sway = Math.sin(Math.max(0, p.t - 0.7) * 1.4) * 0.05 * ease(clamp01((p.t - 0.7) / 0.4))
-        p.node.rotation.z = sway
-        puff -= dt
-        if (puff <= 0 && p.out === 0 && p.t > 0.4) {
-          puff = 0.06
-          glints.one(tmp.set(p.base.x + (Math.random() - 0.5) * p.size, p.size * (0.3 + Math.random() * 0.5), p.base.z + (Math.random() - 0.5) * p.size * 0.6), 1, Math.floor(t * 5))
-          if (Math.random() < 0.3) haze.fire(tmp.set(p.base.x + (Math.random() - 0.5) * p.size, p.size * 0.8, p.base.z), 1)
-        }
-        if (!howled && p.t > 1.2) {
-          howl()
-          const mx = p.base.x + Math.sin(p.yaw) * p.size * 0.4
-          const mz = p.base.z + Math.cos(p.yaw) * p.size * 0.4
-          glints.fire(tmp.set(mx, p.size * 0.8, mz), 30)
-          haze.fire(tmp.set(p.base.x, p.size * 0.9, p.base.z), 16)
-          gusts.fire(p.base.x, p.base.z, 4)
-        }
-        if (!live) wolves.hide(p)
-        else alive = true
-      }
-      // luas: orbitam o lobo em alturas diferentes, girando
-      moons.items.forEach((p, i) => {
-        if (!p.on) return
-        const live = grow(p, dt, 0.35)
-        const cx = at.x + Math.sin(facing) * BACK
-        const cz = at.z + Math.cos(facing) * BACK
-        const ang = p.yaw + (rt - 0.85) * 1.3 * p.roll
-        const r = H() * 1.6
-        p.node.position.set(cx + Math.sin(ang) * r, H() * (0.7 + (i % 2) * 0.6) + Math.sin(t * 2.5 + p.seed * 6) * 0.12, cz + Math.cos(ang) * r)
-        p.node.rotation.set(0, ang, 0)
-        p.inner.rotation.y = FACE.moon + t * 2 * p.roll
-        if (!live) moons.hide(p)
-        else alive = true
-      })
-      if (boom) {
-        const u = rt - 0.85
-        const sOut = clamp01((u - 1.9) / 0.8)
-        spirals.forEach((s, i) => {
-          const v = u - i * 0.1
-          s.mesh.position.y = 0.2 + Math.min(1, Math.max(0, v) / 0.6) * (1.0 + i * 0.7)
-          s.mesh.rotation.set(0.2 * (i % 2 ? -1 : 1), facing + v * (i % 2 ? -2.4 : 2.8) + i * 2.1, 0)
-          s.m.set(t, clamp01(v), v < 0 ? 0 : 0.75 * (1 - sOut), sOut, clamp01(v / 0.25) * 1.05, 1.6)
-          if (sOut >= 1) s.mesh.setEnabled(false)
-        })
-      }
-      if (boom && !gust2 && rt > 1.9) {
-        gust2 = true
-        gusts.fire(at.x, at.z, 6)
-        fog.fire(tmp.set(at.x, 0.3, at.z), 10)
-        haze.fire(tmp.set(at.x, 1.0, at.z), 16)
-      }
       if (shade.step(t, dt)) alive = true
       if (gusts.step(t, dt)) alive = true
       wolves.tick(t, 1.3 + 0.4 * Math.sin(t * 5))
-      blades.tick(t, 0.9 + 0.3 * (0.5 + 0.5 * Math.sin(t * 6)))
-      stars.tick(t, 1.1 + 0.3 * Math.sin(t * 8))
-      moons.tick(t, 1.1 + 0.4 * Math.sin(t * 7))
+      moons.tick(t, 1.2 + 0.4 * Math.sin(t * 4))
       if (!alive && dimK > 0.995) {
         ctx.dim?.(1)
         rt = -1
@@ -1078,9 +1083,10 @@ function noctisUlt(ctx: AvContext): SkillFx {
       if (rt >= 0) ctx.dim?.(1)
       rt = -1
       dimK = 1
+      halo.mesh.setEnabled(false)
+      stretch.mesh.setEnabled(false)
+      edge.mesh.setEnabled(false)
       wolves.stop()
-      blades.stop()
-      stars.stop()
       moons.stop()
       shade.stop()
       gusts.stop()
@@ -1088,8 +1094,6 @@ function noctisUlt(ctx: AvContext): SkillFx {
     },
     dispose() {
       wolves.dispose()
-      blades.dispose()
-      stars.dispose()
       moons.dispose()
       k.dispose()
     },
