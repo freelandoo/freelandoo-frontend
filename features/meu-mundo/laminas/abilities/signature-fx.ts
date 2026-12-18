@@ -49,6 +49,7 @@ import type { FxBuilder, FxContext, FxEffect, FxStage } from "../../engine/fx/fx
 import type { Vfx } from "../../engine/vfx"
 import type { AbilityScript, CamKey, Subject } from "./director"
 import type { BackForm, RiseForm, Signature, StrikeForm, Summon } from "./signatures"
+import { growApply, growMark, growOwn } from "../combat-av/growth"
 
 /** Ajustes do laboratório (harness); os valores daqui são os que valem no jogo. */
 export const FX_TUNE = { density: 1, gain: 1 }
@@ -752,6 +753,8 @@ export interface SignatureRig {
   pace: () => number
   /** Peças de tela do Poder Máximo de cinema (apresentações 09 e 10). */
   cine: CineRig
+  /** 18/12: idade do show (0 = nasceu, 1 = adulto; combat-av/growth.ts): as peças acendem por ela. */
+  grow?: () => number
 }
 
 /** O que a sequência de cinema pede à tela (laminas-game desenha; ver abilities/cinema-fx.ts). */
@@ -1210,6 +1213,7 @@ const RISES: Record<RiseForm, { style: number; taper: number; strips: number; w:
 
 function buildEffect(ctx: FxContext, rig: SignatureRig): FxEffect<Live> {
   const { scene, budget } = ctx
+  const born = growMark(scene)
   const { sig, area } = rig
   const k = budget.particles * FX_TUNE.density
   const dropN = Math.max(10, Math.round(44 * k))
@@ -1501,8 +1505,10 @@ function buildEffect(ctx: FxContext, rig: SignatureRig): FxEffect<Live> {
     if (any) drop.thinInstanceBufferUpdated("matrix")
   }
 
+  const own = growOwn(scene, born)
   return {
     play(s) {
+      growApply(own, rig.grow?.() ?? 1)
       S = s
       clock = 0
       flashed = false

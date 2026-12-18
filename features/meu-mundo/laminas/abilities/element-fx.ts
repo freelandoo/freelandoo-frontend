@@ -38,6 +38,7 @@ import type { FxBuilder, FxEffect, FxStage } from "../../engine/fx/fx-core"
 
 import type { PieceForm } from "./signatures"
 import type { PieceSound } from "../../engine/audio/cues"
+import { growApply, growMark, growOwn } from "../combat-av/growth"
 
 export type ElementPiece = PieceForm
 export const ELEMENT_PIECES: readonly ElementPiece[] = ["quake", "icicles", "roots", "thunder", "geyser", "eruption", "prism", "warwave"]
@@ -54,6 +55,8 @@ export interface PieceArgs {
   power: number
   /** Altura de quem joga (o feixe sai do peito). */
   height?: number
+  /** 18/12: idade do show de quem lança (0–1, combat-av/growth.ts); sem = tudo. */
+  grow?: number
 }
 
 /** O que a luta faz no quadro do impacto da peça (tremor, parada). */
@@ -1281,6 +1284,7 @@ interface Tex {
 const PIECES: Record<ElementPiece, (kit: Kit, tx: Tex, hooks: PieceHooks) => Piece> = { quake, icicles, roots, thunder, geyser, eruption, prism, warwave }
 
 function buildPiece(scene: Scene, k: number, kind: ElementPiece, hooks: PieceHooks): FxEffect<PieceArgs> {
+  const born = growMark(scene)
   const kit = kitOf(scene, k)
   const tx: Tex = {
     glow: kit.tex("ef-glow", 64, 64, glowDraw),
@@ -1293,8 +1297,10 @@ function buildPiece(scene: Scene, k: number, kind: ElementPiece, hooks: PieceHoo
   const piece = PIECES[kind](kit, tx, hooks)
   for (const p of kit.sys) p.start()
   let live: Live | null = null
+  const own = growOwn(scene, born)
   return {
     play(a) {
+      growApply(own, a.grow ?? 1)
       const d = a.to.subtract(a.from)
       d.y = 0
       const dist = Math.max(0.5, d.length())

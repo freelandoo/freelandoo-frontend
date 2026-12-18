@@ -236,8 +236,14 @@ export class Solids {
   private readonly spiralM: EnergyMaterial | null
   private mat: PBRMaterial | null = null
   private dead = false
+  /** A idade do show ainda não alcança estas peças (growth.ts): ficam invisíveis. */
+  private muted = false
   private readonly vein: [number, number]
   constructor(k: Kit, url: string, n: number, tag: string, o: SolidOpts) {
+    k.grow(3, (vis) => {
+      this.muted = !vis
+      for (const i of this.insts) i.isVisible = vis
+    })
     this.vein = o.vein ?? [1.5, 3.2]
     const scene = k.ctx.scene
     this.rim = new EnergyMaterial(scene, `${tag}-rim-m`, { mode: "shell", ramp: o.rim, tex: runeTex(scene), tile: [2, 2], fresnel: 3.4, noise: 0.3, gain: o.rimGain ?? 1.3 })
@@ -295,6 +301,7 @@ export class Solids {
           }
         }
       })
+      for (const i of this.insts) i.isVisible = !this.muted
     })
   }
 

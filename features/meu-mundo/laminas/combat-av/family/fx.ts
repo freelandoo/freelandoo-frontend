@@ -26,6 +26,7 @@ import { EnergyMaterial, type EnergyMode } from "../energy-material"
 import { arcMesh, boltPoints, BoltRibbon, quadMesh, shardMesh, stripMesh, tubeMesh } from "../geo"
 import { avTex, Burst, TEX_BASE } from "../parts"
 import type { FamilyLook } from "./looks"
+import { avGrowth, joinGrowth, leaveGrowth, type Grows } from "../growth"
 
 export type Ramp = [string, string, string]
 /** Rampa principal (escuro, quente, topo) e de borda (escuro, corpo, borda). */
@@ -38,16 +39,45 @@ interface Part {
   m: EnergyMaterial
 }
 
-export class Kit {
+/** Ordem em que as peças entram com a idade: fitas/rastros, grãos, chão e brilho, peças sólidas. */
+export type GrowKind = 0 | 1 | 2 | 3
+/** A 1ª peça depois do rastro entra com esta idade (o resto se espalha até o adulto = 1). */
+const GROW_FROM = 0.08
+
+export class Kit implements Grows {
   readonly parts: Part[] = []
   readonly texs: Texture[] = []
   readonly bursts: Burst[] = []
   readonly root: TransformNode
+  readonly foe: boolean
+  /** Fila do crescimento (growth.ts): cada peça e quando ela aparece. */
+  private readonly grows: { kind: GrowKind; on: (vis: boolean) => void }[] = []
   constructor(
     readonly ctx: AvContext,
     name: string,
   ) {
     this.root = new TransformNode(name, ctx.scene)
+    this.foe = !!ctx.foe
+    joinGrowth(ctx.scene, this)
+  }
+  /** Põe uma peça na fila do crescimento (Solids e as partes do Kit entram sozinhas). */
+  grow(kind: GrowKind, on: (vis: boolean) => void) {
+    this.grows.push({ kind, on })
+    this.refresh()
+  }
+  /**
+   * Acende só o que a idade alcança: o 1º rastro sempre (o "rastrinho" do 1º dia); o resto, na ordem
+   * fitas → grãos → chão/brilho → sólidos, entra espalhado entre GROW_FROM e o adulto (1 = tudo).
+   */
+  refresh(g = avGrowth(this.ctx.scene, this.foe)) {
+    const list = this.grows
+    if (!list.length) return
+    const first = Math.max(0, list.findIndex((e) => e.kind === 0))
+    list[first].on(true)
+    const rest = list.map((e, i) => ({ e, i })).filter((x) => x.i !== first)
+    rest.sort((a, b) => a.e.kind - b.e.kind || a.i - b.i)
+    const n = rest.length
+    rest.forEach((x, j) => x.e.on(g >= GROW_FROM + ((1 - GROW_FROM) * (j + 1)) / n - 1e-6))
   }
   tex(id: string, wrap = false) {
     const t = avTex(this.ctx.scene, id, this.ctx.tier, wrap)
@@ -66,10 +96,12 @@ export class Kit {
     if (parent) mesh.parent = parent
     const p = { mesh, m }
     this.parts.push(p)
+    this.grow(mode === "ribbon" ? 0 : 2, (vis) => (mesh.isVisible = vis))
     return p
   }
   burst(b: Burst) {
     this.bursts.push(b)
+    this.grow(1, (vis) => (b.muted = !vis))
     return b
   }
   hide() {
@@ -80,6 +112,7 @@ export class Kit {
     for (const b of this.bursts) b.stop()
   }
   dispose() {
+    leaveGrowth(this.ctx.scene, this)
     for (const p of this.parts) {
       p.m.dispose()
       p.mesh.dispose()

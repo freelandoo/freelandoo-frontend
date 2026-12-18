@@ -79,6 +79,7 @@ import { glitchFrame, grayVeil, introScript, OUTRO_LEAD_S, OUTRO_LOSE_S, OUTRO_W
 import { abilityKit } from "../abilities/registry"
 import { CombatAv } from "../combat-av/combat-av"
 import { avKitOf } from "../combat-av/registry"
+import { growthOfLife, setAvGrowth } from "../combat-av/growth"
 import type { AvKit, AvSlot as FoeAvSlot } from "../combat-av/combat-av"
 import { isFlyer } from "../../engine/anim-machine"
 import { archOf, castHandsOf } from "../combat-av/archetypes"
@@ -171,6 +172,8 @@ export interface LaminasGameOptions {
   look?: string
   /** Desafio do Hall (Alex, 2026-11-08): o adversário aparece com o personagem de quem foi desafiado (a regra segue a do Campeão). */
   foe?: { body: BodyId; look?: string; rig?: boolean }
+  /** 18/12: idade do show de quem joga (0–1, combat-av/growth.ts); sem = o corpo decide até o /life chegar. */
+  growth?: number
   setup: FightSetup
   /** O lugar: o coliseu (prédio das Lâminas e portal) ou o ringue (prédio do Boxe, mm3d-56). */
   /** mm3d-60l: "bairro"/"centro" = o cenário da rua (luta do monstro que pegou o jogador). */
@@ -218,6 +221,8 @@ export interface LaminasGameHandle {
   setMuted: (m: boolean) => void
   /** Atributos da vida (chegam do servidor depois de a luta abrir). */
   setStats: (s: Partial<Stats>) => void
+  /** 18/12: a idade do show (0 = nasceu, 1 = adulto), do /life; as peças dos poderes acendem por ela. */
+  setGrowth: (g: number) => void
   /** Joystick da tela: x = direita, y = para longe da câmera (−1…1). */
   setJoystick: (x: number, y: number) => void
   attack: () => void
@@ -725,21 +730,34 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   // Efeitos (mm3d-58): arco da arma, clarão e anel no acerto, raios na vitória, poeira.
   const vfx = createVfx(scene, low)
   // ── Show na luta (S1, 16/12): só quando quem ATACA é da onda da vez (show/roster.ts) ─────────────
-  // O resto luta exatamente como antes. A força do show sobe pela ESCADA DE BRILHO (show/tier.ts), pelo
-  // Poder do personagem (power.ts, a mesma conta que o servidor grava). `?poder=` força o degrau (harness).
+  // O resto luta exatamente como antes. 18/12 (Alex): o show CRESCE COM O PERSONAGEM — a régua é a idade
+  // (combat-av/growth.ts: 0 = nasceu, só o rastro; 1 = adulto, tudo), não mais o Poder (2.000/5.000/10.000).
+  // A tela manda a idade do /life por `setGrowth`; até lá, o corpo decide. `?cresce=0..1` força (harness).
   const showHero = showOn(opts.body)
   const showFoe = !!opts.foe && showOn(opts.foe.body)
-  const forcedPower = (() => {
-    const v = Number(new URLSearchParams(window.location.search).get("poder"))
-    return Number.isFinite(v) && v > 0 ? v : null
+  const forcedGrowth = (() => {
+    const raw = new URLSearchParams(window.location.search).get("cresce")
+    const v = raw == null ? NaN : Number(raw)
+    return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : null
   })()
   const st = opts.setup
-  const heroPower =
-    forcedPower ??
-    powerOf({ heroLevelScale }, { attrs: (st.stats ?? {}) as PowerInput["attrs"], level: st.hero ?? 1, gear: (st.gear ?? null) as PowerGear | null, cls: (st.classGear ?? null) as PowerClass | null })
-  const heroTier = showTier(heroPower)
-  // o rival com corpo da onda: os status dele copiam os de quem joga × peer (o Ringue), então o Poder também
-  const foeTier = showTier(forcedPower ?? heroPower * (st.peer ?? 1))
+  const heroPower = powerOf({ heroLevelScale }, { attrs: (st.stats ?? {}) as PowerInput["attrs"], level: st.hero ?? 1, gear: (st.gear ?? null) as PowerGear | null, cls: (st.classGear ?? null) as PowerClass | null })
+  let heroGrowth = forcedGrowth ?? opts.growth ?? growthOfLife(null, opts.body)
+  // o rival: corpo adulto = tudo; senão cresce junto com quem joga (o Ringue copia os status de quem joga)
+  const foeAdult = !!opts.foe && /adult/.test(opts.foe.body)
+  let heroTier = showTier(heroGrowth)
+  let foeTier = showTier(forcedGrowth ?? (foeAdult ? 1 : heroGrowth))
+  setAvGrowth(scene, heroTier.all)
+  setAvGrowth(scene, foeTier.all, true)
+  const setGrowth = (g: number) => {
+    if (forcedGrowth != null || !Number.isFinite(g)) return
+    heroGrowth = g
+    heroTier = showTier(g)
+    if (!foeAdult) foeTier = showTier(g)
+    setAvGrowth(scene, heroTier.all)
+    setAvGrowth(scene, foeTier.all, true)
+    skillFx.grow = heroTier.all
+  }
   // brilho dos efeitos na camada do vfx (mid/high): a cena inteira, quando o herói é da onda
   const showGlow = showHero ? fightGlow(scene, glowOf(heroTier)) : null
   const fxColor = claws ? VFX_COLORS.brutamontes : stoneHero ? VFX_COLORS.golem : clan ? VFX_COLORS[clan] : brute ? VFX_COLORS.brutamontes : VFX_COLORS.lamina
@@ -774,6 +792,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     const p = fight.me
     return [new Vector3(p.x, 0.25, p.z), new Vector3(p.x, hero.height * 0.95, p.z)]
   }, () => hero.height, skillColors, strike, sig ? { family: sig.family, back: sig.back } : undefined)
+  skillFx.grow = heroTier.all
   // Aurion, Morkhan e Zéphyra lutam de espada (mm3d-66), mas morcego é só de vampiro
   const bat = clanOfBody(kitBody) === "vampiro"
   if (!bat && ring) spirits.preload()
@@ -1510,7 +1529,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     const tg = fight.target()
     const from = new Vector3(x, 0, z)
     const to = tg ? new Vector3(tg.x, 0, tg.z) : from.add(new Vector3(Math.sin(facing) * 6, 0, Math.cos(facing) * 6))
-    elements.play(sig.piece, { from, to, pal, power: 1, height: hero.height })
+    elements.play(sig.piece, { from, to, pal, power: 1, height: hero.height, grow: heroTier.all })
   }
   /** Ponta da arma (ou o punho) agora: onde a antecipação junta o brilho. */
   const heroTip = () => {
@@ -1624,6 +1643,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         area: mage,
         // o gesto de carga do boxe ergue o punho na frente do rosto: o close vai mais de lado
         guard: powerClips.pre[0] === "BBox2",
+        grow: () => heroTier.all,
         subject,
         blade: () => {
           if (castHands) return castPoint()
@@ -2483,7 +2503,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         // passa do herói: a peça corre por baixo dele e aparece atrás, fora do corpo do monstro
         const reach = Math.max(5, Math.hypot(p.x - m.x, p.z - m.z) + 3)
         const to = new Vector3(m.x + Math.sin(m.facing) * reach, 0, m.z + Math.cos(m.facing) * reach)
-        elements.play(foeSig.piece, { from, to, pal: foeSig.pal, power: cur?.skill === "ult" ? 1 : 0.5, height: FOE_H[m.kind] })
+        elements.play(foeSig.piece, { from, to, pal: foeSig.pal, power: cur?.skill === "ult" ? 1 : 0.5, height: FOE_H[m.kind], grow: foeTier.all })
       }
       const fl = foeLive.get(m.id)
       const fSlash = entered && !quiet && cur?.skill === "slash" ? foeAv(m.id, "slash") : null
@@ -2836,7 +2856,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
   w.__laminas = () => ({ me: { ...fight.me }, mobs: fight.mobs.map((m) => ({ ...m })), over: fight.over, ready: readyFired, sword: sword.position.clone(), hand: hero.bonePosition(HAND), gloves: heroGloves?.at() ?? null })
   w.__laminasScene = scene
   // Show na luta: o harness lê o degrau e fotografa o escuro sem depender do relógio do golpe
-  w.__laminasShow = { on: showHero, foe: showFoe, power: heroPower, tier: heroTier, dim: (depth: number, hold: number) => showDim.kick({ depth, hold }) }
+  w.__laminasShow = { on: showHero, foe: showFoe, power: heroPower, growth: () => heroGrowth, tier: () => heroTier, dim: (depth: number, hold: number) => showDim.kick({ depth, hold }) }
   // só no harness (desenvolvimento): enche a barra do poder
   if (process.env.NODE_ENV !== "production") {
     w.__laminasFill = () => (fight.me.power = POWER.max)
@@ -2897,7 +2917,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         const f = m ? Math.atan2(m.x - me.x, m.z - me.z) : fight.me.facing
         const tg = me.add(new Vector3(Math.sin(f) * 6, 0, Math.cos(f) * 6))
         elements.warm(kind)
-        elements.play(kind, { from: foe ? tg : me, to: foe ? me : tg, pal: foe ? foeHitPal(m ?? null) : pal, power, height: hero.height })
+        elements.play(kind, { from: foe ? tg : me, to: foe ? me : tg, pal: foe ? foeHitPal(m ?? null) : pal, power, height: hero.height, grow: foe ? foeTier.all : heroTier.all })
       },
     }
     // placa de luta (2026-11-02): põe vida/fôlego e a fração de vida dos inimigos
@@ -2951,6 +2971,7 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
     onDenied: (fn) => {
       deniedFn = fn
     },
+    setGrowth,
     setStats: (st) => {
       // com ticket os atributos são os do servidor (a gravação depende deles)
       if (!opts.kit) fight.setStats(st)

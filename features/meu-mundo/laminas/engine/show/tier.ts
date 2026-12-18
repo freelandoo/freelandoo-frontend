@@ -1,61 +1,44 @@
-// features/meu-mundo/laminas/engine/show/tier.ts — ESCADA DE BRILHO (Show na luta, pedido do Alex, 16/12).
+// features/meu-mundo/laminas/engine/show/tier.ts — o show da luta CRESCE COM O PERSONAGEM (Show na luta).
 //
-// "Conforme vai upando, as coisas ficam mais e mais com brilho." A régua é o Poder do personagem
-// (power/power.ts, `powerScore`: atributos + vida do nível + equipamento). Os números ficam AQUI,
-// num lugar só, para o Alex ajustar:
-//   degrau 0  < 2.000   só o chão: fumaça pequena, faísca, número na cor do golpe, tremor leve
-//   degrau 1  2.000+    + clarão no alvo, fumaça maior
-//   degrau 2  5.000+    + lampejo em cruz, mais brilho (bloom), tremor médio
-//   degrau 3  10.000+   máximo: cenário escurece LEVE no Poder, bloom cheio, número maior, tremor forte
-// 17/12 (o Alex reprovou): nada de tingir a tela; o escuro é leve, neutro e só na hora do Poder.
-// Cada camada declara o degrau mínimo em `SHOW_MIN`; dentro do degrau a força sobe suave (`k`).
-// Só desenho: o degrau nunca muda dano, alcance nem recarga.
+// 18/12 (Alex): "tira a regra de 2.000, 5.000 e 10.000; deixa conforme vai passando o tempo; quando fica adulto,
+// todos os golpes ficam 100%". A régua deixou de ser o Poder: é a IDADE do personagem (combat-av/growth.ts,
+// `growthOfLife`: dias de vida + vitórias até o adulto), de 0 (nasceu) a 1 (adulto). As peças dos poderes
+// acendem uma a uma pela idade (Kit, combat-av/family/fx.ts); aqui ficam as camadas do jogo (número, tremor,
+// fumaça, clarão, lampejo, escuro do Poder), cada uma com a idade em que aparece.
+// Só desenho: a idade nunca muda dano, alcance nem recarga.
 
-/** Onde cada degrau começa (Poder). */
-export const TIER_STEPS = [2000, 5000, 10000] as const
-
-/** Degrau mínimo de cada camada do show. */
+/** Idade (0–1) em que cada camada do show aparece. */
 export const SHOW_MIN = {
   /** Número na cor do golpe (sempre: ajuda a entender quem bateu). */
   number: 0,
-  /** Tremor e parada por força (escala com o degrau). */
+  /** Tremor e parada por força (sobe com a idade). */
   feel: 0,
   /** Fumaça saindo do chão. */
   smoke: 0,
   /** Clarão de luz no corpo de quem apanha. */
-  flare: 1,
+  flare: 0.3,
   /** Lampejo em cruz por cima do clarão (habilidade, crítico, Poder). */
-  cross: 2,
+  cross: 0.6,
   /** Cenário escurecendo (leve) na hora do Poder. */
-  dim: 3,
+  dim: 0.9,
 } as const
 export type ShowLayer = keyof typeof SHOW_MIN
 
 export interface ShowTier {
-  /** 0–3. */
-  tier: number
-  /** 0–1 dentro do degrau (o 3 sobe até 15.000 e para). */
-  k: number
-  /** 0–1 na escada inteira (0 = Poder 0, 1 = máximo). */
+  /** 0–1: a idade do show (1 = adulto, tudo). */
   all: number
 }
 
-const TOP = 15000
-
-export function showTier(power: number): ShowTier {
-  const p = Math.max(0, Number(power) || 0)
-  const edges = [0, ...TIER_STEPS, TOP]
-  let tier = 0
-  while (tier < 3 && p >= TIER_STEPS[tier]) tier++
-  const k = Math.min(1, (p - edges[tier]) / (edges[tier + 1] - edges[tier]))
-  // escada inteira: cada degrau vale ¼, com a parte de dentro suave
-  return { tier, k, all: Math.min(1, (tier + k) / 4) }
+/** A idade do show (0 = nasceu, 1 = adulto). */
+export function showTier(growth: number): ShowTier {
+  const g = Number(growth)
+  return { all: Math.max(0, Math.min(1, Number.isFinite(g) ? g : 1)) }
 }
 
-export const layerOn = (t: ShowTier, layer: ShowLayer) => t.tier >= SHOW_MIN[layer]
+export const layerOn = (t: ShowTier, layer: ShowLayer) => t.all >= SHOW_MIN[layer]
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
-/** Valor que sobe pela escada (de `lo` no Poder 0 até `hi` no máximo). */
+/** Valor que sobe pela escada (de `lo` no nascimento até `hi` no adulto). */
 export const byTier = (t: ShowTier, lo: number, hi: number) => lerp(lo, hi, t.all)
 
 /** Força da camada de brilho da luta (a GlowLayer já era 0,5 para todos: nunca abaixo disso; máximo 0,56). */

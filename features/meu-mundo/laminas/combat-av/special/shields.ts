@@ -139,6 +139,8 @@ function ringLayer(k: Kit, L: Extract<Layer, { k: "ring" }>, i0: number, ramp: R
   p.mesh.position.y = -200
   const holder = new TransformNode(`${name}-h`, k.ctx.scene)
   holder.parent = k.root
+  // 18/12: o anel de peças entra com a idade do show (growth.ts) — as instâncias desenham mesmo com a base apagada
+  k.grow(3, (vis) => holder.setEnabled(vis))
   const [fx, fz] = FLAT[L.mesh] ?? [1, 1]
   const w = L.w ?? 1
   const items: { inst: InstancedMesh; cinst: InstancedMesh | null; a: number; ph: number }[] = Array.from({ length: L.n }, (_, i) => {

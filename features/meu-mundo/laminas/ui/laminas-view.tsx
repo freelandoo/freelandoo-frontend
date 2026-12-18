@@ -51,6 +51,7 @@ import type { DuelChannel } from "../engine/duel-link"
 import { useSceneSwitch } from "../../ui/loading/use-scene-switch"
 import { rankedStats } from "../../characters/rules"
 import { lifeRank } from "../../characters/life-rank"
+import { growthOfLife } from "../combat-av/growth"
 
 /** Luta vinda de um monstro da cidade (id na sala do centro). */
 export interface LaminasEncounter {
@@ -506,9 +507,12 @@ function LaminasScreen({
       gameRef.current.onDenied((id) => alive && setDenied((d) => ({ id, n: (d?.n ?? 0) + 1 })))
       // atributos da vida (inteligência puxa os golpes fortes; força e velocidade no dano/ritmo)
       const token = getToken()
-      if (token && !fromServer)
+      if (token)
         void getLife(token).then((r) => {
           if (!alive || !r.ok || !r.data) return
+          // 18/12: o show dos poderes cresce com a idade do personagem (só desenho; vale também com ticket)
+          gameRef.current?.setGrowth(growthOfLife(r.data.character, body))
+          if (fromServer) return
           // CLASSE (10/12/2026): a classe multiplica os atributos que lutam (o mesmo rankedStats do servidor)
           const at = rankedStats(r.data.character.attributes, lifeRank(r.data.character))
           gameRef.current?.setStats({ intelligence: at.intelligence, strength: at.strength, speed: at.speed })
