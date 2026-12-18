@@ -114,5 +114,3 @@ export function monsterArms(b: MonsterBody): { file: string; style: "cavaleiro" 
   return { file: w.file, style: heavy ? "brute" : "cavaleiro", len: heavy ? 3 : fam === "cajado" ? 1.553 : 1.065, main: w.main, edge: w.edge }
 }
 
-/** Arma do monstro na PROPORÇÃO do Kragor jovem (Alex, 04/12): martelo de 3 m num corpo de 2,27 m. */
-export const MONSTER_ARMS_RATIO = 3 / 2.27

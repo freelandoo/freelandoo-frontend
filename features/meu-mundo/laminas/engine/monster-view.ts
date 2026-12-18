@@ -25,7 +25,7 @@
 // boxeador normal, Lobos = trio magro e ligeiro, Golem = o pesadão (gordo),
 // Brutamontes = o campeão (forte). A harpia voa: não entra no ringue.
 
-import { MONSTER_ARMS_RATIO } from "../../monster-bodies"
+import { weaponScale } from "../../engine/weapon-size"
 import type { Scene } from "@babylonjs/core/scene"
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode"
 import type { Mesh } from "@babylonjs/core/Meshes/mesh"
@@ -44,7 +44,7 @@ import type { BodyId } from "../../types"
 import type { BoxeBase, BoxeClip } from "../../engine/avatars"
 import { WeaponGrip, GRIP_BONES } from "../../engine/weapon-grip"
 import { shineWeapon } from "../../engine/weapon-shine"
-import { godGun, gunSize } from "../../engine/shop-swords"
+import { godGun } from "../../engine/shop-swords"
 import { CLAN_WEAPON } from "../../classes"
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial"
 import { Vector3 } from "@babylonjs/core/Maths/math.vector"
@@ -440,7 +440,7 @@ export class MonsterModel {
     asBody?: BodyId,
     /**
      * 04/12: a arma da loja na mão (monstros v3, `monsterArms`): arquivo e comprimento dele — a arma fica
-     * na proporção do Kragor jovem (MONSTER_ARMS_RATIO × a altura do corpo). Só com `asBody`.
+     * a 120% da altura do corpo (engine/weapon-size.ts). Só com `asBody`.
      */
     arms?: { file: string; len: number },
   ) {
@@ -695,11 +695,14 @@ export class MonsterModel {
     const thumb = this.char.bone(GRIP_BONES.thumb)
     if (!hand || !index || !thumb) return
     this.axeGrip = new WeaponGrip(this.scene, { hand, index, thumb }, this.axe, `mm-mob-axe-${this.root.name}`)
-    this.axeGrip.root.scaling.setAll(this.root.scaling.x)
-    // arma da loja: na proporção do Kragor jovem (o comprimento = MONSTER_ARMS_RATIO × a altura do corpo)
-    if (this.armsLen) this.axeGrip.root.scaling.setAll(((MONSTER_ARMS_RATIO * this.char.height) / this.armsLen) * this.root.scaling.x)
+    // Alex, 18/12 (engine/weapon-size.ts): toda arma de monstro também mede 120% da altura dele
+    const h = this.char.height
+    const k = this.root.scaling.x
+    if (this.armsLen) this.axeGrip.root.scaling.setAll(weaponScale(h, this.armsLen) * k)
+    else if (this.kind === "cavaleiro") this.axeGrip.root.scaling.setAll(weaponScale(h, "espada") * k)
+    else if (this.kind === "brute") this.axeGrip.root.scaling.setAll(weaponScale(h, "machado") * k)
     else if (this.kind === "ciborgue") {
-      this.axeGrip.root.scaling.setAll(gunSize(this.char.height) * this.root.scaling.x)
+      this.axeGrip.root.scaling.setAll(weaponScale(h, "fogo") * k)
       // o glTF chega com o X invertido: meia-volta deixa o cano para a frente
       const turn = new TransformNode(`mm-mob-gun-turn-${this.root.name}`, this.scene)
       turn.parent = this.axeGrip.root

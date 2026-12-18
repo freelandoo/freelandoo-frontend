@@ -48,7 +48,7 @@ import { buildDomainStage, type DomainStageSpec } from "./domain-stage"
 import { pushFrame, quantizeInput, replayFight, type FightFrames } from "../sim/replay"
 import { buildRing } from "./ring-view"
 import { BoxingGloves } from "./gloves"
-import { isMonsterBody, monsterArms, MONSTER_ARMS_RATIO } from "../../monster-bodies"
+import { isMonsterBody, monsterArms } from "../../monster-bodies"
 import { MonsterModel, AXE_URL, AXE_EDGE, handEdge } from "./monster-view"
 import { FloatStones } from "./float-stones"
 import { Ray } from "./ray"
@@ -56,7 +56,7 @@ import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader"
 import { configureCodecs } from "../../engine/codecs"
 import { ARCHER_BODIES, clanOfBody, CLAN_WEAPON, GUN_BODIES, SWORD_BODIES, type Clan } from "../../classes"
 import { WeaponGrip, GRIP_BONES, BOW_GRIP_BONES } from "../../engine/weapon-grip"
-import { godBow, godGun, godHeavy, gunSize, shopBow, shopGun, shopHeavy, shopShield } from "../../engine/shop-swords"
+import { godBow, godGun, godHeavy, shopBow, shopGun, shopHeavy, shopShield } from "../../engine/shop-swords"
 import { shineWeapon } from "../../engine/weapon-shine"
 import { LightArrows } from "./light-arrows"
 import { ShieldGrip, SHIELD_BONES } from "../../engine/shield-grip"
@@ -81,6 +81,7 @@ import { CombatAv } from "../combat-av/combat-av"
 import { avKitOf } from "../combat-av/registry"
 import type { AvKit, AvSlot as FoeAvSlot } from "../combat-av/combat-av"
 import { isFlyer } from "../../engine/anim-machine"
+import { weaponScale } from "../../engine/weapon-size"
 import { archOf, castHandsOf } from "../combat-av/archetypes"
 import { FAM_FALL_DUR, familyMoves, FLY_FAM, KI_BALLS, type FamSeg } from "../combat-av/family/common"
 import type { AvSlot } from "../combat-av/combat-av"
@@ -444,12 +445,6 @@ const RANK_SIZE = [16, 24, 24, 40]
 const SKILL_NUM = "#C77DFF"
 const ULT_NUM = "#FFA51F"
 const BLOCK_NUM = "#9EDCFF"
-/** Comprimento da espada no GLB (pomo → ponta, m). */
-const SWORD_LEN = 1.065
-/** Comprimento do cajado no GLB (ponta de lança → topo, m: −0,59 → 0,963). */
-const STAFF_LEN = 1.553
-/** Arco na mão, em metros (o arquivo tem 1 m). */
-const BOW_LEN = 2.4
 // 2026-11-07 (pedido do Alex): todas as lutas com a câmera mais afastada
 const CAM_DIST = 9.2
 const CAM_H = 4.4
@@ -889,21 +884,20 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
       const thumb = hero.bone(bones.thumb)
       if (!hand || !index || !thumb) return
       grip = new WeaponGrip(scene, { hand, index, thumb }, weaponRoot, "laminas-weapon", bow ? -1 : 1)
-      // Tamanho das armas (regra do Alex, 2026-11-01): espada e cajado 3 m no
-      // adulto / 1,8 m no jovem. A escala vai na raiz da pegada, então o arco da
-      // lâmina e a pedra do cajado acompanham.
-      if (heroArms) grip.root.scaling.setAll((MONSTER_ARMS_RATIO * hero.height) / heroArms.len)
-      else if (clan === "vampiro") grip.root.scaling.setAll((adult || SWORD_BODIES.includes(kitBody) ? 3 : 1.8) / SWORD_LEN)
+      // Tamanho das armas (Alex, 18/12; engine/weapon-size.ts): 120% da altura de quem segura; quem voa leva
+      // uma menor nas costas. A escala vai na raiz da pegada, então o arco da lâmina e a pedra do cajado acompanham.
+      const fly = isFlyer(opts.body)
+      if (heroArms) grip.root.scaling.setAll(weaponScale(hero.height, heroArms.len, fly))
+      else if (clan === "vampiro") grip.root.scaling.setAll(weaponScale(hero.height, "espada", fly))
       else if (gun) {
-        // pedido do Alex: quanto mais alto o personagem, maior a arma; já grande para os menores
-        grip.root.scaling.setAll(gunSize(hero.height))
+        grip.root.scaling.setAll(weaponScale(hero.height, "fogo", fly))
         // o glTF chega com o X invertido: meia-volta deixa o cano para a frente
         const turn = new TransformNode("laminas-gun-turn", scene)
         turn.parent = grip.root
         turn.rotation.y = Math.PI
         weaponRoot.parent = turn
       } else if (bow) {
-        grip.root.scaling.setAll(BOW_LEN)
+        grip.root.scaling.setAll(weaponScale(hero.height, "arco", fly))
         // na mira o polegar fica de lado: o comprimento do arco vai para a normal da mão
         const stand = new TransformNode("laminas-bow", scene)
         stand.parent = grip.root
@@ -914,7 +908,9 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
         turn.rotation.y = Math.PI
         weaponRoot.parent = turn
       }
-      else if (clan === "raposa") grip.root.scaling.setAll((adult ? 3 : 1.8) / STAFF_LEN)
+      else if (clan === "raposa") grip.root.scaling.setAll(weaponScale(hero.height, "cajado", fly))
+      // pesada da loja/do deus e o machado (arquivos de 3 m): antes iam no tamanho do arquivo
+      else if (brute) grip.root.scaling.setAll(weaponScale(hero.height, heavy ? "pesada" : "machado", fly))
       if (castHands) {
         const hips = hero.bone("mixamorig:Hips")
         const neck = hero.bone("mixamorig:Neck")
