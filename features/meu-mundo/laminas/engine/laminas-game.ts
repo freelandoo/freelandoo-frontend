@@ -1959,6 +1959,8 @@ export function createLaminasGame(opts: LaminasGameOptions): LaminasGameHandle {
           if (e.on === "mob") {
             const at = new Vector3(e.x, e.y + 1.3, e.z)
             if (foeLive.get(e.id)?.shield) foeAv(e.id, "shield")?.mark("shield", "hit", { at, facing: yawTo(fight.me.x, fight.me.z, e.x, e.z) })
+            // 18/12: a onda do Corte acertou alguém (ela segue até o fim do alcance): a ficha que pede recebe o ponto do acerto
+            if (e.src === "skill" && av && avWaves.size && fight.me.skill !== "dash" && av.kit.skills.slash?.hitMark) av.mark("slash", "hit", { at: new Vector3(e.x, e.y, e.z), facing: yawTo(fight.me.x, fight.me.z, e.x, e.z) })
             // combo (2026-11-03): 1º golpe faísca pequena, 2º mais forte, o 3º fecha com explosão curta e tranco
             const chain = !e.src && fight.me.state === "attack" ? fight.me.chain : 0
             counter.hit(e.dmg, e.src === "ult")
