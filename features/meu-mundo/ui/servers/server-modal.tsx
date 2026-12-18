@@ -11,11 +11,12 @@
 // Escolher um servidor no ar = o mesmo `onPick` (pickServer da página) de antes → entra no jogo.
 // Celular deitado: as duas metades lado a lado, cada uma rola sozinha; em pé (estreito) uma embaixo da outra.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react"
 import { History, Loader2, MapPin, PowerOff, RefreshCw, Repeat, Users, X } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import type { GameServerInfo, ServerList, ServerSituation } from "../../servers"
 import { SteamFrame } from "../kit/steam/steam-frame"
+import { Shape } from "../hud/shape"
 import { archivo, cinzel } from "../status/evo-skin"
 import { SwapRequest } from "./server-select"
 import st from "./server-modal.module.css"
@@ -140,18 +141,18 @@ export function ServerModal({ list, currentId, error, busyId, title, onPick, onC
                               )}
                             </div>
                           </div>
-                          <button type="button" className={st.enter} disabled={full || !!busyId} onClick={() => onPick(s)}>
+                          <Placa className={st.enter} disabled={full || !!busyId} onClick={() => onPick(s)}>
                             {busyId === s.id ? <Loader2 className={st.spin} /> : null}
                             {t("svEnter", "Entrar")}
-                          </button>
+                          </Placa>
                         </div>
                         {full && (
                           <div className={st.fullRow}>
                             <p>{t("svFullHint", "Lotado: use um convite ou peça troca de vaga.")}</p>
-                            <button type="button" className={st.swap} onClick={() => setSwapFor(s)}>
+                            <Placa className={st.swap} onClick={() => setSwapFor(s)}>
                               <Repeat />
                               {t("svAskSwap", "Pedir troca de vaga")}
-                            </button>
+                            </Placa>
                           </div>
                         )}
                       </article>
@@ -209,10 +210,10 @@ export function ServerModal({ list, currentId, error, busyId, title, onPick, onC
                         </div>
                       </div>
                       {here.live && here.live.situacao !== "lotado" && (
-                        <button type="button" className={st.enter} disabled={!!busyId} onClick={() => onPick(here.live!)}>
+                        <Placa className={st.enter} disabled={!!busyId} onClick={() => onPick(here.live!)}>
                           {busyId === here.id ? <Loader2 className={st.spin} /> : null}
                           {t("svEnter", "Entrar")}
-                        </button>
+                        </Placa>
                       )}
                     </article>
                   ) : (
@@ -236,9 +237,9 @@ export function ServerModal({ list, currentId, error, busyId, title, onPick, onC
                               </span>
                             </div>
                             {live ? (
-                              <button type="button" className={st.visitEnter} disabled={!!busyId || live.situacao === "lotado"} onClick={() => onPick(live)}>
+                              <Placa className={st.visitEnter} disabled={!!busyId || live.situacao === "lotado"} onClick={() => onPick(live)}>
                                 {t("svEnter", "Entrar")}
-                              </button>
+                              </Placa>
                             ) : (
                               <span className={st.visitOff}>{t("svOffline", "Fora do ar")}</span>
                             )}
@@ -257,6 +258,17 @@ export function ServerModal({ list, currentId, error, busyId, title, onPick, onC
       </div>
       {swapFor && <SwapRequest server={swapFor} onClose={() => setSwapFor(null)} onReady={() => onPick(swapFor)} />}
     </div>
+  )
+}
+
+// placa pontuda do menu do bairro, em roxo neon (aro em SVG, brilho que passa, sem recorte para o neon vazar)
+function Placa({ className = "", children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button type="button" className={`${st.placa} ${className}`} {...rest}>
+      <Shape kind="point" c={12} tone="roxo" className={st.placaShape} />
+      <span aria-hidden className={st.placaShine} />
+      <span className={st.placaTxt}>{children}</span>
+    </button>
   )
 }
 

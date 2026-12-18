@@ -70,25 +70,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.iconBtn {
-  display: grid;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  border: 0;
-  background: rgba(13, 15, 19, 0.6);
-  color: #e5be70;
-  cursor: pointer;
-  outline: none;
-}
-.iconBtn svg {
-  width: 20px;
-  height: 20px;
-}
-.iconBtn:focus-visible {
-  outline: 2px solid #ffb347;
-}
 
 /* ── o meio: duas metades ── */
 .split {
@@ -250,35 +231,6 @@
   height: 15px;
   color: #ffb347;
 }
-.enter {
-  display: inline-flex;
-  min-width: 92px;
-  height: 42px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 14px;
-  border: 2px solid #ffb347;
-  background: linear-gradient(180deg, #c2410c, #7c1d0a);
-  box-shadow: 2px 2px 0 #000;
-  color: #fff6df;
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.enter:disabled {
-  border-color: #3a3f47;
-  background: #22262d;
-  box-shadow: none;
-  color: #6b7079;
-  cursor: not-allowed;
-}
-.enter:not(:disabled):active {
-  transform: translate(1px, 1px);
-}
 .spin {
   width: 16px;
   height: 16px;
@@ -303,25 +255,6 @@
   margin: 0;
   color: #b8b0a0;
   font-size: 12px;
-}
-.swap {
-  display: inline-flex;
-  height: 36px;
-  align-items: center;
-  gap: 6px;
-  padding: 0 10px;
-  border: 2px solid rgba(255, 179, 71, 0.55);
-  background: rgba(13, 15, 19, 0.7);
-  color: #ffd68a;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.swap svg {
-  width: 15px;
-  height: 15px;
 }
 .error {
   flex-shrink: 0;
@@ -403,25 +336,6 @@
   color: #8d8f94;
   font-size: 12px;
 }
-.visitEnter {
-  height: 34px;
-  flex-shrink: 0;
-  padding: 0 12px;
-  border: 2px solid rgba(255, 179, 71, 0.7);
-  background: rgba(124, 29, 10, 0.75);
-  color: #fff6df;
-  font-size: 11.5px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.visitEnter:disabled {
-  border-color: #3a3f47;
-  background: #22262d;
-  color: #6b7079;
-  cursor: not-allowed;
-}
 .visitOff {
   flex-shrink: 0;
   color: #8d8f94;
@@ -467,15 +381,184 @@
   .card {
     padding: 7px 8px 7px 15px;
   }
-  .enter {
-    height: 38px;
-    min-width: 80px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .scrim,
   .dialog {
     animation: none;
+  }
+}
+
+/* ═══ botões: placa pontuda do menu do bairro, em ROXO neon ═══ */
+.placa {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  border: 0;
+  background: transparent;
+  color: #f6e9ff;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 0 6px rgba(177, 92, 255, 0.7));
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 200ms;
+}
+.placaShape {
+  --sh-fill: rgba(52, 14, 92, 0.85);
+  --sh-line: rgba(224, 170, 255, 0.55);
+}
+.placaShape polygon {
+  transition:
+    fill 200ms,
+    stroke 200ms;
+}
+.placaShine {
+  position: absolute;
+  inset: 3px 14px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.placaShine::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(232, 196, 255, 0.32), transparent);
+  transform: translateX(-130%);
+}
+.placaTxt {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 0 #000,
+    0 0 8px rgba(199, 125, 255, 0.9);
+}
+.placaTxt svg {
+  width: 15px;
+  height: 15px;
+  color: #e0aaff;
+  filter: drop-shadow(0 0 4px #b15cff);
+}
+@media (hover: hover) {
+  .placa:not(:disabled):hover {
+    transform: scale(1.04);
+    filter: drop-shadow(0 0 10px rgba(199, 125, 255, 0.95)) drop-shadow(0 0 22px rgba(123, 44, 191, 0.6));
+  }
+  .placa:not(:disabled):hover .placaShape {
+    --sh-fill: rgba(92, 28, 156, 0.92);
+    --sh-rim: #f0d4ff;
+    --sh-line: #e0aaff;
+  }
+  .placa:not(:disabled):hover .placaShine::before {
+    transform: translateX(320%);
+    transition: transform 600ms cubic-bezier(0.45, 0, 0.2, 1);
+  }
+}
+.placa:not(:disabled):active {
+  transform: scale(0.95);
+}
+.placa:focus-visible .placaShape {
+  --sh-rim: #f6e9ff;
+  --sh-line: #e0aaff;
+}
+.placa:disabled {
+  filter: none;
+  color: #7d6a8f;
+  cursor: not-allowed;
+}
+.placa:disabled .placaShape {
+  --sh-fill: rgba(30, 20, 42, 0.8);
+  --sh-rim: #4a3a5c;
+  --sh-line: rgba(120, 100, 140, 0.3);
+}
+.placa:disabled .placaTxt {
+  text-shadow: none;
+}
+.enter {
+  min-width: 96px;
+  height: 42px;
+  gap: 6px;
+  font-size: 13px;
+}
+.swap {
+  height: 36px;
+  padding: 0 18px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+.visitEnter {
+  height: 34px;
+  padding: 0 18px;
+  font-size: 11.5px;
+}
+
+/* atualizar / fechar: o disco do ícone do menu do bairro, em roxo */
+.iconBtn {
+  display: grid;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #5a1e96 0%, #2a0a4c 62%, #14042a 100%);
+  box-shadow:
+    inset 0 0 0 1.5px #c77dff,
+    inset 0 0 0 3px #1a0533,
+    inset 0 0 0 4px rgba(224, 170, 255, 0.6),
+    0 0 10px rgba(177, 92, 255, 0.55);
+  color: #e9c8ff;
+  cursor: pointer;
+  outline: none;
+  transition:
+    color 200ms,
+    box-shadow 200ms,
+    transform 200ms;
+}
+.iconBtn svg {
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 0 4px #b15cff);
+}
+@media (hover: hover) {
+  .iconBtn:hover {
+    color: #fff;
+    transform: scale(1.06);
+    box-shadow:
+      inset 0 0 0 1.5px #f0d4ff,
+      inset 0 0 0 3px #1a0533,
+      inset 0 0 0 4px #e0aaff,
+      inset 0 0 14px rgba(199, 125, 255, 0.7),
+      0 0 16px rgba(177, 92, 255, 0.9);
+  }
+}
+.iconBtn:active {
+  transform: scale(0.94);
+}
+.iconBtn:focus-visible {
+  box-shadow:
+    inset 0 0 0 1.5px #f6e9ff,
+    inset 0 0 0 4px #e0aaff,
+    0 0 0 2px #e0aaff,
+    0 0 16px rgba(177, 92, 255, 0.9);
+}
+@media (max-height: 460px) {
+  .enter {
+    height: 38px;
+    min-width: 86px;
   }
 }

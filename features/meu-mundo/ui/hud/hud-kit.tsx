@@ -412,12 +412,13 @@ function menuHoverSound() {
   uiSound("menuHover", 0.45)
 }
 
-export function MenuItem({ label, icon, onSelect, hint, disabled, active, badge, kind = "action", loading, tour }: Omit<DrawerItem, "id" | "keepOpen" | "children"> & { /** marca do tour do guia */ tour?: string }) {
+export function MenuItem({ label, icon, onSelect, hint, disabled, active, badge, kind = "action", loading, tour, tone }: Omit<DrawerItem, "id" | "keepOpen" | "children"> & { /** marca do tour do guia */ tour?: string; /** "roxo": mesma placa em roxo neon (tela de título) */ tone?: "roxo" }) {
   return (
     <button
       type="button"
       className={d.item}
       data-tour={tour}
+      data-tone={tone}
       onClick={onSelect}
       // passar pelos botões: mouse em cima ou setas do teclado (toque já toca no clique)
       onPointerEnter={(e) => e.pointerType === "mouse" && !disabled && menuHoverSound()}
@@ -429,7 +430,7 @@ export function MenuItem({ label, icon, onSelect, hint, disabled, active, badge,
       aria-busy={loading || undefined}
     >
       {/* placa: aro de prata (e o azul que acende), miolo grafite, reflexo e filete */}
-      <Shape kind="point" c={16} className={d.itemShape} />
+      <Shape kind="point" c={16} className={d.itemShape} tone={tone === "roxo" ? "roxo" : "ouro"} />
       <span aria-hidden className={d.itemShine} />
       <span aria-hidden className={d.itemStrip} />
       <span className={d.icon}>{icon}</span>

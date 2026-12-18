@@ -853,3 +853,79 @@
     animation: none;
   }
 }
+
+/* ═══ placa ROXA (tela de título: "Escolher servidor") — mesmo desenho, roxo claro/escuro em neon ═══ */
+.item[data-tone="roxo"] {
+  color: #f6e9ff;
+}
+.item[data-tone="roxo"] .itemShape {
+  --sh-fill: rgba(36, 10, 64, 0.78);
+  --sh-line: rgba(199, 125, 255, 0.55);
+}
+.item[data-tone="roxo"] .itemShine {
+  background: linear-gradient(100deg, transparent, rgba(232, 196, 255, 0.28), transparent);
+  animation: dm-roxo-shine 3.2s cubic-bezier(0.45, 0, 0.2, 1) 0.6s infinite;
+}
+@keyframes dm-roxo-shine {
+  0% {
+    transform: translateX(-130%);
+  }
+  40%,
+  100% {
+    transform: translateX(300%);
+  }
+}
+.item[data-tone="roxo"] .itemStrip {
+  background: #e0aaff;
+  box-shadow: 0 0 12px 2px #b15cff;
+  transform: scaleY(1);
+}
+.item[data-tone="roxo"] .icon {
+  color: #e9c8ff;
+  background: radial-gradient(circle at 50% 30%, #5a1e96 0%, #2a0a4c 62%, #14042a 100%);
+  box-shadow:
+    inset 0 0 0 1.5px #c77dff,
+    inset 0 0 0 3px #1a0533,
+    inset 0 0 0 4px rgba(224, 170, 255, 0.6),
+    inset 0 0 10px rgba(177, 92, 255, 0.45),
+    0 0 0 1px #000;
+}
+.item[data-tone="roxo"] .label {
+  color: #f6e9ff;
+  text-shadow:
+    0 1px 0 #000,
+    0 0 10px rgba(199, 125, 255, 0.85);
+}
+.item[data-tone="roxo"] .hint {
+  color: #c9a8e8;
+}
+.item[data-tone="roxo"] .arrow {
+  color: #e0aaff;
+  filter: drop-shadow(0 0 5px #b15cff);
+}
+@media (hover: hover) {
+  .item[data-tone="roxo"]:not(:disabled):hover .itemShape {
+    --sh-fill: rgba(70, 20, 120, 0.86);
+    --sh-rim: #f0d4ff;
+    --sh-line: #e0aaff;
+  }
+  .item[data-tone="roxo"]:not(:disabled):hover .icon {
+    color: #fff;
+    box-shadow:
+      inset 0 0 0 1.5px #f0d4ff,
+      inset 0 0 0 3px #1a0533,
+      inset 0 0 0 4px #e0aaff,
+      inset 0 0 14px rgba(199, 125, 255, 0.7),
+      0 0 14px rgba(177, 92, 255, 0.8);
+  }
+}
+.item[data-tone="roxo"]:not(:disabled):active .itemShape,
+.item[data-tone="roxo"]:focus-visible .itemShape {
+  --sh-rim: #f6e9ff;
+  --sh-line: #e0aaff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .item[data-tone="roxo"] .itemShine {
+    animation: none;
+  }
+}

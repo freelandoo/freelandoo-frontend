@@ -244,6 +244,7 @@ export function OpeningTitle({
             >
               <MenuItem
                 kind="nav"
+                tone="roxo"
                 icon={onChooseServer ? <Globe2 /> : <Play />}
                 label={
                   onChooseServer

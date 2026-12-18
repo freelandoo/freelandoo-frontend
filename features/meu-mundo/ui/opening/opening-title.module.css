@@ -121,6 +121,10 @@
 .choose > button {
   min-height: 66px;
 }
+/* brilho neon roxo em volta da placa (fora do recorte do botão) */
+.choose {
+  filter: drop-shadow(0 0 10px rgba(177, 92, 255, 0.75)) drop-shadow(0 0 26px rgba(123, 44, 191, 0.55));
+}
 @keyframes ot-choose {
   from {
     opacity: 0;
