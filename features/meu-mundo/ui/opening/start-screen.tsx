@@ -18,8 +18,10 @@
 // 18/12: por cima de tudo fica a ABERTURA + TÍTULO (opening-title.tsx): filme uma vez por sessão, depois o
 // quadro final com "Toque em qualquer lugar / Aperte qualquer tecla" = entrar; Laboratório e Configurações nos
 // cantos abrem os mesmos painéis daqui. O menu abaixo continua montado (painéis e pré-carga), só fica coberto.
+// 18/12 (2º pedido): com servidores, o botão do título abre o modal de servidores (`onChooseServer`; o modal
+// chega pronto em `modal` e por cima de tudo); sem servidores ele entra direto (`onEnter`, com a cortina).
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { FlaskConical, LogOut, Play, Settings } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { anton } from "../hud/fight-plate"
@@ -61,9 +63,13 @@ export interface StartScreenProps {
   banner?: string | null
   /** S9: título cosmético (ex.: "Bom vizinho"), já traduzido. */
   title?: string | null
+  /** Há servidores: o botão do título abre o modal de servidores. */
+  onChooseServer?: () => void
+  /** O modal de servidores aberto (por cima do título; toque e tecla do título ficam parados). */
+  modal?: ReactNode
 }
 
-export function StartScreen({ done, total, hero, species, canLab, admin, onEnter, onExit, onHeroChange, banner = null, title = null }: StartScreenProps) {
+export function StartScreen({ done, total, hero, species, canLab, admin, onEnter, onExit, onHeroChange, banner = null, title = null, onChooseServer, modal = null }: StartScreenProps) {
   const t = useTranslations("MeuMundo")
   const [leaving, setLeaving] = useState(false)
   const [panel, setPanel] = useState<"lab" | "settings" | null>(null)
@@ -155,12 +161,14 @@ export function StartScreen({ done, total, hero, species, canLab, admin, onEnter
       {/* 18/12: abertura + título por cima de tudo; o toque/tecla do título é o "Entrar no jogo" */}
       <OpeningTitle
         onEnter={enter}
+        onChooseServer={onChooseServer}
         onLab={() => setPanel("lab")}
         onSettings={() => setPanel("settings")}
         onExit={onExit}
         canLab={canLab}
-        blocked={panel != null}
+        blocked={panel != null || !!modal || leaving}
       />
+      {modal}
       {panel === "lab" && <StartLab admin={admin} onClose={() => setPanel(null)} onChanged={onHeroChange} />}
       {panel === "settings" && <StartSettings admin={admin} onClose={() => setPanel(null)} />}
       <div className={s.black} data-on={leaving ? "" : undefined} />

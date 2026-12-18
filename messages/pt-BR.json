@@ -17578,7 +17578,21 @@
     "opSkip": "Pular",
     "opSoundOn": "Ligar o som",
     "opFilmLabel": "Abertura do jogo",
-    "opTitleAlt": "Falling Tails: Blood & Sun"
+    "opTitleAlt": "Falling Tails: Blood & Sun",
+    "opChooseServer": "Escolher servidor",
+    "opShowMenu": "Mostrar o menu",
+    "svModalTitle": "Escolher servidor",
+    "svAllServers": "Servidores",
+    "svOfflineGroup": "Fora do ar",
+    "svDraining": "Desligando",
+    "svOffline": "Fora do ar",
+    "svNoneOnline": "Nenhum servidor no ar agora.",
+    "svYouAreIn": "Você está em",
+    "svLastServer": "Seu último servidor",
+    "svNoCurrent": "Você ainda não entrou em nenhum servidor.",
+    "svHistory": "Por onde você já passou",
+    "svVisitWhen": "Última vez: {data}",
+    "svNoHistory": "Os servidores por onde você passar aparecem aqui."
   },
   "Sports": {
     "eyebrow": "Esportes",

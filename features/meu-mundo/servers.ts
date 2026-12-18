@@ -30,10 +30,30 @@ export interface GameServerInfo {
   amigos: number
 }
 
+/** Servidor registrado que não está no ar (modal da tela de título, B1 de 18/12). */
+export interface OfflineServer {
+  id: string
+  nome: string
+  /** "draining" = desligando; "off" = fora do ar. */
+  status: "off" | "draining"
+}
+
+/** Um servidor por onde a pessoa já passou (até 30, mais recente primeiro). */
+export interface ServerVisit {
+  id: string
+  /** null = o servidor já não está registrado (mostra o id). */
+  nome: string | null
+  ultimo_em: string | null
+  no_ar: boolean
+}
+
 export interface ServerList {
   servers: GameServerInfo[]
   recomendado: string | null
   ultimo: string | null
+  /** Back antigo não manda: vazio. */
+  fora?: OfflineServer[]
+  historico?: ServerVisit[]
 }
 
 export type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: string; code?: string }
@@ -72,7 +92,13 @@ function cleanList(raw: unknown): ServerList {
   const servers = (Array.isArray(d.servers) ? d.servers : [])
     .filter((s): s is GameServerInfo => !!s && typeof s.id === "string" && typeof s.url === "string" && !!s.url)
     .map((s) => ({ ...s, amigos: Number(s.amigos) || 0 }))
-  return { servers, recomendado: d.recomendado ?? null, ultimo: d.ultimo ?? null }
+  const fora = (Array.isArray(d.fora) ? d.fora : [])
+    .filter((f): f is OfflineServer => !!f && typeof f.id === "string")
+    .map((f) => ({ id: f.id, nome: typeof f.nome === "string" ? f.nome : "", status: f.status === "draining" ? ("draining" as const) : ("off" as const) }))
+  const historico = (Array.isArray(d.historico) ? d.historico : [])
+    .filter((h): h is ServerVisit => !!h && typeof h.id === "string")
+    .map((h) => ({ id: h.id, nome: typeof h.nome === "string" ? h.nome : null, ultimo_em: typeof h.ultimo_em === "string" ? h.ultimo_em : null, no_ar: h.no_ar === true }))
+  return { servers, recomendado: d.recomendado ?? null, ultimo: d.ultimo ?? null, fora, historico }
 }
 
 /** `GET /meu-mundo/servers` pelo site. */

@@ -37,7 +37,7 @@ import {
   type ServerList,
   type ServerSwitchDetail,
 } from "@/features/meu-mundo/servers"
-import { ServerSelect } from "@/features/meu-mundo/ui/servers/server-select"
+import { ServerModal } from "@/features/meu-mundo/ui/servers/server-modal"
 
 // apresentação 13: o mesmo import que a tela de título dispara para baixar o motor por trás
 const loadShell = () => import("@/features/meu-mundo/ui/meu-mundo-shell")
@@ -310,12 +310,13 @@ export default function MeuMundoAdminPage() {
   // traz o Babylon, que esta página só baixa depois do servidor confirmar o acesso (já veio com loadShell).
   // Apelido ou classe ainda por escolher: essas telas vêm antes, o bairro abre a própria troca depois.
   const enterWorld = () => {
-    // S6: com servidores, "Entrar no jogo" abre a lista
-    if (servers) {
-      refreshList()
-      return setPicking(true)
-    }
+    // S6: com servidores, "Entrar no jogo" abre a lista (18/12: o modal por cima do título)
+    if (servers) return openServers()
     goWorld()
+  }
+  const openServers = () => {
+    refreshList()
+    setPicking(true)
   }
   const goWorld = () => {
     if (phase.kind !== "ready") return setStarted(true)
@@ -337,19 +338,20 @@ export default function MeuMundoAdminPage() {
     })
   }
 
-  if (picking && servers)
-    return (
-      <ServerSelect
+  // 18/12: a escolha de servidor é um MODAL por cima do título (antes, a tela cheia ServerSelect)
+  const serverModal =
+    picking && servers ? (
+      <ServerModal
         list={servers}
         currentId={phase.kind === "ready" || phase.kind === "nickname" ? (getGameServer()?.id ?? null) : null}
         error={pickError}
         busyId={pickBusy}
         title={title}
         onPick={pickServer}
-        onBack={() => setPicking(false)}
+        onClose={() => setPicking(false)}
         onRefresh={refreshList}
       />
-    )
+    ) : null
   if (!started && phase.kind !== "forbidden" && phase.kind !== "error")
     return (
       <StartScreen
@@ -364,6 +366,8 @@ export default function MeuMundoAdminPage() {
         onHeroChange={onHeroChange}
         banner={bannerOf(hero?.body)}
         title={title}
+        onChooseServer={servers ? openServers : undefined}
+        modal={serverModal}
       />
     )
   if (entering) return <Loading />

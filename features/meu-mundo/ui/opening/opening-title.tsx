@@ -7,8 +7,10 @@
 // da segunda em diante o CURTO (só os finais das vinhetas, o logo saindo do preto, e a "Antes da noite").
 // As vinhetas não se pulam; da "Antes da noite" em diante toque/tecla/Pular vão direto ao banner. Uma vez por
 // sessão do navegador (voltar ao título na mesma sessão não repete o filme); depois fica o último quadro parado com o convite "Toque em qualquer lugar da tela" (toque) /
-// "Aperte qualquer tecla" (teclado). Esse toque/tecla É o botão de entrar no jogo (onEnter = o mesmo
-// "Entrar no jogo" de antes). Laboratório, Configurações e Sair ficam nos cantos.
+// "Aperte qualquer tecla" (teclado). 18/12 (2º pedido): esse toque/tecla NÃO entra mais: o banner fica e
+// aparece o botão "Escolher servidor" (placa do menu do bairro, MenuItem), que abre o modal de servidores
+// (onChooseServer); sem servidores/flag desligada o mesmo botão é "Entrar no jogo" (onEnter). Laboratório,
+// Configurações e Sair ficam nos cantos.
 // Filme: arte/cinematicas/abertura/tools/montar_abertura.py (MEU MUNDO 3D) → public/meu-mundo/abertura/.
 // Som: o navegador pode barrar o áudio sem gesto; aí o filme segue mudo e aparece o botão de som.
 // Movimento reduzido ou economia de dados: vai direto ao título.
@@ -16,13 +18,17 @@
 import { useEffect, useRef, useState } from "react";
 import {
   FlaskConical,
+  Globe2,
   LogOut,
+  Play,
   Settings,
   SkipForward,
   Volume2,
 } from "lucide-react";
 import { Cinzel } from "next/font/google";
 import { useTranslations } from "@/components/i18n/I18nProvider";
+import { MenuItem } from "../hud/hud-kit";
+import { archivo } from "../status/evo-skin";
 import s from "./opening-title.module.css";
 
 const STILL = "/meu-mundo/abertura/abertura-v1-fim.webp";
@@ -57,6 +63,8 @@ function skipFilm(): boolean {
 
 export interface OpeningTitleProps {
   onEnter: () => void;
+  /** Há servidores: o botão é "Escolher servidor" e abre o modal (sem cortina preta). */
+  onChooseServer?: () => void;
   onLab: () => void;
   onSettings: () => void;
   onExit: () => void;
@@ -67,6 +75,7 @@ export interface OpeningTitleProps {
 
 export function OpeningTitle({
   onEnter,
+  onChooseServer,
   onLab,
   onSettings,
   onExit,
@@ -80,6 +89,9 @@ export function OpeningTitle({
   const [film, setFilm] = useState(FULL);
   /** Já está na "Antes da noite": pode pular para o banner. */
   const [canSkip, setCanSkip] = useState(false);
+  /** Já tocou no título: o convite vira o botão. */
+  const [armed, setArmed] = useState(false);
+  const chooseRef = useRef<HTMLDivElement | null>(null);
   const video = useRef<HTMLVideoElement | null>(null);
   const entered = useRef(false);
 
@@ -105,6 +117,20 @@ export function OpeningTitle({
     entered.current = true;
     onEnter();
   };
+  const arm = () => {
+    if (!blocked) setArmed(true);
+  };
+  const choose = () => {
+    if (blocked) return;
+    if (onChooseServer) onChooseServer();
+    else enter();
+  };
+
+  // o botão nasce com o foco: Enter/Espaço apertam ele
+  useEffect(() => {
+    if (armed && !blocked)
+      chooseRef.current?.querySelector("button")?.focus();
+  }, [armed, blocked]);
 
   // o filme tenta tocar com som; barrado, segue mudo e mostra o botão de som
   useEffect(() => {
@@ -134,15 +160,18 @@ export function OpeningTitle({
         )
       )
         return;
-      e.preventDefault();
       if (stage === "film") {
+        e.preventDefault();
         if (canSkip) toTitle();
-      } else enter();
+      } else if (!armed) {
+        e.preventDefault();
+        arm();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, blocked, canSkip]);
+  }, [stage, blocked, canSkip, armed]);
 
   if (!stage) return <div className={s.root} aria-hidden />;
 
@@ -154,7 +183,7 @@ export function OpeningTitle({
   return (
     <div
       className={s.root}
-      onClick={stage === "film" ? () => canSkip && toTitle() : enter}
+      onClick={stage === "film" ? () => canSkip && toTitle() : arm}
       data-stage={stage}
       data-skip={canSkip ? "" : undefined}
     >
@@ -205,15 +234,36 @@ export function OpeningTitle({
         </div>
       ) : (
         <>
-          <div
-            className={`${cinzel.className} ${s.press}`}
-            role="button"
-            aria-label={t("stEnter", "Entrar no jogo")}
-          >
-            {touch
-              ? t("opTapAnywhere", "Toque em qualquer lugar da tela")
-              : t("opPressAnyKey", "Aperte qualquer tecla")}
-          </div>
+          <div className={s.shade} aria-hidden />
+          {armed ? (
+            // com o modal/painel aberto por cima o botão some (o miolo do modal é translúcido)
+            !blocked && <div
+              ref={chooseRef}
+              className={`${archivo.className} ${s.choose}`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <MenuItem
+                kind="nav"
+                icon={onChooseServer ? <Globe2 /> : <Play />}
+                label={
+                  onChooseServer
+                    ? t("opChooseServer", "Escolher servidor")
+                    : t("stEnter", "Entrar no jogo")
+                }
+                onSelect={choose}
+              />
+            </div>
+          ) : (
+            <div
+              className={`${cinzel.className} ${s.press}`}
+              role="button"
+              aria-label={t("opShowMenu", "Mostrar o menu")}
+            >
+              {touch
+                ? t("opTapAnywhere", "Toque em qualquer lugar da tela")
+                : t("opPressAnyKey", "Aperte qualquer tecla")}
+            </div>
+          )}
           <div className={s.corners}>
             <button
               type="button"
