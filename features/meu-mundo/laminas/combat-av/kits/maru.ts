@@ -1,25 +1,25 @@
 // features/meu-mundo/laminas/combat-av/kits/maru.ts — Show na luta da deusa MARU (jovem e adulta).
 //
-// Ordem do Alex (17/12): os deuses sem pedir aprovação — Morkhan → Aurion → Kragor → (Zephyra fica para o fim,
-// tem ficha à mão) → Maru → os demais. Identidade (signatures.ts maru: família maré, crista nas costas, golpe
-// wave, sobe água; nomes "Maré Centésima", "Corte da Ressaca", "Salto do Tritão", "Bolha da Maré"; recipes.ts
-// "Redemoinho do Mar"): peças próprias do Tripo (nº 103–107) de coral teal e pérola com runas TURQUESA acesas — o
-// tridente, o tentáculo de kraken, a concha-vieira, o leviatã-dragão do mar e o búzio. Movimento próprio: a água
-// GIRA no chão (redemoinho), a peça sobe dela inclinada para TRÁS como a crista que se forma e QUEBRA para a frente
-// como uma onda sobre o alvo, depois afunda de volta em espuma (o Kragor sobe girando da fenda; o Aurion cai do
-// céu; o Morkhan rompe do chão reto). Fora das peças já usadas (vampiro, Brasa, Rochedo, raposas, Bruxa, Morkhan,
-// Aurion, Kragor). Turquesa contido: nada de branco estourado. Motor comum em show-motor.ts.
+// Peças próprias do Tripo (nº 103–107) de coral teal e pérola com runas TURQUESA acesas — o tridente, o tentáculo de
+// kraken, a concha-vieira, o leviatã-dragão do mar e o búzio. 18/12 (Alex: "cada deus com uma particularidade"),
+// linha da Maru na matriz (pipeline/combat-av/docs/PROMPT_CONTINUAR_DEUSES_DIFERENTES.md): o leviatã ATRAVESSA em
+// arco por cima do alvo e mergulha do outro lado (baleia) com tentáculos enrolando o alvo; o selo dela são anéis de
+// água que se FECHAM para dentro do alvo; câmera de cima; Corte = tridente arremessado que perfura e VOLTA (2
+// passadas); Investida = ela surfa numa crista de onda; Escudo = bolha esférica de água com conchas girando dentro.
+// Turquesa contido: nada de branco estourado. Motor comum em show-motor.ts.
 
 import { Vector3 } from "@babylonjs/core/Maths/math.vector"
+import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder"
+import type { Scene } from "@babylonjs/core/scene"
 import type { CamKey } from "../../abilities/director"
 import type { AvArch } from "../archetypes"
 import type { AvContext, AvKit, AvMark, MarkArgs, SkillFx } from "../combat-av"
 import { Kit, type Ramp } from "../family/fx"
 import { familyKit } from "../family/kit"
-import { quadMesh } from "../geo"
+import { quadMesh, tubeMesh } from "../geo"
 import { Burst } from "../parts"
 import type { SigilId } from "../special/sigils"
-import { Gusts, SHOW_TRIPO, Solids, backOut, clamp01, ease, grow, sigilTex, smoke, taperArc, taperStrip, type Piece, type Tone } from "./show-motor"
+import { Gusts, SHOW_TRIPO, Solids, backOut, clamp01, ease, grow, make, sigilTex, smoke, taperArc, taperStrip, type Piece, type Tone } from "./show-motor"
 
 const URL = {
   trident: `${SHOW_TRIPO}maru-tridente-5b9b34.glb`,
@@ -92,11 +92,65 @@ function surge(p: Piece, dt: number, rise: number, face: number, lean = 0, depth
   return was < rise && p.t >= rise
 }
 
+/** Centro da peça em `pos` com o eixo comprido inclinado `tilt` (0 = de pé, π/2 = deitado apontando para `yaw`). */
+function aim(p: Piece, pos: Vector3, yaw: number, tilt: number) {
+  const st = Math.sin(tilt)
+  p.node.rotation.set(tilt, yaw, 0)
+  p.node.position.set(pos.x - st * Math.sin(yaw) * 0.5 * p.size, pos.y - Math.cos(tilt) * 0.5 * p.size, pos.z - st * Math.cos(yaw) * 0.5 * p.size)
+}
+
+/**
+ * Crista de onda (o tubo do surfe): folha curvada atravessada no eixo X (largura 1), que nasce no chão em z = 0, sobe
+ * por TRÁS (z < 0) e enrola para a FRENTE por cima (o lábio em z ≈ +0,7, y ≈ 1,7); raio 1. u ao longo do enrolar (da
+ * base ao lábio), v através — a fita acende da base até o lábio.
+ */
+function curlMesh(scene: Scene, name: string, segsU = 28, segsV = 10) {
+  const pos: number[] = []
+  const uv: number[] = []
+  const idx: number[] = []
+  for (let i = 0; i <= segsU; i++) {
+    const u = i / segsU
+    const phi = u * Math.PI * 1.25
+    const y = 1 - Math.cos(phi)
+    const z = -Math.sin(phi)
+    for (let j = 0; j <= segsV; j++) {
+      const v = j / segsV
+      // a largura afina no lábio (a ponta da onda se desfaz)
+      const w = 1 - u * 0.35
+      pos.push((v - 0.5) * w, y, z)
+      uv.push(u, v)
+    }
+  }
+  const row = segsV + 1
+  for (let i = 0; i < segsU; i++)
+    for (let j = 0; j < segsV; j++) {
+      const a = i * row + j
+      idx.push(a, a + row, a + 1, a + 1, a + row, a + row + 1)
+    }
+  return make(scene, name, pos, uv, idx)
+}
+
+/** Anel de água que se FECHA para dentro (o "selo" da Maru): radial com a ondulação. */
+function closingRing(k: Kit, name: string) {
+  return k.part(quadMesh(k.ctx.scene, `${k.root.name}-${name}`, 1), "radial", POOL, { tex: k.tex("fx_ripple"), noise: 0.3, gain: 0.8, ring: 0.05 }, null)
+}
+
+/** Parede de água em roda que corre para fora (a onda grande quando algo cai no mar). */
+function waveWall(k: Kit, name: string) {
+  return k.part(tubeMesh(k.ctx.scene, `${k.root.name}-${name}`, 1, 0.82, 1, 32, 3), "shell", DEEP, { tex: k.tex("fx_ripple", true), scroll: [0.4, -1.6], fresnel: 0.5, noise: 0.45, gain: 1.0 }, null)
+}
+
 // ─────────────────────────── CORTE: Corte da Ressaca ───────────────────────────
-// Da mão saem dois arcos (maré e fundo) finos→grossos e o búzio voa rodando na linha do golpe, soltando espuma. No
-// alvo a água GIRA (redemoinho + selo de onda) e dois TRIDENTES sobem DOS LADOS dele inclinados para trás (a crista);
-// a 0,5 s quebram para a frente como a onda e espetam; quatro tentáculos sobem atrás e se curvam sobre ele. Fica ~2 s
-// e afunda em espuma.
+// (18/12, matriz "deuses diferentes": o tridente é ARREMESSADO e volta, como bumerangue.) Da mão saem dois arcos (maré
+// e fundo) e o tridente voa de ponta, girando em broca, na linha do golpe, soltando espuma. No alvo ele PERFURA e passa
+// (1ª passada), segue 3 m, faz a volta larga para a direita (bumerangue), entra de novo na diagonal e perfura (2ª
+// passada) e volta para a mão dela, que o pega num borrifo. A água gira embaixo do alvo (redemoinho + selo de onda) enquanto ele passa.
+
+const SPEAR_THRU = 0.16
+const SPEAR_TURN = 0.3
+/** raio da volta do bumerangue (m; o Brutamontes tem 3,5 m: menor some atrás dele) */
+const LOOP = 1.9
+const SPEAR_BACK = 0.34
 
 function maruSlash(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-mru-slash")
@@ -104,31 +158,35 @@ function maruSlash(ctx: AvContext): SkillFx {
   const H = () => heightOf(ctx)
   const arcs = [0, 1].map((i) => k.part(taperArc(scene, `av-mru-arc-${i}`, 1.9 + i * 0.45, 2.7, 0.03, 0.75 + i * 0.12), "ribbon", i ? DEEP : RAMP, { tex: k.tex("fx_ripple", true), scroll: [-1.6, 0], noise: 0.45, taper: 0.06, gain: 0.95 }, null))
   const trail = k.part(taperStrip(scene, "av-mru-trail", 0.02, 0.85), "ribbon", RAMP, { tex: k.tex("fx_ripple", true), scroll: [-3, 0], tile: [3, 1], noise: 0.5, taper: 0.06, gain: 0.85 }, null)
-  const flyer = new Solids(k, URL.conch, 1, "av-mru-sfly", { rim: RIM, rimGain: 1.0, grain: "zp_spark", vein: [1.4, 2.4] })
-  const tridents = new Solids(k, URL.trident, 2, "av-mru-strid", { rim: RIM, rimGain: 1.1, grain: "zp_spark", vein: [1.4, 2.6] })
-  const tents = new Solids(k, URL.tentacle, 4, "av-mru-stent", { rim: DEEP, rimGain: 0.9, grain: "zp_spark", vein: [1.2, 2.2] })
+  const spear = new Solids(k, URL.trident, 1, "av-mru-sspear", { rim: RIM, rimGain: 1.6, grain: "zp_spark", vein: [1.8, 3.0], spiral: true })
   const pool = whirl(k, "spool")
   const floor = sigilFloor(k, "sfloor", 512, RAMP, "wave")
-  const fog = smoke(k, "fog", 26, 1.1, FOAM)
-  const drops = spray(k, "spray", 130)
-  const froth = foam(k, "foam", 130)
+  const fog = smoke(k, "fog", 20, 1.0, FOAM)
+  const drops = spray(k, "spray", 150)
+  const froth = foam(k, "foam", 160)
   const haze = mist(k, "mist", 40)
   const gusts = new Gusts(k, "av-mru-sgust", RIM, FOAM, 4)
   const start = new Vector3()
   const head = new Vector3()
   const hit = new Vector3()
+  const far = new Vector3()
+  const back = new Vector3()
+  const side = new Vector3()
+  const cur = new Vector3()
   const tmp = new Vector3()
   const castHand = new Vector3()
-  let fly: Piece | null = null
   let castAt = -9
   let yaw = 0
   let t = 0
   let arcT = -1
   let trailT = -1
   let floorT = -1
-  let flying = false
+  /** 0 parado · 1 voo do jogo · 2 atravessa · 3 vira · 4 volta · */
+  let phase = 0
+  let pt = 0
+  let fy = 1
   let puff = 0
-  let breakDone = false
+  let passed = false
 
   const placeTrail = () => {
     const len = Math.max(0.05, Math.hypot(head.x - start.x, head.z - start.z))
@@ -137,8 +195,18 @@ function maruSlash(ctx: AvContext): SkillFx {
     trail.mesh.scaling.set(1, 1, len)
   }
 
+  /** a passada pelo alvo: borrifo, espuma, anel de ar, tremor */
+  const pierce = (n: number) => {
+    drops.fire(tmp.set(hit.x, fy, hit.z), 30)
+    froth.fire(tmp.set(hit.x, fy * 0.8, hit.z), 22)
+    haze.fire(tmp.set(hit.x, fy + 0.3, hit.z), 10)
+    gusts.fire(hit.x, hit.z, 3.0 + n * 0.8)
+    ctx.shake(0.18 + n * 0.06)
+    ctx.hitStop(0.045)
+  }
+
   return {
-    ready: Promise.all([flyer.ready, tridents.ready, tents.ready]),
+    ready: spear.ready,
     mark(m: AvMark, a: MarkArgs) {
       if (m === "cast") {
         if (a.hand) {
@@ -161,64 +229,34 @@ function maruSlash(ctx: AvContext): SkillFx {
         trailT = 0
         trail.mesh.setEnabled(true)
         placeTrail()
-        const p = flyer.take()
+        const p = spear.take()
         p.hold = -1
-        p.size = H() * 0.38
-        p.spin = 8
-        fly = p
-        flying = true
+        p.size = H() * 1.35
+        p.spin = 16
+        p.node.scaling.setAll(0.001)
+        phase = 1
+        pt = 0
         drops.fire(start, 14)
         froth.fire(start, 8)
       } else if (m === "impact" || m === "end") {
-        if (!flying) return
-        flying = false
+        if (phase !== 1) return
         trailT = Math.max(trailT, 0.0001)
-        hit.set(a.at.x, 0, a.at.z)
-        if (fly) {
-          flyer.hide(fly)
-          fly = null
-        }
-        breakDone = false
-        // os dois tridentes: DOS LADOS do alvo, subindo da água; olham para ele
-        tridents.items.forEach((p, i) => {
-          tridents.use(p)
-          const ang = yaw + (i ? -1.57 : 1.57)
-          p.base.set(hit.x + Math.sin(ang) * 2.1, 0, hit.z + Math.cos(ang) * 2.1)
-          p.size = H() * 1.9
-          p.hold = 1.9 + i * 0.05
-          p.t = -0.02 - i * 0.07
-          p.roll = i ? -1 : 1
-          p.yaw = ang + Math.PI
-          p.node.scaling.setAll(0.001)
-          p.node.position.set(p.base.x, -p.size, p.base.z)
-        })
-        // tentáculos atrás e nos cantos de trás, curvando-se sobre ele
-        tents.items.forEach((p, i) => {
-          tents.use(p)
-          const ang = yaw + [0.55, -0.55, 1.15, -1.15][i]
-          p.base.set(hit.x + Math.sin(ang) * 1.9, 0, hit.z + Math.cos(ang) * 1.9)
-          p.size = H() * (1.1 + (i % 2) * 0.2)
-          p.hold = 1.8 + i * 0.06
-          p.t = -0.14 - i * 0.07
-          p.roll = i % 2 ? -1 : 1
-          p.yaw = ang + Math.PI
-          p.node.scaling.setAll(0.001)
-          p.node.position.set(p.base.x, -p.size, p.base.z)
-        })
+        fy = Math.min(H() * 0.7, Math.max(0.8, head.y))
+        hit.set(a.at.x, fy, a.at.z)
+        far.set(hit.x + Math.sin(yaw) * 3.0, fy + 0.25, hit.z + Math.cos(yaw) * 3.0)
+        phase = 2
+        pt = 0
+        passed = false
+        pierce(0)
         floorT = 0
         pool.mesh.setEnabled(true)
         pool.mesh.position.set(hit.x, 0.05, hit.z)
         floor.mesh.setEnabled(true)
         floor.mesh.position.set(hit.x, 0.055, hit.z)
-        drops.fire(tmp.set(hit.x, 0.6, hit.z), 26)
-        froth.fire(tmp.set(hit.x, 0.3, hit.z), 20)
-        gusts.fire(hit.x, hit.z, 4.2)
-        ctx.shake(0.2)
-        ctx.hitStop(0.05)
       }
     },
     track(_id: number, at: Vector3) {
-      if (!flying) return
+      if (phase !== 1) return
       head.copyFrom(at)
       placeTrail()
     },
@@ -238,69 +276,100 @@ function maruSlash(ctx: AvContext): SkillFx {
         else alive = true
       }
       if (trailT >= 0) {
-        if (!flying) trailT += dt
-        const fade = clamp01((trailT - 0.3) / 1.3)
+        if (phase === 1) trailT = 0
+        else trailT += dt
+        const fade = clamp01((trailT - 0.3) / 1.0)
         trail.m.set(t, 1, 0.75 * (1 - fade * 0.5), fade, 1.05, 0)
         if (fade >= 1) {
           trail.mesh.setEnabled(false)
           trailT = -1
         } else alive = true
       }
-      // o búzio voa rodando na linha do golpe, soltando espuma
-      for (const p of flyer.items) {
-        if (!p.on || p !== fly) continue
-        p.t += dt
-        const s = Math.min(1, p.t / 0.1) * p.size
+      // o tridente: de ponta, girando em broca
+      const p = spear.items[0]
+      if (p.on && phase > 0) {
+        pt += dt
+        const s = Math.min(1, (phase === 1 ? pt : 1) / 0.1) * p.size
         p.node.scaling.set(s, s, s)
-        p.node.position.set(head.x, Math.max(0.5, head.y) - p.size * 0.5, head.z)
-        p.node.rotation.set(0, yaw, 0)
-        p.inner.rotation.z += dt * p.spin
-        puff -= dt
-        if (puff <= 0) {
-          puff = 0.03
-          froth.fire(tmp.copyFrom(head), 2)
+        p.inner.rotation.y += dt * p.spin
+        let dir = yaw
+        let tilt = Math.PI / 2
+        if (phase === 1) {
+          cur.set(head.x, Math.max(0.8, head.y), head.z)
+        } else if (phase === 2) {
+          // 1ª passada: atravessa o alvo e segue
+          const u = clamp01(pt / SPEAR_THRU)
+          Vector3.LerpToRef(hit, far, ease(u) * 0.6 + u * 0.4, cur)
+          if (u >= 1) {
+            phase = 3
+            pt = 0
+            froth.fire(tmp.copyFrom(far), 10)
+            drops.fire(tmp.copyFrom(far), 10)
+          }
+        } else if (phase === 3) {
+          // vira no ar como bumerangue: meia-volta larga para a DIREITA (raio 1,9 m), subindo um pouco
+          const u = clamp01(pt / SPEAR_TURN)
+          const a = ease(u) * Math.PI
+          const rx = Math.cos(yaw)
+          const rz = -Math.sin(yaw)
+          const fx = Math.sin(yaw)
+          const fz = Math.cos(yaw)
+          const cx = far.x + rx * LOOP
+          const cz = far.z + rz * LOOP
+          cur.set(cx + (-rx * Math.cos(a) + fx * Math.sin(a)) * LOOP, far.y + Math.sin(a) * 0.4, cz + (-rz * Math.cos(a) + fz * Math.sin(a)) * LOOP)
+          dir = yaw + a
+          tilt = Math.PI / 2 - Math.sin(a) * 0.35
+          if (u >= 1) {
+            phase = 4
+            pt = 0
+            side.set(far.x + rx * LOOP * 2, far.y, far.z + rz * LOOP * 2)
+            const h = ctx.hand?.()
+            if (h) back.copyFrom(h)
+            else back.copyFrom(start)
+          }
+        } else if (phase === 4) {
+          // volta: perfura de novo (2ª passada) e cai na mão dela
+          const h = ctx.hand?.()
+          if (h) back.copyFrom(h)
+          const u = clamp01(pt / SPEAR_BACK)
+          // do fim da volta (à direita) → alvo (primeira metade) → mão (segunda metade): entra na diagonal
+          if (u < 0.5) {
+            Vector3.LerpToRef(side, hit, u / 0.5, cur)
+            dir = Math.atan2(hit.x - side.x, hit.z - side.z)
+          } else {
+            Vector3.LerpToRef(hit, back, (u - 0.5) / 0.5, cur)
+            dir = Math.atan2(back.x - hit.x, back.z - hit.z)
+          }
+          if (!passed && u >= 0.5) {
+            passed = true
+            pierce(1)
+          }
+          if (u >= 1) {
+            phase = 0
+            spear.hide(p)
+            drops.fire(tmp.copyFrom(back), 18)
+            froth.fire(tmp.copyFrom(back), 12)
+            haze.fire(tmp.copyFrom(back), 6)
+          }
         }
-        alive = true
-      }
-      // tridentes: sobem inclinados para trás em 0,3 s; a 0,5 s quebram para a frente como a onda e espetam
-      for (const p of tridents.items) {
-        if (!p.on) continue
-        const live = grow(p, dt, 0.06, (q) => fog.fire(tmp.set(q.base.x, 0.3, q.base.z), 5))
-        const lean = pulse(p.t, 0.5, 0.5, 0.55) + ease(clamp01((p.t - 0.5) / 0.2)) * 0.1
-        if (surge(p, dt, 0.3, FACE.trident, lean)) {
-          froth.fire(tmp.set(p.base.x, 0.3, p.base.z), 16)
-          drops.fire(tmp.set(p.base.x, 0.3, p.base.z), 14)
-          gusts.fire(p.base.x, p.base.z, 2.4)
-          ctx.shake(0.16)
+        if (p.on) {
+          aim(p, cur, dir, tilt)
+          puff -= dt
+          if (puff <= 0) {
+            puff = 0.025
+            froth.fire(tmp.copyFrom(cur), 2)
+            if (phase > 1) drops.fire(tmp.copyFrom(cur), 1)
+          }
+          alive = true
         }
-        if (!breakDone && p.t > 0.68) {
-          breakDone = true
-          drops.fire(tmp.set(hit.x, H() * 0.9, hit.z), 34)
-          froth.fire(tmp.set(hit.x, H() * 0.6, hit.z), 26)
-          haze.fire(tmp.set(hit.x, H() * 1.2, hit.z), 16)
-          gusts.fire(hit.x, hit.z, 3.4)
-          ctx.shake(0.24)
-        }
-        if (!live) tridents.hide(p)
-        else alive = true
-      }
-      for (const p of tents.items) {
-        if (!p.on) continue
-        const live = grow(p, dt, 0.06, (q) => fog.fire(tmp.set(q.base.x, 0.3, q.base.z), 4))
-        if (surge(p, dt, 0.3, FACE.tentacle, 0.1 + pulse(p.t, 0.45, 0.8, 0.3))) {
-          froth.fire(tmp.set(p.base.x, 0.3, p.base.z), 8)
-          drops.fire(tmp.set(p.base.x, 0.3, p.base.z), 6)
-        }
-        if (!live) tents.hide(p)
-        else alive = true
       }
       if (floorT >= 0) {
         floorT += dt
-        const out = clamp01((floorT - 2.2) / 0.6)
-        pool.mesh.scaling.setAll(H() * (1.2 + 2.0 * ease(clamp01(floorT / 0.3))))
-        pool.mesh.rotation.y -= dt * 2.2
+        const out = clamp01((floorT - 1.3) / 0.6)
+        pool.mesh.scaling.setAll(H() * (1.0 + 1.6 * ease(clamp01(floorT / 0.3))))
+        pool.mesh.rotation.y -= dt * 3.0
         pool.m.set(t, clamp01(floorT / 0.2), 0.85 * (1 - out), out)
-        floor.mesh.scaling.setAll(H() * (1.0 + 1.4 * ease(clamp01(floorT / 0.35))))
+        floor.mesh.scaling.setAll(H() * (0.8 + 1.2 * ease(clamp01(floorT / 0.35))))
         floor.mesh.rotation.y += dt * 0.8
         floor.m.set(t, clamp01(floorT / 0.3), 0.6 * (1 - out), out)
         if (out >= 1) {
@@ -310,37 +379,30 @@ function maruSlash(ctx: AvContext): SkillFx {
         } else alive = true
       }
       if (gusts.step(t, dt)) alive = true
-      flyer.tick(t, 1.2 + 0.3 * Math.sin(t * 8))
-      tridents.tick(t, 1.0 + 0.3 * Math.sin(t * 7))
-      tents.tick(t, 0.8 + 0.25 * Math.sin(t * 6))
+      spear.tick(t, 1.2 + 0.3 * Math.sin(t * 9))
       return alive
     },
     stop() {
-      flying = false
-      fly = null
+      phase = 0
       arcT = trailT = floorT = -1
       pool.mesh.setEnabled(false)
       floor.mesh.setEnabled(false)
-      flyer.stop()
-      tridents.stop()
-      tents.stop()
+      spear.stop()
       gusts.stop()
       k.stop()
     },
     dispose() {
-      flyer.dispose()
-      tridents.dispose()
-      tents.dispose()
+      spear.dispose()
       k.dispose()
     },
   }
 }
 
 // ─────────────────────────── INVESTIDA: Salto do Tritão ───────────────────────────
-// Enquanto ela arranca, tentáculos de kraken sobem da água pelo caminho (lados alternados), curvados para fora — a
-// esteira do tritão —, com rastro de espuma no chão. Na chegada, os do caminho afundam e, um a um, no ritmo do dano
-// em parcelas (drip), outros tentáculos sobem em volta do adversário (atrás e dos lados) e CHICOTEIAM: sobem
-// inclinados para trás e quebram sobre ele como onda.
+// (18/12, matriz: ela SURFA numa onda.) Uma crista de água sobe por trás dela e enrola por cima (o tubo), indo junto
+// enquanto ela arranca, com espuma nos pés e o rastro de água no chão; tentáculos de kraken sobem dos LADOS do caminho
+// (alternados) e se abrem para fora. Na chegada a onda segue em frente, QUEBRA em cima do adversário (o lábio desaba)
+// e, no ritmo do dano em parcelas (drip), a ressaca bate nele: borrifo, espuma e anel de água a cada parcela.
 
 function maruDash(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-mru-dash")
@@ -348,22 +410,26 @@ function maruDash(ctx: AvContext): SkillFx {
   const H = () => heightOf(ctx)
   const NV = 5
   const path = new Solids(k, URL.tentacle, NV, "av-mru-dpath", { rim: RIM, rimGain: 0.8, grain: "zp_spark", vein: [1.2, 2.2] })
-  const hits = new Solids(k, URL.tentacle, NV, "av-mru-dhit", { rim: DEEP, rimGain: 1.0, grain: "zp_spark", vein: [1.6, 2.8] })
-  const trail = k.part(taperStrip(scene, "av-mru-dtrail", 0.03, 1.4), "ribbon", DEEP, { tex: k.tex("fx_ripple", true), scroll: [-2.5, 0], tile: [3, 1], noise: 0.5, taper: 0.06, gain: 1.0 }, null)
-  const wake = k.part(taperStrip(scene, "av-mru-wake", 0.02, 1.0), "ribbon", RAMP, { tex: k.tex("fx_ripple", true), scroll: [-6, 0], tile: [3, 1], noise: 0.55, taper: 0.06, gain: 0.7 }, null)
+  const trail = k.part(taperStrip(scene, "av-mru-dtrail", 0.03, 1.6), "ribbon", DEEP, { tex: k.tex("fx_ripple", true), scroll: [-2.5, 0], tile: [3, 1], noise: 0.5, taper: 0.06, gain: 1.0 }, null)
+  const crest = k.part(curlMesh(scene, "av-mru-crest"), "ribbon", RAMP, { tex: k.tex("fx_ripple", true), scroll: [-2.2, 0.4], tile: [2, 1], noise: 0.5, taper: 0.12, gain: 0.95 }, null)
+  const crest2 = k.part(curlMesh(scene, "av-mru-crest2"), "ribbon", DEEP, { tex: k.tex("fx_ripple", true), scroll: [-1.4, -0.3], tile: [2, 1], noise: 0.45, taper: 0.12, gain: 0.8 }, null)
   const gusts = new Gusts(k, "av-mru-dgust", RIM, FOAM, 8)
-  const drops = spray(k, "spray", 140)
-  const froth = foam(k, "foam", 200)
+  const drops = spray(k, "spray", 160)
+  const froth = foam(k, "foam", 220)
   const fog = smoke(k, "fog", 30, 1, FOAM)
   const haze = mist(k, "mist", 40)
   const start = new Vector3()
   const at = new Vector3()
   const foe = new Vector3()
+  const wave = new Vector3()
+  const from = new Vector3()
   const tmp = new Vector3()
   let foeOn = false
   let yaw = 0
   let t = 0
   let on = false
+  let upT = -1
+  let crashT = -1
   let fadeT = -1
   let dropped = 0
   let side = 1
@@ -377,14 +443,11 @@ function maruDash(ctx: AvContext): SkillFx {
     trail.mesh.position.set(start.x, 0.04, start.z)
     trail.mesh.rotation.set(0, yaw, 0)
     trail.mesh.scaling.set(1, 1, len)
-    wake.mesh.position.set(start.x, H() * 0.55, start.z)
-    wake.mesh.rotation.set(0, yaw, Math.PI / 2)
-    wake.mesh.scaling.set(1, 1, len)
-    while (dropped < NV && len > 0.3 + dropped * 0.9) {
-      const d = 0.3 + dropped * 0.9
+    while (dropped < NV && len > 0.5 + dropped * 0.9) {
+      const d = 0.5 + dropped * 0.9
       const fx = Math.sin(yaw)
       const fz = Math.cos(yaw)
-      plant(start.x + fx * d + fz * side * 1.0, start.z + fz * d - fx * side * 1.0, side)
+      plant(start.x + fx * d + fz * side * 1.15, start.z + fz * d - fx * side * 1.15, side)
       side = -side
     }
   }
@@ -392,7 +455,7 @@ function maruDash(ctx: AvContext): SkillFx {
   const plant = (x: number, z: number, s: number) => {
     const p = path.take()
     p.base.set(x, 0, z)
-    p.size = H() * 1.15
+    p.size = H() * 1.1
     p.hold = -1
     p.t = 0
     p.roll = s
@@ -403,27 +466,26 @@ function maruDash(ctx: AvContext): SkillFx {
     dropped++
   }
 
-  /** um tentáculo sobe em volta dela (atrás e dos lados: na frente tampa a câmera) e quebra sobre o adversário */
-  const strike = (n: number) => {
-    const p = hits.take()
-    // yaw aponta dela para o adversário: 0 = atrás do adversário
-    const ang = yaw + [0, 0.9, -0.9, 1.7, -1.7][n % 5]
-    p.base.set(foe.x + Math.sin(ang) * 1.0, 0, foe.z + Math.cos(ang) * 1.0)
-    p.size = H() * 1.5
-    p.hold = 0.75
-    p.t = 0
-    p.roll = n % 2 ? -1 : 1
-    p.yaw = ang + Math.PI
-    p.node.position.set(p.base.x, -p.size, p.base.z)
-    p.node.scaling.setAll(0.001)
+  /** a crista: base nos pés (um pouco atrás), enrolando por cima; `lip` desaba o lábio para a frente */
+  const layCrest = (pos: Vector3, scale: number, lip: number, alpha: number, dis: number) => {
+    const r = H() * 0.62 * scale
+    crest.mesh.position.set(pos.x - Math.sin(yaw) * 0.25, 0.02, pos.z - Math.cos(yaw) * 0.25)
+    crest.mesh.rotation.set(lip, yaw, 0)
+    crest.mesh.scaling.set(H() * 1.15 * scale, r, r)
+    crest.m.set(t, 1, alpha, dis, 1.05, 0)
+    crest2.mesh.position.set(pos.x - Math.sin(yaw) * 0.45, 0.02, pos.z - Math.cos(yaw) * 0.45)
+    crest2.mesh.rotation.set(lip * 0.7, yaw, 0)
+    crest2.mesh.scaling.set(H() * 1.4 * scale, r * 0.82, r * 0.9)
+    crest2.m.set(t, 1, alpha * 0.8, dis, 1.05, 0)
   }
 
   return {
-    ready: Promise.all([path.ready, hits.ready]),
+    ready: path.ready,
     mark(m: AvMark, a: MarkArgs) {
       if (m === "cast") {
         on = true
-        fadeT = -1
+        fadeT = crashT = -1
+        upT = 0
         volley = -1
         t = 0
         dropped = 0
@@ -434,30 +496,30 @@ function maruDash(ctx: AvContext): SkillFx {
         start.copyFrom(a.at)
         at.copyFrom(a.at)
         trail.mesh.setEnabled(true)
-        wake.mesh.setEnabled(true)
+        crest.mesh.setEnabled(true)
+        crest2.mesh.setEnabled(true)
         gusts.fire(a.at.x, a.at.z, 3.4)
-        froth.fire(tmp.set(a.at.x, 0.4, a.at.z), 12)
-        drops.fire(tmp.set(a.at.x, 0.3, a.at.z), 10)
+        froth.fire(tmp.set(a.at.x, 0.4, a.at.z), 16)
+        drops.fire(tmp.set(a.at.x, 0.3, a.at.z), 14)
         place()
       } else if (m === "impact" || m === "end") {
         if (!on) return
         on = false
         fadeT = 0
-        gusts.fire(at.x, at.z, 5.2)
-        fog.fire(tmp.set(at.x, 0.3, at.z), 10)
-        froth.fire(tmp.set(at.x, 0.5, at.z), 14)
-        haze.fire(tmp.set(at.x, 1.8, at.z), 14)
         if (a.aim) {
           foeOn = true
           foe.copyFrom(a.aim)
         }
+        // a onda segue até o adversário e quebra em cima dele
+        crashT = 0
+        from.copyFrom(at)
+        if (!foeOn) foe.set(at.x + Math.sin(yaw) * 1.6, 0, at.z + Math.cos(yaw) * 1.6)
+        gusts.fire(at.x, at.z, 4.6)
+        froth.fire(tmp.set(at.x, 0.5, at.z), 16)
         for (const p of path.items) if (p.on) p.hold = p.t + 0.35
-        if (foeOn) {
-          volley = 0
-          volleyN = 0
-        }
-        drops.fire(tmp.set(at.x, 0.8, at.z), 18)
-        if (m === "impact") ctx.shake(0.2)
+        volley = 0
+        volleyN = 0
+        if (m === "impact") ctx.shake(0.18)
       }
     },
     track(_id: number, p: Vector3) {
@@ -470,30 +532,65 @@ function maruDash(ctx: AvContext): SkillFx {
       let alive = false
       puff -= dt
       if (on) {
+        upT += dt
         trail.m.set(t, t, 0.9, 0, 1.05, 0)
-        wake.m.set(t, t, 0.55, 0, 1.05, 0)
+        // a crista sobe por trás em 0,18 s e vai junto
+        layCrest(at, 0.25 + 0.75 * backOut(clamp01(upT / 0.18)), -0.08 + Math.sin(t * 9) * 0.04, 0.85, 0)
         if (puff <= 0) {
-          puff = 0.05
-          froth.fire(tmp.set(at.x, 0.3, at.z), 2)
-          drops.fire(tmp.set(at.x, 0.3, at.z), 1)
+          puff = 0.04
+          froth.fire(tmp.set(at.x, 0.25, at.z), 3)
+          drops.fire(tmp.set(at.x - Math.sin(yaw) * 0.4, 0.3, at.z - Math.cos(yaw) * 0.4), 2)
+          if (Math.random() < 0.4) haze.fire(tmp.set(at.x, H() * 1.0, at.z), 1)
         }
         alive = true
       } else if (fadeT >= 0) {
         fadeT += dt
         const u = clamp01((fadeT - 0.9) / 1.2)
         trail.m.set(t, 1, 0.9 * (1 - u * 0.5), u, 1.05, 0)
-        wake.m.set(t, 1, 0.55 * (1 - u), u, 1.05, 0)
-        if (u >= 1 && !path.any() && !hits.any()) {
+        if (u >= 1 && !path.any() && crashT < 0) {
           trail.mesh.setEnabled(false)
-          wake.mesh.setEnabled(false)
           fadeT = -1
         } else alive = true
       }
-      // os tentáculos do adversário: espera e um a cada 0,12 s (o ritmo do drip)
+      // a onda quebra: corre até o adversário (0,22 s), o lábio desaba e ela se desfaz em espuma
+      if (crashT >= 0) {
+        const was = crashT
+        crashT += dt
+        const go = ease(clamp01(crashT / 0.22))
+        Vector3.LerpToRef(from, foe, go, wave)
+        // a base para um pouco antes dele: o lábio cai em cima
+        wave.x -= Math.sin(yaw) * 0.55 * go
+        wave.z -= Math.cos(yaw) * 0.55 * go
+        const lip = ease(clamp01((crashT - 0.12) / 0.3)) * 1.25
+        const out = clamp01((crashT - 0.4) / 0.45)
+        layCrest(wave, 1.0 + 0.35 * go, -0.08 + lip, 0.85 * (1 - out), out)
+        if (was < 0.3 && crashT >= 0.3) {
+          drops.fire(tmp.set(foe.x, H() * 0.9, foe.z), 36)
+          froth.fire(tmp.set(foe.x, H() * 0.6, foe.z), 30)
+          haze.fire(tmp.set(foe.x, H() * 1.1, foe.z), 14)
+          fog.fire(tmp.set(foe.x, 0.3, foe.z), 8)
+          gusts.fire(foe.x, foe.z, 4.4)
+          ctx.shake(0.24)
+        }
+        if (out >= 1) {
+          crest.mesh.setEnabled(false)
+          crest2.mesh.setEnabled(false)
+          crashT = -1
+        } else alive = true
+      }
+      // a ressaca bate nele no ritmo do drip
       if (volley >= 0) {
         volley += dt
-        while (volleyN < NV && volley >= 0.33 + volleyN * 0.12) strike(volleyN++)
-        if (volleyN >= NV) volley = -1
+        while (volleyN < 5 && volley >= 0.75 + volleyN * 0.12) {
+          const ang = Math.random() * Math.PI * 2
+          tmp.set(foe.x + Math.sin(ang) * 0.3, H() * (0.3 + Math.random() * 0.5), foe.z + Math.cos(ang) * 0.3)
+          drops.fire(tmp, 14)
+          froth.fire(tmp, 10)
+          gusts.fire(foe.x, foe.z, 2.0 + volleyN * 0.3)
+          ctx.shake(0.08)
+          volleyN++
+        }
+        if (volleyN >= 5) volley = -1
         alive = true
       }
       if (gusts.step(t, dt)) alive = true
@@ -501,138 +598,104 @@ function maruDash(ctx: AvContext): SkillFx {
         if (!p.on) continue
         const live = grow(p, dt, 0.05, (q) => fog.fire(tmp.set(q.base.x, 0.3, q.base.z), 4))
         if (surge(p, dt, 0.2, FACE.tentacle, 0.18, 0.85, 0.35)) {
-          fog.fire(tmp.set(p.base.x, 0.2, p.base.z), 3)
           froth.fire(tmp.set(p.base.x, 0.3, p.base.z), 8)
           drops.fire(tmp.set(p.base.x, 0.3, p.base.z), 6)
-          gusts.fire(p.base.x, p.base.z, 2.0)
+          gusts.fire(p.base.x, p.base.z, 1.8)
         }
         if (p.out === 0 && Math.random() < 0.15) froth.fire(tmp.set(p.base.x, 0.2, p.base.z), 1)
         if (!live) path.hide(p)
         else alive = true
       }
-      for (const p of hits.items) {
-        if (!p.on) continue
-        const live = grow(p, dt, 0.05, (q) => fog.fire(tmp.set(q.base.x, 0.3, q.base.z), 4))
-        // sobe inclinado para trás e chicoteia sobre ele (a onda que quebra)
-        if (surge(p, dt, 0.14, FACE.tentacle, 0.12 + pulse(p.t, 0.16, 0.5, 0.5), 0.85, 0.5)) {
-          drops.fire(tmp.set(p.base.x, 0.3, p.base.z), 10)
-          fog.fire(tmp.set(p.base.x, 0.2, p.base.z), 4)
-          froth.fire(tmp.set(foe.x, H() * 0.4, foe.z), 12)
-          drops.fire(tmp.set(foe.x, H() * 0.6, foe.z), 10)
-          gusts.fire(foe.x, foe.z, 2.4)
-          ctx.shake(0.12)
-        }
-        if (!live) hits.hide(p)
-        else alive = true
-      }
       path.tick(t, 0.8 + 0.25 * Math.sin(t * 7))
-      hits.tick(t, 1.0 + 0.4 * Math.sin(t * 11))
       return alive
     },
     stop() {
       on = false
-      fadeT = volley = -1
+      fadeT = volley = crashT = upT = -1
       gusts.stop()
       path.stop()
-      hits.stop()
       k.stop()
     },
     dispose() {
       path.dispose()
-      hits.dispose()
       k.dispose()
     },
   }
 }
 
 // ─────────────────────────── ESCUDO: Bolha da Maré ───────────────────────────
-// A água gira em roda dela (redemoinho + selo de onda) e quatro conchas-vieira sobem da água DEITADAS para trás e se
-// erguem até fecharem de pé, de frente para fora (na frente e dos lados: a câmera do escudo fica ATRÁS dela); um arco
-// de maré atrás, três búzios orbitam rodando, névoa do mar subindo. Golpe recebido: as runas acendem, as conchas
-// balançam e espirra água.
+// (18/12, matriz: BOLHA esférica de água.) A água gira nos pés dela e uma bolha de água sobe dela e infla até
+// fechar em volta do corpo todo (borda acesa, ondulação correndo na superfície); dentro, quatro conchas-vieira giram
+// em volta dela em alturas diferentes, de frente para fora. Golpe recebido: a bolha amassa e treme, as runas acendem e
+// espirra água; no fim a bolha estoura em borrifo.
 
 function maruShield(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-mru-shield")
   const { scene } = ctx
   const H = () => heightOf(ctx)
   const NS = 4
-  const NG = 3
-  const shells = new Solids(k, URL.shell, NS, "av-mru-hshell", { rim: RIM, rimGain: 0.6, grain: "zp_spark", vein: [1.2, 2.2] })
-  const conchs = new Solids(k, URL.conch, NG, "av-mru-hconch", { rim: DEEP, rimGain: 0.9, grain: "zp_spark", vein: [1.4, 2.6], spiral: true })
-  const guard = k.part(taperArc(scene, "av-mru-guard", 2.1, 2.6, 0.04, 0.65), "ribbon", DEEP, { tex: k.tex("fx_ripple", true), scroll: [-0.8, 0], noise: 0.45, taper: 0.06, gain: 0.85 }, null)
-  const floor = sigilFloor(k, "hfloor", 512, RAMP, "wave")
+  const shells = new Solids(k, URL.shell, NS, "av-mru-hshell", { rim: RIM, rimGain: 0.7, grain: "zp_spark", vein: [1.2, 2.2] })
+  const ball = CreateSphere("av-mru-bubble", { diameter: 1, segments: ctx.tier === "low" ? 16 : 28 }, scene)
+  ball.isPickable = false
+  ball.alwaysSelectAsActiveMesh = true
+  ball.setEnabled(false)
+  const bubble = k.part(ball, "shell", DEEP, { tex: k.tex("fx_ripple", true), scroll: [0.25, -0.5], tile: [3, 2], fresnel: 2.4, noise: 0.4, gain: 0.9 }, null)
   const pool = whirl(k, "hpool")
-  const fog = smoke(k, "fog", 24, 1, FOAM)
-  const drops = spray(k, "spray", 100)
+  const fog = smoke(k, "fog", 20, 1, FOAM)
+  const drops = spray(k, "spray", 140)
   const froth = foam(k, "foam", 80)
   const haze = mist(k, "mist", 60)
   const gusts = new Gusts(k, "av-mru-hgust", RIM, FOAM, 2)
   const at = new Vector3()
   const tmp = new Vector3()
-  // na frente e dos lados (atrás tampariam tudo)
-  const ANG = [0.5, -0.5, 1.4, -1.4]
   let facing = 0
   let t = 0
   let upT = -1
   let endT = -1
   let flash = 0
+  let wob = 0
   let moteT = 0
-
-  const lay = () => {
-    floor.mesh.position.set(at.x, 0.05, at.z)
-    pool.mesh.position.set(at.x, 0.045, at.z)
-    guard.mesh.position.set(at.x - Math.sin(facing) * 0.35, 0.25, at.z - Math.cos(facing) * 0.35)
-    guard.mesh.rotation.set(-Math.PI / 2 + 0.25, facing + Math.PI, 0)
-  }
+  let popped = false
 
   return {
-    ready: Promise.all([shells.ready, conchs.ready]),
+    ready: shells.ready,
     mark(m: AvMark, a: MarkArgs) {
       if (m === "cast") {
         facing = a.facing
         at.copyFrom(a.at)
         upT = 0
         endT = -1
+        popped = false
         shells.items.forEach((p, i) => {
           shells.use(p)
-          p.roll = ANG[i]
-          p.size = H() * (i < 2 ? 0.95 : 1.05)
+          p.yaw = (i / NS) * Math.PI * 2 + 0.4
+          p.size = H() * 0.36
           p.hold = -1
-          p.t = -i * 0.08
+          p.t = -0.2 - i * 0.07
+          p.roll = i % 2 ? -1 : 1
           p.node.scaling.setAll(0.001)
         })
-        conchs.items.forEach((p, i) => {
-          conchs.use(p)
-          p.yaw = (i / NG) * Math.PI * 2
-          p.size = H() * 0.3
-          p.hold = -1
-          p.t = -0.3 - i * 0.08
-          p.node.scaling.setAll(0.001)
-        })
-        guard.mesh.setEnabled(true)
-        floor.mesh.setEnabled(true)
+        bubble.mesh.setEnabled(true)
         pool.mesh.setEnabled(true)
-        lay()
-        fog.fire(tmp.set(at.x, 0.2, at.z), 10)
-        drops.fire(tmp.set(at.x, 0.3, at.z), 20)
+        fog.fire(tmp.set(at.x, 0.2, at.z), 8)
+        drops.fire(tmp.set(at.x, 0.3, at.z), 24)
         froth.fire(tmp.set(at.x, 0.3, at.z), 16)
-        gusts.fire(at.x, at.z, 4.6)
-        ctx.shake(0.14)
+        gusts.fire(at.x, at.z, 4.0)
+        ctx.shake(0.12)
       } else if (m === "hit") {
         flash = 1
-        drops.fire(a.at, 16)
+        wob = 1
+        drops.fire(a.at, 18)
         froth.fire(a.at, 8)
       } else if (m === "end") {
         if (upT < 0 || endT >= 0) return
         endT = 0
-        shells.items.forEach((p, i) => (p.hold = p.t - 0.3 + 1.0 + i * 0.05))
-        conchs.items.forEach((p, i) => (p.hold = p.t - 0.35 + 0.9 + i * 0.05))
+        shells.items.forEach((p, i) => (p.hold = p.t - 0.35 + 0.55 + i * 0.04))
       }
     },
     track(_id: number, p: Vector3) {
       if (upT < 0 || endT >= 0) return
       at.set(p.x, 0, p.z)
-      lay()
     },
     step(dt: number) {
       t += dt
@@ -640,139 +703,131 @@ function maruShield(ctx: AvContext): SkillFx {
       upT += dt
       if (endT >= 0) endT += dt
       flash = Math.max(0, flash - dt * 3)
+      wob = Math.max(0, wob - dt * 2.2)
       moteT -= dt
       let alive = false
-      // conchas: sobem da água deitadas para trás e se erguem até ficarem de pé, de frente para FORA
-      shells.items.forEach((p) => {
+      // a bolha: sobe dos pés inflando, respira; o golpe amassa e ela treme
+      const R = H() * 0.78
+      const inflate = backOut(clamp01(upT / 0.4))
+      const out = endT < 0 ? 0 : clamp01((endT - 0.55) / 0.2)
+      const jig = Math.sin(t * 26) * wob * 0.09
+      const breath = Math.sin(t * 2.6) * 0.02
+      const sx = 2 * R * Math.max(0.02, inflate) * (1 + breath + jig) * (1 + out * 0.25)
+      const sy = 2 * R * 1.08 * Math.max(0.02, inflate) * (1 - breath - jig) * (1 + out * 0.25)
+      ball.scaling.set(sx, sy, sx)
+      ball.position.set(at.x, sy * 0.5 - R * 0.12, at.z)
+      ball.rotation.y += dt * 0.4
+      bubble.m.set(t, clamp01(upT / 0.3), (0.75 + flash * 0.25) * (1 - out), out)
+      if (endT >= 0.55 && !popped) {
+        popped = true
+        tmp.set(at.x, R, at.z)
+        drops.fire(tmp, 50)
+        froth.fire(tmp, 30)
+        haze.fire(tmp, 14)
+        gusts.fire(at.x, at.z, 3.6)
+      }
+      if (out >= 1) bubble.mesh.setEnabled(false)
+      // conchas: giram DENTRO da bolha, em volta dela, de frente para fora
+      shells.items.forEach((p, i) => {
         if (!p.on) return
-        const first = p.t <= 0
-        const live = grow(p, dt, 0.3, (q) => fog.fire(tmp.set(q.node.position.x, 0.4, q.node.position.z), 5))
-        const ang = facing + p.roll
-        const x = at.x + Math.sin(ang) * 1.4
-        const z = at.z + Math.cos(ang) * 1.4
-        if (first && p.t > 0) {
-          drops.fire(tmp.set(x, 0.2, z), 6)
-          froth.fire(tmp.set(x, 0.3, z), 6)
-        }
-        const u = ease(clamp01(p.t / 0.5))
-        p.node.position.set(x, -p.size * 0.45 * (1 - u) + Math.sin(t * 2 + p.seed * 6) * 0.02, z)
-        // deitada para trás (para longe dela) → de pé, levemente aberta para fora
-        p.node.rotation.set(-0.06 + 1.0 * (1 - u), ang, Math.sin(t * 9 + p.seed * 5) * 0.006 * (1 + flash * 6))
-        p.inner.rotation.y = FACE.shell
+        const live = grow(p, dt, 0.3)
+        const ang = p.yaw + upT * (1.6 + flash * 1.5) * p.roll
+        const r = R * 0.72
+        const y = H() * (0.18 + 0.28 * (i % 2) + 0.06 * Math.sin(t * 2 + i)) + jig
+        p.node.position.set(at.x + Math.sin(ang) * r, y, at.z + Math.cos(ang) * r)
+        p.node.rotation.set(-0.1, ang, Math.sin(t * 9 + p.seed * 5) * 0.01 * (1 + flash * 6))
+        p.inner.rotation.y = FACE.shell + Math.PI
         if (!live) shells.hide(p)
         else alive = true
       })
-      // búzios em órbita (alturas alternadas), rodando
-      conchs.items.forEach((p, i) => {
-        if (!p.on) return
-        const live = grow(p, dt, 0.35)
-        const ang = p.yaw + upT * (1.3 + flash)
-        const r = 0.95
-        const y = H() * (0.4 + 0.22 * Math.sin(ang * 2 + i)) + Math.sin(t * 3 + p.seed * 6) * 0.06
-        p.node.position.set(at.x + Math.sin(ang) * r, y, at.z + Math.cos(ang) * r)
-        p.node.rotation.set(0, ang, 0)
-        p.inner.rotation.z += dt * (i % 2 ? -3 : 3) * (1 + flash)
-        if (!live) conchs.hide(p)
-        else alive = true
-      })
-      if (moteT <= 0 && endT < 0.9) {
-        moteT = 0.04
+      if (moteT <= 0 && endT < 0.5) {
+        moteT = 0.05
         const a = Math.random() * Math.PI * 2
-        haze.fire(tmp.set(at.x + Math.sin(a) * 1.5, 0.1, at.z + Math.cos(a) * 1.5), 1)
-        if (Math.random() < 0.35) froth.fire(tmp.set(at.x + Math.sin(a) * 1.4, 0.1, at.z + Math.cos(a) * 1.4), 1)
-        if (Math.random() < 0.25) drops.fire(tmp.set(at.x + Math.sin(a) * 1.3, 0.2, at.z + Math.cos(a) * 1.3), 1)
+        // gotas e bolhas escorrendo na casca
+        if (Math.random() < 0.5) haze.fire(tmp.set(at.x + Math.sin(a) * R * 0.9, 0.2, at.z + Math.cos(a) * R * 0.9), 1)
+        if (Math.random() < 0.3) froth.fire(tmp.set(at.x + Math.sin(a) * R, 0.1, at.z + Math.cos(a) * R), 1)
       }
-      shells.tick(t, 0.7 + flash * 1.2 + 0.2 * Math.sin(t * 5))
-      conchs.tick(t, 1.2 + flash + 0.3 * Math.sin(t * 6))
+      shells.tick(t, 0.8 + flash * 1.2 + 0.2 * Math.sin(t * 5))
       if (gusts.step(t, dt)) alive = true
-      const out = endT < 0 ? 0 : clamp01((endT - 0.9) / 0.6)
-      const u = upT - 0.12
-      guard.m.set(t, clamp01(u), u < 0 ? 0 : 0.8 * (1 - out), out, clamp01(u / 0.35) * 1.05, 1.6)
-      if (out >= 1) guard.mesh.setEnabled(false)
-      floor.mesh.scaling.setAll(H() * 1.8 * (0.3 + 0.7 * ease(clamp01(upT / 0.35))))
-      floor.m.set(t, clamp01(upT / 0.4), (0.6 + flash * 0.2) * (1 - out), out)
-      floor.mesh.rotation.y += dt * 0.6
-      pool.mesh.scaling.setAll(H() * 2.4 * (0.4 + 0.6 * ease(clamp01(upT / 0.3))))
-      pool.mesh.rotation.y -= dt * 1.8
-      pool.m.set(t, clamp01(upT / 0.25), (0.7 + flash * 0.25) * (1 - out), out)
-      if (out >= 1) {
-        floor.mesh.setEnabled(false)
-        pool.mesh.setEnabled(false)
-      }
+      pool.mesh.position.set(at.x, 0.045, at.z)
+      pool.mesh.scaling.setAll(H() * 2.0 * (0.4 + 0.6 * ease(clamp01(upT / 0.3))))
+      pool.mesh.rotation.y -= dt * 2.0
+      pool.m.set(t, clamp01(upT / 0.25), (0.6 + flash * 0.25) * (1 - out), out)
+      if (out >= 1) pool.mesh.setEnabled(false)
       if (out < 1) alive = true
       if (!alive) upT = -1
       return alive
     },
     stop() {
       upT = endT = -1
+      bubble.mesh.setEnabled(false)
       shells.stop()
-      conchs.stop()
       gusts.stop()
       k.stop()
     },
     dispose() {
       shells.dispose()
-      conchs.dispose()
       k.dispose()
     },
   }
 }
 
 // ─────────────────────────── PODER: Maré Centésima ───────────────────────────
-// Padrão aprovado pelo Alex (Brasa/Rochedo/raposas/Morkhan/Aurion/Kragor, 17/12): ergue a mão (RCast) com um selo de
-// onda PEQUENO colado nela, girando, câmera perto sobre o ombro até 0,7 s; a câmera vira para o oponente: a água GIRA
-// embaixo dos pés DELE (redemoinho + selo), seis tentáculos sobem em roda inclinados para trás e se fecham sobre ele
-// como ondas quebrando, o LEVIATÃ sobe do mar atrás dele e, a 1,2 s, dá o bote (a cabeça quebra para a frente como
-// a onda centésima): o TRIDENTE gigante sobe da água bem atrás do adversário numa estocada para cima e afunda;
-// jorros de água explodem nele no ritmo do dano em parcelas; quatro búzios orbitam o leviatã; tela um pouco escura,
-// vento, espuma e névoa.
+// (18/12, matriz "deuses diferentes": o leviatã ATRAVESSA em arco, como baleia.) Ela ergue a mão (RCast) e gotas
+// rodam nela; embaixo do adversário, ANÉIS de água concêntricos nascem largos e se FECHAM para dentro dele (o selo da
+// Maru — sem pentagrama), um atrás do outro. A 0,85 s o mar gira: redemoinho grande nos pés dele, três tentáculos
+// sobem colados e o ENROLAM girando em volta dele. A 1,05 s o leviatã salta do mar de um LADO do alvo, passa em arco
+// POR CIMA dele (de cara para baixo no alto, olhando para ele) e mergulha do outro lado — a onda gigante corre em
+// roda de onde ele caiu. Jorros de água nele no ritmo das parcelas. Câmera alta, de cima, vendo o redemoinho.
 
 const ULT_CAMERA: CamKey[] = [
-  { t: 0, yaw: 68, dist: 2.7, high: 1.15, look: 0.85, lead: 1.0, fov: 0.9 },
-  { t: 0.7, yaw: 74, dist: 2.2, high: 1.1, look: 0.85, lead: 1.1, fov: 0.86 },
-  { t: 1.0, yaw: 32, dist: 7.0, high: 2.2, look: 0.55, lead: 6.2, fov: 1.05 },
-  { t: 2.9, yaw: 40, dist: 7.6, high: 2.5, look: 0.55, lead: 6.2, fov: 1.08 },
+  { t: 0, yaw: 38, dist: 3.0, high: 1.3, look: 0.7, lead: 1.4, fov: 0.95 },
+  { t: 0.6, yaw: 28, dist: 3.4, high: 2.4, look: 0.2, lead: 3.0, fov: 1.0 },
+  { t: 1.0, yaw: 18, dist: 3.4, high: 4.6, look: 0.0, lead: 5.0, fov: 1.12 },
+  { t: 2.9, yaw: 30, dist: 3.8, high: 4.9, look: 0.0, lead: 5.0, fov: 1.12 },
   { t: 3.5, yaw: 0, dist: 3.8, high: 1.0, look: 0.5, lead: 2, fov: 0.92 },
 ]
 
-/** quanto o leviatã nasce atrás do alvo (m); 2,2× (o ídolo 2,5× do Kragor enchia a câmera aberta) */
-const BACK = 3.2
-const NR = 6
+const NC = 3
+const NRING = 3
+/** meia largura do salto do leviatã (m) e a duração do arco (s) */
+const LEAP_R = 3.6
+const LEAP_T = 1.25
 
 function maruUlt(ctx: AvContext): SkillFx {
   const k = new Kit(ctx, "av-mru-ult")
   const { scene, tier } = ctx
   const H = () => heightOf(ctx)
   const levs = new Solids(k, URL.leviathan, 1, "av-mru-lev", { rim: RIM, rimGain: 1.4, grain: "zp_spark", vein: [1.6, 2.8] })
-  const tents = new Solids(k, URL.tentacle, NR, "av-mru-utent", { rim: RIM, rimGain: 0.9, grain: "zp_spark", vein: [1.4, 2.6] })
-  const tridents = new Solids(k, URL.trident, 1, "av-mru-utrid", { rim: RIM, rimGain: 1.2, grain: "zp_spark", vein: [1.6, 2.8] })
-  const conchs = new Solids(k, URL.conch, 4, "av-mru-uconch", { rim: DEEP, rimGain: 1.0, grain: "zp_spark", vein: [1.4, 2.6], spiral: true })
-  const hTex = sigilTex(scene, "av-mru-hsig", tier === "low" ? 256 : 512, "wave")
-  const fTex = sigilTex(scene, "av-mru-fsig", tier === "low" ? 512 : 1024, "wave")
-  k.texs.push(hTex, fTex)
-  const handSigil = k.part(quadMesh(scene, "av-mru-hsigil", 1, true), "radial", RAMP, { tex: hTex, noise: 0.1, gain: 1.4, ring: 0.06 }, null)
-  const floorSigil = k.part(quadMesh(scene, "av-mru-fsigil", 1), "radial", RIM, { tex: fTex, noise: 0.1, gain: 1.0, ring: 0.04 }, null)
+  const tents = new Solids(k, URL.tentacle, NC, "av-mru-utent", { rim: RIM, rimGain: 1.0, grain: "zp_spark", vein: [1.4, 2.6] })
+  const rings = Array.from({ length: NRING }, (_, i) => ({ p: closingRing(k, `uring-${i}`), t: -1 }))
   const pool = whirl(k, "upool")
   const spirals = [0, 1].map((i) => k.part(taperArc(scene, `av-mru-uspiral-${i}`, 2.1 + i * 0.4, 4.2, 0.04, 0.75), "ribbon", i ? DEEP : RAMP, { tex: k.tex("fx_ripple", true), scroll: [-1.2, 0], noise: 0.45, taper: 0.06, gain: 0.85 }, null))
+  const walls = [0, 1].map((i) => ({ p: waveWall(k, `uwall-${i}`), t: -1, x: 0, z: 0, big: 1 }))
   const fog = smoke(k, "fog", 34, 1.3, FOAM)
-  const drops = spray(k, "spray", 180)
+  const drops = spray(k, "spray", 200)
   const glow = k.burst(new Burst(scene, `${k.root.name}-glow`, tier, { tex: k.tex("zp_spark"), cap: 160, from: "#7ee8e0", to: "#053448", size: [0.12, 0.36], life: [0.5, 1.2], speed: [1.5, 5], gravity: -4, up: true, spin: 2, stretch: true }))
-  const hsparks = k.burst(new Burst(scene, `${k.root.name}-hspark`, tier, { tex: k.tex("zp_spark"), cap: 40, from: "#8eeee6", to: "#06303a", size: [0.05, 0.15], life: [0.3, 0.7], speed: [1, 3.5], gravity: 0, spin: 4, stretch: true }))
-  const froth = foam(k, "foam", 220)
+  const hdrops = k.burst(new Burst(scene, `${k.root.name}-hdrop`, tier, { tex: k.tex("zp_spark"), cap: 50, from: "#8eeee6", to: "#06303a", size: [0.05, 0.14], life: [0.3, 0.7], speed: [0.6, 2.2], gravity: -3, spin: 4, stretch: true }))
+  const froth = foam(k, "foam", 240)
   const haze = mist(k, "mist", 80)
   const gusts = new Gusts(k, "av-mru-ugust", RIM, FOAM, 3)
   const hero = new Vector3()
   const at = new Vector3()
   const hand = new Vector3()
+  const cur = new Vector3()
   const tmp = new Vector3()
   let facing = 0
   let t = 0
   let rt = -1
   let boom = false
-  let gust2 = false
-  let lunged = false
+  let leapT = -1
+  let leapUp = false
+  let overDone = false
+  let dived = false
   let dimK = 1
-  let spark = 0
+  let drip = 0
+  let ringNext = 0
+  let ringN = 0
   let puff = 0
   let burstN = 0
 
@@ -783,84 +838,67 @@ function maruUlt(ctx: AvContext): SkillFx {
     return hand
   }
 
+  const wall = (x: number, z: number, big: number) => {
+    const w = walls.find((q) => q.t < 0) ?? walls[0]
+    w.t = 0
+    w.x = x
+    w.z = z
+    w.big = big
+    w.p.mesh.position.set(x, 0, z)
+    w.p.mesh.setEnabled(true)
+  }
+
+  /** onde o leviatã está no arco (s 0..1): de um lado do alvo, por cima dele, ao outro */
+  const sx = () => Math.cos(facing)
+  const sz = () => -Math.sin(facing)
+  const leapAt = (s: number, out: Vector3) => {
+    const sub = H() * 1.1
+    const peak = H() * 1.6
+    const x = -LEAP_R + 2 * LEAP_R * s
+    return out.set(at.x + sx() * x, -sub + (peak + sub) * 4 * s * (1 - s), at.z + sz() * x)
+  }
+
   const fire = () => {
     boom = true
-    const g = levs.take()
-    // atrás do alvo (dentro dele o Brutamontes tampava), de cara para quem lançou
-    g.base.set(at.x + Math.sin(facing) * BACK, 0, at.z + Math.cos(facing) * BACK)
-    g.size = H() * 2.2
-    g.hold = 2.1
-    g.yaw = facing + Math.PI
-    g.node.position.set(g.base.x, -g.size, g.base.z)
-    g.node.scaling.setAll(0.001)
-    // seis tentáculos em roda (o da frente fica de fora: tampava a câmera), subindo um a um
+    // três tentáculos colados nele, que o enrolam girando
     tents.items.forEach((c, i) => {
       tents.use(c)
-      const ang = facing + Math.PI + (i - (NR - 1) / 2) * 0.95
-      c.base.set(at.x + Math.sin(ang) * 1.5, 0, at.z + Math.cos(ang) * 1.5)
-      c.size = H() * (1.3 + (i % 2) * 0.2)
-      c.hold = 2.0 + i * 0.04
-      c.t = -0.05 - i * 0.08
-      c.roll = i % 2 ? -1 : 1
-      // o nó olha para o centro: a quebra deita o topo sobre ele (o mar se fecha)
-      c.yaw = ang + Math.PI
-      c.node.position.set(c.base.x, -c.size, c.base.z)
+      c.yaw = (i / NC) * Math.PI * 2 + facing
+      c.size = H() * (1.25 + (i % 2) * 0.15)
+      c.hold = 2.0 + i * 0.05
+      c.t = -i * 0.07
+      c.roll = 1
+      c.node.position.set(at.x, -c.size, at.z)
       c.node.scaling.setAll(0.001)
     })
-    conchs.items.forEach((r, i) => {
-      conchs.use(r)
-      r.yaw = (i / 4) * Math.PI * 2
-      r.size = H() * 0.32
-      r.hold = 2.3 + i * 0.05
-      r.t = -0.2 - i * 0.06
-      r.roll = i % 2 ? 1 : -1
-      r.node.scaling.setAll(0.001)
-    })
     burstN = 0
+    leapT = 0
+    leapUp = overDone = dived = false
     pool.mesh.setEnabled(true)
     pool.mesh.position.set(at.x, 0.055, at.z)
-    glow.fire(tmp.set(at.x, 0.6, at.z), 40)
-    froth.fire(tmp.set(at.x, 0.3, at.z), 36)
-    drops.fire(tmp.set(at.x, 0.4, at.z), 36)
-    fog.fire(tmp.set(at.x, 0.3, at.z), 14)
-    haze.fire(tmp.set(at.x, 0.5, at.z), 24)
-    gusts.fire(at.x, at.z, 7)
-    ctx.shake(0.42)
-    ctx.hitStop(0.08)
+    glow.fire(tmp.set(at.x, 0.6, at.z), 36)
+    froth.fire(tmp.set(at.x, 0.3, at.z), 30)
+    drops.fire(tmp.set(at.x, 0.4, at.z), 30)
+    fog.fire(tmp.set(at.x, 0.3, at.z), 10)
+    gusts.fire(at.x, at.z, 6)
+    ctx.shake(0.32)
+    ctx.hitStop(0.06)
     for (const s of spirals) s.mesh.setEnabled(true)
   }
 
-  /** o bote do leviatã: o tridente gigante sobe da água bem atrás do adversário numa estocada para cima */
-  const thrust = () => {
-    lunged = true
-    const c = tridents.take()
-    c.base.set(at.x + Math.sin(facing) * 0.9, 0, at.z + Math.cos(facing) * 0.9)
-    c.size = H() * 2.2
-    c.hold = 1.3
-    c.t = 0
-    c.roll = 1
-    c.yaw = facing + Math.PI
-    c.node.position.set(c.base.x, -c.size, c.base.z)
-    c.node.scaling.setAll(0.001)
-  }
-
   return {
-    ready: Promise.all([levs.ready, tents.ready, tridents.ready, conchs.ready]),
+    ready: Promise.all([levs.ready, tents.ready]),
     mark(m: AvMark, a: MarkArgs) {
       if (m === "cast") {
         facing = a.facing
         hero.copyFrom(a.at)
-        // o redemoinho nasce BEM embaixo dos pés do adversário
         if (a.aim) at.set(a.aim.x, 0, a.aim.z)
         else at.set(a.at.x + Math.sin(facing) * 6, 0, a.at.z + Math.cos(facing) * 6)
         rt = 0
         boom = false
-        gust2 = false
-        lunged = false
-        handSigil.mesh.setEnabled(true)
-        handSigil.mesh.position.copyFrom(handNow())
-        floorSigil.mesh.position.set(at.x, 0.06, at.z)
-        floorSigil.mesh.setEnabled(false)
+        leapT = -1
+        ringNext = 0.12
+        ringN = 0
         pool.mesh.setEnabled(false)
         for (const s of spirals) {
           s.mesh.position.set(at.x, 0.1, at.z)
@@ -881,71 +919,153 @@ function maruUlt(ctx: AvContext): SkillFx {
       dimK += (want - dimK) * Math.min(1, dt * (want < 1 ? 6 : 2.5))
       ctx.dim?.(dimK)
       let alive = rt < 4.2
-      if (handSigil.mesh.isEnabled()) {
-        const hu = clamp01(rt / 0.45)
-        const hOut = clamp01((rt - 0.95) / 0.3)
-        handSigil.mesh.position.copyFrom(handNow())
-        handSigil.mesh.rotation.set(0, facing + 0.55, rt * 4.5)
-        // pequeno, do tamanho da cabeça (um pouco maior), colado na mão
-        handSigil.mesh.scaling.setAll(H() * 0.38 * (0.35 + 0.65 * backOut(hu)) * (1 + hOut * 0.3))
-        handSigil.m.set(t, hu, 1 - hOut, hOut * 0.8)
-        spark -= dt
-        if (spark <= 0 && hOut < 1) {
-          spark = 0.04
-          hsparks.fire(hand, 3)
+      // gotas rodando na mão erguida (sem selo: o selo dela é o mar)
+      if (rt < 0.95) {
+        drip -= dt
+        if (drip <= 0) {
+          drip = 0.035
+          const h = handNow()
+          const a = rt * 14
+          hdrops.fire(tmp.set(h.x + Math.cos(a) * 0.18, h.y + Math.sin(a * 0.5) * 0.1, h.z + Math.sin(a) * 0.18), 2)
         }
-        if (hOut >= 1) handSigil.mesh.setEnabled(false)
       }
-      if (rt > 0.85 && rt < 4.2) {
-        if (!floorSigil.mesh.isEnabled()) floorSigil.mesh.setEnabled(true)
+      // os anéis: nascem largos em volta dele e se FECHAM para dentro, um atrás do outro (até 3,0 s)
+      if (rt >= ringNext && rt < 3.0) {
+        const r = rings.find((q) => q.t < 0)
+        if (r) {
+          r.t = 0
+          r.p.mesh.setEnabled(true)
+          r.p.mesh.position.set(at.x, 0.07 + (ringN % 3) * 0.004, at.z)
+          r.p.mesh.rotation.y = Math.random() * 6.28
+        }
+        ringN++
+        ringNext = rt + (boom ? 0.42 : 0.24)
+      }
+      for (const r of rings) {
+        if (r.t < 0) continue
+        r.t += dt
+        const u = clamp01(r.t / 0.7)
+        r.p.mesh.scaling.setAll(H() * (0.35 + 5.4 * (1 - ease(u))))
+        r.p.m.set(t, clamp01(r.t / 0.15), 0.9 * Math.min(1, r.t / 0.15) * (1 - clamp01((u - 0.85) / 0.15)), 0)
+        if (u >= 1) {
+          // fecha nele: espirra para cima
+          drops.fire(tmp.set(at.x, 0.4, at.z), 10)
+          froth.fire(tmp.set(at.x, 0.3, at.z), 6)
+          r.p.mesh.setEnabled(false)
+          r.t = -1
+        }
+        alive = true
+      }
+      if (boom && rt < 4.2) {
         const fu = clamp01((rt - 0.85) / 0.35)
         const out = clamp01((rt - 3.3) / 0.7)
-        floorSigil.mesh.scaling.setAll(H() * 1.35)
-        floorSigil.mesh.rotation.y = -rt * 0.6
-        floorSigil.m.set(t, fu, 0.8 * (1 - out), out)
         if (pool.mesh.isEnabled()) {
-          pool.mesh.scaling.setAll(H() * (1.8 + 2.0 * ease(clamp01((rt - 0.85) / 0.3))))
-          pool.mesh.rotation.y -= dt * 2.4
-          pool.m.set(t, fu, 0.85 * (1 - out), out)
-        }
-        if (out >= 1) {
-          floorSigil.mesh.setEnabled(false)
-          pool.mesh.setEnabled(false)
+          pool.mesh.scaling.setAll(H() * (1.8 + 2.8 * ease(fu)))
+          pool.mesh.rotation.y -= dt * 3.2
+          pool.m.set(t, fu, 0.9 * (1 - out), out)
+          if (out >= 1) pool.mesh.setEnabled(false)
         }
       }
-      // tentáculos: sobem da água inclinados para trás e quebram sobre ele (o mar se fecha)
+      // tentáculos: sobem colados nele e o ENROLAM, girando em volta (o topo deitado para dentro)
       tents.items.forEach((p) => {
         if (!p.on) return
-        const live = grow(p, dt, 0.06, (q) => fog.fire(tmp.set(q.base.x, 0.4, q.base.z), 5))
-        const lean = 0.3 * ease(clamp01((p.t - 0.3) / 0.35)) + pulse(p.t, 0.3, 0.6, 0.2)
-        if (surge(p, dt, 0.3, FACE.tentacle, lean)) {
+        const live = grow(p, dt, 0.06, (q) => fog.fire(tmp.set(q.node.position.x, 0.4, q.node.position.z), 4))
+        const ang = p.yaw + Math.max(0, p.t) * 2.4
+        const r = 0.62
+        p.base.set(at.x + Math.sin(ang) * r, 0, at.z + Math.cos(ang) * r)
+        const nodeYaw = ang + Math.PI + 0.5
+        const saved = p.yaw
+        p.yaw = nodeYaw
+        const first = surge(p, dt, 0.28, FACE.tentacle, 0.42 + 0.08 * Math.sin(p.t * 5 + p.seed * 6), 0.85, 0.3)
+        p.yaw = saved
+        if (first) {
           drops.fire(tmp.set(p.base.x, 0.3, p.base.z), 10)
-          fog.fire(tmp.set(p.base.x, 0.2, p.base.z), 4)
           froth.fire(tmp.set(p.base.x, 0.3, p.base.z), 8)
           ctx.shake(0.06)
         }
         if (!live) tents.hide(p)
         else alive = true
       })
-      // o tridente: sobe numa estocada para cima (passa do chão), segura e afunda de volta
-      for (const p of tridents.items) {
-        if (!p.on) continue
-        const live = grow(p, dt, 0.05, (q) => fog.fire(tmp.set(q.base.x, 0.4, q.base.z), 10))
-        const pop = Math.sin(Math.PI * clamp01((p.t - 0.18) / 0.5)) * p.size * 0.18
-        const first = surge(p, dt, 0.18, FACE.trident, -0.06, 1.0, 0.2)
-        p.node.position.y += pop
-        if (first) {
-          drops.fire(tmp.set(p.base.x, 0.4, p.base.z), 36)
-          fog.fire(tmp.set(p.base.x, 0.2, p.base.z), 10)
-          froth.fire(tmp.set(p.base.x, 0.4, p.base.z), 30)
-          glow.fire(tmp.set(at.x, H() * 0.8, at.z), 40)
-          gusts.fire(p.base.x, p.base.z, 5)
-          ctx.shake(0.38)
-        }
-        if (!live) tridents.hide(p)
-        else alive = true
+      // o leviatã salta de um lado, passa em arco POR CIMA dele e mergulha do outro
+      if (leapT >= 0) {
+        const wait = 0.2
+        leapT += dt
+        const s = (leapT - wait) / LEAP_T
+        const p = levs.items[0]
+        if (s >= 0 && s <= 1.05) {
+          if (!p.on) {
+            levs.use(p)
+            p.size = H() * 2.0
+            p.hold = -1
+          }
+          const dir = Math.atan2(sx(), sz())
+          leapAt(Math.min(1, s), cur)
+          // a tangente do arco: o eixo comprido segue o voo (nariz para cima, deitado no alto, de cabeça para baixo)
+          const dx = 2 * LEAP_R
+          const dy = (H() * 1.6 + H() * 1.1) * 4 * (1 - 2 * Math.min(1, s))
+          const th = Math.atan2(dy, dx)
+          p.node.scaling.setAll(p.size * Math.min(1, s / 0.08 + 0.2))
+          aim(p, cur, dir, Math.PI / 2 - th)
+          p.inner.rotation.y = FACE.leviathan + Math.sin(s * Math.PI) * 0.2
+          if (!leapUp && s > 0.06) {
+            leapUp = true
+            leapAt(0, tmp)
+            const x0 = tmp.x
+            const z0 = tmp.z
+            froth.fire(tmp.set(x0, 0.4, z0), 40)
+            drops.fire(tmp.set(x0, 0.5, z0), 40)
+            haze.fire(tmp.set(x0, 1.0, z0), 16)
+            gusts.fire(x0, z0, 5)
+            wall(x0, z0, 0.6)
+            ctx.shake(0.28)
+          }
+          if (!overDone && s > 0.5) {
+            overDone = true
+            glow.fire(tmp.set(at.x, H() * 1.2, at.z), 40)
+            drops.fire(tmp.set(at.x, H() * 1.6, at.z), 30)
+            haze.fire(tmp.set(at.x, H() * 1.8, at.z), 16)
+            ctx.shake(0.22)
+            ctx.hitStop(0.07)
+          }
+          if (!dived && s > 0.88) {
+            dived = true
+            leapAt(1, tmp)
+            const x1 = tmp.x
+            const z1 = tmp.z
+            froth.fire(tmp.set(x1, 0.4, z1), 50)
+            drops.fire(tmp.set(x1, 0.6, z1), 50)
+            fog.fire(tmp.set(x1, 0.3, z1), 12)
+            haze.fire(tmp.set(x1, 1.2, z1), 20)
+            gusts.fire(x1, z1, 7.5)
+            wall(x1, z1, 1)
+            ctx.shake(0.4)
+          }
+          puff -= dt
+          if (puff <= 0) {
+            puff = 0.03
+            drops.fire(tmp.copyFrom(cur), 2)
+            if (cur.y > 0) haze.fire(tmp.copyFrom(cur), 1)
+          }
+          alive = true
+        } else if (s > 1.05) {
+          if (p.on) levs.hide(p)
+          leapT = -1
+        } else alive = true
       }
-      // jorros de água explodem nele no ritmo das parcelas do dano
+      // as ondas em roda (do salto e do mergulho)
+      for (const w of walls) {
+        if (w.t < 0) continue
+        w.t += dt
+        const u = clamp01(w.t / 1.1)
+        const r = 0.4 + 5.2 * w.big * ease(u)
+        w.p.mesh.scaling.set(r, H() * (1.5 * w.big + 0.2) * (1 - u * 0.8), r)
+        w.p.m.set(t, 1, 0.8 * (1 - u), u * 0.6)
+        if (u >= 1) {
+          w.p.mesh.setEnabled(false)
+          w.t = -1
+        } else alive = true
+      }
+      // jorros de água nele no ritmo das parcelas do dano
       if (boom) {
         const u = rt - 0.85
         while (burstN < 10 && u >= 0.55 + burstN * 0.17) {
@@ -958,73 +1078,19 @@ function maruUlt(ctx: AvContext): SkillFx {
           ctx.shake(0.06)
           burstN++
         }
-      }
-      // o leviatã: sobe do mar atrás do alvo e, a 1,2 s, dá o bote (a cabeça quebra para a frente) — o tridente sobe
-      for (const p of levs.items) {
-        if (!p.on) continue
-        const live = grow(p, dt, 0.5, (q) => {
-          glow.fire(tmp.set(q.base.x, 1, q.base.z), 30)
-          fog.fire(tmp.set(q.base.x, 0.3, q.base.z), 8)
-          froth.fire(tmp.set(q.base.x, 0.4, q.base.z), 20)
-        })
-        const sway = Math.sin(Math.max(0, p.t - 0.7) * 1.4) * 0.08 * ease(clamp01((p.t - 0.7) / 0.4))
-        const lean = pulse(p.t, 1.1, 0.8, 0.3)
-        surge(p, dt, 0.7, FACE.leviathan, lean, 0.9, 0.35)
-        p.node.rotation.y += sway * 0.5
-        p.node.rotation.z = sway * 0.2
-        const mx = p.base.x + Math.sin(p.yaw) * p.size * 0.3
-        const mz = p.base.z + Math.cos(p.yaw) * p.size * 0.3
-        puff -= dt
-        if (puff <= 0 && p.out === 0 && p.t > 0.4) {
-          puff = 0.05
-          froth.fire(tmp.set(p.base.x + (Math.random() - 0.5) * p.size * 0.8, 0.2, p.base.z + (Math.random() - 0.5) * p.size * 0.4), 1)
-          if (Math.random() < 0.3) haze.fire(tmp.set(p.base.x + (Math.random() - 0.5) * p.size, p.size * 0.8, p.base.z), 1)
-        }
-        if (!lunged && p.t > 1.2) {
-          thrust()
-          glow.fire(tmp.set(mx, p.size * 0.6, mz), 40)
-          drops.fire(tmp.set(mx, p.size * 0.55, mz), 30)
-          haze.fire(tmp.set(p.base.x, p.size * 0.9, p.base.z), 20)
-        }
-        if (!live) levs.hide(p)
-        else alive = true
-      }
-      // búzios: orbitam o leviatã em alturas diferentes, rodando
-      conchs.items.forEach((p, i) => {
-        if (!p.on) return
-        const live = grow(p, dt, 0.35)
-        const cx = at.x + Math.sin(facing) * BACK
-        const cz = at.z + Math.cos(facing) * BACK
-        const ang = p.yaw + (rt - 0.85) * 1.3 * p.roll
-        const r = H() * 1.4
-        p.node.position.set(cx + Math.sin(ang) * r, H() * (0.6 + (i % 2) * 0.6) + Math.sin(t * 2.5 + p.seed * 6) * 0.12, cz + Math.cos(ang) * r)
-        p.node.rotation.set(0, ang, 0)
-        p.inner.rotation.z += dt * 4 * p.roll
-        if (!live) conchs.hide(p)
-        else alive = true
-      })
-      if (boom) {
-        const u = rt - 0.85
         const sOut = clamp01((u - 1.9) / 0.8)
         spirals.forEach((s, i) => {
           const v = u - i * 0.08
-          s.mesh.position.y = 0.2 + Math.min(1, Math.max(0, v) / 0.6) * (1.2 + i * 0.8)
-          s.mesh.rotation.set(0.2 * (i ? -1 : 1), facing + v * (i ? -2.4 : 2.8), 0)
+          s.mesh.position.y = 0.12 + i * 0.05
+          s.mesh.rotation.set(0, facing - v * (i ? 3.4 : 4.2), 0)
+          s.mesh.scaling.setAll(1 - 0.35 * clamp01(v / 2))
           s.m.set(t, clamp01(v), v < 0 ? 0 : 0.8 * (1 - sOut), sOut, clamp01(v / 0.25) * 1.05, 1.6)
           if (sOut >= 1) s.mesh.setEnabled(false)
         })
       }
-      if (boom && !gust2 && rt > 1.9) {
-        gust2 = true
-        gusts.fire(at.x, at.z, 6)
-        fog.fire(tmp.set(at.x, 0.3, at.z), 12)
-        haze.fire(tmp.set(at.x, 1.0, at.z), 16)
-      }
       if (gusts.step(t, dt)) alive = true
       levs.tick(t, 1.4 + 0.4 * Math.sin(t * 5))
       tents.tick(t, 0.9 + 0.3 * (0.5 + 0.5 * Math.sin(t * 6)))
-      tridents.tick(t, 1.1 + 0.3 * Math.sin(t * 8))
-      conchs.tick(t, 1.2 + 0.4 * Math.sin(t * 7))
       if (!alive && dimK > 0.995) {
         ctx.dim?.(1)
         rt = -1
@@ -1035,20 +1101,19 @@ function maruUlt(ctx: AvContext): SkillFx {
     stop() {
       if (rt >= 0) ctx.dim?.(1)
       rt = -1
+      leapT = -1
       dimK = 1
       pool.mesh.setEnabled(false)
+      for (const r of rings) r.t = -1
+      for (const w of walls) w.t = -1
       levs.stop()
       tents.stop()
-      tridents.stop()
-      conchs.stop()
       gusts.stop()
       k.stop()
     },
     dispose() {
       levs.dispose()
       tents.dispose()
-      tridents.dispose()
-      conchs.dispose()
       k.dispose()
     },
   }
