@@ -18,7 +18,7 @@
 // desatualizada (status "stale"), nunca um mapa diferente do dos outros.
 
 import { Client, type Room } from "@colyseus/sdk"
-import { getPublicBackendUrl } from "@/lib/backend-public"
+import { gameWsEndpoint } from "@/features/meu-mundo/game-server"
 import type { BodyId, PaintSession } from "../../types"
 import { PaintMatch, capsuleRespawn, type BossAct, type MatchEvent, type PaintPose } from "../sim/match"
 import { resolveShot, type NewBlob } from "../sim/paint"
@@ -185,7 +185,7 @@ export class NetPort implements PaintPort {
   private async connect(session: PaintSession) {
     if (this.disposed) return
     this.setStatus(this.attempt === 0 ? "connecting" : "reconnecting")
-    const client = new Client(getPublicBackendUrl().replace(/^http/, "ws") + session.multiplayer.wsPath)
+    const client = new Client(gameWsEndpoint(session.multiplayer))
     let room: Room<unknown, SState>
     try {
       room = (await client.consumeSeatReservation(session.multiplayer.reservation as never)) as unknown as Room<unknown, SState>

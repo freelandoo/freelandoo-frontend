@@ -6,7 +6,7 @@ import type { FeedPost } from "@/lib/types/portfolio-feed"
 
 export type AdTier = "cidade" | "regiao" | "estado" | "brasil"
 export type AdObjective = "views" | "profile" | "whatsapp"
-export type AdStatus = "pending_payment" | "active" | "paused" | "completed" | "canceled" | "expired" | "refunded" | "rejected"
+export type AdStatus = "draft" | "pending_payment" | "active" | "paused" | "completed" | "canceled" | "expired" | "refunded" | "rejected"
 
 export interface AdCampaign {
   id_campaign: string
@@ -52,6 +52,55 @@ export interface AdEstimate {
   per_day: number
   place: { city_name: string | null; uf: string | null; region_name: string | null }
   saturated: boolean
+}
+
+// Carteira em R$ (mig 742, back B4). `state` vem em maiúsculas.
+export type WalletCampaignState = "DRAFT" | "ACTIVE" | "PAUSED" | "COMPLETED" | "CANCELED"
+
+export interface WalletCampaign {
+  id_campaign: string
+  post_id: string
+  state: WalletCampaignState
+  objective: AdObjective
+  tier: AdTier
+  budget_cents: number
+  spent_cents: number
+  remaining_cents: number
+  impressions: number
+  goal_impressions: number
+  days: number
+  start_at: string | null
+  end_at: string | null
+  paused_at: string | null
+  paused_reason: "owner" | "no_balance" | string | null
+  ended_reason: string | null
+}
+
+export interface WalletTx {
+  id_tx: string | number
+  kind: "TOPUP" | "SPEND" | "REFUND" | "REFUND_REVERT" | "PROVIDER_REFUND" | string
+  amount_cents: number
+  balance_after: number
+  id_campaign: string | null
+  created_at: string
+}
+
+export interface WalletSummary {
+  balance_cents: number
+  refundable_cents: number
+  min_topup_cents: number
+  max_topup_cents: number
+  spent_cents: number
+  transactions: WalletTx[]
+  topups: { id_topup: string; amount_cents: number; status: "PENDING" | "PAID" | string; refunded_cents: number; created_at: string; paid_at: string | null }[]
+  campaigns: WalletCampaign[]
+}
+
+export interface WalletRefundResult {
+  refunded_cents: number
+  failed_cents: number
+  not_refundable_cents: number
+  balance_cents: number
 }
 
 export class AdsError extends Error {

@@ -26,7 +26,7 @@ import type { CharacterSummary, CharactersResult, FragmentOffer } from "../../ty
 /** Dias treinados (03/12/2026): o servidor manda; resposta antiga sem o campo = 0. */
 const trained = (c: CharacterSummary) => c.trainedDays ?? 0
 const canMix = (c: CharacterSummary) => trained(c) >= FUSION.MIN_DAYS
-import { FUSION, MIX_GRADE, mixGrade, mixInherit, mixOutlook, mixPercent, mixSpecies, type MixGrade } from "../../characters/rules"
+import { CHAR_RANK_PCT, FUSION, MIX_GRADE, mixGrade, mixInherit, mixOutlook, mixPercent, mixSpecies, type MixGrade } from "../../characters/rules"
 import { speciesName } from "../../characters/names"
 import { temperLabel, type Temper } from "../../soul"
 import { CharacterStage } from "../../engine/character-stage"
@@ -37,6 +37,9 @@ import { EVO, archivo, teko } from "../status/evo-skin"
 import { MM } from "../hud/tokens"
 import { CertificateDoc } from "../status/certificate-doc"
 import { ICE, portraitOfSpecies, type CryoMode } from "./lab-panel"
+import { WaxSeal, charRankLabel } from "../kit/rank-seal"
+import { RANK } from "../kit/aether-tokens"
+import { toCharRank } from "../../characters/life-rank"
 
 type Tr = (key: string, fallback: string) => string
 type View = "freezer" | "mix" | "summon"
@@ -59,7 +62,8 @@ const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? 
 const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
 
 /** O resultado (mistura ou despertar) que o modal mostra. */
-type Outcome = { kind: "mix" | "summon"; id: string; inherited?: Record<string, number> }
+/** CLASSE (10/12/2026): a revelação — a classe que nasceu e, na mistura, a base (maior dos pais) e se subiu. */
+type Outcome = { kind: "mix" | "summon"; id: string; inherited?: Record<string, number>; rank?: { id: string; base?: string; up?: boolean } | null }
 /** O que está na tela de espera: o filme da mistura ou a animação de despertar. */
 type Show = { kind: "mix"; a: CharacterSummary; b: CharacterSummary } | { kind: "summon"; species: string }
 
@@ -269,7 +273,7 @@ export default function CryoStage({ t, initial = "cryo", onClose }: { t: Tr; ini
       setShow(null)
       return say(r.ok ? t("cryMixFailed", "A mistura não aconteceu. Tente de novo.") : r.error)
     }
-    arrived(r.data, { kind: "mix", id: r.data.fused.child, inherited: r.data.fused.inherited })
+    arrived(r.data, { kind: "mix", id: r.data.fused.child, inherited: r.data.fused.inherited, rank: r.data.fused.rank ?? null })
   }
 
   const summon = async (o: FragmentOffer) => {
@@ -290,7 +294,7 @@ export default function CryoStage({ t, initial = "cryo", onClose }: { t: Tr; ini
       setData(r.data)
       return
     }
-    arrived(r.data, { kind: "summon", id })
+    arrived(r.data, { kind: "summon", id, rank: r.data.summoned?.rank ? { id: r.data.summoned.rank } : null })
   }
 
   const status = (c: CharacterSummary) =>
@@ -931,6 +935,8 @@ function ResultModal({ t, c, outcome, onDone }: { t: Tr; c: CharacterSummary; ou
     }
   }, [c.body])
   const inherited = outcome.inherited
+  const rk = toCharRank(outcome.rank?.id ?? c.rank)
+  const rkBase = toCharRank(outcome.rank?.base)
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/70 p-3">
       <div
@@ -952,6 +958,28 @@ function ResultModal({ t, c, outcome, onDone }: { t: Tr; c: CharacterSummary; ou
           <div className="mt-1 text-[12.5px]" style={{ color: EVO.mudo }}>
             {[speciesName(c.species, t), c.sex === "f" ? t("chFemale", "fêmea") : t("chMale", "macho"), c.serialText, c.adult ? t("chAdult", "Adulto") : t("chYoung", "Jovem")].filter(Boolean).join(" · ")}
           </div>
+          {rk && (
+            // CLASSE (10/12/2026): o lacre carimba depois que o corpo aparece (sem movimento quando reduzido)
+            <div className="mt-3 flex items-center gap-3 p-2" style={{ background: "rgba(0,0,0,.28)", border: `1px solid ${RANK[rk].color}`, borderRadius: 6 }}>
+              <style>{`@keyframes mmWaxStamp{0%{opacity:0;transform:scale(1.7) rotate(-14deg)}70%{opacity:1;transform:scale(.94) rotate(3deg)}100%{opacity:1;transform:scale(1) rotate(0)}}@media (prefers-reduced-motion:reduce){.mm-wax-stamp{animation:none!important;opacity:1!important}}`}</style>
+              <span className="mm-wax-stamp shrink-0" style={{ opacity: 0, animation: "mmWaxStamp 520ms cubic-bezier(.2,.9,.3,1.2) 900ms forwards" }}>
+                <WaxSeal rank={rk} t={t} size={64} />
+              </span>
+              <div className="min-w-0">
+                <div className="text-[10.5px] font-bold uppercase tracking-[0.14em]" style={{ color: EVO.mudo }}>
+                  {t("cryRankTitle", "Classe de nascença")}
+                </div>
+                <div className={`${teko.className} text-[28px] uppercase leading-none`} style={{ color: RANK[rk].color }}>
+                  {charRankLabel(rk, t)}
+                </div>
+                <div className="text-[12px]" style={{ color: EVO.mudo }}>
+                  {outcome.rank?.up && rkBase
+                    ? t("cryRankUp", "Subiu de {b} na mistura!").replace("{b}", charRankLabel(rkBase, t))
+                    : t("cryRankBonus", "+{p}% nos atributos").replace("{p}", String(CHAR_RANK_PCT[rk]))}
+                </div>
+              </div>
+            </div>
+          )}
           <div className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
             <div className="p-2" style={{ background: "rgba(0,0,0,.28)", border: `1px solid ${ICE.line}`, borderRadius: 6 }}>
               <div className="text-[10.5px] font-bold uppercase tracking-[0.14em]" style={{ color: EVO.mudo }}>

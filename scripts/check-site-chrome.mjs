@@ -152,7 +152,7 @@ const contact = (whatsapp = WA) => ({
 /** Home com contato; duas sub-páginas SEM contato — é o caso que quebrava. */
 function doc() {
   return {
-    siteName: "Ricardo",
+    siteName: "Marcos",
     tagline: "t",
     theme: { primary: "#111111" },
     textStyles: {},

@@ -1,0 +1,176 @@
+{
+ "month": 7,
+ "model_version": "2027.2",
+ "sector": "saude",
+ "building": "hospital",
+ "level": 2,
+ "status": "saturado",
+ "metrics": [
+  {
+   "key": "sau.disponibilidade",
+   "label": "Leitos SUS por mil habitantes",
+   "unit": "leitos/mil",
+   "value": 1.1,
+   "start": 1,
+   "origin": "simulado",
+   "color": "red",
+   "direction": "higher",
+   "rule": {
+    "green": 2.5,
+    "yellow": 1.5
+   },
+   "period": 2024,
+   "source": "CNES/DataSUS"
+  },
+  {
+   "key": "sau.atencao_basica",
+   "label": "Cobertura da atenção básica",
+   "unit": "%",
+   "value": 61.2,
+   "start": 62.6,
+   "origin": "simulado",
+   "color": "yellow",
+   "direction": "higher",
+   "rule": {
+    "green": 80,
+    "yellow": 60
+   },
+   "period": 2024,
+   "source": "e-Gestor AB"
+  },
+  {
+   "key": "sau.internacoes_evitaveis",
+   "label": "Internações por causas evitáveis",
+   "unit": "%",
+   "value": 31.4,
+   "start": 30.799999999999997,
+   "origin": "simulado",
+   "color": "red",
+   "direction": "lower",
+   "rule": {
+    "green": 20,
+    "yellow": 30
+   },
+   "period": 2023,
+   "source": "SIH/DataSUS"
+  },
+  {
+   "key": "sau.mortalidade_infantil",
+   "label": "Mortalidade infantil",
+   "unit": "por mil",
+   "value": 13.8,
+   "start": 14.100000000000001,
+   "origin": "simulado",
+   "color": "yellow",
+   "direction": "lower",
+   "rule": {
+    "green": 10,
+    "yellow": 15
+   },
+   "period": 2023,
+   "source": "SIM/SINASC"
+  }
+ ],
+ "capacity": {
+  "beds": 24,
+  "beds_per_1000": 1.1,
+  "origin": "CNES",
+  "aps_coverage_pct": 61.2,
+  "aps_people": 13400,
+  "factor": 0.62
+ },
+ "demand": {
+  "admissions_year": 1210,
+  "admissions_origin": "SIH",
+  "avg_stay_days": 5,
+  "beds_needed": 17,
+  "occupancy": 1.18,
+  "target_occupancy": 0.85,
+  "origin": "simulado"
+ },
+ "budget": {
+  "share_pct": 19.4,
+  "floor_pct": 15,
+  "monthly_cents": 392000000,
+  "base_estimated": false
+ },
+ "actions": [
+  {
+   "key": "contratar_medicos",
+   "label": "Contratar médicos e enfermagem",
+   "cost_initial_cents": 2190000,
+   "cost_recurring_cents": 4380000,
+   "setup_months": 1,
+   "lag_months": 2,
+   "effects": [],
+   "requires_law": true,
+   "active": false,
+   "since_month": null
+  },
+  {
+   "key": "abastecimento",
+   "label": "Garantir remédios e insumos",
+   "cost_initial_cents": 0,
+   "cost_recurring_cents": 2190000,
+   "setup_months": 1,
+   "lag_months": 1,
+   "effects": [],
+   "requires_law": false,
+   "active": true,
+   "since_month": 4
+  },
+  {
+   "key": "gestao_leitos",
+   "label": "Regulação e gestão de leitos",
+   "cost_initial_cents": 4380000,
+   "cost_recurring_cents": 657000,
+   "setup_months": 2,
+   "lag_months": 2,
+   "effects": [],
+   "requires_law": false,
+   "active": false,
+   "since_month": null
+  },
+  {
+   "key": "manutencao",
+   "label": "Manutenção de equipamentos e leitos parados",
+   "cost_initial_cents": 6570000,
+   "cost_recurring_cents": 1095000,
+   "setup_months": 3,
+   "lag_months": 3,
+   "effects": [],
+   "requires_law": false,
+   "active": false,
+   "since_month": null
+  },
+  {
+   "key": "ampliar_leitos",
+   "label": "Ampliar a ala de internação",
+   "cost_initial_cents": 175200000,
+   "cost_recurring_cents": 2628000,
+   "setup_months": 18,
+   "lag_months": 18,
+   "effects": [],
+   "requires_law": true,
+   "active": false,
+   "since_month": null
+  }
+ ],
+ "actions_available": true,
+ "alerts": [
+  {
+   "id": "saude.leitos_lotados",
+   "severity": "critico",
+   "title": "Leitos lotados",
+   "cause": "Demanda em 118% da capacidade",
+   "deadline_month": null
+  },
+  {
+   "id": "saude.atencao_basica",
+   "severity": "aviso",
+   "title": "Atenção básica baixa",
+   "cause": "Cobertura de 61,2%",
+   "deadline_month": null
+  }
+ ]
+}

@@ -17,37 +17,60 @@
 //               os fragmentos dos outros personagens (historia/v2/01-mitologia-base.md).
 //   3. "you"   — "Agora coloque o seu nome": o personagem vai te chamar por ele (POST /life/nickname).
 //   4. "end"   — a última fala dela e "Levantar" entra no jogo.
-// Sem fundo por enquanto (Alex, 02/12: "deixa sem fundo pra fazermos depois"): só o escuro.
+// 18/12 (Alex, pela referência MMORPG): o passo "pick" virou a TELA DE CRIAÇÃO DE PERSONAGEM (clan-create.tsx:
+// painel de configuração, personagem grande no centro, a classe e o nome à direita; abas no celular em pé).
+// Os cards grandes de antes (clan-cards.tsx) saíram; a espécie começa sorteada e troca no painel.
+// Fundo (18/12, Alex): o último plano da intro grande, que toca logo antes desta tela na 1ª vez.
 // Aparelho fraco (data-mm-fx="low") ou sem WebGL: o retrato no lugar do palco.
 // Recarregou no meio: o page.tsx abre a tela dos apelidos (nickname-choice), que já vem com o
 // nome do personagem preenchido.
 // Texto: ui/talk/npc-text.json (falas da Nívea) + scripts/i18n-mm-escolha-personagem-merge.js.
 
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { getToken } from "@/lib/auth"
 import { MM } from "../hud/tokens"
 import { LanguageButton } from "../hud/language-item"
 import { PORTRAIT } from "../portraits"
-import { CLANS, YOUNG_BODY, type Clan, type Sex } from "../../classes"
+import { CLANS, type Clan, type Sex } from "../../classes"
 import { postClanChoose, postLifeNickname, postLifePetName } from "../../data"
 import { linesOfClan } from "../../characters/rules"
-import { type LineFamily, type LineSpecies, LINE_FAMILY_PT, LINE_HINT_PT, lineFamilyOf } from "../../clan-lines"
-import type { CharacterStage } from "../../engine/character-stage"
+import { type LineFamily, type LineSpecies, lineFamilyOf } from "../../clan-lines"
+import type { CharacterStage, StageFrame } from "../../engine/character-stage"
 import type { BodyId } from "../../types"
 import { choiceBody, lineOf } from "./choice-body"
-import AdminAgePick, { type AdminStage, useMmAdmin } from "./admin-age-pick"
-import { BACKDROP, StageBackdrop } from "../kit/stage-backdrop"
-import ClanCards from "./clan-cards"
+import { type AdminStage, useMmAdmin } from "./admin-age-pick"
+import ClanCreate, { CLAN_GLOW, type StageHole } from "./clan-create"
+import cc from "./clan-create.module.css"
 import TEXT from "../talk/npc-text.json"
 
-const ACCENT: Record<Clan, string> = { raposa: "#FF7A1F", vampiro: "#E0213B" }
+const ACCENT = CLAN_GLOW
 const PT: Record<string, string[]> = TEXT
 type T = (k: string, f: string) => string
 type Step = "pick" | "story" | "you" | "end"
 
-/** Pés no meio, um pouco acima da metade de baixo (o nome fica embaixo dele). */
-const FRAME = { feetX: 0.5, feetY: 0.73, figure: 0.4, still: true, face: Math.PI - 0.2 }
+/** Pés no meio, um pouco acima da metade de baixo (o nome fica embaixo dele): a conversa com a Nívea. */
+const FRAME: StageFrame = {
+  feetX: 0.5,
+  feetY: 0.73,
+  figure: 0.4,
+  still: true,
+  face: Math.PI - 0.2,
+}
+/** Quanto da altura do buraco o corpo ocupa (o resto: folga do cabelo/orelhas em cima). */
+const FILL = 0.9
+
+/** Na criação: os pés no fundo do buraco que a tela mediu (clan-create), o corpo do tamanho dele. */
+function holeFrame(r: StageHole): StageFrame {
+  const W = window.innerWidth || 1
+  const H = window.innerHeight || 1
+  return {
+    ...FRAME,
+    feetX: (r.x + r.w / 2) / W,
+    feetY: (r.y + r.h) / H,
+    figure: (Math.min(r.h, r.w * 2.2) * FILL) / H,
+  }
+}
 
 /** A explicação da Nívea, na ordem (a 6ª muda pela classe). */
 const storyOf = (c: Clan) => [
@@ -71,11 +94,15 @@ function lowTier() {
   return typeof document !== "undefined" && document.documentElement.getAttribute("data-mm-fx") === "low"
 }
 
-export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
+/** o último plano da intro grande (public/meu-mundo/abertura, 2:12,5 do filme) */
+const INTRO_END = "/meu-mundo/abertura/intro-v2d-escolha.webp"
+
+export default function ClanChoice({ onChosen, onBack }: { onChosen: () => void; onBack?: () => void }) {
   const t = useTranslations("MeuMundo") as T
   const tx = (k: string) => t(k, PT[k]?.[0] ?? k)
   const [step, setStep] = useState<Step>("pick")
-  const [clan, setClan] = useState<Clan | null>(null)
+  // a espécie começa sorteada (nenhum lado na frente); troca no painel
+  const [clan, setClan] = useState<Clan | null>(() => CLANS[Math.floor(Math.random() * CLANS.length)])
   const [sex, setSex] = useState<Sex>("m")
   // 05/12: a linha de corpo (null = Clássico); trocar de classe volta ao Clássico.
   // 07/12: a FAMÍLIA (Brasa, Rochedo…) + o sexo dão a linha; igual ao Clássico.
@@ -91,15 +118,26 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [flat, setFlat] = useState(false)
+  const [still, setStill] = useState(false)
+  // onde o personagem cabe na tela de criação (medido por clan-create)
+  const [hole, setHole] = useState<StageHole | null>(null)
+  const onHole = useCallback((r: StageHole) => setHole((o) => (o && o.x === r.x && o.y === r.y && o.w === r.w && o.h === r.h ? o : r)), [])
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const stageRef = useRef<CharacterStage | null>(null)
+  // o enquadramento de agora: na criação, o buraco medido; na conversa, o de sempre
+  const frame = step === "pick" && hole ? holeFrame(hole) : FRAME
+  const frameRef = useRef<StageFrame>(frame)
+  frameRef.current = frame
+  const frameKey = `${frame.feetX.toFixed(4)}:${frame.feetY.toFixed(4)}:${frame.figure.toFixed(4)}`
+  useEffect(() => {
+    stageRef.current?.reframe(frameRef.current)
+  }, [frameKey])
   // o que o palco mostrou por último (só a fase mudou = transforma no lugar, sem entrada)
   const shownRef = useRef<string>("")
 
-  const title: Record<Clan, string> = { raposa: t("clanFox", "Raposa"), vampiro: t("clanVampire", "Vampiro") }
-  const what: Record<Clan, string> = {
-    raposa: t("clanFoxLine", "Magia com o cajado: golpes de longe e em área."),
-    vampiro: t("clanVampireLine", "Espada na mão: golpes rápidos de perto."),
+  const title: Record<Clan, string> = {
+    raposa: t("clanFox", "Raposa"),
+    vampiro: t("clanVampire", "Vampiro"),
   }
   const lines = clan ? (linesOfClan(clan) as LineSpecies[]) : []
   const families = [...new Set(lines.map(lineFamilyOf))]
@@ -109,6 +147,7 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
 
   // o palco 3D (motor próprio; sair da tela descarta tudo)
   useEffect(() => {
+    setStill(lowTier() || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
     if (lowTier()) return setFlat(true)
     const canvas = canvasRef.current
     if (!canvas) return
@@ -118,7 +157,7 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
       .then(({ CharacterStage }) => {
         if (!alive) return
         const reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-        stage = new CharacterStage(canvas, reduced, FRAME)
+        stage = new CharacterStage(canvas, reduced, frameRef.current)
         stageRef.current = stage
       })
       .catch(() => alive && setFlat(true))
@@ -134,23 +173,40 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
   useEffect(() => {
     if (!clan || !body) return
     const who = `${clan}:${family ?? ""}:${sex}`
-    const morph = shownRef.current === who
-    shownRef.current = who
     let tries = 0
+    let dead = false
+    let timer = 0
     const show = () => {
+      if (dead) return
       const s = stageRef.current
       if (s) {
+        // decide aqui (o palco pronto): a espécie já vem escolhida na montagem e o efeito pode rodar 2x
+        const morph = shownRef.current === who
+        shownRef.current = who
         // o outro estágio do mesmo personagem já baixado: segurar troca na hora
         if (!morph) s.preload([choiceBody(clan, family, sex, !held)])
         return void s
-          .show({ body, holo: false, color: ACCENT[clan], accent: "#FFFFFF", look: "" }, morph)
+          .show(
+            {
+              body,
+              holo: false,
+              color: ACCENT[clan],
+              accent: "#FFFFFF",
+              look: "",
+            },
+            morph,
+          )
           .then(() => morph && s.flash(ACCENT[clan]))
           .catch(() => setFlat(true))
       }
       // o motor ainda está carregando: tenta de novo em seguida
-      if (++tries < 40) window.setTimeout(show, 100)
+      if (++tries < 40) timer = window.setTimeout(show, 100)
     }
     show()
+    return () => {
+      dead = true
+      window.clearTimeout(timer)
+    }
   }, [clan, family, sex, held, body])
 
   const story = clan ? storyOf(clan) : []
@@ -188,329 +244,273 @@ export default function ClanChoice({ onChosen }: { onChosen: () => void }) {
   const petShown = pet.replace(/\s+/g, " ").trim()
 
   return (
-    <div
-      className="fixed inset-0 overflow-hidden"
-      style={{
-        // a arte do lado escolhido (Raposa de dia, Vampiro sob a lua de sangue) por baixo do palco
-        background: "#0A0C10",
-        color: MM.text,
-      }}
-    >
-      <StageBackdrop
-        ids={[BACKDROP.clanNone, BACKDROP.clanRaposa, BACKDROP.clanVampiro]}
-        active={clan === "raposa" ? BACKDROP.clanRaposa : clan === "vampiro" ? BACKDROP.clanVampiro : BACKDROP.clanNone}
-        position="50% 70%"
-        shade={0.42}
-        topShade={0.7}
+    <div className="fixed inset-0 overflow-hidden" style={{ background: "#0A0C10", color: MM.text }}>
+      {/* 18/12 (Alex): o fundo é o ÚLTIMO PLANO da intro grande (a Bruxa-raposa e o Vampiro diante do deus):
+          a intro acaba e a escolha continua na mesma cena (ui/opening/intro-film.tsx) */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- quadro do filme, uma imagem só */}
+      <img src={INTRO_END} alt="" aria-hidden draggable={false} className="pointer-events-none absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 45%" }} />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            step === "pick"
+              ? "radial-gradient(60% 70% at 50% 55%, rgba(5,3,12,0.05), rgba(5,3,12,0.45) 75%), linear-gradient(180deg, rgba(5,3,12,0.55) 0%, rgba(5,3,12,0.15) 30%, rgba(5,3,12,0.25) 70%, rgba(5,3,12,0.7) 100%)"
+              : "linear-gradient(180deg, rgba(5,3,12,0.7) 0%, rgba(5,3,12,0.35) 30%, rgba(5,3,12,0.42) 70%, rgba(5,3,12,0.75) 100%)",
+        }}
       />
+      {/* o círculo mágico sob os pés (por baixo do palco; o anel 3D do palco acende por cima) */}
+      {step === "pick" && hole && clan && <MagicCircle hole={hole} clan={clan} />}
       {/* o palco: o personagem de pé, girando quando se arrasta */}
       {flat ? (
         body && (
           // eslint-disable-next-line @next/next/no-img-element -- retrato local (aparelho fraco / sem WebGL)
-          <img src={PORTRAIT[body]} alt={clan ? title[clan] : ""} draggable={false} className="pointer-events-none absolute left-1/2 top-[18%] h-[52%] -translate-x-1/2 object-contain object-bottom" />
+          <img
+            src={PORTRAIT[body]}
+            alt={clan ? title[clan] : ""}
+            draggable={false}
+            className="pointer-events-none absolute object-contain object-bottom"
+            style={
+              step === "pick" && hole
+                ? {
+                    left: hole.x,
+                    top: hole.y + hole.h * 0.1,
+                    width: hole.w,
+                    height: hole.h * 0.9,
+                  }
+                : {
+                    left: "50%",
+                    top: "18%",
+                    height: "52%",
+                    transform: "translateX(-50%)",
+                  }
+            }
+          />
         )
       ) : (
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" style={{ cursor: clan ? "grab" : "default" }} aria-label={clan ? title[clan] : t("clanPickTitle", "Raposa ou Vampiro?")} />
       )}
 
-      <div
-        className="pointer-events-none absolute inset-0 flex flex-col items-center px-4"
-        style={{ paddingTop: "max(14px, env(safe-area-inset-top))", paddingBottom: "max(14px, env(safe-area-inset-bottom))" }}
-      >
-        <div className="flex w-full max-w-[760px] items-center justify-between gap-2">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] sm:text-[11px]" style={{ color: MM.muted }}>
-            {tx("capsuleEyebrow")}
-          </p>
-          <div className="pointer-events-auto">
-            <LanguageButton />
-          </div>
-        </div>
+      {step === "pick" && clan && (
+        <ClanCreate
+          t={t}
+          clan={clan}
+          onClan={(c) => {
+            if (c !== clan) setFamily(null)
+            setClan(c)
+            setHeld(false)
+          }}
+          families={families}
+          family={family}
+          onFamily={(f) => {
+            setFamily(f)
+            setHeld(false)
+          }}
+          line={line}
+          sex={sex}
+          onSex={(s) => {
+            setSex(s)
+            setHeld(false)
+          }}
+          held={held}
+          onHold={setHeld}
+          admin={admin}
+          age={age}
+          onAge={setAge}
+          pet={pet}
+          onPet={setPet}
+          nameOk={nameOk(pet)}
+          busy={busy}
+          err={err}
+          onCreate={() => void choose()}
+          onBack={onBack}
+          still={still}
+          onHole={onHole}
+        />
+      )}
 
-        {step === "pick" && (
-          <>
-            <header className="mt-2 text-center">
-              <h1 className="text-[24px] font-black uppercase tracking-[0.08em] sm:text-[32px]">{t("clanPickTitle", "Raposa ou Vampiro?")}</h1>
-              <p className="mt-0.5 text-[12px] sm:text-[14px]" style={{ color: MM.muted }}>
-                {clan ? (line ? t(`lineBodyHint_${line}`, LINE_HINT_PT[line]) : what[clan]) : t("clanPickHint", "Toque em um para ver.")}
-              </p>
-            </header>
-
-            {/* 09/12: antes de escolher, os DOIS CARDS GRANDES (paralaxe + partículas); depois, a troca pequena */}
-            {!clan && (
-              <ClanCards
-                sex={sex}
-                title={title}
-                what={what}
-                accent={ACCENT}
-                ariaLabel={t("clanPickTitle", "Raposa ou Vampiro?")}
-                onPick={(c) => {
-                  setFamily(null)
-                  setClan(c)
-                  setHeld(false)
-                }}
-              />
-            )}
-            {clan && (
-            <div className="pointer-events-auto mt-3 flex gap-2" role="radiogroup" aria-label={t("clanPickTitle", "Raposa ou Vampiro?")}>
-              {CLANS.map((c) => {
-                const on = clan === c
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={() => {
-                      if (c !== clan) setFamily(null)
-                      setClan(c)
-                      setHeld(false)
-                    }}
-                    className="flex h-14 min-w-[148px] items-center gap-2 pl-1.5 pr-4 text-left sm:min-w-[180px]"
-                    style={{
-                      borderRadius: MM.radius.button,
-                      background: on ? `${ACCENT[c]}33` : MM.surface,
-                      border: `${on ? 2 : 1}px solid ${on ? ACCENT[c] : MM.border}`,
-                      boxShadow: on ? `0 0 0 3px ${ACCENT[c]}22` : MM.shadowSoft,
-                      transition: `background ${MM.dur.press}ms ${MM.ease}, border-color ${MM.dur.press}ms ${MM.ease}`,
-                    }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- retrato estático do jogo, como o resto da HUD */}
-                    <img src={PORTRAIT[YOUNG_BODY[c][sex]]} alt="" className="h-11 w-11 shrink-0 object-cover object-top" style={{ borderRadius: MM.radius.chip }} draggable={false} />
-                    <span className="text-[16px] font-black uppercase tracking-[0.08em] sm:text-[18px]" style={{ color: on ? ACCENT[c] : MM.text }}>
-                      {title[c]}
-                    </span>
-                  </button>
-                )
-              })}
+      {step !== "pick" && (
+        <div
+          className="pointer-events-none absolute inset-0 flex flex-col items-center px-4"
+          style={{
+            paddingTop: "max(14px, env(safe-area-inset-top))",
+            paddingBottom: "max(14px, env(safe-area-inset-bottom))",
+          }}
+        >
+          <div className="flex w-full max-w-[760px] items-center justify-between gap-2">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] sm:text-[11px]" style={{ color: MM.muted }}>
+              {tx("capsuleEyebrow")}
+            </p>
+            <div className="pointer-events-auto">
+              <LanguageButton />
             </div>
-            )}
+          </div>
 
-            {/* 05/12: o corpo — o de sempre ou uma linha da classe (cada linha tem o sexo dela) */}
-            {clan && (
-              <div className="pointer-events-auto mt-2 flex max-w-[760px] flex-wrap justify-center gap-1.5" role="radiogroup" aria-label={t("clanLineTitle", "Corpo")}>
-                {[null, ...families].map((f) => {
-                  const on = family === f
-                  const pic = PORTRAIT[choiceBody(clan, f, sex, false)]
-                  return (
-                    <button
-                      key={f ?? "classic"}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      onClick={() => {
-                        setFamily(f)
-                        setHeld(false)
-                      }}
-                      className="flex h-10 items-center gap-1.5 pl-1 pr-3 text-[11px] font-bold uppercase tracking-[0.08em]"
-                      style={{
-                        borderRadius: MM.radius.chip,
-                        background: on ? `${ACCENT[clan]}33` : MM.card,
-                        border: `${on ? 2 : 1}px solid ${on ? ACCENT[clan] : MM.border}`,
-                        color: MM.text,
-                      }}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- retrato estático do jogo, como o resto da HUD */}
-                      <img src={pic} alt="" className="h-8 w-8 shrink-0 object-cover object-top" style={{ borderRadius: MM.radius.chip }} draggable={false} />
-                      {f ? t(`lineFamily_${f}`, LINE_FAMILY_PT[f]) : t("clanLineClassic", "Clássico")}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-
-            {/* Menino/Menina (em toda linha, como no Clássico) e o "Adulto" de segurar ao lado */}
-            {clan && (
-              <div className="pointer-events-auto mt-2 flex flex-wrap items-center justify-center gap-2">
-                <div className="flex gap-2" role="radiogroup" aria-label={tx("capsuleBody")}>
-                  {(["m", "f"] as const).map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      role="radio"
-                      aria-checked={sex === s}
-                      onClick={() => {
-                        setSex(s)
-                        setHeld(false)
-                      }}
-                      className="h-9 px-3.5 text-[11px] font-bold uppercase tracking-[0.1em]"
-                      style={{
-                        borderRadius: MM.radius.chip,
-                        background: sex === s ? MM.rubySoft : MM.card,
-                        border: `1px solid ${sex === s ? MM.rubyBorder : MM.border}`,
-                        color: MM.text,
-                      }}
-                    >
-                      {s === "m" ? t("clanBoy", "Menino") : t("clanGirl", "Menina")}
-                    </button>
-                  ))}
+          {clan && (
+            <>
+              <div className="flex-1" />
+              <section
+                className="pointer-events-auto relative w-full max-w-[560px] p-3"
+                style={{
+                  borderRadius: MM.radius.panel,
+                  background: MM.surface,
+                  border: `1px solid ${MM.border}`,
+                  boxShadow: MM.shadow,
+                }}
+              >
+                {/* o nome dele, na quina do balão (solto embaixo dele cobria as pernas na tela larga) */}
+                <span className="absolute right-3 top-2.5 max-w-[40%] truncate text-[12px] font-black uppercase tracking-[0.12em]" style={{ color: ACCENT[clan] }}>
+                  {petShown}
+                </span>
+                <div className="flex items-start gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- retrato estático do jogo, como o resto da HUD */}
+                  <img src={PORTRAIT.raposa_adulta} alt="" width={56} height={70} className="h-[70px] w-[56px] shrink-0 object-cover object-top" style={{ borderRadius: MM.radius.chip }} draggable={false} />
+                  <div className="min-w-0 flex-1" role="status" aria-live="polite">
+                    <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: MM.muted }}>
+                      {tx("npc_nivea_name")}
+                    </p>
+                    {step === "story" && (
+                      <p key={story[page]} className="text-[15px] leading-snug sm:text-[17px]">
+                        {tx(story[page])}
+                      </p>
+                    )}
+                    {step === "you" && (
+                      <>
+                        <p className="text-[15px] font-bold leading-snug sm:text-[17px]">{t("clanYouTitle", "Agora coloque o seu nome.")}</p>
+                        <p className="text-[13px] leading-snug" style={{ color: MM.muted }}>
+                          {t("clanYouLine", "{pet} vai te chamar pelo seu nome.").replace("{pet}", petShown)}
+                        </p>
+                      </>
+                    )}
+                    {step === "end" && <p className="text-[15px] leading-snug sm:text-[17px]">{tx("npc_nivea_despertar_5")}</p>}
+                  </div>
                 </div>
-                {/* segurar = adulto; soltou (ou o dedo saiu) = jovem de novo */}
-                <button
-                  type="button"
-                  aria-pressed={held}
-                  onPointerDown={(e) => {
-                    e.preventDefault()
-                    e.currentTarget.setPointerCapture?.(e.pointerId)
-                    setHeld(true)
-                  }}
-                  onPointerUp={() => setHeld(false)}
-                  onPointerCancel={() => setHeld(false)}
-                  onLostPointerCapture={() => setHeld(false)}
-                  onKeyDown={(e) => {
-                    if (e.key === " " || e.key === "Enter") {
-                      e.preventDefault()
-                      setHeld(true)
-                    }
-                  }}
-                  onKeyUp={() => setHeld(false)}
-                  onBlur={() => setHeld(false)}
-                  onContextMenu={(e) => e.preventDefault()}
-                  className="h-9 select-none px-4 text-[11px] font-black uppercase tracking-[0.12em]"
-                  style={{
-                    borderRadius: MM.radius.chip,
-                    background: held ? ACCENT[clan] : MM.surface,
-                    border: `1px solid ${held ? ACCENT[clan] : MM.border}`,
-                    color: held ? "#0A0C10" : MM.text,
-                    touchAction: "none",
-                    WebkitTouchCallout: "none",
-                    WebkitUserSelect: "none",
-                  }}
-                >
-                  {t("clanAdultHold", "Adulto")}
-                </button>
-                {/* 07/12: Jovem | Adulto de verdade (entra com essa idade) — só administrador vê */}
-                {admin && <AdminAgePick t={t} value={age} onChange={setAge} disabled={busy} compact />}
-              </div>
-            )}
 
-            {clan && <div className="flex-1" />}
-
-            {/* embaixo dele: o nome do personagem */}
-            {clan && (
-              <div className="pointer-events-auto w-full max-w-[420px] p-3" style={{ borderRadius: MM.radius.panel, background: MM.surface, border: `1px solid ${MM.border}`, boxShadow: MM.shadow }}>
-                <label htmlFor="mm-pet-name" className="block text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: MM.muted }}>
-                  {t("clanPetLabel", "Nome do seu personagem")}
-                </label>
-                <input
-                  id="mm-pet-name"
-                  value={pet}
-                  maxLength={20}
-                  autoComplete="off"
-                  placeholder={title[clan]}
-                  onChange={(e) => setPet(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && void choose()}
-                  className="mt-1 h-12 w-full px-3 text-center text-[18px] font-bold outline-none"
-                  style={{ borderRadius: MM.radius.button, background: MM.card, border: `1px solid ${nameOk(pet) ? ACCENT[clan] : MM.border}`, color: MM.text }}
-                />
-                {err && (
+                {step === "you" && (
+                  <>
+                    <label htmlFor="mm-my-name" className="sr-only">
+                      {t("clanYouLabel", "Seu nome no jogo")}
+                    </label>
+                    <input
+                      id="mm-my-name"
+                      value={nick}
+                      maxLength={20}
+                      autoComplete="off"
+                      autoFocus
+                      placeholder={t("clanYouLabel", "Seu nome no jogo")}
+                      onChange={(e) => setNick(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && void saveNick()}
+                      className="mt-3 h-12 w-full px-3 text-center text-[18px] font-bold outline-none"
+                      style={{
+                        borderRadius: MM.radius.button,
+                        background: MM.card,
+                        border: `1px solid ${nameOk(nick) ? ACCENT[clan] : MM.border}`,
+                        color: MM.text,
+                      }}
+                    />
+                  </>
+                )}
+                {err && step !== "story" && (
                   <p className="mt-2 text-[12px]" style={{ color: MM.danger }} role="alert">
                     {err}
                   </p>
                 )}
                 <button
                   type="button"
-                  onClick={() => void choose()}
-                  disabled={!nameOk(pet) || busy}
-                  className="mt-2 h-12 w-full text-[14px] font-black uppercase tracking-[0.1em]"
+                  disabled={busy || (step === "you" && !nameOk(nick))}
+                  onClick={() => {
+                    if (step === "story") return page >= story.length - 1 ? setStep("you") : setPage((n) => n + 1)
+                    if (step === "you") return void saveNick()
+                    onChosen()
+                  }}
+                  className="mt-3 h-12 w-full text-[14px] font-black uppercase tracking-[0.1em] disabled:opacity-50"
                   style={{
                     borderRadius: MM.radius.button,
-                    background: nameOk(pet) && !busy ? ACCENT[clan] : MM.card,
-                    border: `1px solid ${nameOk(pet) && !busy ? ACCENT[clan] : MM.border}`,
-                    color: nameOk(pet) && !busy ? "#0A0C10" : MM.disabledText,
+                    background: MM.rubyFill,
+                    border: `1px solid ${MM.rubyBorder}`,
+                    color: MM.text,
                   }}
                 >
-                  {busy ? t("clanBusy", "Preparando sua casa…") : nameOk(pet) ? t("clanPetConfirm", "Escolher {name}").replace("{name}", petShown) : t("clanPetHint", "Dê um nome (2 a 20 letras)")}
+                  {step === "end" ? tx("capsuleEnter") : step === "you" ? (busy ? t("nickBusy", "Guardando…") : t("clanYouConfirm", "Pronto")) : tx("npcNext")}
                 </button>
-                <p className="mt-1.5 text-center text-[10.5px]" style={{ color: MM.muted }}>
-                  {t("clanForever", "A classe é para sempre — só um artefato raro troca.")}
-                </p>
-              </div>
-            )}
-          </>
-        )}
+                {step === "story" && (
+                  <div className="mt-2 flex justify-center gap-1.5" aria-hidden>
+                    {story.map((k, i) => (
+                      <span
+                        key={k}
+                        className="block"
+                        style={{
+                          width: i === page ? 18 : 6,
+                          height: 6,
+                          borderRadius: 999,
+                          background: i <= page ? ACCENT[clan] : "rgba(243,239,230,0.3)",
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
 
-        {step !== "pick" && clan && (
-          <>
-            <div className="flex-1" />
-            <section className="pointer-events-auto relative w-full max-w-[560px] p-3" style={{ borderRadius: MM.radius.panel, background: MM.surface, border: `1px solid ${MM.border}`, boxShadow: MM.shadow }}>
-              {/* o nome dele, na quina do balão (solto embaixo dele cobria as pernas na tela larga) */}
-              <span className="absolute right-3 top-2.5 max-w-[40%] truncate text-[12px] font-black uppercase tracking-[0.12em]" style={{ color: ACCENT[clan] }}>
-                {petShown}
-              </span>
-              <div className="flex items-start gap-3">
-                {/* eslint-disable-next-line @next/next/no-img-element -- retrato estático do jogo, como o resto da HUD */}
-                <img src={PORTRAIT.raposa_adulta} alt="" width={56} height={70} className="h-[70px] w-[56px] shrink-0 object-cover object-top" style={{ borderRadius: MM.radius.chip }} draggable={false} />
-                <div className="min-w-0 flex-1" role="status" aria-live="polite">
-                  <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: MM.muted }}>
-                    {tx("npc_nivea_name")}
-                  </p>
-                  {step === "story" && (
-                    <p key={story[page]} className="text-[15px] leading-snug sm:text-[17px]">
-                      {tx(story[page])}
-                    </p>
-                  )}
-                  {step === "you" && (
-                    <>
-                      <p className="text-[15px] font-bold leading-snug sm:text-[17px]">{t("clanYouTitle", "Agora coloque o seu nome.")}</p>
-                      <p className="text-[13px] leading-snug" style={{ color: MM.muted }}>
-                        {t("clanYouLine", "{pet} vai te chamar pelo seu nome.").replace("{pet}", petShown)}
-                      </p>
-                    </>
-                  )}
-                  {step === "end" && (
-                    <p className="text-[15px] leading-snug sm:text-[17px]">{tx("npc_nivea_despertar_5")}</p>
-                  )}
-                </div>
-              </div>
-
-              {step === "you" && (
-                <>
-                  <label htmlFor="mm-my-name" className="sr-only">
-                    {t("clanYouLabel", "Seu nome no jogo")}
-                  </label>
-                  <input
-                    id="mm-my-name"
-                    value={nick}
-                    maxLength={20}
-                    autoComplete="off"
-                    autoFocus
-                    placeholder={t("clanYouLabel", "Seu nome no jogo")}
-                    onChange={(e) => setNick(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && void saveNick()}
-                    className="mt-3 h-12 w-full px-3 text-center text-[18px] font-bold outline-none"
-                    style={{ borderRadius: MM.radius.button, background: MM.card, border: `1px solid ${nameOk(nick) ? ACCENT[clan] : MM.border}`, color: MM.text }}
-                  />
-                </>
-              )}
-              {err && step !== "story" && (
-                <p className="mt-2 text-[12px]" style={{ color: MM.danger }} role="alert">
-                  {err}
-                </p>
-              )}
-              <button
-                type="button"
-                disabled={busy || (step === "you" && !nameOk(nick))}
-                onClick={() => {
-                  if (step === "story") return page >= story.length - 1 ? setStep("you") : setPage((n) => n + 1)
-                  if (step === "you") return void saveNick()
-                  onChosen()
-                }}
-                className="mt-3 h-12 w-full text-[14px] font-black uppercase tracking-[0.1em] disabled:opacity-50"
-                style={{ borderRadius: MM.radius.button, background: MM.rubyFill, border: `1px solid ${MM.rubyBorder}`, color: MM.text }}
-              >
-                {step === "end" ? tx("capsuleEnter") : step === "you" ? (busy ? t("nickBusy", "Guardando…") : t("clanYouConfirm", "Pronto")) : tx("npcNext")}
-              </button>
-              {step === "story" && (
-                <div className="mt-2 flex justify-center gap-1.5" aria-hidden>
-                  {story.map((k, i) => (
-                    <span key={k} className="block" style={{ width: i === page ? 18 : 6, height: 6, borderRadius: 999, background: i <= page ? ACCENT[clan] : "rgba(243,239,230,0.3)" }} />
-                  ))}
-                </div>
-              )}
-            </section>
-          </>
-        )}
-      </div>
+/**
+ * O círculo mágico sob os pés na criação: SVG leve (anéis, runas e a estrela), deitado em perspectiva e girando
+ * devagar; ouro da espécie com o brilho dela. Fica por baixo do canvas (o personagem pisa nele).
+ */
+function MagicCircle({ hole, clan }: { hole: StageHole; clan: Clan }) {
+  const size = Math.min(hole.w * 0.95, hole.h * 0.62)
+  const gold = clan === "vampiro" ? "#D4B478" : "#F3D69A"
+  const glow = CLAN_GLOW[clan]
+  const runes = Array.from({ length: 24 }, (_, i) => i)
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute"
+      style={{
+        left: hole.x + hole.w / 2 - size / 2,
+        top: hole.y + hole.h - size / 2,
+        width: size,
+        height: size,
+        transform: "scaleY(0.3)",
+        transition: "left 300ms, top 300ms",
+      }}
+    >
+      <svg viewBox="-100 -100 200 200" className={`${cc.magic} h-full w-full`} style={{ filter: `drop-shadow(0 0 6px ${glow})`, opacity: 0.9 }}>
+        <defs>
+          <radialGradient id="mmcGlow">
+            <stop offset="0" stopColor={glow} stopOpacity="0.55" />
+            <stop offset="0.6" stopColor={glow} stopOpacity="0.12" />
+            <stop offset="1" stopColor={glow} stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle r="98" fill="url(#mmcGlow)" />
+        <circle r="94" fill="none" stroke={gold} strokeWidth="1.6" />
+        <circle r="86" fill="none" stroke={gold} strokeWidth="0.7" opacity="0.8" />
+        <circle r="62" fill="none" stroke={glow} strokeWidth="1.2" />
+        {runes.map((i) => {
+          const a = (i / runes.length) * Math.PI * 2
+          const x = Math.cos(a) * 90
+          const y = Math.sin(a) * 90
+          return (
+            <path
+              key={i}
+              d={i % 2 ? "M-2.5 -2 L2.5 2 M-2.5 2 L0 -2.5" : "M0 -3 L0 3 M-2 0 L2 0"}
+              transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((a * 180) / Math.PI + 90).toFixed(0)})`}
+              stroke={gold}
+              strokeWidth="1"
+              fill="none"
+            />
+          )
+        })}
+        <path d="M0 -62 L18 -18 L62 0 L18 18 L0 62 L-18 18 L-62 0 L-18 -18 Z" fill="none" stroke={gold} strokeWidth="1" opacity="0.85" />
+        <path d="M0 -62 L54 31 L-54 31 Z M0 62 L-54 -31 L54 -31 Z" fill="none" stroke={glow} strokeWidth="0.9" opacity="0.7" />
+        <circle r="22" fill="none" stroke={gold} strokeWidth="1" />
+      </svg>
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import type { ProfileService } from "./types"
 import { getStoredUser, getToken, setSession, extractAuthSession, type AuthUser } from "@/lib/auth"
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button"
+import { useTranslations } from "@/components/i18n/I18nProvider"
 
 interface ServiceSelectionModalProps {
   open: boolean
@@ -12,7 +13,8 @@ interface ServiceSelectionModalProps {
   services: ProfileService[]
   dateISO: string
   startTime: string
-  onConfirm: (serviceId: number, clientData: { whatsapp: string }) => Promise<void>
+  /** Erro com `code === "buyer_document"` = o servidor pediu o CPF de quem paga o Pix (o campo aparece). */
+  onConfirm: (serviceId: number, clientData: { whatsapp: string; document?: string }) => Promise<void>
   /** Serviço já escolhido (fluxo vindo do modal de data/hora público). */
   lockedServiceId?: number
 }
@@ -32,6 +34,9 @@ export function ServiceSelectionModal({
 }: ServiceSelectionModalProps) {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [whatsapp, setWhatsapp] = useState("")
+  const t = useTranslations("Profile")
+  const [docNeeded, setDocNeeded] = useState(false)
+  const [payerDoc, setPayerDoc] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -135,8 +140,10 @@ export function ServiceSelectionModal({
     setSubmitting(true)
     setError(null)
     try {
-      await onConfirm(selectedId, { whatsapp: whatsapp.trim() })
+      const docDigits = payerDoc.replace(/\D/g, "")
+      await onConfirm(selectedId, { whatsapp: whatsapp.trim(), ...(docDigits ? { document: docDigits } : {}) })
     } catch (e) {
+      if ((e as { code?: string } | null)?.code === "buyer_document") setDocNeeded(true)
       setError(e instanceof Error ? e.message : "Erro ao agendar")
     } finally {
       setSubmitting(false)
@@ -151,7 +158,7 @@ export function ServiceSelectionModal({
       >
         <div className="flex items-start justify-between p-6 border-b border-zinc-800">
           <div>
-            <h2 className="text-lg font-semibold text-zinc-100">Agendar horário</h2>
+            <h2 className="text-lg font-semibold text-zinc-100">{t("bookModalTitle", "Agendar horário")}</h2>
             <p className="text-sm text-zinc-400 capitalize mt-1">{dateLabel} • {startTime}</p>
           </div>
           <button onClick={onClose} className="p-2 rounded-lg hover:bg-zinc-800 text-zinc-400">
@@ -167,7 +174,7 @@ export function ServiceSelectionModal({
                   Serviço
                 </label>
                 {!selected ? (
-                  <p className="text-sm text-red-400">Serviço não encontrado.</p>
+                  <p className="text-sm text-red-400">{t("bookModalServiceMissing", "Serviço não encontrado.")}</p>
                 ) : (
                   <div className="rounded-xl border border-zinc-700 bg-zinc-800/40 p-4">
                     <div className="flex items-baseline justify-between gap-2">
@@ -184,7 +191,7 @@ export function ServiceSelectionModal({
                   Escolha o serviço
                 </label>
                 {activeServices.length === 0 ? (
-                  <p className="text-sm text-zinc-500">Nenhum serviço disponível.</p>
+                  <p className="text-sm text-zinc-500">{t("bookModalNoServices", "Nenhum serviço disponível.")}</p>
                 ) : (
                   <div className="space-y-2">
                     {activeServices.map((s) => (
@@ -227,13 +234,23 @@ export function ServiceSelectionModal({
                   </div>
                   <input
                     type="tel"
-                    placeholder="WhatsApp com DDD"
+                    placeholder={t("bookModalWhatsapp", "WhatsApp com DDD")}
                     inputMode="tel"
                     autoComplete="tel"
                     value={whatsapp}
                     onChange={e => setWhatsapp(e.target.value)}
                     className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-yellow-400 outline-none"
                   />
+                  {docNeeded && (
+                    <input
+                      placeholder={t("payerCpfPlaceholder", "CPF de quem vai pagar o Pix")}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={payerDoc}
+                      onChange={e => setPayerDoc(e.target.value)}
+                      className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-yellow-400 outline-none"
+                    />
+                  )}
                 </>
               ) : (
                 <>

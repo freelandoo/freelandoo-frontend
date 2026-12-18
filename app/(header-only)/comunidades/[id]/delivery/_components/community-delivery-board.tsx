@@ -40,9 +40,11 @@ import {
   PackageCheck,
   Plus,
   ShieldAlert,
+  Link2,
   Truck,
   X,
 } from "lucide-react"
+import { startDeliveryAccountConnect } from "@/lib/delivery-account"
 import { deliveryBandLabel, deliveryDirectionLabel } from "@/components/community/delivery-labels"
 import { PageBackLink } from "@/components/tabloide"
 import { useTranslations, useLocale } from "@/components/i18n/I18nProvider"
@@ -122,6 +124,8 @@ type Delivery = {
 }
 
 type Board = {
+  // Split 1:1 (B10): corrida paga cai direto na conta de recebimento de quem entrega.
+  split?: { required: boolean; available: boolean; connected: boolean; needs_reauth: boolean }
   types: DeliveryType[]
   bands: WeightBand[]
   deliveries: Delivery[]
@@ -413,6 +417,20 @@ export function CommunityDeliveryBoard({ communityId }: { communityId: string })
     ? new Date(board.viewer.accept_blocked_until)
     : null
   const blocked = !!blockedUntil && blockedUntil > new Date()
+  const needsAccount = !!board?.split?.required && !board.split.connected
+
+  const connectAccount = async () => {
+    setMsg(null)
+    try {
+      await startDeliveryAccountConnect(`/comunidades/${communityId}/delivery`)
+    } catch (err) {
+      setMsg(
+        err instanceof Error && err.message
+          ? err.message
+          : t("delSplitConnectError", "Não deu para começar a conexão. Tente de novo.")
+      )
+    }
+  }
 
   return (
     <div className="fl-root fl-sharp relative min-h-[100dvh] overflow-x-clip bg-[#0b0804] pb-24 text-[#F1EDE2]">
@@ -482,6 +500,39 @@ export function CommunityDeliveryBoard({ communityId }: { communityId: string })
               "Você cancelou corridas demais nos últimos dias. Espere um pouco para aceitar outra."
             )}
           </p>
+        )}
+
+        {/* Split 1:1 (B10): sem conta de recebimento conectada não há em nome de
+            quem cobrar a corrida. O texto não nomeia o gateway. */}
+        {needsAccount && (
+          <div className="mx-3 mt-3 border-2 border-[#0B0B0D] bg-[#15120E] px-4 py-3 md:mx-0">
+            <p className="text-xs font-extrabold uppercase tracking-[0.1em] text-[#F5F1E8]">
+              {board?.split?.needs_reauth
+                ? t("delSplitReauthTitle", "Conecte de novo sua conta de recebimento")
+                : t("delSplitTitle", "Conecte sua conta de recebimento")}
+            </p>
+            <p className="mt-0.5 text-[11px] text-[#9A938A]">
+              {t(
+                "delSplitHint",
+                "Para aceitar corridas pagas, conecte uma vez a conta onde você quer receber. O valor da corrida cai direto nela, no seu nome; a taxa da Freelandoo é separada na hora."
+              )}
+            </p>
+            {board?.split?.available ? (
+              <button
+                type="button"
+                onClick={connectAccount}
+                className="mt-2 inline-flex items-center gap-2 border-2 border-[#0B0B0D] px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#0B0B0D]"
+                style={{ background: accent }}
+              >
+                <Link2 className="h-3 w-3" />
+                {t("delSplitConnect", "Conectar conta")}
+              </button>
+            ) : (
+              <p className="mt-2 text-[11px] font-bold text-[#F5F1E8]">
+                {t("delSplitSoon", "A conexão ainda não está disponível. Em breve.")}
+              </p>
+            )}
+          </div>
         )}
 
         {/* ── abrir um chamado ── */}
@@ -757,7 +808,11 @@ export function CommunityDeliveryBoard({ communityId }: { communityId: string })
                     {d.status === "open" && !mineAsRequester && (
                       <button
                         type="button"
-                        disabled={busy === d.id_delivery || blocked}
+                        disabled={
+                          busy === d.id_delivery ||
+                          blocked ||
+                          (needsAccount && d.payment_status !== "paid")
+                        }
                         onClick={() =>
                           act(d.id_delivery, "accept", t("delAccepted", "Corrida aceita."))
                         }

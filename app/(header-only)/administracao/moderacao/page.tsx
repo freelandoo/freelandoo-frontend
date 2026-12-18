@@ -2,18 +2,20 @@
 
 import { Suspense, useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, Loader2, ShieldAlert, ShieldX, Flag, type LucideIcon } from "lucide-react"
+import { ArrowLeft, Loader2, ShieldAlert, ShieldX, Flag, Ticket, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ChatModerationConfig } from "@/app/(header-only)/administracao/chat-moderation/page"
 import { BlockedTermsConfig } from "@/app/(header-only)/administracao/blocked-terms/page"
 import { PostsModeracaoConfig } from "@/app/(header-only)/administracao/posts/page"
+import { EventsModerationConfig } from "@/features/eventos/ui/events-moderation"
 
-type TabId = "chat" | "termos" | "posts"
+type TabId = "chat" | "termos" | "posts" | "eventos"
 
 const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: "chat", label: "Chat", icon: ShieldAlert },
   { id: "termos", label: "Termos bloqueados", icon: ShieldX },
   { id: "posts", label: "Posts denunciados", icon: Flag },
+  { id: "eventos", label: "Eventos e cinema", icon: Ticket },
 ]
 
 function isTab(v: string | null): v is TabId {
@@ -102,6 +104,7 @@ function ModeracaoInner() {
         {tab === "chat" && <ChatModerationConfig />}
         {tab === "termos" && <BlockedTermsConfig />}
         {tab === "posts" && <PostsModeracaoConfig />}
+        {tab === "eventos" && <EventsModerationConfig />}
       </main>
     </div>
   )

@@ -14,7 +14,7 @@ import type { BodyId, PlaceUse } from "./types"
 export type NpcId = "nivea" | "delegado" | "raposa_velha" | "vampiro_velho" | "vizinha_raposa" | "vizinho_vampiro" | "sacerdotisa" | "arauto" | "forjador" | "armeiro" | "bibliotecaria" | "ciborgue" | "fulvo" | "pipa" | "cavaleiro"
   // 17/11: donos de loja e gente dos prédios do centro (1ª fala maior, de lore; depois a de sempre)
   | "atendente_sangue" | "acougueiro" | "caixa" | "armeira" | "secretaria" | "professor" | "professora" | "recepcionista" | "personal" | "padre"
-  // 03/12/2026: o Doutor do Laboratório (ao lado da Nívea) vende os Tickets de Faísca por Gold
+  // 03/12/2026: o Doutor do Laboratório (ao lado da Nívea); D0 (10/12): mostra os Banners da Fonte, não vende
   | "doutor"
 
 /** Onde a pessoa está na história quando abre a conversa. */
@@ -197,14 +197,16 @@ export const NPCS: Record<NpcId, NpcDef> = {
     shop: "weapons",
   },
   // 03/12/2026 (Alex: "colocar pro doutor do lado da Nívea vender"): só ambiente; depois da conversa abre a
-  // vitrine dos Tickets de Faísca (ui/lab/ticket-shop.tsx). O corpo é o do assistente que já ficava ali.
+  // vitrine do Doutor (ui/lab/ticket-shop.tsx). O corpo é o do assistente que já ficava ali.
+  // D0 (10/12/2026): sem sorteio pago — ele não vende mais Ticket; mostra os Banners da Fonte. As falas de venda
+  // (primeira_2, idle_1..3) saíram da conversa (as chaves ficam no JSON por causa das vozes já gravadas).
   doutor: {
     body: "npc_criogenista",
     look: "",
     ambient: true,
     conversations: [
-      { id: "primeira", first: true, lines: [{ key: "primeira_1" }, { key: "primeira_2" }] },
-      { id: "idle", idle: true, lines: [{ key: "idle_1" }, { key: "idle_2" }, { key: "idle_3" }] },
+      { id: "primeira", first: true, lines: [{ key: "primeira_1" }, { key: "primeira_2_d0" }] },
+      { id: "idle", idle: true, lines: [{ key: "idle_1_d0" }, { key: "idle_3_d0" }] },
     ],
     shop: "tickets",
   },

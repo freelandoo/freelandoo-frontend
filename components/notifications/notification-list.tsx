@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Heart, MessageSquare, UserPlus, Mail, ShieldCheck, ShieldAlert, KeyRound, Package, GraduationCap, CalendarCheck, ClipboardList, PackageSearch, Users, Gift, DollarSign, Clock, Building2, Bot, Truck } from "lucide-react"
+import { Heart, MessageSquare, UserPlus, Mail, ShieldCheck, ShieldAlert, KeyRound, Package, GraduationCap, CalendarCheck, ClipboardList, PackageSearch, Users, Gift, DollarSign, Clock, Building2, Bot, Truck, Scale, FileText, Ticket, Gamepad2, Server } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { cn } from "@/lib/utils"
@@ -75,6 +75,23 @@ function daysSuffix(base: string, payload: Record<string, unknown>, t: TFn): str
   const unit = d === 1 ? t("dayUnit", "dia") : t("daysUnit", "dias")
   return `${base} · ${d} ${unit}`
 }
+
+/**
+ * Avisos do Meu Mundo (servidores do jogo S8/S11): o payload traz `key` (chave
+ * de Notifications), `text` (pt, reserva) e `vars` ({nome}, {servidor}, {id}…).
+ */
+function keyedText(payload: Record<string, unknown>, t: TFn, allowed: readonly string[], fallbackKey: string): string {
+  const p = payload as { key?: unknown; text?: unknown; vars?: Record<string, unknown> }
+  const key = typeof p.key === "string" && allowed.includes(p.key) ? p.key : fallbackKey
+  const raw = t(key, typeof p.text === "string" && p.text ? p.text : key)
+  const vars = p.vars && typeof p.vars === "object" ? p.vars : {}
+  return raw.replace(/\{(\w+)\}/g, (m, name: string) => {
+    const v = vars[name]
+    return v == null || v === "" ? m : String(v)
+  })
+}
+
+const MM_VIGIA_KEYS = ["mmVigiaAlertCap", "mmVigiaAlertNoServer", "mmVigiaAlertStartTimeout", "mmVigiaAlertStopTimeout", "mmVigiaAlertFailure"] as const
 
 function labelFor(item: NotificationItem, t: TFn) {
   const who = item.actor?.profile_display_name || item.actor?.username || t("someone", "Alguém")
@@ -183,6 +200,62 @@ function labelFor(item: NotificationItem, t: TFn) {
       return t("deliveryCanceled", "Quem ia levar o seu delivery desistiu — o chamado voltou a ficar aberto")
     case "delivery_proposal":
       return sub("deliveryProposal", "{who} fez uma proposta no seu delivery") + priceSuffix(item.payload)
+    // Garantia de 8 dias (trilho de custódia, A5).
+    case "escrow_dispute_opened":
+      return t("escrowDisputeOpened", "Um comprador contestou uma venda sua — responda em até 48 h")
+    case "escrow_dispute_answered":
+      return t("escrowDisputeAnswered", "O vendedor respondeu à sua contestação — a decisão sai em breve")
+    case "escrow_dispute_decided":
+      return (item.payload as { outcome?: string })?.outcome === "REFUND"
+        ? t("escrowDisputeRefunded", "Contestação decidida: o valor foi devolvido ao comprador")
+        : t("escrowDisputeReleased", "Contestação decidida: o valor foi liberado ao vendedor")
+    // Comunidade paga no trilho de custódia (A13): o Pix do mês não debita sozinho.
+    case "community_membership_due":
+      return t("communityMembershipDue", "Sua mensalidade da comunidade vence em breve — pague o Pix para continuar")
+    // Habitualidade do vendedor pessoa física (fiscal, B9).
+    case "fiscal_habituality_alert":
+      return t("fiscalHabitualityAlert", "Você vendeu bastante este mês como pessoa física. Se vender sempre, pode precisar abrir um MEI.")
+    // NFS-e emitida ou cancelada (Projeto B, B12): número e valor vêm no payload.
+    case "nfse_issued":
+    case "nfse_canceled": {
+      const p = item.payload as { number?: string; value_cents?: number }
+      const cents = Number(p?.value_cents)
+      const value = Number.isFinite(cents) && cents > 0 ? ` · R$ ${(cents / 100).toFixed(2).replace(".", ",")}` : ""
+      const base = item.type === "nfse_canceled"
+        ? t("nfseCanceled", "Sua nota fiscal nº {n} foi cancelada (compra estornada)")
+        : t("nfseIssued", "Sua nota fiscal nº {n} foi emitida")
+      return base.replace("{n}", String(p?.number || "-")) + value
+    }
+    // Eventos (E8, mig 769): o id do evento vem no payload; frase montada aqui.
+    case "event_changed": {
+      const p = item.payload as { title?: string; change?: string }
+      const title = String(p?.title || "")
+      const by: Record<string, [string, string]> = {
+        cancelled: ["eventCancelled", "O evento “{title}” foi cancelado"],
+        postponed: ["eventPostponed", "O evento “{title}” foi adiado"],
+        scheduled: ["eventReconfirmed", "O evento “{title}” está confirmado de novo"],
+        rescheduled: ["eventRescheduled", "O evento “{title}” mudou de data"],
+      }
+      const [k, fb] = by[String(p?.change)] || ["eventChangedGeneric", "O evento “{title}” mudou"]
+      return t(k, fb).replace("{title}", title)
+    }
+    case "event_reminder":
+      return t("eventReminder", "É amanhã: {title}").replace("{title}", String((item.payload as { title?: string })?.title || ""))
+    case "event_friends_going": {
+      const p = item.payload as { title?: string; count?: number }
+      return t("eventFriendsGoing", "{n} amigos seus vão a “{title}”")
+        .replace("{n}", String(p?.count ?? 2))
+        .replace("{title}", String(p?.title || ""))
+    }
+    case "event_recommended":
+      return t("eventRecommended", "Sugestão para você: {title}").replace("{title}", String((item.payload as { title?: string })?.title || ""))
+    case "event_moderated": {
+      const p = item.payload as { title?: string; approved?: boolean; note?: string | null }
+      const title = String(p?.title || "")
+      if (p?.approved) return t("eventApproved", "Seu evento “{title}” foi aprovado e está na agenda").replace("{title}", title)
+      const base = t("eventRejected", "Seu evento “{title}” não foi aprovado").replace("{title}", title)
+      return p?.note ? `${base}: ${p.note}` : base
+    }
     case "like_received": return sub("likeReceived", "{who} curtiu seu portfólio")
     case "comment_received": return sub("commentReceived", "{who} comentou no seu portfólio")
     case "follow_received": return sub("followReceived", "{who} começou a seguir")
@@ -194,6 +267,8 @@ function labelFor(item: NotificationItem, t: TFn) {
       const what = permEntry ? t(permEntry[0], permEntry[1]) : (key || t("aPermission", "uma permissão"))
       return sub("permissionRequest", "{who} pediu permissão para {what}").replace("{what}", what)
     }
+    case "mm_server_invite": return keyedText(item.payload, t, ["mmServerInviteNotice"], "mmServerInviteNotice")
+    case "mm_vigia_alert": return keyedText(item.payload, t, MM_VIGIA_KEYS, "mmVigiaAlertFailure")
     default: return who
   }
 }
@@ -208,6 +283,18 @@ function iconFor(type: string) {
     case "delivery_confirmed":
     case "delivery_canceled":
     case "delivery_proposal": return <Truck className="h-3.5 w-3.5" />
+    case "escrow_dispute_opened":
+    case "escrow_dispute_answered":
+    case "escrow_dispute_decided":
+    case "fiscal_habituality_alert": return <Scale className="h-3.5 w-3.5" />
+    case "nfse_issued":
+    case "nfse_canceled": return <FileText className="h-3.5 w-3.5" />
+    case "community_membership_due": return <Users className="h-3.5 w-3.5" />
+    case "event_changed":
+    case "event_reminder":
+    case "event_friends_going":
+    case "event_recommended":
+    case "event_moderated": return <Ticket className="h-3.5 w-3.5" />
     case "like_received": return <Heart className="h-3.5 w-3.5" />
     case "comment_received": return <MessageSquare className="h-3.5 w-3.5" />
     case "follow_received": return <UserPlus className="h-3.5 w-3.5" />
@@ -231,6 +318,8 @@ function iconFor(type: string) {
     case "subscription_expiring":
     case "premium_expiring":
     case "manifestation_expiring": return <Clock className="h-3.5 w-3.5" />
+    case "mm_server_invite": return <Gamepad2 className="h-3.5 w-3.5" />
+    case "mm_vigia_alert": return <Server className="h-3.5 w-3.5" />
     default: return null
   }
 }
@@ -288,12 +377,43 @@ function hrefFor(item: NotificationItem): string {
       return "/wallet"
     case "affiliate_commission_released":
       return "/wallet"
+    // O vendedor responde em /recebimentos; a lista de compras do comprador chega com a venda (A8).
+    case "escrow_dispute_opened":
+    case "escrow_dispute_decided":
+      return "/recebimentos"
+    case "escrow_dispute_answered":
+      return "/pagamentos"
+    case "fiscal_habituality_alert":
+      return "/recebimentos"
+    case "nfse_issued":
+    case "nfse_canceled":
+      return "/wallet/carteira/notas-fiscais"
+    case "community_membership_due":
+      return item.entity_id ? `/comunidades/${item.entity_id}` : "/account"
+    case "event_changed":
+    case "event_reminder":
+    case "event_friends_going":
+    case "event_recommended":
+    case "event_moderated": {
+      const p = item.payload as { id_event?: number; approved?: boolean }
+      const id = Number(p?.id_event)
+      if (!Number.isInteger(id) || id <= 0) return "/eventos"
+      // Recusado: o autor corrige em Meus cadastros (o evento não está no ar).
+      return item.type === "event_moderated" && !p?.approved ? `/eventos/cadastros/${id}` : `/eventos/${id}`
+    }
     case "subscription_expiring":
       return "/pagamentos"
     case "premium_expiring":
       return "/account"
     case "manifestation_expiring":
       return "/manifestacao"
+    case "mm_server_invite": {
+      // O convite (S8) vale 10 min; a entrada do jogo lê ?convite= e faz a troca.
+      const token = (item.payload as { token?: string })?.token
+      return token ? `/meu-mundo/admin?convite=${encodeURIComponent(token)}` : "/meu-mundo/admin"
+    }
+    case "mm_vigia_alert":
+      return "/administracao"
     default:
       return "/account"
   }

@@ -153,7 +153,35 @@ export interface Cooldowns {
   dash: number
   shield: number
   ult: number
+  /** Show na luta (16/12): recarga do pulo. */
+  jump: number
 }
+
+/**
+ * PULO (Show na luta, Alex 16/12/2026: "mais mobilidade, pulos"): sobe `h` m e volta em `dur` s,
+ * anda no ar como no chão, recarga `cd` s e gasta `stam` de fôlego. Acima de `over` m passa por
+ * cima do que corre no chão (golpe de ÁREA e raio reto); golpe de perto (cone) pega no ar.
+ * Atacar no ar = MERGULHO: desce a `plunge` m/s e o pouso bate em volta (`slamR` m, `slamDmg`).
+ * Só para os corpos de JUMP_BODIES. Luta antiga não tem o botão na gravação: re-simula igual.
+ */
+export const JUMP = { cd: 1.1, h: 1.5, dur: 0.6, stam: 12, over: 0.9, plunge: 16, minPlunge: 0.4, slamR: 2.4, slamDmg: 18 }
+/** Aceleração do pulo (m/s²) e a velocidade da decolagem (m/s), tiradas de `h` e `dur`. */
+export const JUMP_G = (8 * JUMP.h) / (JUMP.dur * JUMP.dur)
+export const JUMP_V = (4 * JUMP.h) / JUMP.dur
+/**
+ * Quem pode pular (ordem do Alex, 16/12: "primeiro nas raposas e nos vampiros"): ONDA 1 = os corpos de
+ * classe (CLAN_BODIES, classes.ts) e das linhas (LINE_BODIES, clan-lines.ts) — cópia da lista aqui porque
+ * a regra roda no servidor sem os outros módulos (o unit do back confere que bate com as duas listas).
+ * Deuses e monstros entram nas ondas 2 e 3. Corpo fora da lista = a luta de antes.
+ */
+export const JUMP_BODIES: readonly string[] = [
+  "raposa", "raposa_f", "raposa_adulto", "raposa_adulta", "vampiro", "vampira", "vampiro_adulto", "vampira_adulta",
+  "vampiro_brasa_jovem", "vampiro_brasa", "vampira_brasa_jovem", "vampira_brasa",
+  "vampiro_rochedo_jovem", "vampiro_rochedo", "vampira_rochedo_jovem", "vampira_rochedo",
+  "raposa_manopla_jovem", "raposa_manopla", "raposa_manopla_f_jovem", "raposa_manopla_f",
+  "raposa_bruxa_jovem", "raposa_bruxa", "raposa_bruxa_f_jovem", "raposa_bruxa_f",
+]
+export const canJump = (body: string | null | undefined) => JUMP_BODIES.includes(body ?? "")
 /** Lâmina do Corte Mágico no ar. */
 export interface Wave {
   id: number
@@ -203,6 +231,11 @@ export interface PlayerBody {
   shieldUntil: number
   /** Investida: quem já levou. */
   dashHit: number[]
+  /** Pulo (Show na luta): altura dos pés (m), velocidade vertical (m/s), no ar, mergulhando. */
+  y: number
+  vy: number
+  air: boolean
+  plunge: boolean
 }
 
 // ── os inimigos ────────────────────────────────────────────────────────────
@@ -679,7 +712,11 @@ export type FightEvent =
   /** O escudo acabou. */
   | { t: "shieldEnd" }
   /** Tocou numa habilidade ainda recarregando. */
-  | { t: "denied"; id: SkillId | "ult" }
+  | { t: "denied"; id: SkillId | "ult" | "jump" }
+  /** Show na luta: decolou, atacou no ar (mergulho) e pousou (`slam` = o pouso do mergulho bateu em volta). */
+  | { t: "jump"; x: number; z: number; facing: number }
+  | { t: "plunge"; x: number; y: number; z: number; facing: number }
+  | { t: "land"; x: number; z: number; slam: boolean }
 
 export interface Input {
   /** Direção no chão (mundo), módulo 0–1. */
@@ -696,6 +733,8 @@ export interface Input {
   shield?: boolean
   /** mm3d-72: Desistir (a luta acaba em derrota). */
   quit?: boolean
+  /** Show na luta: pular (no ar, atacar = mergulho). */
+  jump?: boolean
 }
 
 /** Uma luta: quem entra e com que força. `level` (1–60; o Soldado só 1–2) multiplica vida, dano e firmeza. */
@@ -1110,6 +1149,9 @@ export class Fight {
   private prevDodge = false
   private prevPower = false
   private prevSkill = { slash: false, dash: false, shield: false }
+  private prevJump = false
+  /** Show na luta: este corpo pula (onda 1 — JUMP_BODIES). */
+  readonly jumps: boolean
   /** Lâminas do Corte Mágico no ar. */
   readonly waves: Wave[] = []
   private waveSeq = 0
@@ -1146,6 +1188,7 @@ export class Fight {
     this.affection = Math.max(0, Number(setup.affection) || 0)
     this.boss = bossIdOf(setup.boss)
     this.kind = setup.kind
+    this.jumps = canJump(setup.body)
     this.combo = setup.style === "mage" ? MAGE_COMBO : COMBO
     // O Golem de Pedra do menu tem só os níveis 1 e 2 (Alex, 29/10) — quem corta é o
     // servidor (e o menu); na rua (2026-11-03) ele vem com o nível sorteado, até 60.
@@ -1191,9 +1234,13 @@ export class Fight {
       rank: 0,
       chain: 0,
       skill: null,
-      cd: { slash: 0, dash: 0, shield: 0, ult: 0 },
+      cd: { slash: 0, dash: 0, shield: 0, ult: 0, jump: 0 },
       shieldUntil: 0,
       dashHit: [],
+      y: 0,
+      vy: 0,
+      air: false,
+      plunge: false,
     }
     const def = MOBS[setup.kind]
     const lv = mobLevelScale(this.level)
@@ -1287,8 +1334,11 @@ export class Fight {
     const skillPressed: SkillId | null =
       inp.slash && !this.prevSkill.slash ? "slash" : inp.dash && !this.prevSkill.dash ? "dash" : inp.shield && !this.prevSkill.shield ? "shield" : null
     this.prevSkill = { slash: !!inp.slash, dash: !!inp.dash, shield: !!inp.shield }
+    const jumpPressed = !!inp.jump && !this.prevJump
+    this.prevJump = !!inp.jump
     if (this.over) {
       this.stepPlayerIdle()
+      this.stepAir()
       return
     }
     const cd = this.me.cd
@@ -1296,6 +1346,7 @@ export class Fight {
     cd.dash = Math.max(0, cd.dash - DT)
     cd.shield = Math.max(0, cd.shield - DT)
     cd.ult = Math.max(0, cd.ult - DT)
+    cd.jump = Math.max(0, cd.jump - DT)
     if (this.me.shieldUntil > 0 && this.time >= this.me.shieldUntil) {
       this.me.shieldUntil = 0
       this.events.push({ t: "shieldEnd" })
@@ -1305,7 +1356,9 @@ export class Fight {
     if (this.over) return
     this.stepPower(powerPressed)
     if (skillPressed) this.startSkill(skillPressed, inp)
+    if (jumpPressed) this.startJump()
     this.stepPlayer(inp, attackPressed, dodgePressed)
+    this.stepAir()
     this.stepShots()
     this.stepWaves()
     this.pickToken()
@@ -1377,7 +1430,7 @@ export class Fight {
   private stepPower(pressed: boolean) {
     const p = this.me
     if (pressed && (p.power < POWER.max || p.cd.ult > 0)) this.events.push({ t: "denied", id: "ult" })
-    else if (pressed && (p.state === "idle" || p.state === "attack")) {
+    else if (pressed && !p.air && (p.state === "idle" || p.state === "attack")) {
       p.power = 0
       this.psychoTriple = this.psychoRoll()
       // a recarga começa quando o poder termina
@@ -1423,7 +1476,7 @@ export class Fight {
     }
     // escudo: a qualquer hora em pé (também levando pancada); as outras: parado ou na volta do golpe
     const free = p.state === "idle" || (p.state === "attack" && p.struck)
-    if (id === "shield" ? p.state === "down" || p.state === "win" || p.state === "power" : !free) return
+    if (id === "shield" ? p.state === "down" || p.state === "win" || p.state === "power" : !free || p.air) return
     p.cd[id] = SKILLS[id].cd
     if (id === "shield") {
       p.shieldUntil = this.time + SKILLS.shield.dur
@@ -1451,6 +1504,51 @@ export class Fight {
     this.setPlayer("skill")
     p.skill = id
     this.events.push({ t: "skill", id, x: p.x, z: p.z, facing: p.facing })
+  }
+
+  /** Show na luta: decola (parado ou na volta do golpe), com recarga e fôlego. */
+  private startJump() {
+    const p = this.me
+    if (!this.jumps || p.air) return
+    if (p.cd.jump > 0) {
+      this.events.push({ t: "denied", id: "jump" })
+      return
+    }
+    const free = p.state === "idle" || (p.state === "attack" && p.struck)
+    const stam = JUMP.stam * this.fx.stamK
+    if (!free || p.stam < stam) return
+    p.stam -= stam
+    p.cd.jump = JUMP.cd
+    p.air = true
+    p.plunge = false
+    p.vy = JUMP_V
+    p.queued = false
+    if (p.state === "attack") this.setPlayer("idle")
+    this.events.push({ t: "jump", x: p.x, z: p.z, facing: p.facing })
+  }
+
+  /** Show na luta: sobe e desce; o pouso do mergulho bate em volta. */
+  private stepAir() {
+    const p = this.me
+    if (!p.air) return
+    p.vy -= JUMP_G * DT
+    p.y += p.vy * DT
+    if (p.y > 0) return
+    const slam = p.plunge && p.state === "idle" && !this.over
+    p.y = 0
+    p.vy = 0
+    p.air = false
+    p.plunge = false
+    if (slam) {
+      for (const m of this.mobs) {
+        if (m.state === "dead" || m.state === "spawn" || m.y > 1.6) continue
+        const dx = m.x - p.x
+        const dz = m.z - p.z
+        if (Math.hypot(dx, dz) > JUMP.slamR + MOBS[m.kind].radius) continue
+        this.damageMob(m, Math.round(JUMP.slamDmg * this.fx.dmg), true, dx, dz, 3, "skill")
+      }
+    }
+    this.events.push({ t: "land", x: p.x, z: p.z, slam })
   }
 
   private stepWaves() {
@@ -1522,7 +1620,7 @@ export class Fight {
     // Esquiva: corta o golpe (antes do corte) e a recuperação de qualquer golpe.
     const dodgeStam = DODGE.stam * this.fx.stamK
     const atkStam = PLAYER.attackStam * this.fx.stamK
-    if (dodgePressed && p.stam >= dodgeStam && (p.state === "idle" || (p.state === "attack" && (!p.struck || p.t > this.combo[p.combo].hitAt / p.rate + 0.08)))) {
+    if (dodgePressed && !p.air && p.stam >= dodgeStam && (p.state === "idle" || (p.state === "attack" && (!p.struck || p.t > this.combo[p.combo].hitAt / p.rate + 0.08)))) {
       p.stam -= dodgeStam
       let dx = inp.mx
       let dz = inp.mz
@@ -1541,7 +1639,15 @@ export class Fight {
 
     switch (p.state) {
       case "idle": {
-        if (attackPressed && p.stam >= atkStam) {
+        if (attackPressed && p.air) {
+          // no ar o golpe é o mergulho (uma vez por pulo, já com alguma altura)
+          if (!p.plunge && p.y >= JUMP.minPlunge) {
+            p.plunge = true
+            p.vy = Math.min(p.vy, -JUMP.plunge)
+            faceTarget()
+            this.events.push({ t: "plunge", x: p.x, y: p.y, z: p.z, facing: p.facing })
+          }
+        } else if (attackPressed && p.stam >= atkStam) {
           this.startSwing(0)
           faceTarget()
           break
@@ -2048,6 +2154,11 @@ export class Fight {
     }
     if (!hit) return
     m.struck = true
+    // Show na luta: no alto do pulo, a área e o raio reto passam por baixo
+    if (p.air && p.y >= JUMP.over && (a.area || a.line)) {
+      this.events.push({ t: "miss", on: "me", x: p.x, y: p.y, z: p.z, auto: false })
+      return
+    }
     if (this.rated) {
       const chance = hitChance(m.rate.acc, this.rate.spd)
       // 25/11: só a esquiva do BOTÃO usa a chance do botão; a sozinha (autoDodge) segue a regra sozinha — antes um

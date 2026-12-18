@@ -147,17 +147,18 @@ export function bodySex(body: string | null | undefined): "m" | "f" {
  *  deixar mais grave, mais agudo alguns personagens para dar uma mudada"): o TOM da voz do personagem por
  *  corpo, como fator sobre a voz gerada (1 = como saiu; 0,5 = uma oitava abaixo; >1 = mais agudo). A tabela
  *  é do ADULTO; o jovem do mesmo corpo fica um degrau acima (÷ VOICE_STEP, no máx. VOICE_MAX).
- *  Demônios, deuses e grandes: graves (Morkhan 0,48 ≈ a amostra aprovada, 139 Hz); pequenos e leves: agudos;
+ *  Demônios, deuses e grandes: graves, nunca abaixo de 0,57 (10/12: mais fundo que isso não dava para
+ *  entender; Morkhan 0,57 ≈ a amostra aprovada, 139 Hz); pequenos e leves: agudos;
  *  o resto: normal. Só apresentação (engine/audio/voice.ts toneOf). Ajuste fino = mudar os números. */
 const VOICE_STEP = 0.88
 const VOICE_MAX = 1.12
 const VOICE_ADULT: Record<string, number> = {
   // demônios e deuses
-  morkhan: 0.48, kragor: 0.5, golem: 0.5, vampiro_brasa: 0.55, vampiro_rochedo: 0.6, varkos: 0.62, maru: 0.66,
+  morkhan: 0.57, kragor: 0.58, golem: 0.58, vampiro_brasa: 0.62, vampiro_rochedo: 0.64, varkos: 0.66, maru: 0.68,
   aurion: 0.78, noctis: 0.82,
   zephyra: 0.86, aeryn: 0.88, iris: 0.94, vampira_brasa: 0.78, vampira_rochedo: 0.76,
   // grandes
-  brutamontes: 0.62, raposa_bruxa: 0.66, raposa_bruxa_f: 0.82, ciborgue: 0.8, cavaleiro: 0.84, garras: 0.9,
+  brutamontes: 0.65, raposa_bruxa: 0.68, raposa_bruxa_f: 0.82, ciborgue: 0.8, cavaleiro: 0.84, garras: 0.9,
   // o resto (classes e humanos): normal, o adulto um degrau abaixo do jovem
   vampiro_adulto: 0.88, vampira_adulta: 0.9, sergio: 0.88, ekaterina: 0.92,
   // leves: agudos
@@ -170,7 +171,7 @@ function adultVoice(a: string): number {
   if (v) return v
   const d = speciesById(a)
   // monstros dos Domínios pelo porte: 1,5 m agudo … 4 m no fundo grave
-  if (d?.kind === "monster") return d.adult <= 1.5 ? 1.12 : d.adult <= 2.2 ? 1.0 : d.adult <= 2.5 ? 0.8 : d.adult <= 3.0 ? 0.66 : 0.5
+  if (d?.kind === "monster") return d.adult <= 1.5 ? 1.12 : d.adult <= 2.2 ? 1.0 : d.adult <= 2.5 ? 0.8 : d.adult <= 3.0 ? 0.68 : 0.58
   return 0.9
 }
 export function bodyVoicePitch(body: string | null | undefined): number {
@@ -180,6 +181,30 @@ export function bodyVoicePitch(body: string | null | undefined): number {
   const a = clanAdult ?? adultBody(b)
   const v = adultVoice(a)
   return clanAdult || a !== b ? Math.min(VOICE_MAX, v / VOICE_STEP) : v
+}
+
+/** 12/12/2026 (Alex, troca de voz pelo Seed-VC): o GRUPO da voz do personagem por corpo. As falas do herói ganham
+ *  variantes `<id>.<grupo>.v1.mp3` ao lado do arquivo de sempre (MEU MUNDO 3D/pipeline/vozes/seedvc/grupos.json é
+ *  o espelho desta tabela). g = demônios, deuses e monstros grandes (voz do Morkhan); p = monstros pequenos;
+ *  h = homens adultos (grave leve); fg = deusas, demônias e monstras grandes (bruxa); fr = mulheres adultas (rainha);
+ *  fs = vampiras e raposas adultas. Corpo jovem = null (o arquivo de sempre). Só apresentação (engine/audio/voice.ts). */
+const VOICE_GROUP: Record<string, string> = {
+  aurion: "g", morkhan: "g", kragor: "g", maru: "g", noctis: "g", varkos: "g",
+  vampiro_brasa: "g", vampiro_rochedo: "g", raposa_bruxa: "g", brutamontes: "g", golem: "g",
+  zephyra: "fg", iris: "fg", aeryn: "fg", vampira_brasa: "fg", vampira_rochedo: "fg", raposa_bruxa_f: "fg", garras: "fg",
+  vampiro_adulto: "h", raposa_adulto: "h", raposa_manopla: "h", sergio: "h", ciborgue: "h", cavaleiro: "h",
+  vampira_adulta: "fs", raposa_adulta: "fs", raposa_manopla_f: "fs", ekaterina: "fr",
+}
+export function bodyVoiceGroup(body: string | null | undefined): string | null {
+  const b = body || ""
+  if (!b || CLAN_YOUNG_OF[b]) return null
+  const a = adultBody(b)
+  if (a !== b) return null
+  const g = VOICE_GROUP[a]
+  if (g) return g
+  const d = speciesById(a)
+  // monstros dos Domínios pelo porte: até 2,2 m = pequenos
+  return d?.kind === "monster" ? (d.adult <= 2.2 ? "p" : "g") : null
 }
 
 /** [classe][sexo][fase] → corpo (espelho de meuMundoClans.js BODY / classes.ts). */
@@ -473,6 +498,104 @@ export function mixOutlook(inherit: Record<string, number> | null | undefined): 
 /** Quantas misturas há na linha do filho: 1 + a maior dos dois (a genética conta 0). */
 export function mixCount(countA: number | null | undefined, countB: number | null | undefined): number {
   return 1 + Math.max(Number(countA) || 0, Number(countB) || 0)
+}
+
+// ═══ CLASSE DO PERSONAGEM (10/12/2026, pedido do Alex) ═══
+// A mesma escala de classe dos itens (E … Lendária) e, no topo, "Mítica" (chave interna `divine`, a mesma
+// cor/ordem dos itens). A classe é do INDIVÍDUO: sorteada pela semente ao despertar (deuses no mínimo S),
+// sobe na mistura e nunca desce. Ela multiplica os 5 atributos NA ENTRADA DA FICHA (rankedStats: o que se vê
+// e o que luta), não no estado da vida, e dá a faixa do vigor de nascença (longevidade). Gravada uma vez em
+// `genetics.rank` pelo servidor; o cliente só desenha.
+
+export type CharRank = "E" | "D" | "C" | "B" | "A" | "S" | "SS" | "SSR" | "legendary" | "divine"
+export const CHAR_RANKS: readonly CharRank[] = Object.freeze(["E", "D", "C", "B", "A", "S", "SS", "SSR", "legendary", "divine"] as CharRank[])
+/** Chance do sorteio ao despertar (%; somam 100). */
+export const CHAR_RANK_WEIGHT: Readonly<Record<CharRank, number>> = Object.freeze({ E: 30, D: 22, C: 16, B: 12, A: 8, S: 5, SS: 3.5, SSR: 2, legendary: 1, divine: 0.5 })
+/** Bônus sobre os 5 atributos (%). */
+export const CHAR_RANK_PCT: Readonly<Record<CharRank, number>> = Object.freeze({ E: 0, D: 2, C: 4, B: 6, A: 9, S: 12, SS: 16, SSR: 20, legendary: 25, divine: 30 })
+/** Faixa do vigor de nascença (fração sobre a base da expectativa de vida). */
+export const CHAR_RANK_VIGOR: Readonly<Record<CharRank, readonly [number, number]>> = Object.freeze({
+  E: [-0.15, -0.08], D: [-0.08, -0.04], C: [-0.04, 0], B: [0, 0.03], A: [0.03, 0.06],
+  S: [0.06, 0.09], SS: [0.09, 0.11], SSR: [0.11, 0.13], legendary: [0.13, 0.14], divine: [0.14, 0.15],
+})
+/** Piso dos deuses ao despertar. */
+export const GOD_RANK_FLOOR: CharRank = "S"
+/** Mistura: chance de subir um degrau (mesma classe dos dois / classes diferentes) e o extra do selo de qualidade. */
+export const RANK_MIX = Object.freeze({ SAME: 0.25, DIFF: 0.1, QUALITY: 0.1 })
+
+const RANK_SALT = 0x2c1a55
+const RANK_MIX_SALT = 0x7a11e5
+
+export const isCharRank = (r: unknown): r is CharRank => typeof r === "string" && (CHAR_RANKS as readonly string[]).includes(r)
+/** Posição na escala (0 = E); classe desconhecida = E. */
+export const charRankIndex = (r: string | null | undefined): number => Math.max(0, (CHAR_RANKS as readonly string[]).indexOf(String(r)))
+/** A maior das duas classes. */
+export const maxCharRank = (a: string | null | undefined, b: string | null | undefined): CharRank => CHAR_RANKS[Math.max(charRankIndex(a), charRankIndex(b))]
+
+/** Piso de nascença da espécie: deus S, o resto E. */
+export function rankFloor(species: string | null | undefined): CharRank {
+  return speciesById(species)?.kind === "god" ? GOD_RANK_FLOOR : "E"
+}
+
+/** Sorteio pela semente (determinístico) entre as classes ≥ `floor`, nas mesmas proporções. */
+export function rollCharRank(seed: number, floor: string | null | undefined = "E"): CharRank {
+  const from = charRankIndex(floor)
+  const pool = CHAR_RANKS.slice(from)
+  const total = pool.reduce((a, k) => a + CHAR_RANK_WEIGHT[k], 0)
+  let u = rngOf((Number(seed) || 1) ^ RANK_SALT)() * total
+  for (const k of pool) {
+    u -= CHAR_RANK_WEIGHT[k]
+    if (u < 0) return k
+  }
+  return pool[pool.length - 1]
+}
+
+/** Classe de nascença de quem DESPERTA (fragmentos, prêmio, convocação): sorteio acima do piso da espécie. */
+export const birthRank = (seed: number, species: string | null | undefined): CharRank => rollCharRank(seed, rankFloor(species))
+
+/**
+ * Classe de quem já existia antes da regra: a própria semente sem piso (não rebaixa ninguém) e, se for deus
+ * abaixo de S, sobe para S.
+ */
+export const legacyRank = (seed: number, species: string | null | undefined): CharRank => maxCharRank(rollCharRank(seed, "E"), rankFloor(species))
+
+/**
+ * Classe do filho da mistura: a maior dos pais, com chance de subir um degrau (25% mesma classe, 10% classes
+ * diferentes; +10 pontos se algum pai tem o selo de qualidade). Nunca desce; o topo é Mítica.
+ */
+export function mixRank(rankA: string | null | undefined, rankB: string | null | undefined, quality: boolean, seed: number): { rank: CharRank; base: CharRank; up: boolean; chance: number } {
+  const base = maxCharRank(rankA, rankB)
+  const same = charRankIndex(rankA) === charRankIndex(rankB)
+  const chance = Math.round(((same ? RANK_MIX.SAME : RANK_MIX.DIFF) + (quality ? RANK_MIX.QUALITY : 0)) * 100) / 100
+  const top = charRankIndex(base) >= CHAR_RANKS.length - 1
+  const up = !top && rngOf((Number(seed) || 1) ^ RANK_MIX_SALT)() < chance
+  return { rank: up ? CHAR_RANKS[charRankIndex(base) + 1] : base, base, up, chance: top ? 0 : chance }
+}
+
+/** O multiplicador da classe (1 + bônus). */
+export const rankMult = (rank: string | null | undefined): number => 1 + (CHAR_RANK_PCT[CHAR_RANKS[charRankIndex(rank)]] || 0) / 100
+
+/**
+ * Os atributos com o bônus da classe (FUSION_ATTRS × rankMult, 2 casas). Entra na ficha, no Poder e na luta,
+ * nunca no estado da vida. Os outros campos passam iguais. Sem classe (null) = sem bônus.
+ */
+export function rankedStats<T extends Record<string, unknown>>(stats: T, rank: string | null | undefined): T {
+  if (!stats || !rank) return stats
+  const m = rankMult(rank)
+  if (m === 1) return stats
+  const out: Record<string, unknown> = { ...stats }
+  for (const k of FUSION_ATTRS) {
+    const v = Number(stats[k])
+    if (Number.isFinite(v)) out[k] = Math.round(v * m * 100) / 100
+  }
+  return out as T
+}
+
+/** Vigor de nascença pela classe e pela semente (fração; o mesmo valor sempre). */
+export function rankVigor(seed: number, rank: string | null | undefined): number {
+  const [lo, hi] = CHAR_RANK_VIGOR[CHAR_RANKS[charRankIndex(rank)]]
+  const v = rngOf((Number(seed) || 1) ^ 0x10e6e7)()
+  return Math.round((lo + (hi - lo) * v) * 10000) / 10000
 }
 
 // ═══ LABORATÓRIO DE CRIOGENIA (refeito em 02/12/2026, pedido do Alex) ═══

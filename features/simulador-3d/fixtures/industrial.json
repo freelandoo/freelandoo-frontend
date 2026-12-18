@@ -1,0 +1,133 @@
+{
+ "session": {
+  "id": "fixture-industrial",
+  "cod_municipio": 3548708,
+  "municipio": {
+   "nome": "Cidade Industrial (exemplo)",
+   "uf": "SP"
+  },
+  "season_id": "2026-12",
+  "model_version": "2027.1"
+ },
+ "hud": {
+  "role": "prefeito",
+  "month": 23,
+  "monthsTotal": 48,
+  "treasury_cents": null,
+  "popularity": null,
+  "trust": null,
+  "rank": 57,
+  "xp": 0,
+  "level": 1,
+  "pending_results": false,
+  "wealth_cents": null,
+  "open_dilemmas": 0
+ },
+ "buildings": [
+  {
+   "id": "prefeitura",
+   "sector": "administracao",
+   "level": 4,
+   "status": "ok",
+   "alerts": []
+  },
+  {
+   "id": "hospital",
+   "sector": "saude",
+   "level": 4,
+   "status": "ok",
+   "alerts": []
+  },
+  {
+   "id": "escola",
+   "sector": "educacao",
+   "level": 3,
+   "status": "ok",
+   "alerts": []
+  },
+  {
+   "id": "legislativo",
+   "sector": "legislativo",
+   "level": null,
+   "status": "funcional",
+   "alerts": []
+  },
+  {
+   "id": "praca",
+   "sector": "lazer",
+   "level": null,
+   "status": "sem_dados",
+   "alerts": []
+  },
+  {
+   "id": "bairros",
+   "sector": "habitacao",
+   "level": 2,
+   "status": "atencao",
+   "alerts": []
+  },
+  {
+   "id": "polo_industrial",
+   "sector": "industria",
+   "level": 4,
+   "status": "ok",
+   "alerts": []
+  },
+  {
+   "id": "centro_comercial",
+   "sector": "comercio",
+   "level": 4,
+   "status": "ok",
+   "alerts": []
+  },
+  {
+   "id": "imprensa",
+   "sector": "comunicacao",
+   "level": null,
+   "status": "sem_dados",
+   "alerts": []
+  },
+  {
+   "id": "fiscalizacao",
+   "sector": "fiscalizacao",
+   "level": null,
+   "status": "sem_dados",
+   "alerts": []
+  },
+  {
+   "id": "transporte",
+   "sector": "transporte",
+   "level": null,
+   "status": "sem_dados",
+   "alerts": []
+  },
+  {
+   "id": "seguranca",
+   "sector": "seguranca",
+   "level": 2,
+   "status": "atencao",
+   "alerts": []
+  },
+  {
+   "id": "saneamento",
+   "sector": "saneamento",
+   "level": 3,
+   "status": "ok",
+   "alerts": []
+  },
+  {
+   "id": "rural",
+   "sector": "agro",
+   "level": null,
+   "status": "sem_dados",
+   "alerts": []
+  },
+  {
+   "id": "residencia",
+   "sector": "patrimonio",
+   "level": null,
+   "status": "sem_dados",
+   "alerts": []
+  }
+ ]
+}

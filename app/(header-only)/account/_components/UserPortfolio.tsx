@@ -70,6 +70,9 @@ type Media = {
   is_active?: boolean
 }
 
+/** Página do portfólio próprio (o back pagina por cursor desde a G-17; sem parâmetro ele corta em 200). */
+const PORTFOLIO_PAGE_SIZE = 24
+
 type Item = {
   id_portfolio_item: string
   title: string | null
@@ -176,6 +179,9 @@ export function UserPortfolio({
 }: UserPortfolioProps = {}) {
   const tr = useTranslations("Account")
   const [items, setItems] = useState<Item[]>([])
+  // Paginação por cursor (G-17): a 1ª página vem no fetchItems; "Carregar mais" emenda o resto.
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
   /** Índice do Curto aberto na timeline (null = fechada). */
   const [shortsAt, setShortsAt] = useState<number | null>(null)
   /** Tile de Curto com as ações do dono abertas (id do item) — ver o "⋮". */
@@ -259,19 +265,45 @@ export function UserPortfolio({
     setLoading(true)
     setListError(null)
     try {
-      const res = await fetch("/api/me/portfolio", {
+      const res = await fetch(`/api/me/portfolio?limit=${PORTFOLIO_PAGE_SIZE}`, {
         headers: { Authorization: `Bearer ${t}` },
         cache: "no-store",
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || tr("loadPortfolioError", "Erro ao carregar portfólio"))
       setItems(Array.isArray(data) ? data : data.items || [])
+      setNextCursor(Array.isArray(data) ? null : data.next_cursor || null)
     } catch (err) {
       setListError(err instanceof Error ? err.message : tr("loadPortfolioError", "Erro ao carregar portfólio"))
     } finally {
       setLoading(false)
     }
   }, [tr])
+
+  const loadMoreItems = useCallback(async () => {
+    const t = token()
+    if (!t || !nextCursor || loadingMore) return
+    setLoadingMore(true)
+    try {
+      const qs = new URLSearchParams({ limit: String(PORTFOLIO_PAGE_SIZE), cursor: nextCursor })
+      const res = await fetch(`/api/me/portfolio?${qs.toString()}`, {
+        headers: { Authorization: `Bearer ${t}` },
+        cache: "no-store",
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || tr("loadPortfolioError", "Erro ao carregar portfólio"))
+      const more: Item[] = Array.isArray(data) ? data : data.items || []
+      setItems((prev) => {
+        const seen = new Set(prev.map((i) => i.id_portfolio_item))
+        return [...prev, ...more.filter((i) => !seen.has(i.id_portfolio_item))]
+      })
+      setNextCursor(Array.isArray(data) ? null : data.next_cursor || null)
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : tr("loadPortfolioError", "Erro ao carregar portfólio"))
+    } finally {
+      setLoadingMore(false)
+    }
+  }, [tr, nextCursor, loadingMore])
 
   useEffect(() => {
     void fetchItems()
@@ -1057,6 +1089,19 @@ export function UserPortfolio({
               </div>
             )
           })}
+        </div>
+      )}
+      {nextCursor && !loading && (
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={() => void loadMoreItems()}
+            disabled={loadingMore}
+            className="fl-sharp inline-flex items-center gap-2 border-2 border-[#0B0B0D] bg-[#F2B705] px-5 py-2 text-xs font-bold uppercase tracking-wide text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_#0B0B0D] disabled:opacity-60"
+          >
+            {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {tr("loadMore", "Carregar mais")}
+          </button>
         </div>
       )}
         </>

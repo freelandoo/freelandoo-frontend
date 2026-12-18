@@ -10,6 +10,15 @@
     "dev": "next dev",
     "lint": "eslint . --max-warnings 0 && node scripts/check-raw-html.js",
     "start": "next start",
+    "dev:mundo": "next dev mundo -p 3001",
+    "build:mundo": "next build mundo",
+    "start:mundo": "next start mundo",
+    "dev:politica": "next dev politica -p 3002",
+    "build:politica": "next build politica",
+    "start:politica": "next start politica -p 3002",
+    "dev:esportes": "next dev esportes -p 3003",
+    "build:esportes": "next build esportes",
+    "start:esportes": "next start esportes -p 3003",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",
     "submit:indexnow": "node scripts/indexnow.mjs",
@@ -44,7 +53,6 @@
     "@webgpu/types": "^0.1.72",
     "@zxing/browser": "^0.2.1",
     "@zxing/library": "^0.23.0",
-    "autoprefixer": "^10.4.20",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
@@ -58,8 +66,8 @@
     "lucide-react": "^0.454.0",
     "mp4-muxer": "^5.2.2",
     "next": "16.4.5",
-    "next-themes": "^0.4.6",
     "postcss": "^8.5",
+    "qrcode": "^1.5.4",
     "react": "19.2.9",
     "react-day-picker": "^9.8.0",
     "react-dom": "19.2.9",
@@ -76,6 +84,10 @@
     "vaul": "^1.1.2"
   },
   "overrides": {
-    "eslint-plugin-react-hooks": "7.0.1"
+    "eslint-plugin-react-hooks": "7.0.1",
+    "ws": "^8.23.0"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6"
   }
 }

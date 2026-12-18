@@ -114,12 +114,14 @@ import { setCurrentSoul, type LifeSoul } from "../soul"
 import { setMyIdle } from "../engine/my-idle"
 import { setBanterBody } from "../banter"
 import { setVoiceBody } from "../engine/audio/voice"
-import { bodySex, bodyVoicePitch } from "../characters/rules"
+import { bodySex, bodyVoiceGroup, bodyVoicePitch } from "../characters/rules"
 import { clanOfBody, setMyClan } from "../classes"
 import { useChatter } from "./inbox/use-chatter"
 import { uiSound, type UiCue } from "../engine/audio"
 import { SpentGlow } from "./spent-glow"
 import { DeathWake } from "./death-wake"
+import { SERVER_NOTICE_TYPES, ServerNotices, pushServerNotice, type ServerNotice } from "./servers/server-notices"
+import type { OtherServer } from "../types"
 
 const isHouse = (p: ScenePayload): p is HousePayload => (p as HousePayload).scene === "house"
 const isCenter = (p: ScenePayload): p is CenterPayload => (p as CenterPayload).scene === "center"
@@ -178,7 +180,7 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
   // o rosto de quem fala dentro dos minijogos (minigame-banter.tsx)
   useEffect(() => setBanterBody(avatar), [avatar])
   // 08/12: a voz do personagem (falas faladas) pelo sexo do corpo; 09/12: e o tom pelo corpo
-  useEffect(() => setVoiceBody(bodySex(avatar), bodyVoicePitch(avatar)), [avatar])
+  useEffect(() => setVoiceBody(bodySex(avatar), bodyVoicePitch(avatar), bodyVoiceGroup(avatar)), [avatar])
   // VS4: a classe de quem joga (as falas da vida mudam com ela)
   useEffect(() => setMyClan(clanOfBody(avatar)), [avatar])
   useChatter(soul, t, pushLocal)
@@ -186,6 +188,11 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
   const [itemsOpen, setItemsOpen] = useState(false)
   // apresentação 04: a Mochila única (Itens + Equipamento)
   const [bagOpen, setBagOpen] = useState(false)
+  // 10/12: a bolsa veio do STATUS (o mundo continua fora da memória até ela fechar)
+  const [bagFromStatus, setBagFromStatus] = useState(false)
+  useEffect(() => {
+    if (!bagOpen) setBagFromStatus(false)
+  }, [bagOpen])
   // E6: a mochila aberta a partir de um slot do Equipado mostra só as peças daquele slot
   const [bagSlot, setBagSlot] = useState<GearSlot | null>(null)
   // B7: aba Ranking (Poder, Nível, Freelandoo)
@@ -402,11 +409,24 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
 
   const onServerMessage = useCallback(
     (type: string, payload: unknown) => {
+      // S8/S9: convite para outro servidor e troca de vaga (card próprio, ui/servers)
+      if (SERVER_NOTICE_TYPES.has(type)) {
+        if (payload && typeof payload === "object") pushServerNotice({ type, payload } as ServerNotice)
+        return
+      }
       if (type === "chat") {
         const l = payload as ChatLine | null
         if (!l || typeof l.id !== "string") return
         setChatLines((cur) => mergeLines(cur, [l]))
         setChatUnread((n) => bumpUnread(n, l, globalOpenRef.current))
+        return
+      }
+      // S10: o servidor junta as linhas do Global em lista (quem mandou "chatv" ao entrar).
+      if (type === "chats") {
+        const ls = Array.isArray(payload) ? (payload as (ChatLine | null)[]).filter((l): l is ChatLine => !!l && typeof l.id === "string") : []
+        if (!ls.length) return
+        setChatLines((cur) => mergeLines(cur, ls))
+        setChatUnread((n) => ls.reduce((acc, l) => bumpUnread(acc, l, globalOpenRef.current), n))
         return
       }
       if (type === "say") {
@@ -559,6 +579,12 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
         const r = await postAccept(token, id)
         if (!r.ok) return { error: errText(r) }
         if (r.data.visits) setVisits(r.data.visits)
+        // S8: o anfitrião está noutro servidor: oferece a troca (a visita continua de pé lá)
+        if (!r.data.stay && r.data.otherServer) {
+          const host = r.data.visits?.active?.hostName ?? null
+          pushServerNotice({ type: "visit_other_server", payload: { name: host, server: r.data.otherServer } })
+          return null
+        }
         return r.data.stay ? null : (r.data.scene ?? null)
       })
     },
@@ -682,6 +708,10 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
         ? t("chBlocked", "Mensagem bloqueada.")
         : r.code === "mute_temp"
           ? t("chMuted", "Você está sem falar no chat por um tempo.")
+          : r.code === "slow"
+            ? t("chSlow", "Calma! Espere alguns segundos para mandar outra.")
+          : r.code === "slow_mode"
+            ? t("chSlowMode", "O chat está no modo lento. Espere alguns segundos.")
           : r.code === "review"
             ? t("chReview", "Sua mensagem foi para revisão.")
             : errText(r),
@@ -776,7 +806,9 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
     ],
     [t],
   )
-  const suspended = hospitalUp || jailUp || fightUp
+  // 10/12 (Alex): STATUS aberto = o mundo (bairro, centro ou casa) sai da memória, como na luta;
+  // a bolsa aberta pelo STATUS segue com ele fora, para não montar o bairro duas vezes.
+  const suspended = hospitalUp || jailUp || fightUp || !!statusBody || bagFromStatus
   const key = `${sceneKeyOf(scene)}#${mount}`
   // Outra cena = outras sessões: o card da anterior não vale mais.
   useEffect(() => setPlayerCard(null), [key])
@@ -959,6 +991,7 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
           }}
           onOpenPolens={() => setPolensOpen(true)}
           onOpenBag={(slot) => {
+            setBagFromStatus(true)
             setStatusBody(null)
             setStatusPage(undefined)
             setBagSlot(slot)
@@ -1077,7 +1110,7 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
         onOpenGear={(tab) => (tab === "armory" ? setShop({ tab: "gear", shelf: "armory" }) : setBagOpen(true))}
       />
       {/* 01/12: o tour do guia (1ª entrada / "Rever o tour") e o "tem um monstro ali" */}
-      <TourHost body={avatar} name={scene.me.name} ready={!overlayOpen && !asleep && !fightUp && !gameCovered} fighting={fightUp || gameCovered} />
+      <TourHost body={avatar} name={soul?.nickname || (scene.me.name || "").split(" ")[0]} ready={!overlayOpen && !asleep && !fightUp && !gameCovered} fighting={fightUp || gameCovered} />
       <LessonHost body={avatar} ready={!overlayOpen && !asleep && !fightUp && !gameCovered} held={fightUp || asleep} />
       {tutorialFight && (
         <LaminasView
@@ -1167,6 +1200,7 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
         </EvoDialog>
       )}
 
+      <ServerNotices say={say} />
       {inviteOpen && (
         <InvitePanel
           onClose={() => setInviteOpen(false)}
@@ -1229,7 +1263,11 @@ function InvitePanel({ onClose, onSent }: { onClose: () => void; onSent: (v: Vis
     const r = await postInvite(token, target.replace(/^@/, ""))
     setSending(false)
     if (r.ok) onSent(r.data.visit)
-    else setError(r.status === 0 ? t("levelNetError", "Sem conexão. Tente de novo.") : r.error)
+    // S8: o convidado está noutro servidor: oferece ir até lá (convidar de lá)
+    else if (r.code === "other_server" && r.server && typeof r.server === "object") {
+      pushServerNotice({ type: "visit_other_server", payload: { name: target, server: r.server as OtherServer } })
+      onClose()
+    } else setError(r.status === 0 ? t("levelNetError", "Sem conexão. Tente de novo.") : r.error)
   }
 
   return (

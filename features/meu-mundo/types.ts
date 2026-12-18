@@ -233,6 +233,8 @@ export interface SeatReservation {
 
 export interface MultiplayerSession {
   wsPath: string
+  /** Servidores do jogo (S4): `wss://<servidor>/mm-ws` absoluto; sem ele, backend público + wsPath. */
+  endpoint?: string
   reservation: SeatReservation
   sceneKey?: string
 }
@@ -303,6 +305,8 @@ export type PracticeAttr = "strength" | "intelligence" | "dexterity" | "speed" |
 export type LifeActivity = "idle" | "lying" | "sleeping" | "studying" | "training" | "working" | "hospital" | "praying" | "jail"
 
 export interface LifeCharacter {
+  /** CLASSE (10/12/2026): quem é este personagem; `rank` = classe do indivíduo (E … divine = "Mítica"). */
+  identity?: { rank?: string | null } & Record<string, unknown>
   generation: number
   bornAt: string
   deathSeen: boolean
@@ -326,8 +330,8 @@ export interface LifeCharacter {
   vitals: Record<"energy" | "satiety" | "mood" | "stress" | "health" | "vitality", number>
   /** `bodyHint` = leitura do físico (slim/normal/fat/strong); não é mais corpo de avatar (2026-11-14). */
   body: { heightM: number; weightKg: number; fatPct: number; leanKg: number; bodyHint: string }
-  /** Inteligência, força e velocidade 0–1000; fertilidade 0–100. */
-  attributes: Record<"intelligence" | "strength" | "speed" | "fertility", number> & {
+  /** Inteligência, força e velocidade 0–1000 (a fertilidade saiu do jogo em 10/12/2026). */
+  attributes: Record<"intelligence" | "strength" | "speed", number> & {
     /** mm3d-59: destreza (0–1000). Servidor antigo não manda. */
     dexterity?: number
     /** B7 (mig 334): acurácia (0–1000), nasce em 0; entra no Poder. Servidor antigo não manda. */
@@ -399,6 +403,8 @@ export interface LifeCharacter {
    * oldAt (perto da morte); selo de qualidade = chegou a velho com ≥ dayWins vitórias por dia.
    */
   age?: { stage: "young" | "adult" | "old"; days: number; wins: number; adultAt: number; oldAt: number; dayWins: number; quality: boolean; oldSince: string | null; final: boolean }
+  /** LONGEVIDADE (status premium, 10/12/2026): o servidor decide; a página Vida só desenha. Servidor antigo não manda. */
+  longevity?: LifeLongevity
   /** Necessidades de agora, da mais urgente para a mais leve. */
   needs?: LifeNeed[]
   /** VS1 (2026-11-14): males com nome do mundo, o grave primeiro (o servidor decide). Servidor antigo não manda. */
@@ -406,6 +412,33 @@ export interface LifeCharacter {
   today: { day: string; score: number; label: "otima" | "boa" | "regular" | "ruim" | "critica"; hours: Record<LifeActivity, number> }
   /** Ritmo de caminhada: 1 normal, 0,7 cansado, 0,42 exausto. */
   pace: number
+}
+
+/** Os 7 Domínios, na ordem do `need` (a mesma dos frutos ancestrais). */
+export type FruitDomain = "floresta" | "canion" | "gelo" | "fabrica" | "vulcao" | "orbital" | "vermelha"
+
+/**
+ * LONGEVIDADE (status premium, 10/12/2026; regra em meuMundoLife.js LONGEVITY): dias em "idade pela
+ * experiência". `original` = base da espécie × vigor de nascença; `expected` = original × (1 + frutos) − perda;
+ * `remaining` = faixa estimada (nunca o dia); `history` = [dia, expectativa, idade natural, perda] por dia fechado.
+ */
+export interface LifeLongevity {
+  base: number
+  vigor: number
+  /** CLASSE do personagem (10/12/2026; substitui o vigorTier): E … divine, dá a faixa do vigor. */
+  rank?: string | null
+  fruitsPct: number
+  lossDays: number
+  original: number
+  expected: number
+  modifier: number
+  age: number
+  oldAt: number
+  remaining: [number, number]
+  dev: number
+  fruits: Record<FruitDomain, number | null>
+  fruitPct: Record<FruitDomain, number>
+  history: [string, number, number, number][]
 }
 
 export type LifeMealState = "eaten" | "missed" | "open" | "partial" | "late" | "upcoming"
@@ -916,7 +949,8 @@ export interface VisitPublic {
 export interface VisitState {
   outgoing: VisitPublic | null
   incoming: VisitPublic[]
-  active: (VisitPublic & { role: "host" | "guest" }) | null
+  /** S8: `otherServer` = o outro lado está noutro servidor do jogo. */
+  active: (VisitPublic & { role: "host" | "guest"; otherServer?: OtherServer }) | null
   rules: { inviteTtlMs: number; disconnectGraceMs: number }
 }
 
@@ -1137,6 +1171,8 @@ export interface CharacterSummary {
   origin: string
   /** Runas v2 F6: convocado no Laboratório — número de série da espécie ("Íris nº 3"). */
   summonSeries?: number | null
+  /** CLASSE do personagem (10/12/2026): E … divine ("Mítica"). */
+  rank?: string | null
   petName: string | null
   temper: string | null
   attrs: Record<string, number>
@@ -1182,11 +1218,11 @@ export interface CharactersResult extends LifeSummary {
   avatar?: BodyId
   height?: number
   swapped?: { from: string; to: string }
-  fused?: { child: string; certCode?: string; species: string; sex: "m" | "f"; inherited: Record<string, number>; temper?: string | null; active?: boolean }
+  fused?: { child: string; certCode?: string; species: string; sex: "m" | "f"; inherited: Record<string, number>; temper?: string | null; active?: boolean; rank?: CharacterRankRecord | null }
   repeat?: boolean
   granted?: string[]
   /** "Usar fragmentos": quem despertou (e saiu andando). */
-  summoned?: { id: string; species: string; used: number } | null
+  summoned?: { id: string; species: string; used: number; rank?: string | null } | null
 }
 
 export interface CertificateParent {
@@ -1210,6 +1246,8 @@ export interface CertificateMixSide {
   power?: number
   temper: string | null
   name?: string | null
+  /** CLASSE (10/12/2026) de cada pai na hora da mistura. */
+  rank?: string | null
 }
 /** Resultado fixo (09/11): o primeiro ("a") passa personalidade e 20% dos atributos; `species` = de quem veio a espécie escolhida. */
 export interface CertificateMix {
@@ -1239,7 +1277,42 @@ export interface CharacterCertificate {
   stage: "young" | "adult"
   activeDays: number
   height: number
-  genetics: { seed: number; personality: Record<string, number>; temper: string | null; attrs: Record<string, number>; birthHeight: number; inherited?: Record<string, number>; legacy?: boolean; mix?: CertificateMix }
+  genetics: { seed: number; personality: Record<string, number>; temper: string | null; attrs: Record<string, number>; birthHeight: number; inherited?: Record<string, number>; legacy?: boolean; mix?: CertificateMix; rank?: CharacterRankRecord | null }
   peaks: Record<string, number>
   parents: CertificateParent[]
+  /** CLASSE do personagem (10/12/2026). */
+  rank?: string | null
+  /** Registro de compra e venda (mig 490, só cresce): só apelido do jogo, data, tipo e valor. */
+  trades?: CertificateTrade[]
+}
+
+/** Uma linha do registro de compra e venda. `price` = Marcos (marks) ou centavos (brl). */
+export interface CertificateTrade {
+  kind: "sale" | "refund" | "admin"
+  at: string
+  currency: "marks" | "brl"
+  price: number
+  from: string | null
+  to: string | null
+}
+
+/** CLASSE gravada na genética (10/12/2026): `origin` summon | grant | mix | legacy; na mistura, a base (maior dos pais) e se subiu. */
+export interface CharacterRankRecord {
+  id: string
+  origin: string
+  base?: string
+  up?: boolean
+  chance?: number
+  at?: string
+}
+
+/** S8: servidor do jogo em que a outra pessoa está (visita, convite de visita). */
+export interface OtherServer {
+  id: string
+  nome: string
+  url: string | null
+  endpoint: string | null
+  situacao: string
+  precisa_convite: boolean
+  pode_entrar: boolean
 }

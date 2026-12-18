@@ -44,6 +44,10 @@ export function BuyProductDialog({ open, onClose, product }: BuyProductDialogPro
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [whatsapp, setWhatsapp] = useState("")
+  // O Pix emitido pelo vendedor pede o CPF de quem paga: o campo só aparece quando o servidor pede
+  // (conta sem CPF cadastrado).
+  const [docNeeded, setDocNeeded] = useState(false)
+  const [doc, setDoc] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -72,11 +76,13 @@ export function BuyProductDialog({ open, onClose, product }: BuyProductDialogPro
           buyer_name: name.trim() || null,
           buyer_email: email.trim() || null,
           buyer_whatsapp: whatsapp.trim() || null,
+          ...(doc.replace(/\D/g, "") ? { buyer_document: doc.replace(/\D/g, "") } : {}),
           ...(sharedCoupon?.code ? { coupon_code: sharedCoupon.code } : {}),
         }),
       })
       const data = await res.json()
       if (!res.ok || !data?.checkout_url) {
+        if (data?.code === "buyer_document") setDocNeeded(true)
         setError(data?.error || t("checkoutStartError", "Não foi possível iniciar o checkout"))
         setSubmitting(false)
         return
@@ -149,6 +155,16 @@ export function BuyProductDialog({ open, onClose, product }: BuyProductDialogPro
             value={whatsapp}
             onChange={(e) => setWhatsapp(e.target.value)}
           />
+          {docNeeded && (
+            <input
+              inputMode="numeric"
+              autoComplete="off"
+              className={inputCls}
+              placeholder={t("buyerCpfPlaceholder", "CPF de quem vai pagar o Pix")}
+              value={doc}
+              onChange={(e) => setDoc(e.target.value)}
+            />
+          )}
         </div>
 
         {error && <p className="mt-3 text-sm font-semibold text-[#B91C1C]">{error}</p>}

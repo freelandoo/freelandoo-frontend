@@ -79,8 +79,11 @@ export class Burst {
   }
   private readonly cap: number
   private started = false
+  /** Calado pela idade do show (growth.ts): fire não solta nada. */
+  muted = false
 
   fire(at: Vector3, n: number) {
+    if (this.muted) return
     const ps = this.ps
     ;(ps.emitter as Vector3).copyFrom(at)
     ps.manualEmitCount = Math.min(this.cap, Math.max(1, Math.round(n * (this.cap / Math.max(1, this.cap)))))

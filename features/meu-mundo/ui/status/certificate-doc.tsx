@@ -13,9 +13,12 @@ import { ExternalLink, Loader2 } from "lucide-react"
 import { useLocale } from "@/components/i18n/I18nProvider"
 import { getToken } from "@/lib/auth"
 import { fetchCertificate, markQuest } from "../../data"
-import type { CertificateMix, CertificateMixSide, CharacterCertificate } from "../../types"
+import type { CertificateMix, CertificateMixSide, CertificateTrade, CharacterCertificate } from "../../types"
 import { speciesName } from "../../characters/names"
 import { serialText } from "../../characters/rules"
+import { toCharRank } from "../../characters/life-rank"
+import { WaxSeal, charRankLabel } from "../kit/rank-seal"
+import type { Rank } from "../kit/aether-tokens"
 import { temperLabel, type Temper } from "../../soul"
 import { archivo, cinzel, teko } from "./evo-skin"
 
@@ -37,6 +40,22 @@ const ORIGIN: Record<string, [string, string]> = {
   admin_test: ["cdOriginTest", "Teste"],
   lab: ["cdOriginLab", "Embrião do laboratório"],
   summon: ["cdOriginSummon", "Convocação"],
+}
+
+/** Uma linha do registro de compra e venda em texto (certidão do jogo e a pública). */
+export function tradeLine(tr: CertificateTrade, t: Tr, locale: string) {
+  const value = tr.currency === "brl"
+    ? (tr.price / 100).toLocaleString(locale, { style: "currency", currency: "BRL" })
+    : t("cdTradeMarks", "{n} Marcos").replace("{n}", tr.price.toLocaleString(locale))
+  const kind = tr.kind === "refund"
+    ? t("cdTradeRefund", "Venda desfeita")
+    : tr.kind === "admin"
+      ? t("cdTradeAdmin", "Troca pela administração")
+      : t("cdTradeSale", "Venda")
+  const who = (tr.kind === "refund" ? t("cdTradeBack", "voltou de {a} para {b}") : t("cdTradeFromTo", "de {a} para {b}"))
+    .replace("{a}", tr.from || "—")
+    .replace("{b}", tr.to || "—")
+  return { kind, who, value, date: new Date(tr.at).toLocaleDateString(locale) }
 }
 
 export function CertificateDoc({ code, t, compact = false }: { code: string | null; t: Tr; compact?: boolean }) {
@@ -90,6 +109,9 @@ export function CertificateDoc({ code, t, compact = false }: { code: string | nu
         temper: typeof old.temper === "object" && old.temper ? ((old.temper as { result?: string | null }).result ?? null) : ((old.temper as string | null) ?? null),
       }
     : null
+  // CLASSE (10/12/2026): a classe do indivíduo e como ela veio (mistura: a base e se subiu)
+  const rank = toCharRank(cert.rank ?? cert.genetics.rank?.id)
+  const rankRec = cert.genetics.rank ?? null
   const origin = ORIGIN[cert.origin] ?? [`cdOrigin_${cert.origin}`, cert.origin]
   const sideName = (s: CertificateMixSide) =>
     s.kind === "genetics" ? t("cdGeneOf", "Genética de {s}").replace("{s}", speciesName(s.species, t)) : s.name || speciesName(s.species, t)
@@ -127,6 +149,7 @@ export function CertificateDoc({ code, t, compact = false }: { code: string | nu
         <div className="mt-1 text-[12px]" style={{ color: PAPER.soft }}>
           {speciesName(s.species, t)}
           {s.kind === "character" && ` · ${t("cdTemper", "Personalidade")}: ${temper(s.temper)}`}
+          {toCharRank(s.rank) && ` · ${t("lkRank", "Classe")}: ${charRankLabel(toCharRank(s.rank) as Rank, t)}`}
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {first && (
@@ -158,6 +181,12 @@ export function CertificateDoc({ code, t, compact = false }: { code: string | nu
         boxShadow: `inset 0 0 0 1px ${PAPER.edge}, inset 0 0 0 6px ${PAPER.bg}, inset 0 0 0 7px ${PAPER.edge}, 0 10px 30px rgba(0,0,0,.45)`,
       }}
     >
+      {/* CLASSE (10/12/2026): o lacre de cera no canto do documento */}
+      {rank && (
+        <div className="absolute right-3 top-3 rotate-[8deg] max-[480px]:right-1 max-[480px]:top-1">
+          <WaxSeal rank={rank} t={t} size={compact ? 58 : 76} />
+        </div>
+      )}
       {/* cabeçalho */}
       <div className="text-center">
         <div className="text-[10px] font-bold uppercase tracking-[0.24em]" style={{ color: PAPER.soft }}>
@@ -183,6 +212,7 @@ export function CertificateDoc({ code, t, compact = false }: { code: string | nu
             : t(origin[0], origin[1]),
         )}
         {field(t("ctLineage", "Geração da linhagem"), cert.lineage)}
+        {rank && field(t("cdRankBirth", "Classe de nascença"), <span style={{ color: PAPER.seal, fontWeight: 800 }}>{charRankLabel(rank, t)}</span>)}
         {field(t("ctBirthHeight", "Altura ao nascer"), `${cert.genetics.birthHeight.toFixed(2).replace(".", ",")} m`)}
       </div>
 
@@ -208,6 +238,13 @@ export function CertificateDoc({ code, t, compact = false }: { code: string | nu
           <p className="mt-2 text-[13px]" style={{ color: PAPER.soft }}>
             {t("cdSpeciesLine", "Espécie escolhida: {s} (de {w}).").replace("{s}", speciesName(mix[mix.species].species, t)).replace("{w}", who(mix.species))}
           </p>
+          {rank && rankRec?.origin === "mix" && (
+            <p className="mt-1 text-[13px]" style={{ color: PAPER.soft }}>
+              {rankRec.up && toCharRank(rankRec.base)
+                ? t("cdRankMixUp", "Classe: subiu de {b} (a maior dos pais) para {r} na mistura.").replace("{b}", charRankLabel(toCharRank(rankRec.base) as Rank, t)).replace("{r}", charRankLabel(rank, t))
+                : t("cdRankMixKeep", "Classe: {r}, a maior dos pais.").replace("{r}", charRankLabel(rank, t))}
+            </p>
+          )}
 
           {heading(t("cdInheritFirst", "Herança: 20% de cada atributo do primeiro"))}
           <ul className="mt-2 grid gap-1 text-[14px]">
@@ -231,6 +268,33 @@ export function CertificateDoc({ code, t, compact = false }: { code: string | nu
           <p className="mt-2 text-[14px]">
             {t("cdKeptFirst", "Herdou {a} de {s}, o primeiro da mistura.").replace("{a}", temper(mix.temper)).replace("{s}", who("a"))}
           </p>
+        </>
+      )}
+
+      {/* REGISTRO DE COMPRA E VENDA (10/12/2026, mig 490): só apelido do jogo, data, tipo e valor — nunca dado
+          da pessoa. Só aparece quando o personagem já trocou de dono por venda. */}
+      {cert.trades && cert.trades.length > 0 && (
+        <>
+          {heading(t("cdTrades", "Registro de compra e venda"))}
+          <ul className="mt-2 grid gap-1 text-[13px]">
+            {cert.trades.map((tr, i) => {
+              const { kind, who, value, date } = tradeLine(tr, t, locale)
+              return (
+                <li key={`${tr.at}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b pb-1" style={{ borderColor: PAPER.line }}>
+                  <span>
+                    <b>{kind}</b>{" "}
+                    <span style={{ color: PAPER.soft }}>
+                      {who}
+                    </span>
+                  </span>
+                  <span className="text-right">
+                    <b>{value}</b>{" "}
+                    <span className="text-[12px]" style={{ color: PAPER.soft }}>{date}</span>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
         </>
       )}
 

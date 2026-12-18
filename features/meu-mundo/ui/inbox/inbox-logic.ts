@@ -130,9 +130,9 @@ export function noticeText(n: MMNotice, t: Tr): { title: string; line: string | 
         }
       return { title: t("ntReceiptTitle", "Compra confirmada"), line: n.data.title ?? null }
     case "official":
-      return { title: n.data.title ?? t("ntOfficial", "Comunicado oficial"), line: t("ntOfficialLine", "Comunicado do Meu Mundo") }
+      return { title: n.data.title ?? t("ntOfficial", "Comunicado oficial"), line: t("ntOfficialLine", "Comunicado do Falling Tails") }
     case "promo":
-      return { title: n.data.title ?? t("ntPromo", "Promoção"), line: t("ntPromoLine", "Promoção do Meu Mundo") }
+      return { title: n.data.title ?? t("ntPromo", "Promoção"), line: t("ntPromoLine", "Promoção do Falling Tails") }
     case "life":
       // mm3d-72: fala do hóspede (montada no aparelho, já traduzida)
       if (n.code === "chatter") return { title: n.data.title ?? "", line: null }

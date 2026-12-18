@@ -6,6 +6,7 @@
 // 403 voltam como estado, e a tela não carrega o motor 3D sem resposta válida.
 
 import { serverErrorText } from "./server-errors"
+import { gameApiUrl } from "./game-server"
 import { setMyDiet } from "./classes"
 import { setGuideFridge } from "./guide"
 import type { BuildingsState } from "./buildings"
@@ -38,6 +39,7 @@ import type {
   Wallets,
   CharactersResult,
   CharacterCertificate,
+  OtherServer,
 } from "./types"
 import type { Clan, Sex } from "./classes"
 import type { BodyId, PracticeAttr } from "./types"
@@ -47,6 +49,8 @@ import type { FightFrames } from "./laminas/sim/replay"
 export type NeighborhoodResult =
   | { ok: true; payload: ScenePayload }
   | { ok: false; reason: "unauthenticated" | "forbidden" | "invalid" | "network" | "needs_clan" }
+  /** S7/S11: a porta do servidor de jogo recusou (lotado, só convite, desligando); `error` já traduzido. */
+  | { ok: false; reason: "full"; code: string; error: string }
 
 export async function fetchAdminNeighborhood(
   token: string,
@@ -54,7 +58,7 @@ export async function fetchAdminNeighborhood(
 ): Promise<NeighborhoodResult> {
   let res: Response
   try {
-    res = await fetch("/api/meu-mundo/admin/neighborhood", {
+    res = await fetch(gameApiUrl("/meu-mundo/admin/neighborhood"), {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
       signal,
@@ -69,6 +73,10 @@ export async function fetchAdminNeighborhood(
   if (res.status === 409) {
     const e = (await res.json().catch(() => null)) as { code?: string } | null
     if (e?.code === "needs_clan") return { ok: false, reason: "needs_clan" }
+  }
+  if (res.status === 503) {
+    const e = (await res.json().catch(() => null)) as { code?: string; error?: string } | null
+    if (e?.code) return { ok: false, reason: "full", code: e.code, error: serverErrorText(e.error || "http 503") }
   }
   if (!res.ok) return { ok: false, reason: "network" }
 
@@ -120,7 +128,7 @@ function isValidHouse(b: HousePayload): boolean {
  * residência. null = sem acesso (não insistir); lança em falha de rede.
  */
 export async function fetchSession(token: string): Promise<(MultiplayerSession & { sceneKey?: string }) | null> {
-  const res = await fetch("/api/meu-mundo/admin/session", {
+  const res = await fetch(gameApiUrl("/meu-mundo/admin/session"), {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
@@ -133,12 +141,12 @@ export async function fetchSession(token: string): Promise<(MultiplayerSession &
 }
 
 // ═══ mm3d-09: casa e visitas ════════════════════════════════════════════════
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string; code?: string }
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string; code?: string; server?: unknown }
 
 async function call<T>(token: string, method: "GET" | "POST", path: string, body?: unknown): Promise<ApiResult<T>> {
   let res: Response
   try {
-    res = await fetch(`/api/meu-mundo/admin${path}`, {
+    res = await fetch(gameApiUrl(`/meu-mundo/admin${path}`), {
       method,
       headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -148,7 +156,8 @@ async function call<T>(token: string, method: "GET" | "POST", path: string, body
     return { ok: false, status: 0, error: "network" }
   }
   const data = (await res.json().catch(() => null)) as (T & { error?: string; code?: string }) | null
-  if (!res.ok || !data) return { ok: false, status: res.status, error: serverErrorText(data?.error || `http ${res.status}`), code: data?.code }
+  if (!res.ok || !data)
+    return { ok: false, status: res.status, error: serverErrorText(data?.error || `http ${res.status}`), code: data?.code, server: (data as { server?: unknown } | null)?.server }
   // 01/12 (guia): a geladeira que volta nas respostas da vida diz se já tem comida em casa
   if (path.startsWith("/life")) setGuideFridge((data as { fridge?: Record<string, number> }).fridge)
   return { ok: true, data }
@@ -198,7 +207,7 @@ export const getInviteCandidates = (token: string) =>
   call<{ candidates: { name: string; available: boolean; reason: string | null }[] }>(token, "GET", "/visits/candidates")
 export const postInvite = (token: string, name: string) => call<{ visit: VisitState }>(token, "POST", "/visits", { name })
 export const postAccept = (token: string, id: string) =>
-  call<{ stay: boolean; scene?: ScenePayload; visits?: VisitState }>(token, "POST", `/visits/${encodeURIComponent(id)}/accept`, {})
+  call<{ stay: boolean; scene?: ScenePayload; visits?: VisitState; otherServer?: OtherServer }>(token, "POST", `/visits/${encodeURIComponent(id)}/accept`, {})
 export const postDecline = (token: string, id: string) => call<{ ok: true }>(token, "POST", `/visits/${encodeURIComponent(id)}/decline`, {})
 export const postCancel = (token: string, id: string) => call<{ ok: true }>(token, "POST", `/visits/${encodeURIComponent(id)}/cancel`, {})
 export const postEndVisit = (token: string, id: string) =>
@@ -825,6 +834,8 @@ export const decideWeapon = (token: string, instance: string, decision: "accept"
 /** F5: manutenção no Ferreiro da Forja / Arsenal (uma cópia ou todas as vestidas). */
 export const gearCare = (token: string, key: string, target: { instance: string } | { all: true }, at: "forja" | "arsenal") =>
   call<GearOut>(token, "POST", "/gear/care", { key, at, ...target })
+/** Status premium S4: COMER o fruto ancestral (`item` = fruto_<domínio>) — o personagem ativo, uma vez por fruto. */
+export const eatFruit = (token: string, key: string, item: string) => call<GearOut>(token, "POST", "/gear/eat-fruit", { item, key })
 export const starWeapon = (token: string, instance: string, donor: string, key: string, version?: number) =>
   call<GearOut>(token, "POST", "/gear/weapon/stars", { instance, donor, key, ...(version != null ? { version } : {}) })
 /** weapon-v1: MONTAR a arma escolhida com os fragmentos da classe dela (nasce nível 1, 1 estrela, não vestida). */
@@ -864,7 +875,7 @@ export const getDesignConfig = (token: string) => call<DesignConfig>(token, "GET
 export async function saveDesignConfig(token: string, body: { baseVersion: number; changes: Record<string, DesignValue | null>; note?: string; ack?: boolean }): Promise<DesignSaveResult> {
   let res: Response
   try {
-    res = await fetch("/api/meu-mundo/admin/design-config", {
+    res = await fetch(gameApiUrl("/meu-mundo/admin/design-config"), {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -1179,7 +1190,7 @@ export const postCharacterFragments = (token: string, species: string, qty: numb
 /** Certificado público (sem login) pelo código da página. */
 export async function fetchCertificate(code: string): Promise<CharacterCertificate | null> {
   try {
-    const res = await fetch(`/api/meu-mundo/public/certificado/${encodeURIComponent(code)}`)
+    const res = await fetch(gameApiUrl(`/meu-mundo/public/certificado/${encodeURIComponent(code)}`))
     if (!res.ok) return null
     const data = (await res.json()) as { certificate?: CharacterCertificate }
     return data.certificate ?? null
@@ -1312,6 +1323,8 @@ export interface ConversationRow {
   preview: string | null
   at: string | null
   unread: number
+  /** Perfil da outra pessoa (1:1): "ir para o servidor do amigo" (S8). */
+  peerId: string | null
 }
 
 export async function getConversations(token: string): Promise<ApiResult<{ items: ConversationRow[] }>> {
@@ -1330,6 +1343,7 @@ export async function getConversations(token: string): Promise<ApiResult<{ items
       last_message_preview: string | null
       last_message_at: string | null
       unread_count: number
+      other_entity_id?: string | null
       other_entity: { display_name?: string | null; username?: string | null; avatar_url?: string | null } | null
     }
     const data = (await res.json().catch(() => null)) as { items?: Raw[]; error?: string } | null
@@ -1344,6 +1358,7 @@ export async function getConversations(token: string): Promise<ApiResult<{ items
           preview: r.last_message_preview,
           at: r.last_message_at,
           unread: Number(r.unread_count) || 0,
+          peerId: r.other_entity_id ? String(r.other_entity_id) : null,
         })),
       },
     }
@@ -1476,7 +1491,7 @@ export type HouseLevelResult =
 export async function postHouseLevel(token: string, level: number): Promise<HouseLevelResult> {
   let res: Response
   try {
-    res = await fetch("/api/meu-mundo/admin/house/level", {
+    res = await fetch(gameApiUrl("/meu-mundo/admin/house/level"), {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ level }),
@@ -1507,17 +1522,13 @@ export interface GachaBannerRules {
   /** Runas v2: a runa não se negocia. */
   tradable?: boolean
 }
-/** 03/12/2026: o Doutor vende o Ticket de Faísca (o giro comprado com Gold). */
-export interface GachaShopPack { id: string; tickets: number; gold: number }
 /** Consumo de energia por hora (luta = por luta); o deus gasta × godMult em tudo. */
 export interface GachaEnergyRow { idle: number; working: number; studying: number; training: number; minigame: number; fightWin: number; fightLoss: number; sleeping: number }
 export interface GachaRules {
   version: string
   currency: string
-  /** 03/12: o Ticket de Faísca (aparelho antigo/servidor antigo: ausente) */
-  ticket?: string
+  /** D0 (10/12/2026): só a Faísca paga o giro; a vitrine em Gold fechou (o servidor manda shop: []) */
   payOrder?: string[]
-  shop?: GachaShopPack[]
   energy?: { godMult: number; special: GachaEnergyRow; god: GachaEnergyRow }
   costPerPull: number
   times: number[]
@@ -1532,24 +1543,16 @@ export interface GachaPullResult {
   target: string | null
   version: string
   cost: number
-  /** 03/12: quanto saiu de cada pilha (Faísca primeiro, Ticket depois) */
+  /** quanto saiu de cada pilha (D0: só a Faísca) */
   paid?: Record<string, number>
   results: GachaResult[]
   best: GachaTier
   before: { sinceRare: number; sinceTop: number; guaranteed: boolean }
   after: { sinceRare: number; sinceTop: number; guaranteed: boolean; target: string | null; pulls: number }
 }
-export type GachaPullOut = { receipt: Receipt & { result: GachaPullResult }; replay: boolean; bag?: GearBag; state?: GachaState; spark?: number; tickets?: number }
-export const getGacha = (token: string) => call<{ rules: GachaRules; spark: number; tickets?: number; states: GachaState[] }>(token, "GET", "/gacha")
-/** 03/12/2026: comprar Tickets de Faísca com o Doutor (Gold). A chave é o recibo: repetir nunca cobra de novo. */
-export type GachaTicketsOut = {
-  receipt: Receipt & { result: { pack: string; tickets: number; gold: number; item: string } }
-  replay: boolean
-  tickets: number
-  spark: number
-  gold: number | null
-}
-export const postGachaTickets = (token: string, pack: string, key: string) => call<GachaTicketsOut>(token, "POST", "/gacha/tickets", { pack, key })
+export type GachaPullOut = { receipt: Receipt & { result: GachaPullResult }; replay: boolean; bag?: GearBag; state?: GachaState; spark?: number }
+// D0 (10/12/2026): sem sorteio pago — a compra de Tickets de Faísca por Gold (POST /gacha/tickets) saiu.
+export const getGacha = (token: string) => call<{ rules: GachaRules; spark: number; states: GachaState[] }>(token, "GET", "/gacha")
 export const postGachaPull = (token: string, banner: GachaBanner, times: number, key: string, target: string | null, version?: string) =>
   call<GachaPullOut>(token, "POST", "/gacha/pull", { banner, times, key, ...(target ? { target } : {}), ...(version ? { version } : {}) })
 /** Recupera um giro pela chave (recarregou a página / caiu a rede). Nunca sorteia de novo. */
@@ -1603,6 +1606,8 @@ export interface MarketListing {
   lineage: number | null
   summonSeries: number | null
   origin: string | null
+  /** CLASSE do personagem (10/12/2026). */
+  rank?: string | null
   mine?: boolean
   fee?: number
   role?: "seller" | "buyer"
@@ -1621,6 +1626,8 @@ export interface MarketMineCharacter {
   peaks: Record<string, number>
   petName: string | null
   lineage: number
+  /** CLASSE do personagem (10/12/2026). */
+  rank?: string | null
   block: MarketBlock
   listing: string | null
   minPrice: number
@@ -1706,3 +1713,96 @@ export const previewRune = (token: string, body: RunePreviewBody) => call<RunePr
 /** Toda operação leva a chave do pedido (recibo idempotente) e devolve recibo + mochila + o estado novo das runas. */
 export const runeOp = (token: string, op: "socket" | "unsocket" | "autofill" | "level" | "refine" | "awaken" | "dissolve" | "fuse" | "lock", key: string, body: Record<string, unknown>) =>
   call<RuneOut>(token, "POST", `/gear/runes/${op}`, { ...body, key })
+
+// ═══ Venda de personagens por R$ (10/12/2026, V0): aba "Meus personagens à venda" da plataforma games ═══
+// Sem a flag MM_CHAR_SALE_ENABLED o servidor responde 503 (a aba mostra "desligada por enquanto").
+export type CharSaleBlock =
+  | "notFound" | "notCapsule" | "final" | "adminTest" | "listed" | "last"
+  | "birth" | "minor" | "cpf" | "verified" | "openMax"
+  // A7 (11/12/2026): comprado em R$ ainda na garantia / travado por estorno depois dela
+  | "warranty" | "lockedDispute"
+export interface CharSaleRules { version: string; priceMinCents: number; priceMaxCents: number; platformFeePct: number; minAge: number; openMax: number; payMinCents?: number; payMaxCents?: number }
+export interface CharSaleCharacter {
+  id: string
+  species: string
+  sex: string | null
+  petName: string | null
+  serialText: string
+  certCode: string | null
+  stage: string
+  lineage: number | null
+  rank: string | null
+  origin: string | null
+  block: CharSaleBlock | null
+  listing: { id: string; priceCents?: number | null; currency?: "marks" | "brl" } | null
+}
+export interface CharSaleMine {
+  rules: CharSaleRules
+  seller: { block: CharSaleBlock | null; age18: boolean; cpf: boolean; verified: boolean }
+  characters: CharSaleCharacter[]
+}
+export const getCharSaleMine = (token: string) => call<CharSaleMine>(token, "GET", "/char-sale/mine")
+// V2: anunciar em R$ (centavos), mudar o preço e cancelar — recibo idempotente pela chave (nada de checkout aqui)
+export interface CharSaleReceipt { receipt: { result: { op: string; listing: string; character: string; priceCents?: number } }; replay: boolean }
+export const postCharSaleList = (token: string, character: string, priceCents: number, key: string) => call<CharSaleReceipt>(token, "POST", "/char-sale/list", { character, priceCents, key })
+export const postCharSalePrice = (token: string, id: string, priceCents: number, key: string) => call<CharSaleReceipt>(token, "POST", `/char-sale/${encodeURIComponent(id)}/price`, { priceCents, key })
+export const postCharSaleCancel = (token: string, id: string, key: string) => call<CharSaleReceipt>(token, "POST", `/char-sale/${encodeURIComponent(id)}/cancel`, { key })
+// A6/A8 (11/12/2026): o lado do comprador — vitrine, compra por Pix (reserva de 30 min), minhas compras e vendas
+export interface CharSalePublicChar {
+  id: string
+  species: string | null
+  sex: string | null
+  petName: string | null
+  serialText: string | null
+  certCode: string | null
+  lineage: number | null
+  origin: string | null
+  rank: string | null
+}
+export interface CharSaleOffer {
+  id: string
+  priceCents: number
+  createdAt: string | null
+  seller: string | null
+  character: CharSalePublicChar
+  reserved: boolean
+  myOrder: string | null
+  payable: boolean
+}
+export interface CharSaleShop { rules: { payMinCents: number; payMaxCents: number; feePct: number | null }; buyer: { ready: boolean }; listings: CharSaleOffer[] }
+export const getCharSaleOpen = (token: string) => call<CharSaleShop>(token, "GET", "/char-sale/open")
+export type CharSaleOrderStatus = "pending" | "paid" | "expired" | "canceled" | "refunded_late" | "refunded" | "chargeback" | "chargeback_returned" | "chargeback_kept"
+export interface CharSaleOrderLite { id: string; listing: string; character: string; status: CharSaleOrderStatus; priceCents: number; expiresAt: string | null; paidAt: string | null; pix: { payload: string } | null }
+export const postCharSaleBuy = (token: string, listing: string) => call<{ order: CharSaleOrderLite }>(token, "POST", `/char-sale/${encodeURIComponent(listing)}/buy`, {})
+export const getCharSaleOrder = (token: string, id: string) => call<{ order: CharSaleOrderLite }>(token, "GET", `/char-sale/orders/${encodeURIComponent(id)}`)
+export interface CharSaleMyOrder {
+  id: string
+  role: "buyer" | "seller"
+  status: CharSaleOrderStatus
+  priceCents: number
+  feeCents: number | null
+  netCents: number | null
+  createdAt: string | null
+  paidAt: string | null
+  expiresAt: string | null
+  pix: { payload: string } | null
+  counterpart: string | null
+  character: CharSalePublicChar
+  hold: { id: number; status: "HELD" | "DISPUTED" | "RELEASED" | "REFUNDED"; releaseAt: string | null; disputed: boolean; canDispute: boolean } | null
+}
+export const getCharSaleOrders = (token: string) => call<{ orders: CharSaleMyOrder[] }>(token, "GET", "/char-sale/orders")
+// A8 — painel do admin (tela interna): faixa vigente, fila de revisão (D13) e estornos depois da garantia
+export interface CharSaleAdminParty { nick: string | null; name: string | null }
+export interface CharSaleAdmin {
+  rules: {
+    game: CharSaleRules
+    payMinCents: number
+    payMaxCents: number
+    route: { rail: string | null; feePercent: number; feeFixedCents: number; minCents: number | null; maxCents: number | null; releaseDays: number | null } | null
+  }
+  review: { id: string; priceCents: number; medianCents: number | null; createdAt: string | null; seller: CharSaleAdminParty; character: CharSalePublicChar }[]
+  chargebacks: { id: string; priceCents: number; paidAt: string | null; updatedAt: string | null; buyer: CharSaleAdminParty; seller: CharSaleAdminParty; withBuyer: boolean; character: CharSalePublicChar }[]
+}
+export const getCharSaleAdmin = (token: string) => call<CharSaleAdmin>(token, "GET", "/char-sale/admin")
+export const postCharSaleReview = (token: string, listing: string, approve: boolean) => call<{ ok: true }>(token, "POST", `/char-sale/${encodeURIComponent(listing)}/review`, { approve })
+export const postCharSaleChargeback = (token: string, order: string, decision: "return" | "keep") => call<{ ok: true; status: string }>(token, "POST", `/char-sale/orders/${encodeURIComponent(order)}/chargeback`, { decision })

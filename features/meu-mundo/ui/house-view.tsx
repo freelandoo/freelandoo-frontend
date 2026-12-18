@@ -18,7 +18,8 @@ import type { ScenePlayerProps } from "./player-card/player-card"
 import { DoorOpen, Info, LogOut, Armchair, ArrowUpFromLine, BedDouble, Moon, Refrigerator, RefreshCw, Send, Sun, WifiOff } from "lucide-react"
 import { getToken } from "@/lib/auth"
 import { useTranslations } from "@/components/i18n/I18nProvider"
-import { createHouseGame, type FridgeReply, type HouseGameHandle } from "../engine/house-game"
+import { createHouseGame, type FridgeReply, type HouseGameHandle, type ParkedHouse } from "../engine/house-game"
+import { useOffstage } from "./offstage"
 import { kindOfId } from "../engine/motion"
 import { fetchSession } from "../data"
 import type { BodyId, FridgeStock, GameStats, HousePayload, Interactable, LifeCharacter, LifeItem, NetStatus, VisitState } from "../types"
@@ -63,7 +64,6 @@ export default function HouseView({ payload, visits, onExit, onOpenInvite, onMov
   const gameRef = useRef<HouseGameHandle | null>(null)
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading")
   // 05/12: a tela de carregamento única (engine/scene-switch.ts) cobre a troca até a cena estar pronta
-  useSceneSwitch("casa", status === "ready", status === "error")
   const [attempt, setAttempt] = useState(0)
   const [net, setNet] = useState<NetStatus>("connecting")
   const [online, setOnline] = useState<number | null>(null)
@@ -109,6 +109,22 @@ export default function HouseView({ payload, visits, onExit, onOpenInvite, onMov
   }, [status, sayRef])
 
   const cbRef = useRef({ onExit, onMoved, onServerMessage, onFridge: (_m: FridgeReply) => {} })
+  // 10/12 (Alex): STATUS aberto = a casa sai da memória (cena, tela e WebGL); só a sala fica,
+  // como a rua e o centro (ui/offstage.ts). Na volta ela é montada de novo onde a pessoa estava.
+  const off = !!suspended
+  useSceneSwitch("casa", status === "ready" || off, status === "error")
+  const parked = useRef<ParkedHouse | null>(null)
+  const stage = useOffstage<ParkedHouse, HouseGameHandle>(off, parked, {
+    setNet,
+    onMessage: (type, p) => cbRef.current.onServerMessage(type, p),
+    onMoved: () => cbRef.current.onMoved(),
+  })
+  useEffect(() => {
+    if (!off) return
+    setStatus("loading")
+    setNearby(null)
+    setFridge(null)
+  }, [off])
   useEffect(() => {
     cbRef.current = { ...cbRef.current, onExit, onMoved, onServerMessage }
   }, [onExit, onMoved, onServerMessage])
@@ -130,15 +146,14 @@ export default function HouseView({ payload, visits, onExit, onOpenInvite, onMov
       try {
         handle = createHouseGame({
           canvas,
+          parked: stage.takeParked(),
           payload,
           fetchSession: async () => {
             const token = getToken()
             return token ? fetchSession(token) : null
           },
           onNet: (s) => {
-            if (!alive) return
-            setNet(s)
-            if (s === "moved") cbRef.current.onMoved()
+            if (alive) stage.netStatus(s)
           },
           onServerMessage: (type, p) => alive && cbRef.current.onServerMessage(type, p),
           onPlayerTap: (tp) => alive && playerCb.current.onPlayerTap?.(tp),
@@ -192,10 +207,10 @@ export default function HouseView({ payload, visits, onExit, onOpenInvite, onMov
     return () => {
       alive = false
       cancelAnimationFrame(raf)
-      handle?.dispose()
       gameRef.current = null
+      if (handle) stage.release(handle)
     }
-  }, [payload, attempt])
+  }, [payload, attempt, off, stage])
 
   useEffect(() => {
     gameRef.current?.setBlocked(infoOpen || menuOpen || !!blocked || !!fridge)
@@ -423,12 +438,14 @@ export default function HouseView({ payload, visits, onExit, onOpenInvite, onMov
 
   return (
     <div className="fixed inset-0 z-[60] touch-none select-none overflow-hidden bg-[#29262B]">
-      <canvas
-        ref={canvasRef}
-        className="block h-full w-full outline-none"
-        style={{ touchAction: "none" }}
-        aria-label={t("houseCanvasAria", "Interior da casa")}
-      />
+      {!off && (
+        <canvas
+          ref={canvasRef}
+          className="block h-full w-full outline-none"
+          style={{ touchAction: "none" }}
+          aria-label={t("houseCanvasAria", "Interior da casa")}
+        />
+      )}
 
       {/* Dormindo (pedido do Alex, 2026-10-25): a tela escurece bastante; o
           "Acordar" e os avisos ficam por cima. Camada estática, sem animação. */}

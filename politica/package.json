@@ -1,0 +1,12 @@
+{
+  "name": "freelandoo-politica",
+  "private": true,
+  "description": "Zona da Política (rotas /politica, arquivos em /politica-static). Instala e usa os node_modules da raiz do repositório; ver next.config.mjs.",
+  "scripts": {
+    "build": "cd .. && npx next build politica",
+    "start": "cd .. && npx next start politica -p 3002"
+  },
+  "dependencies": {
+    "next": "16.4.5"
+  }
+}

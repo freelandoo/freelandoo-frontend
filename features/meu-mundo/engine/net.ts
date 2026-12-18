@@ -17,7 +17,8 @@
 // lembrete a cada 1 s andando). Nunca uma mensagem por quadro.
 
 import { Client, type Room } from "@colyseus/sdk"
-import { getPublicBackendUrl } from "@/lib/backend-public"
+import { gameWsEndpoint } from "@/features/meu-mundo/game-server"
+import { isSwitchingServer } from "@/features/meu-mundo/servers"
 import type { MultiplayerSession, NetStatus } from "../types"
 import type { Intent } from "./motion"
 import type { DriveInput } from "./vehicle"
@@ -31,6 +32,8 @@ const CLOSE_FORBIDDEN = 4003
 // O servidor levou o jogador para outro ambiente (visita encerrada, nível da
 // casa mudou): o jogo pede o destino novo em vez de reconectar aqui.
 const CLOSE_MOVED = 4011
+/** Servidores do jogo (S8/S9): convite e troca de vaga chegam pela sala. */
+const SERVER_MESSAGES = ["server_invite", "slot_swap_request", "slot_swap_closed", "slot_swap_ready", "slot_swap_expired"]
 
 export interface RemoteState {
   name: string
@@ -160,7 +163,7 @@ export class NetClient {
   async connect(session: MultiplayerSession) {
     if (this.disposed) return
     this.setStatus(this.attempt === 0 ? "connecting" : "reconnecting")
-    const endpoint = getPublicBackendUrl().replace(/^http/, "ws") + session.wsPath
+    const endpoint = gameWsEndpoint(session)
     this.client = new Client(endpoint)
     let room: MMRoom
     try {
@@ -175,6 +178,8 @@ export class NetClient {
     }
     room.reconnection.enabled = false
     this.room = room
+    // S10: este cliente entende o Global em lista ("chats", 1 por rodada de 100 ms).
+    room.send("chatv", 1)
     this.attempt = 0
     this.lastSentAt = 0
     let replaced = false
@@ -189,7 +194,7 @@ export class NetClient {
     })
     // Tipo que a sala manda e não está aqui é DESCARTADO pelo Colyseus (em
     // silêncio): "ride" (mm3d-15) e "fridge" (mm3d-28) ficaram de fora até 2026-10-25; "chat"/"say" = mm3d-32; "dm" = mm3d-33; "crime" = mm3d-37f; "mobs"/"mobwin" = mm3d-48b; "mcatch" = mm3d-57b; "trainer" = lore v2 F2; "visited" = lore v2 F4; "statue" = lore v2 N3; "gods"/"gcatch" = lore v2 N4; "mchase" = 21/11 (o monstro te viu); "jump" = 02/12 (outro morador pulou); dgo/dno/dlive/dst/dhurt/dhp/dend = o Coliseu (2026-11-24).
-    for (const type of ["visits", "visit_ended", "seat", "stood", "bed", "life", "car_denied", "tuned", "ride", "fridge", "notice", "chat", "say", "dm", "crime", "mobs", "mobwin", "mcatch", "receipt", "trainer", "visited", "statue", "gods", "gcatch", "mchase", "jump", ...DUEL_MESSAGES]) {
+    for (const type of ["visits", "visit_ended", "seat", "stood", "bed", "life", "car_denied", "tuned", "ride", "fridge", "notice", "chat", "chats", "say", "dm", "crime", "mobs", "mobwin", "mcatch", "receipt", "trainer", "visited", "statue", "gods", "gcatch", "mchase", "jump", ...SERVER_MESSAGES, ...DUEL_MESSAGES]) {
       room.onMessage(type, (p: unknown) => {
         if (!this.disposed) this.cb.onMessage?.(type, p)
       })
@@ -202,6 +207,8 @@ export class NetClient {
         return
       }
       if (code === CLOSE_MOVED) {
+        // S8: a troca de servidor fecha a sala antiga com 4011 ("server_switch"): a página já remonta o jogo
+        if (isSwitchingServer()) return
         this.setStatus("moved")
         return
       }

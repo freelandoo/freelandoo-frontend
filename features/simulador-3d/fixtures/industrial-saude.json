@@ -1,0 +1,100 @@
+{
+ "month": 23,
+ "model_version": "2027.1",
+ "sector": "saude",
+ "building": "hospital",
+ "level": 4,
+ "status": "ok",
+ "metrics": [
+  {
+   "key": "sau.disponibilidade",
+   "label": "Leitos SUS por mil habitantes",
+   "unit": "leitos/mil",
+   "value": 2.7,
+   "start": 2.6,
+   "origin": "simulado",
+   "color": "green",
+   "direction": "higher",
+   "rule": {
+    "green": 2.5,
+    "yellow": 1.5
+   },
+   "period": 2024,
+   "source": "CNES/DataSUS"
+  },
+  {
+   "key": "sau.atencao_basica",
+   "label": "Cobertura da atenção básica",
+   "unit": "%",
+   "value": 84,
+   "start": 85.4,
+   "origin": "simulado",
+   "color": "green",
+   "direction": "higher",
+   "rule": {
+    "green": 80,
+    "yellow": 60
+   },
+   "period": 2024,
+   "source": "e-Gestor AB"
+  },
+  {
+   "key": "sau.internacoes_evitaveis",
+   "label": "Internações por causas evitáveis",
+   "unit": "%",
+   "value": 18.2,
+   "start": 17.599999999999998,
+   "origin": "simulado",
+   "color": "green",
+   "direction": "lower",
+   "rule": {
+    "green": 20,
+    "yellow": 30
+   },
+   "period": 2023,
+   "source": "SIH/DataSUS"
+  },
+  {
+   "key": "sau.mortalidade_infantil",
+   "label": "Mortalidade infantil",
+   "unit": "por mil",
+   "value": 9.1,
+   "start": 9.4,
+   "origin": "simulado",
+   "color": "green",
+   "direction": "lower",
+   "rule": {
+    "green": 10,
+    "yellow": 15
+   },
+   "period": 2023,
+   "source": "SIM/SINASC"
+  }
+ ],
+ "capacity": {
+  "beds": 410,
+  "beds_per_1000": 2.7,
+  "origin": "CNES",
+  "aps_coverage_pct": 84,
+  "aps_people": 127000,
+  "factor": 1
+ },
+ "demand": {
+  "admissions_year": 18300,
+  "admissions_origin": "SIH",
+  "avg_stay_days": 5,
+  "beds_needed": 251,
+  "occupancy": 0.61,
+  "target_occupancy": 0.85,
+  "origin": "estimado"
+ },
+ "budget": {
+  "share_pct": 22.1,
+  "floor_pct": 15,
+  "monthly_cents": 5110000000,
+  "base_estimated": true
+ },
+ "actions": [],
+ "actions_available": false,
+ "alerts": []
+}

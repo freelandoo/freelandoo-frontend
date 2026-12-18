@@ -37,10 +37,25 @@ export type CityData = {
   condos: CityCondo[]
 }
 
+/**
+ * As abas que a TELA mostra. Além das de moradia (`CityTab`, gravadas como
+ * `last_tab`): "eventos" (agenda da cidade, fatia E2 dos Eventos), "cinema"
+ * (fatia E6) e "moradia" (a escolha de casa/condomínio de quem ainda não tem
+ * nenhuma). Essas NUNCA vão para `last_tab` — o CHECK do backend não as conhece.
+ */
+export type CityViewTab = CityTab | "eventos" | "cinema" | "moradia"
+
+export function isHousingTab(t: CityViewTab | null | undefined): t is CityTab {
+  return t === "bairro" || t === "condominio"
+}
+
 /** O que a URL de Minha cidade carrega: `?lugar=` (a aba) e `?c=` (a comunidade). */
-export function readCityUrl(): { lugar: CityTab | null; c: string | null } {
+export function readCityUrl(): { lugar: CityViewTab | null; c: string | null } {
   if (typeof window === "undefined") return { lugar: null, c: null }
   const sp = new URLSearchParams(window.location.search)
   const l = sp.get("lugar")
-  return { lugar: l === "bairro" || l === "condominio" ? l : null, c: sp.get("c") }
+  return {
+    lugar: l === "bairro" || l === "condominio" || l === "eventos" || l === "cinema" || l === "moradia" ? l : null,
+    c: sp.get("c"),
+  }
 }

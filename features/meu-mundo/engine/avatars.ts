@@ -25,7 +25,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial"
 import { Texture } from "@babylonjs/core/Materials/Textures/texture"
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture"
 import { Color3 } from "@babylonjs/core/Maths/math.color"
-import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector"
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector"
 import { BoundingInfo } from "@babylonjs/core/Culling/boundingInfo"
 import type { Observer } from "@babylonjs/core/Misc/observable"
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode"
@@ -49,11 +49,19 @@ import { byMonsterBody, isMonsterBody } from "../monster-bodies"
 import { KIMODO_ARCH_FILE, type AvArch } from "../laminas/combat-av/archetypes"
 import { ARCHER_BODIES, byClanBody, clanOfBody, GUN_BODIES, isClanBody, CLAN_ANIMS, HAMMER_BODIES, type Clan, type ClanBody } from "../classes"
 import { byLineBody, isLineBody, LINE_BODIES, lineBorrowOf, lineOwnFile, lineShapeOf } from "../clan-lines"
+import { findTailBones, NPC_TAIL, TailSway } from "./tail-sway"
+import { findWingBones, WING, WING_FLAP_BODIES, WingFlap } from "./wing-flap"
+import { EarTwitch, findEarBones } from "./ear-twitch"
+import { fingerRest, makeFingerFix } from "./finger-bind"
 
 export const AVATAR_ASSET_VERSION = "v3"
 /** Arquivo do corpo de cada classe (a versão de cada um; `-lod` = a malha leve). */
+/** 10/12: classes com ossos de rabo (Tail1…6, add_tail_chain.py) para o rabo vivo e (`-t1e1`) de orelha (EarL1/2,
+ * EarR1/2, add_ear_bone.py) para as orelhas mexendo; só a malha cheia (a leve usa o esqueleto dela por índice e os
+ * ossos novos ficam no fim: de longe o rabo e as orelhas só não mexem). */
+const CLAN_TAIL: ReadonlySet<string> = new Set(["raposa", "raposa_f", "raposa_adulta", "raposa_adulto"])
 const clanBodyFile = (b: ClanBody, suffix = "") =>
-  `avatar-${b}-${b === "raposa_adulto" || b === "raposa_f" ? "m58l" : b === "raposa_adulta" ? "m58k" : b === "vampiro" || b === "vampira_adulta" ? "m58j" : b === "vampira" || b === "raposa" ? "m58i" : "m58h"}${suffix}.glb`
+  `avatar-${b}-${b === "raposa_adulto" || b === "raposa_f" ? "m58l" : b === "raposa_adulta" ? "m58k" : b === "vampiro" || b === "vampira_adulta" ? "m58j" : b === "vampira" || b === "raposa" ? "m58i" : "m58h"}${suffix || (CLAN_TAIL.has(b) ? "-t1e1" : "")}.glb`
 const BASE = `/meu-mundo/avatares/${AVATAR_ASSET_VERSION}/`
 const ASSETS = {
   textures: {
@@ -97,16 +105,19 @@ const ASSETS = {
     // (só a escala da raiz; cavaleiro e garras seguem 2 m).
     // 2026-11-02 (-h320p / cavaleiro -p): botas para a frente (`feet_fwd` no build_deuses.py).
     aurion: "avatar-aurion-h320p.glb",
-    morkhan: "avatar-morkhan-h320.glb",
-    kragor: "avatar-kragor-h320p.glb",
+    // 10/12 (-t1, todos os deuses com rabo): ossos Tail1…6 para o rabo vivo (engine/tail-sway.ts); fora do rabo igual
+    morkhan: "avatar-morkhan-h320-t1.glb",
+    kragor: "avatar-kragor-h320p-t1.glb",
     // 08/12 (-rd1): pesos do Rig Doctor — bone heat no próprio esqueleto + mãos rígidas, soma exata (o anterior
     // reprovava no glTF-Validator: 449 pesos com soma ≠ 1); pele esticada nos clipes 54,5 → 17,3 (pipeline/rigging).
-    zephyra: "avatar-zephyra-h320-rd1.glb",
-    maru: "avatar-maru-h320.glb",
+    // 10/12 (-t1e1, também noctis): ossos de orelha (EarL1/2, EarR1/2; engine/ear-twitch.ts) — fora das orelhas igual
+    zephyra: "avatar-zephyra-h320-rd1-t1e1.glb",
+    maru: "avatar-maru-h320-t1.glb",
     // -h320q: ombreiras inteiras (ponta + corpo) com tronco + clavícula — a ponta estava na cabeça e ficava parada.
     iris: "avatar-iris-h320q.glb",
-    noctis: "avatar-noctis-h320p.glb",
-    aeryn: "avatar-aeryn-h320p.glb",
+    noctis: "avatar-noctis-h320p-t1e1.glb",
+    // 10/12 (-w1): ossos de asa (Wing*, engine/wing-flap.ts); as penas eram ilhas soltas no braço
+    aeryn: "avatar-aeryn-h320p-w1.glb",
     // 22/11 (-p1, pedido do Alex: "ajuste o peso das mãos"): braço, mão e perna pelos ossos do próprio
     // modelo (`arm_chain`/`leg_chain` no build_deuses.py) — a mão saía com peso de perna e o antebraço
     // e a caneleira esticavam em lâmina na corrida; o rabo vai inteiro no quadril.
@@ -138,10 +149,26 @@ const ASSETS = {
     // (clean_hand), braço que cai para a frente medido na malha (auto_arm_fwd), manga/cabelo fora do rígido (build_deuses.py);
     // -p4: a saia é a coxa — dividida no meio, cada metade 100% na coxa do seu lado abaixo do quadril (skirt_weights)
     ...byNpcBody((b) => `avatar-${b}-p4.glb`),
+    // 10/12 (-t1): NPCs raposa com ossos de rabo (Tail*, engine/tail-sway.ts); -t1e1: + ossos de orelha (engine/ear-twitch.ts)
+    ...Object.fromEntries(NPC_TAIL.map((b) => [b, `avatar-${b}-p4-t1e1.glb`])),
     // 25/11 (Alex: "todos ficam adultos, como a raposa e o vampiro"): o corpo jovem até a virada
     // (characters/rules.ts speciesBody); mesma receita dos deuses, altura de jovem da espécie.
     ...byYoung((b) => `avatar-${b}-p4.glb`),
+    aeryn_jovem: "avatar-aeryn_jovem-w1.glb", // 10/12: ossos de asa (Wing*, engine/wing-flap.ts)
+    // 10/12: ossos de rabo (Tail*, engine/tail-sway.ts)
+    maru_jovem: "avatar-maru_jovem-p4-t1.glb",
+    // 10/12 (-t1e1): rabo + ossos de orelha (EarL1/2, EarR1/2; engine/ear-twitch.ts)
+    ...Object.fromEntries(["zephyra_jovem", "garras_jovem", "kragor_jovem", "noctis_jovem"].map((b) => [b, `avatar-${b}-p4-t1e1.glb`])),
+    ciborgue_jovem: "avatar-ciborgue_jovem-p4e1.glb", // 10/12: ossos de orelha (orelha no chapéu)
     ...byMonsterBody((b) => `avatar-${b}-p4.glb`),
+    // 10/12 (-w1): ossos de asa (Wing*, engine/wing-flap.ts) — a asa estava no braço
+    mon_abutre: "avatar-mon_abutre-w1.glb", mon_condor: "avatar-mon_condor-w1.glb", mon_corvo: "avatar-mon_corvo-w1.glb",
+    mon_gaviao: "avatar-mon_gaviao-w1.glb", mon_pardal: "avatar-mon_pardal-w1.glb",
+    // 10/12 (-t1): ossos de rabo (Tail*, engine/tail-sway.ts)
+    ...Object.fromEntries(["mon_crocodilo", "mon_salamandra", "mon_suricato"].map((b) => [b, `avatar-${b}-p4-t1.glb`])),
+    // 10/12 (e1): ossos de orelha (EarL1/2, EarR1/2; engine/ear-twitch.ts) — o chacal também tem rabo
+    mon_chacal: "avatar-mon_chacal-p4-t1e1.glb",
+    ...Object.fromEntries(["mon_lobo_guerra", "mon_hiena", "mon_texugo", "mon_corujinha"].map((b) => [b, `avatar-${b}-p4e1.glb`])),
     // 05/12: linhas de corpo — provisório = o GLB da classe (mesmo sexo e fase), mais largo/fino pelo esqueleto (LINE_SHAPE)
     ...byLineBody((b) => { const s = lineBorrowOf(b); return s ? clanBodyFile(s) : lineOwnFile(b, "glb") }),
   } satisfies Record<BodyId, string>,
@@ -416,6 +443,23 @@ function aimBone(a: TransformNode, from: Vector3, to: Vector3) {
   a.rotationQuaternion = Quaternion.RotationAxis(ax.scaleInPlace(1 / len), Math.atan2(len, Vector3.Dot(dp, dt))).multiply(a.rotationQuaternion)
 }
 
+/** Devolve ao osso a orientação que ele tinha no mundo (`world`, guardada antes de mexer nos pais). */
+function keepWorldRotation(n: TransformNode, world: Matrix) {
+  if (!n.parent || !n.rotationQuaternion) return
+  freshWorld(n.parent as TransformNode)
+  const q = new Quaternion()
+  if (world.multiply((n.parent as TransformNode).getWorldMatrix().clone().invert()).decompose(undefined, q)) n.rotationQuaternion = q
+}
+
+/**
+ * 10/12 (Alex: "eles vão para o lado de um jeito que um ser humano não consegue fazer… 30% disso"): nos parados o
+ * quadril ia até 10% da altura dele para cada lado (o pé fica a 15%) e o corpo saía de cima das pernas. Fica esta
+ * fração de todo o balanço lateral: quadril, inclinação da bacia e do tronco. Os pés não saem do lugar.
+ */
+export const IDLE_SWAY = 0.3
+/** Segundos até a correção entrar inteira, depois que os pés prendem. */
+const IDLE_SWAY_IN = 0.5
+
 /**
  * IK de dois ossos (braço → antebraço → mão): o cotovelo dobra no plano em
  * que já está (a pose do clipe decide para onde ele aponta) até a distância
@@ -527,7 +571,8 @@ const TRIPO_EXTRA: Record<"sergio" | "ekaterina", string> = { sergio: "anim-trip
 // t2 (08/12, Alex): FlyHover novo (cabeça erguida, ombros baixos) + golpes de rajada de energia FlyAtk1..4/FlyCombo
 // t3 (09/12, Alex: Brasa adulto pairando "segurando a cabeça"): o FlyHover do Tripo levava as mãos ao rosto; no pairar
 // os braços descem (braço ~60° abaixo da horizontal, antebraço à frente). Golpes e o resto do voo iguais ao t2.
-const TRIPO_FLY: Partial<Record<"sergio" | "ekaterina", string>> = { sergio: "anim-tripo-voo-sergio-t3.glb", ekaterina: "anim-tripo-voo-ekaterina-t3.glb" }
+// t4 (10/12, Alex: "exclui esses clipes ai completamente"): o t3 sem FlyForward e FlyFast (tirar_clipes.py); o resto igual.
+const TRIPO_FLY: Partial<Record<"sergio" | "ekaterina", string>> = { sergio: "anim-tripo-voo-sergio-t4.glb", ekaterina: "anim-tripo-voo-ekaterina-t4.glb" }
 /** A textura do Golem com os cristais verdes acesos (pipeline/armas/build_golem_luz.py). */
 const GOLEM_LIGHT = "avatar-golem-luz-1024.jpg"
 const GARRAS_CLIPS = ["GaIdle", "GaSlashR", "GaSlashL", "GaCross", "GaUpper", "GaSpin", "GaStab", "GaLeap", "GaHit", "GaDodge", "GaRoar"] as const
@@ -714,7 +759,11 @@ export class AvatarLibrary {
     const key = lod ? `${file}#lod` : file
     let m = this.materials.get(key)
     if (!m) {
-      const tex = new Texture(BASE + file, this.scene, false, false)
+      // 10/12: sem a cópia -512 (Brasa adulto -a1 nasceu só com a 1024) o corpo ficava preto no celular;
+      // se a 512 falhar, carrega a original.
+      const full = ASSETS.textures[id]
+      const tex: Texture = new Texture(BASE + file, this.scene, false, false, undefined, undefined,
+        file !== full ? () => tex.updateURL(BASE + full) : undefined)
       const mat = new StandardMaterial(`mm-avatar-${key}`, this.scene)
       mat.diffuseTexture = tex
       mat.emissiveTexture = tex
@@ -1306,6 +1355,8 @@ export class AvatarRig {
     /** Malha leve (nível de LOD da primeira malha), se carregou. */
     private readonly lod: Mesh | null = null,
   ) {
+    // 11/12: dedos conforme a mão (engine/finger-bind.ts) — repouso lido antes da primeira animação
+    const fingerRest0 = fingerRest(root.getChildTransformNodes(false))
     this.clips = [...CLIPS, ...(["Sit", "Land", ...FLY_CLIPS, ...PAINT_CLIPS, ...PLACE_CLIPS, ...BOXE_CLIPS, ...GINCANA_CLIPS, ...CLAN_CLIPS, ...BRUTE_CLIPS, ...GARRAS_CLIPS, ...KIMODO_CLIPS] as const).filter((c) => !!groups[c])]
     for (const clip of this.clips) {
       const g = groups[clip]!
@@ -1391,9 +1442,44 @@ export class AvatarRig {
       this.feetLegs = legs as TransformNode[][]
       this.feetObs = root.getScene().onAfterAnimationsObservable.add(() => this.plantFeet())
     }
+    // 11/12 (Alex: "os dedos estão tudo levantado… põe os dedos para baixo, normal, conforme a mão"): o clipe mexe
+    // o dedo a partir da pose em que a malha foi modelada, não do repouso do Sergio (engine/finger-bind.ts)
+    {
+      const skel = this.entries.skeletons[0]
+      const ff = skel ? makeFingerFix(skel, fingerRest0) : null
+      if (ff?.count) this.fingerObs = root.getScene().onAfterAnimationsObservable.add(() => {
+        if (!this.frozen && !this.disposed) ff.apply()
+      })
+    }
+    // 10/12: rabo vivo (engine/tail-sway.ts) em todo corpo cujo GLB tem ossos Tail* (ajuste por corpo em TAIL_BODY)
+    {
+      const tail = findTailBones(root)
+      const hips = this.node("mixamorig:Hips")
+      if (tail.length && hips) this.tail = new TailSway(tail, hips, () => !this.frozen && !this.disposed, undefined, body)
+    }
+    // 10/12: orelhas mexendo (engine/ear-twitch.ts) em todo corpo cujo GLB tem ossos Ear* (ajuste em EAR_BODY)
+    {
+      const ears = findEarBones(root)
+      const head = this.node("mixamorig:Head")
+      if (ears && head) this.ears = new EarTwitch(ears, head, () => !this.frozen && !this.disposed, undefined, body)
+    }
+    // 10/12: asas batendo (engine/wing-flap.ts) nos corpos da lista que têm ossos Wing* no GLB
+    if (WING_FLAP_BODIES.has(body)) {
+      const wings = findWingBones(root)
+      const hips = this.node("mixamorig:Hips")
+      if (wings && hips) this.wings = new WingFlap(wings, hips, () => !this.frozen && !this.disposed, undefined, body)
+    }
   }
 
+  /** Rabo vivo (só corpos com ossos Tail*). */
+  tail: TailSway | null = null
+  /** Orelhas mexendo (só corpos com ossos Ear*). */
+  ears: EarTwitch | null = null
+  /** Asas batendo (só corpos com ossos Wing*). */
+  wings: WingFlap | null = null
+
   private armObs: Observer<Scene> | null = null
+  private fingerObs: Observer<Scene> | null = null
   private shoulderObs: Observer<Scene> | null = null
 
   /**
@@ -1406,6 +1492,8 @@ export class AvatarRig {
   private feetObs: Observer<Scene> | null = null
   private feetLock: (Vector3 | null)[] | null = null
   private feetLegs: TransformNode[][] | null = null
+  /** 0–1: quanto da correção do balanço já entrou (desde que os pés prenderam). */
+  private swayIn = 0
   private plantFeet() {
     if (this.frozen || this.disposed) return
     let w = 0
@@ -1415,6 +1503,7 @@ export class AvatarRig {
     }
     if (w < 0.5) {
       this.feetLock = null
+      this.swayIn = 0
       return
     }
     const legs = this.feetLegs!
@@ -1430,6 +1519,14 @@ export class AvatarRig {
     }
     const k = Math.min(1, w)
     const T = this.feetLock.map((t) => (t ? Vector3.TransformCoordinates(t, rw) : null))
+    // O pé gira junto quando a coxa e a canela giram: guarda a orientação do clipe (sola no chão) e devolve no fim.
+    const soles = legs.map(([, , c]) => {
+      freshWorld(c)
+      return c.getWorldMatrix().clone()
+    })
+    this.swayIn = Math.min(1, this.swayIn + this.root.getScene().getEngine().getDeltaTime() / 1000 / IDLE_SWAY_IN)
+    const ease = this.swayIn * this.swayIn * (3 - 2 * this.swayIn)
+    if (T[0] && T[1]) this.calmSway(T[0], T[1], (1 - IDLE_SWAY) * ease * Math.min(1, (k - 0.5) * 2))
     // Perna que não alcança (o clipe ergue o quadril: "olha em volta" sobe ~5 cm) = pé no ar.
     // O quadril desce o que falta, antes do IK.
     let short = 0
@@ -1454,7 +1551,42 @@ export class AvatarRig {
       if (!t) continue
       const [a, b, c] = legs[i]
       reachBone(a, b, c, t, k)
+      keepWorldRotation(c, soles[i])
     }
+  }
+
+  /**
+   * Tira `cut` (0–1) do balanço lateral do parado: o quadril volta para cima do meio dos pés, a bacia e o tronco
+   * desentortam na mesma medida e a cabeça continua olhando para onde olhava. As pernas se acertam no IK, depois.
+   * Giros por direção (`aimBone`), nunca por ângulo: o esqueleto do glTF é espelhado.
+   */
+  private calmSway(left: Vector3, right: Vector3, cut: number) {
+    const hips = this.node("mixamorig:Hips")
+    const spine = this.node("mixamorig:Spine")
+    const neck = this.node("mixamorig:Neck")
+    const head = this.node("mixamorig:Head")
+    const [ul, ur] = this.feetLegs!.map((l) => l[0])
+    if (cut <= 0 || !hips?.parent || !spine || !neck || !head) return
+    for (const n of [ul, ur, head]) freshWorld(n)
+    const rw = this.root.getWorldMatrix()
+    const X = Vector3.TransformNormal(_X, rw).normalize()
+    const Y = Vector3.TransformNormal(Vector3.UpReadOnly, rw).normalize()
+    const lean = () => {
+      const d = neck.getAbsolutePosition().subtract(hips.getAbsolutePosition())
+      return Math.atan2(Vector3.Dot(d, X), Vector3.Dot(d, Y))
+    }
+    const look = head.getWorldMatrix().clone()
+    const lean0 = lean()
+    const u = ul.getAbsolutePosition().subtract(ur.getAbsolutePosition())
+    const ux = Vector3.Dot(u, X)
+    const roll = Math.atan2(Vector3.Dot(u, Y) * Math.sign(ux), Math.abs(ux))
+    const off = Vector3.Dot(hips.getAbsolutePosition().subtract(left.add(right).scaleInPlace(0.5)), X)
+    hips.position.addInPlace(Vector3.TransformNormal(X.scale(-off * cut), (hips.parent as TransformNode).getWorldMatrix().clone().invert()))
+    aimBone(hips, X, X.scale(Math.cos(roll * cut)).subtractInPlace(Y.scale(Math.sin(roll * cut))))
+    freshWorld(neck)
+    const turn = lean0 * (1 - cut) - lean()
+    aimBone(spine, Y, Y.scale(Math.cos(turn)).addInPlace(X.scale(Math.sin(turn))))
+    keepWorldRotation(head, look)
   }
 
   /**
@@ -2021,7 +2153,10 @@ export class AvatarRig {
   private hover(dt: number, on: boolean) {
     if (!isFlyer(this.body) || (!on && this.hoverY === 0)) return
     this.hoverClock += dt
-    const want = on ? (HOVER_HEIGHT + Math.sin(this.hoverClock * 2 * Math.PI * HOVER_BOB.hz) * HOVER_BOB.amp) * this.skeletonScale : 0
+    // com asas batendo, o sobe-desce acompanha a batida (mais curto quando ela acelera); sem asas, o seno fixo
+    const w = this.wings
+    const bob = w ? w.bob() * WING.bob * Math.sqrt(w.base / w.hz) : Math.sin(this.hoverClock * 2 * Math.PI * HOVER_BOB.hz)
+    const want = on ? (HOVER_HEIGHT + bob * HOVER_BOB.amp) * this.skeletonScale : 0
     this.hoverY += (want - this.hoverY) * (1 - Math.exp(-4 * dt))
     if (!on && Math.abs(this.hoverY) < 0.002) this.hoverY = 0
     this.root.position.y = this.hoverY
@@ -2302,11 +2437,19 @@ export class AvatarRig {
     this.disposed = true
     this.armObs?.remove()
     this.armObs = null
+    this.fingerObs?.remove()
+    this.fingerObs = null
     this.shoulderObs?.remove()
     this.shoulderObs = null
     this.gripObs?.remove()
     this.gripObs = null
     this.feetObs?.remove()
+    this.tail?.dispose()
+    this.tail = null
+    this.ears?.dispose()
+    this.ears = null
+    this.wings?.dispose()
+    this.wings = null
     this.feetObs = null
     for (const clip of this.clips) this.groups[clip]!.dispose()
     this.entries.dispose()

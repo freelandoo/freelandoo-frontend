@@ -31,6 +31,12 @@ type SummaryRow = {
   unpaid_count: number
 }
 
+type AffiliateFiscal = {
+  rule_on: boolean
+  doc_kind: "cnpj" | "cpf" | "none"
+  mode: "pix_legacy" | "pix_nfse" | "gold"
+}
+
 type ConversionRow = {
   id_conversion: string
   id_order: string
@@ -128,6 +134,11 @@ export default function AdminAfiliadosPage() {
   const [modalTo, setModalTo] = useState("")
   const [modalQuery, setModalQuery] = useState("")
   const [paying, setPaying] = useState(false)
+  // B8: regra fiscal dos afiliados (R$ só com CNPJ + NFS-e; sem CNPJ, Gold).
+  const [modalFiscal, setModalFiscal] = useState<AffiliateFiscal | null>(null)
+  const [nfseNumber, setNfseNumber] = useState("")
+  const [nfseIssuedAt, setNfseIssuedAt] = useState("")
+  const [nfseUrl, setNfseUrl] = useState("")
   const [selectedConvIds, setSelectedConvIds] = useState<Set<string>>(new Set())
 
   useEffect(() => {
@@ -284,6 +295,7 @@ export default function AdminAfiliadosPage() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Erro ao carregar conversões")
       setModalConversions(Array.isArray(data.items) ? data.items : [])
+      setModalFiscal(data.fiscal || null)
     } catch (e) {
       setModalError(e instanceof Error ? e.message : "Erro ao carregar")
     } finally {
@@ -332,17 +344,35 @@ export default function AdminAfiliadosPage() {
     if (!modalAffiliate || selectedConvIds.size === 0) return
     const token = localStorage.getItem("token")
     if (!token) return
-    if (!confirm(`Confirmar pagamento de ${formatBrl(selectedTotal)} (${selectedConvIds.size} comissões)?`)) return
+    const inGold = modalFiscal?.mode === "gold"
+    const needsNfse = modalFiscal?.mode === "pix_nfse"
+    if (needsNfse && (!nfseNumber.trim() || !nfseIssuedAt)) {
+      alert("Informe o número e a data da NFS-e que o afiliado emitiu antes de pagar.")
+      return
+    }
+    const question = inGold
+      ? `Pagar ${formatBrl(selectedTotal)} em Gold (${Math.ceil(selectedTotal / 100)} Gold) para ${selectedConvIds.size} comissões? Gold não sai em dinheiro.`
+      : `Confirmar pagamento de ${formatBrl(selectedTotal)} (${selectedConvIds.size} comissões)?`
+    if (!confirm(question)) return
     setPaying(true)
     try {
-      const res = await fetch(`/api/admin/affiliate/${modalAffiliate.id_affiliate}/pay-now`, {
+      const body: Record<string, unknown> = { conversion_ids: Array.from(selectedConvIds) }
+      if (needsNfse) {
+        body.nfse_number = nfseNumber.trim()
+        body.nfse_issued_at = nfseIssuedAt
+        if (nfseUrl.trim()) body.nfse_url = nfseUrl.trim()
+      }
+      const res = await fetch(`/api/admin/affiliate/${modalAffiliate.id_affiliate}/${inGold ? "pay-gold" : "pay-now"}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ conversion_ids: Array.from(selectedConvIds) }),
+        body: JSON.stringify(body),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Erro ao confirmar pagamento")
       setSelectedConvIds(new Set())
+      setNfseNumber("")
+      setNfseIssuedAt("")
+      setNfseUrl("")
       await fetchModalConversions(modalAffiliate.id_affiliate, modalFrom, modalTo, modalQuery)
       await loadSummary(pageFrom, pageTo)
     } catch (e) {
@@ -907,15 +937,57 @@ export default function AdminAfiliadosPage() {
             )}
           </div>
 
+          {/* B8: como este afiliado recebe pela regra fiscal */}
+          {modalFiscal?.rule_on && (
+            <div className="border p-3 text-sm space-y-2" data-testid="affiliate-fiscal-box">
+              {modalFiscal.mode === "gold" ? (
+                <p>
+                  <strong>Recebe em Gold.</strong> Sem CNPJ (MEI ou empresa) cadastrado, a comissão não sai em R$:
+                  vira Gold na carteira (1 Gold = R$ 1, arredondado para cima) e não pode ser sacada.
+                </p>
+              ) : (
+                <>
+                  <p>
+                    <strong>Recebe em R$ com nota.</strong> CNPJ cadastrado: o Pix só é marcado como pago com a NFS-e
+                    que o afiliado emitiu para a Freelandoo.
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <div className="space-y-1">
+                      <Label htmlFor="nfse-number">Nº da NFS-e</Label>
+                      <Input id="nfse-number" value={nfseNumber} onChange={(e) => setNfseNumber(e.target.value)} maxLength={60} />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="nfse-date">Data de emissão</Label>
+                      <Input id="nfse-date" type="date" value={nfseIssuedAt} onChange={(e) => setNfseIssuedAt(e.target.value)} />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="nfse-url">Link (opcional)</Label>
+                      <Input id="nfse-url" value={nfseUrl} onChange={(e) => setNfseUrl(e.target.value)} placeholder="https://" />
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
           {/* Footer com ação de pagar */}
           {selectedConvIds.size > 0 && (
             <div className="flex items-center justify-between gap-3 pt-3 border-t">
               <div className="text-sm">
                 <span className="text-muted-foreground">{selectedConvIds.size} selecionada(s) · </span>
                 <span className="font-semibold">{formatBrl(selectedTotal)}</span>
+                {modalFiscal?.mode === "gold" && (
+                  <span className="text-muted-foreground"> · {Math.ceil(selectedTotal / 100)} Gold</span>
+                )}
               </div>
               <Button onClick={handlePayNow} disabled={paying}>
-                {paying ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Confirmando…</> : <><CheckCircle2 className="h-4 w-4 mr-2" /> Confirmar pagamento</>}
+                {paying ? (
+                  <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Confirmando…</>
+                ) : modalFiscal?.mode === "gold" ? (
+                  <><CheckCircle2 className="h-4 w-4 mr-2" /> Pagar em Gold</>
+                ) : (
+                  <><CheckCircle2 className="h-4 w-4 mr-2" /> Confirmar pagamento</>
+                )}
               </Button>
             </div>
           )}

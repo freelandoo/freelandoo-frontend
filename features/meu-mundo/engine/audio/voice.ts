@@ -13,6 +13,9 @@ import { audioBus, audioContext } from "./mixer"
 
 const BASE = "/meu-mundo/audio/voz/"
 const VER = "v1"
+// 14/12/2026 (Alex: "não gostei das vozes, tira tudo, deixa sem voz mesmo"): o jogo fica SEM falas faladas. Os
+// arquivos saíram de public/meu-mundo/audio/voz; speak/speakAll devolvem false sem pedir nada à rede.
+const VOICES_ON = false
 export type VoiceLang = "pt" | "en" | "es"
 
 let el: HTMLAudioElement | null = null
@@ -20,6 +23,27 @@ let wired = false
 const lists = new Map<VoiceLang, Promise<Set<string>>>()
 let current: string | null = null
 let mySex: "m" | "f" = "m"
+
+// 10/12/2026 (Alex: "a notificação sai em ~3 s, mas o áudio é maior: o áudio tem que terminar e só depois vem
+// outra notificação"): quem precisa saber se há fala tocando (a fila de notificações) se inscreve aqui.
+const busyListeners = new Set<(busy: boolean) => void>()
+let busyNow = false
+function setBusy(b: boolean) {
+  if (b === busyNow) return
+  busyNow = b
+  for (const f of busyListeners) f(b)
+}
+/** Há fala tocando (ou carregando) agora? */
+export function voiceBusy(): boolean {
+  return busyNow
+}
+/** Avisa quando a fala começa/termina. Devolve o cancelamento. */
+export function onVoiceBusy(f: (busy: boolean) => void): () => void {
+  busyListeners.add(f)
+  return () => {
+    busyListeners.delete(f)
+  }
+}
 
 /** O sexo do personagem de agora (a casca do jogo chama quando o avatar troca; characters/rules.ts bodySex). */
 export function setVoiceSex(sex: "m" | "f") {
@@ -30,9 +54,9 @@ export function setVoiceSex(sex: "m" | "f") {
 // medo"; "mais grave, mais agudo alguns personagens"): as falas do personagem saem em 2 vozes (m/f), e o TOM
 // muda aqui, por corpo (characters/rules.ts bodyVoicePitch = fator total do tom). Ele se divide em `rate` =
 // playbackRate sem preservar o tom (tom e timbre andam juntos; os arquivos já saem 1,15× mais rápidos, então
-// até ~0,87 o ritmo fica natural) e `pitch` = o worklet public/meu-mundo/audio/voz-tom.worklet.js, que muda só
-// o tom (para baixo nos graves, para cima nos agudos sem acelerar demais). Medido em MEU MUNDO 3D/pipeline/
-// vozes/saida/tom-corpo: herói m ~296 Hz; 0,84 → ~246; 0,70 → ~205; 0,48 → ~143 (Morkhan aprovado: 139 Hz).
+// até ~0,87 o ritmo fica natural) e `pitch` = o worklet public/meu-mundo/audio/voz-tom.v2.worklet.js, que muda só
+// o tom e deixa o timbre no lugar (as vogais): o timbre só anda pelo `rate`, no máximo 16% (10/12/2026: a versão
+// anterior descia o timbre junto e o Morkhan ficava abafado, sem dar para entender).
 // Falas de NPC, deus e narradora tocam como foram geradas.
 type Tone = { rate: number; pitch: number }
 export function toneOf(p: number): Tone {
@@ -45,9 +69,10 @@ let myPitch = 1
 const heroIds = new Set<string>()
 
 /** O corpo de agora: sexo (qual das 2 vozes) e o fator do tom (bodyVoicePitch). A casca chama quando o avatar troca. */
-export function setVoiceBody(sex: "m" | "f", pitch: number) {
+export function setVoiceBody(sex: "m" | "f", pitch: number, group: string | null = null) {
   mySex = sex
   myPitch = pitch
+  myGroup = group
 }
 
 /** A língua da fala = a do site (html lang; o i18n grava pt-BR / en / es). */
@@ -91,7 +116,7 @@ function wire(a: HTMLAudioElement) {
     // o worklet do tom entra no meio quando carregar; sem ele, só o playbackRate muda o tom
     if (ctx.audioWorklet && typeof AudioWorkletNode !== "undefined") {
       ctx.audioWorklet
-        .addModule("/meu-mundo/audio/voz-tom.worklet.js")
+        .addModule("/meu-mundo/audio/voz-tom.v2.worklet.js")
         .then(() => {
           const node = new AudioWorkletNode(ctx, "voz-tom")
           src.disconnect()
@@ -108,10 +133,12 @@ function wire(a: HTMLAudioElement) {
 
 let shifter: AudioWorkletNode | null = null
 let shift = 1
+/** Teste do Alex (11/12): false = toda voz toca no tom do arquivo, sem descer pelo corpo. true volta o tom por corpo. */
+const BODY_TONE = false
 
 /** O tom desta fala: o degrau do corpo se for do personagem; o normal nas outras. */
 function applyTone(a: HTMLAudioElement, id: string) {
-  const t = toneOf(heroIds.has(id) ? myPitch : 1)
+  const t = toneOf(BODY_TONE && heroIds.has(id) ? myPitch : 1)
   const m = a as HTMLAudioElement & { webkitPreservesPitch?: boolean; mozPreservesPitch?: boolean }
   const keep = t.rate === 1
   m.preservesPitch = keep
@@ -136,6 +163,7 @@ function next() {
 /** Solta o arquivo (sai da memória) — no fim da fala, ao fechar o balão, ou quando outra fala corta. */
 function release() {
   current = null
+  setBusy(false)
   if (!el) return
   el.removeAttribute("src")
   el.load()
@@ -158,10 +186,11 @@ export function speakAll(items: readonly (string | readonly string[])[], lang: V
 }
 
 async function play(ids: string | readonly string[], lang: VoiceLang): Promise<boolean> {
+  if (!VOICES_ON) return false
   const a = element()
   if (!a) return false
   const have = await list(lang)
-  const id = (typeof ids === "string" ? [ids] : ids).find((k) => have.has(k))
+  const id = withVariant(typeof ids === "string" ? [ids] : ids).find((k) => have.has(k))
   if (!id) {
     // sem arquivo: segue para a próxima da fila
     const n = queue.shift()
@@ -174,6 +203,7 @@ async function play(ids: string | readonly string[], lang: VoiceLang): Promise<b
   }
   wire(a)
   current = id
+  setBusy(true)
   a.src = `${BASE}${lang}/${encodeURIComponent(id)}.${VER}.mp3`
   applyTone(a, id) // depois do src: trocar a fonte (load) volta o playbackRate ao default
   try {
@@ -215,7 +245,39 @@ export function heroVoiceId(key: string, temper: string | null | undefined, valu
   return ids
 }
 
+// 12/12/2026 (Alex, troca de voz pelo Seed-VC): cada fala do herói e dos NPCs adultos tem VARIANTES por grupo de
+// voz, `<id>.<grupo>.v1.mp3` (MEU MUNDO 3D/pipeline/vozes/seedvc/lote.py). Herói: o grupo do corpo de agora
+// (characters/rules.ts bodyVoiceGroup; f* só nas falas .f). NPC: grupo fixo pela voz (seedvc/grupos.json
+// "elenco"). Sem a variante no index.json toca o arquivo de sempre.
+let myGroup: string | null = null
+const NPC_GROUP: Record<string, string> = {
+  doutor: "h", delegado: "h", vampiro_velho: "h", vizinho_vampiro: "h", arauto: "h", forjador: "h", armeiro: "h",
+  fulvo: "h", acougueiro: "h", professor: "h", personal: "h", padre: "h", cavaleiro: "h", ciborgue: "h",
+  nivea: "fr", armeira: "fr", bibliotecaria: "fr", sacerdotisa: "fr", caixa: "fr", secretaria: "fr", professora: "fr",
+  recepcionista: "fr", raposa_velha: "fs", vizinha_raposa: "fs", atendente_sangue: "fs",
+}
+function variantGroup(id: string): string | null {
+  if (heroIds.has(id)) {
+    if (!myGroup) return null
+    return id.endsWith(".f") === myGroup.startsWith("f") ? myGroup : null
+  }
+  if (!id.startsWith("npc_")) return null
+  let best = ""
+  for (const v in NPC_GROUP) if (id.startsWith(`npc_${v}_`) && v.length > best.length) best = v
+  return best ? NPC_GROUP[best] : null
+}
+/** Os candidatos com a variante do grupo na frente de cada um. */
+function withVariant(ids: readonly string[]): string[] {
+  const out: string[] = []
+  for (const k of ids) {
+    const g = variantGroup(k)
+    if (g) out.push(`${k}.${g}`)
+    out.push(k)
+  }
+  return out
+}
+
 /** Para medir/depurar. */
 export function voiceState() {
-  return { current, wired, lang: voiceLang(), sex: mySex, body: myPitch, rate: el?.playbackRate ?? 1, pitch: shift, worklet: !!shifter }
+  return { current, wired, lang: voiceLang(), sex: mySex, body: myPitch, group: myGroup, rate: el?.playbackRate ?? 1, pitch: shift, worklet: !!shifter }
 }

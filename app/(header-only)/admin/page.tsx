@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
-import { BadgeCheck, Users, Receipt, Sparkles, Wallet, Trophy, HandCoins, ShieldAlert, Store, ShoppingBag, Newspaper, Boxes, Activity, Search, ChevronRight, Compass, Power, Bot, Radio, Fingerprint, MessageCircle, Calculator, type LucideIcon } from "lucide-react"
+import { BadgeCheck, Users, Receipt, Sparkles, Wallet, Trophy, HandCoins, ShieldAlert, Store, ShoppingBag, Newspaper, Boxes, Activity, Search, ChevronRight, Compass, Power, Bot, Radio, Fingerprint, MessageCircle, Calculator, Landmark, Ticket, type LucideIcon } from "lucide-react"
 import { HoverHint } from "@/features/tour/HoverHint"
 import type { HintId } from "@/features/tour/hints"
 
@@ -39,12 +39,15 @@ const ADMIN_CARDS: (AdminCard & { section: Section })[] = [
 
   // Repasses — dinheiro de terceiros que a plataforma segura no holdback e paga via PIX
   { section: "Repasses", hint: "admin-store-payouts", href: "/administracao/repasses", icon: HandCoins, title: "Repasses", body: "Saldos a pagar via PIX: Loja, Agendamentos e Afiliados num só extrato, com filtro por origem e status." },
+  { section: "Repasses", href: "/admin/garantias", icon: ShieldAlert, title: "Garantias e contestações", body: "Vendas em garantia de 8 dias: contestações para decidir (liberar ao vendedor ou devolver ao comprador) e garantias vencidas que não liberaram.", badge: "novo" },
+  { section: "Repasses", href: "/admin/venda-personagens", icon: ShieldAlert, title: "Venda de personagens (R$)", body: "Falling Tails: faixa de preço e taxa vigentes, anúncios em revisão (preço fora da curva) e estornos depois da garantia para decidir (devolver ao vendedor ou deixar com o comprador).", badge: "novo" },
   { section: "Repasses", href: "/administracao/repasses-academias", icon: HandCoins, title: "Repasses de academias", body: "Mensalidades pagas pela Freelandoo: líquido (mensalidade − tarifa MP − R$ 2,50) a mandar por PIX para a chave de cada academia após o holdback.", badge: "novo" },
   { section: "Repasses", href: "/administracao/contabilidade", icon: Calculator, title: "Contabilidade", body: "Guias vencidas e a vencer (com multa e juros estimados), livro caixa, cálculo do DAS com Fator R e calendário de obrigações das empresas que os admins acompanham.", badge: "novo" },
 
   // Configurações de monetização — definem preço/taxa (não são extrato financeiro)
   { section: "Configurações de monetização", hint: "admin-anuidade", href: "/administracao/monetizacao", icon: Wallet, title: "Configurações de monetização", body: "Ativação, Agendamento, Poléns, Premium, Manifestação e Cupons — preços, taxas e descontos em abas." },
   { section: "Configurações de monetização", href: "/administracao/selo", icon: BadgeCheck, title: "Selo verificado", body: "Preço da assinatura mensal do selo (R$9,90) e se ele está à venda. Admins já têm o selo pelo papel.", badge: "novo" },
+  { section: "Configurações de monetização", href: "/administracao/fiscal", icon: Landmark, title: "Fiscal", body: "Enquadramento de cada receita (item LC 116, CNAE, anexo), perfil tributário com vigência, folha do mês para o Fator R e o trilho, taxa e mínimo de cada fluxo de pagamento.", badge: "novo" },
 
   // Catálogo & Vitrine
   { section: "Catálogo & Vitrine", hint: "admin-enxames", href: "/administracao/enxames", icon: Sparkles, title: "Controle de Enxames", body: "Ativar/desativar enxames, cores e profissões." },
@@ -56,10 +59,13 @@ const ADMIN_CARDS: (AdminCard & { section: Section })[] = [
   { section: "Conteúdo & Comunidade", hint: "admin-ranking", href: "/admin/ranking", icon: Trophy, title: "Ranking", body: "Configurar pesos, período e visualizar posições por enxame, cidade e geral." },
   { section: "Conteúdo & Comunidade", href: "/blog", icon: Newspaper, title: "Blog", body: "CMS do blog: criar, editar e publicar guias e conteúdo." },
   { section: "Conteúdo & Comunidade", href: "/administracao/clusters", icon: Radio, title: "Clusters de Live", body: "Sala de comando de lives sincronizadas: adicione usuários, aperte Iniciar pra todo mundo começar junto e dispare botões e textos gigantes na tela de todos.", badge: "novo" },
-  { section: "Conteúdo & Comunidade", href: "/administracao/meu-mundo-videos", icon: Radio, title: "Meu Mundo · vídeos", body: "Vídeo de cada capítulo da história e de cada personagem (deuses, povos, monstros). Sem vídeo, o jogo mostra a imagem de capa e o texto.", badge: "novo" },
-  { section: "Conteúdo & Comunidade", href: "/administracao/meu-mundo-eventos", icon: Trophy, title: "Meu Mundo · eventos", body: "Liga e desliga os eventos: toda atividade paga a ficha de evento e a loja do evento abre dentro da Loja.", badge: "novo" },
-  { section: "Conteúdo & Comunidade", href: "/administracao/meu-mundo-economia", icon: Trophy, title: "Meu Mundo · economia", body: "População real de personagens, moedas, runas e mercado (só números do banco) e os números de design por versão: engastes, afinidades, custos, desgaste, saque e mercado.", badge: "novo" },
-  { section: "Conteúdo & Comunidade", href: "/administracao/meu-mundo-estatua", icon: Trophy, title: "Meu Mundo · estátuas", body: "Meta de néctar das estátuas no domingo (Raposas × Vampiros): base e litros por jogador ativo. A corrida de agora e se alguma estátua encheu.", badge: "novo" },
+  { section: "Conteúdo & Comunidade", href: "/administracao/meu-mundo-videos", icon: Radio, title: "Falling Tails · vídeos", body: "Vídeo de cada capítulo da história e de cada personagem (deuses, povos, monstros). Sem vídeo, o jogo mostra a imagem de capa e o texto.", badge: "novo" },
+  { section: "Conteúdo & Comunidade", href: "/administracao/meu-mundo-eventos", icon: Trophy, title: "Falling Tails · eventos", body: "Liga e desliga os eventos: toda atividade paga a ficha de evento e a loja do evento abre dentro da Loja.", badge: "novo" },
+  { section: "Conteúdo & Comunidade", href: "/administracao/meu-mundo-economia", icon: Trophy, title: "Falling Tails · economia", body: "População real de personagens, moedas, runas e mercado (só números do banco) e os números de design por versão: engastes, afinidades, custos, desgaste, saque e mercado.", badge: "novo" },
+  { section: "Conteúdo & Comunidade", href: "/administracao/meu-mundo-estatua", icon: Trophy, title: "Falling Tails · estátuas", body: "Meta de néctar das estátuas no domingo (Raposas × Vampiros): base e litros por jogador ativo. A corrida de agora e se alguma estátua encheu.", badge: "novo" },
+  { section: "Conteúdo & Comunidade", href: "/administracao/meu-mundo/servidores", icon: Activity, title: "Falling Tails · servidores", body: "Servidores do jogo: jogadores, CPU e eco de cada um, alerta acima de 90 % ou sem batimento; ligar, drenar, desligar (só vazio) e mudar as vagas.", badge: "novo" },
+
+  { section: "Conteúdo & Comunidade", href: "/administracao/eventos", icon: Ticket, title: "Eventos · painel", body: "Fontes da agenda (ligar, intervalo, rodar agora), corridas e erros, cobertura por cidade, a mesma atração repetida (juntar), cancelados, cinemas e o botão dos avisos.", badge: "novo" },
 
   // Moderação
   { section: "Moderação", hint: "admin-chat-mod", href: "/administracao/moderacao", icon: ShieldAlert, title: "Moderação", body: "Chat (fila/mute/ban), termos bloqueados e posts denunciados — tudo em abas." },

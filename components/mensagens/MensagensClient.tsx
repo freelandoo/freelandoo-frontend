@@ -333,6 +333,20 @@ interface OsMessagesResponse {
   messages: OsMessageItem[]
   side: "USER" | "PRO"
   response: { id_response: string; status: string }
+  /** G-17: id da mais antiga entregue quando há mensagens anteriores (null = começo da conversa). */
+  next_cursor?: string | null
+}
+
+/** Mensagens por página no chat de O.S./curso/produto (o back devolve as mais recentes, em ordem crescente). */
+const OS_PAGE_SIZE = 50
+
+function sortOsMessages(list: OsMessageItem[]): OsMessageItem[] {
+  return [...list].sort((a, b) => {
+    const ta = new Date(a.created_at).getTime()
+    const tb = new Date(b.created_at).getTime()
+    if (ta !== tb) return ta - tb
+    return a.id_message < b.id_message ? -1 : a.id_message > b.id_message ? 1 : 0
+  })
 }
 
 const OS_TERMINAL_STATUS = new Set([
@@ -431,6 +445,10 @@ export default function MensagensClient() {
   const [osMessages, setOsMessages] = useState<OsMessageItem[]>([])
   const [osMessagesLoading, setOsMessagesLoading] = useState(false)
   const [osMessagesError, setOsMessagesError] = useState<string | null>(null)
+  const [osOlderCursor, setOsOlderCursor] = useState<string | null>(null)
+  const [osLoadingOlder, setOsLoadingOlder] = useState(false)
+  // Ao emendar mensagens antigas no topo, a thread não rola para o fim.
+  const osSkipScrollRef = useRef(false)
   const [osCurrentStatus, setOsCurrentStatus] = useState<string>("")
   const [osViewerSide, setOsViewerSide] = useState<"USER" | "PRO">("USER")
   const [osComposer, setOsComposer] = useState("")
@@ -883,10 +901,21 @@ export default function MensagensClient() {
       try {
         const base = osEndpointBase(idResponse)
         const data = await jsonFetch<OsMessagesResponse>(
-          `${base}/responses/${encodeURIComponent(idResponse)}/messages`
+          `${base}/responses/${encodeURIComponent(idResponse)}/messages?limit=${OS_PAGE_SIZE}`
         )
         const items = Array.isArray(data?.messages) ? data.messages : []
-        setOsMessages(items)
+        if (opts?.silent) {
+          // Atualização (poll/realtime): junta com as antigas que a pessoa já carregou.
+          setOsMessages((prev) => {
+            const byId = new Map<string, OsMessageItem>()
+            for (const m of prev) if (m.id_response === idResponse) byId.set(m.id_message, m)
+            for (const m of items) byId.set(m.id_message, m)
+            return sortOsMessages([...byId.values()])
+          })
+        } else {
+          setOsMessages(items)
+          setOsOlderCursor(data?.next_cursor || null)
+        }
         if (data?.response?.status) setOsCurrentStatus(data.response.status)
         if (data?.side) setOsViewerSide(data.side)
         jsonFetch(`${base}/responses/${encodeURIComponent(idResponse)}/read`, {
@@ -941,7 +970,35 @@ export default function MensagensClient() {
     return () => { off() }
   }, [activeOsResponseId, tab, loadOsThread])
 
+  const loadOlderOsMessages = useCallback(async () => {
+    if (!activeOsResponseId || !osOlderCursor || osLoadingOlder) return
+    const idResponse = activeOsResponseId
+    setOsLoadingOlder(true)
+    try {
+      const base = osEndpointBase(idResponse)
+      const qs = new URLSearchParams({ limit: String(OS_PAGE_SIZE), cursor: osOlderCursor })
+      const data = await jsonFetch<OsMessagesResponse>(
+        `${base}/responses/${encodeURIComponent(idResponse)}/messages?${qs.toString()}`
+      )
+      const older = Array.isArray(data?.messages) ? data.messages : []
+      osSkipScrollRef.current = true
+      setOsMessages((prev) => {
+        const seen = new Set(prev.map((m) => m.id_message))
+        return sortOsMessages([...older.filter((m) => !seen.has(m.id_message)), ...prev])
+      })
+      setOsOlderCursor(data?.next_cursor || null)
+    } catch (err) {
+      setOsMessagesError((err as Error).message || t("loadMessagesError", "Erro ao carregar mensagens"))
+    } finally {
+      setOsLoadingOlder(false)
+    }
+  }, [activeOsResponseId, osOlderCursor, osLoadingOlder, osEndpointBase, t])
+
   useEffect(() => {
+    if (osSkipScrollRef.current) {
+      osSkipScrollRef.current = false
+      return
+    }
     osThreadEndRef.current?.scrollIntoView({ block: "end" })
   }, [osMessages.length])
 
@@ -1868,6 +1925,20 @@ export default function MensagensClient() {
                       {t("noMessagesYetThread", "Nenhuma mensagem ainda.")}
                     </div>
                   ) : (
+                    <>
+                    {osOlderCursor && (
+                      <div className="mb-3 flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() => void loadOlderOsMessages()}
+                          disabled={osLoadingOlder}
+                          className="fl-sharp inline-flex items-center gap-2 border-2 border-[#0B0B0D] bg-[#F2B705] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_#0B0B0D] disabled:opacity-60"
+                        >
+                          {osLoadingOlder && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                          {t("loadOlderMessages", "Carregar mensagens anteriores")}
+                        </button>
+                      </div>
+                    )}
                     <ul className="flex flex-col gap-2">
                       <AnimatePresence initial={false}>
                         {osMessages.map((m, idx) => {
@@ -1925,6 +1996,7 @@ export default function MensagensClient() {
                         })}
                       </AnimatePresence>
                     </ul>
+                    </>
                   )}
                   <div ref={osThreadEndRef} />
                 </div>

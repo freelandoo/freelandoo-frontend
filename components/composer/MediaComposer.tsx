@@ -95,7 +95,8 @@ const MAX_BEE_LINKS = 3
 export function MediaComposer({
   open, mode: modeProp, initialProfileId = null, communityId = null,
   communityName = null, communityExclusiveOnly = false,
-  academyId = null, sportOptions = null, defaultSport = null, onClose, onPosted,
+  academyId = null, sportOptions = null, defaultSport = null,
+  sportField = "sport", sportTexts = null, feedExtra = null, onClose, onPosted,
 }: ComposerProps) {
   const t = useTranslations("Composer")
   const [sport, setSport] = useState<string>(defaultSport || "")
@@ -894,7 +895,8 @@ export function MediaComposer({
             body: JSON.stringify({
               id_portfolio_item: itemId,
               exclusive: destination === "community",
-              ...(sportOptions && sport ? { sport } : {}),
+              ...(feedExtra || {}),
+              ...(sportOptions && sport ? { [sportField]: sport } : {}),
             }),
           })
         } catch { /* noop */ }
@@ -1126,6 +1128,7 @@ export function MediaComposer({
               // O bee não passa pelo link do feed (vive na faixa do grupo), então
               // não tem onde guardar o esporte: o seletor é só de post/curto.
               sportOptions={communityId && mode !== "story" ? sportOptions : null} sport={sport} setSport={setSport}
+              sportTexts={sportTexts}
               error={error}
             />
           )}
@@ -1561,7 +1564,7 @@ function DetailsStep({
   title, setTitle, description, setDescription, caption, setCaption,
   beeLocation, setBeeLocation, beeLinks, setBeeLinks,
   communityName, communityExclusiveOnly, destination, setDestination,
-  sportOptions, sport, setSport, error,
+  sportOptions, sport, setSport, sportTexts, error,
 }: {
   mode: string; userName: string | null
   profiles: ProfileLite[]; loadingProfiles: boolean
@@ -1580,6 +1583,8 @@ function DetailsStep({
   sportOptions: { key: string; label: string }[] | null
   sport: string
   setSport: (s: string) => void
+  /** Textos do seletor quando ele não é de esporte (Eventos: categoria). */
+  sportTexts: { label: string; none: string } | null
   error: string | null
 }) {
   const t = useTranslations("Composer")
@@ -1735,13 +1740,13 @@ function DetailsStep({
           esporte" de quem pratica o mesmo. */}
       {sportOptions && sportOptions.length > 0 && (
         <div className="mt-5">
-          <Label>{t("details.sportLabel", "Esporte do post")}</Label>
+          <Label>{sportTexts?.label ?? t("details.sportLabel", "Esporte do post")}</Label>
           <select
             value={sport}
             onChange={(e) => setSport(e.target.value)}
             className="mt-2 w-full border-2 border-[#0B0B0D] bg-[#F1EDE2] px-3 py-2.5 text-sm text-[#0B0B0D] focus:outline-none"
           >
-            <option value="">{t("details.sportNone", "Sem esporte (só no Geral)")}</option>
+            <option value="">{sportTexts?.none ?? t("details.sportNone", "Sem esporte (só no Geral)")}</option>
             {sportOptions.map((s) => (
               <option key={s.key} value={s.key}>
                 {s.label}

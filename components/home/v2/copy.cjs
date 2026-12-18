@@ -7,7 +7,7 @@ module.exports = {
   navNetwork: ["Network", "Network", "Network"],
   navCommunities: ["Comunidades", "Communities", "Comunidades"],
   navCondo: ["Condomínio", "Condo", "Condominio"],
-  navGame: ["Meu Mundo", "Meu Mundo", "Meu Mundo"],
+  navGame: ["Falling Tails", "Falling Tails", "Falling Tails"],
   navEarn: ["Ganhar", "Earn", "Ganar"],
   login: ["Entrar", "Sign in", "Entrar"],
   signup: ["Criar conta", "Sign up", "Crear cuenta"],
@@ -227,9 +227,9 @@ module.exports = {
   cPetPost: ["O Thor saiu cheiroso hoje", "Thor left smelling great today", "Thor salió perfumado hoy"],
   cPetMeta: ["♥ 5,6 mil · agenda aberta", "♥ 5.6k · booking open", "♥ 5,6 mil · agenda abierta"],
   cGames: ["Games", "Games", "Games"],
-  cGamesP: ["Perfil gamer, ranking de atividade e a porta de entrada para o Meu Mundo 3D.", "Gamer profile, activity ranking and the door to Meu Mundo 3D.", "Perfil gamer, ranking de actividad y la puerta de entrada a Meu Mundo 3D."],
+  cGamesP: ["Perfil gamer, ranking de atividade e a porta de entrada para o Falling Tails.", "Gamer profile, activity ranking and the door to Falling Tails.", "Perfil gamer, ranking de actividad y la puerta de entrada a Falling Tails."],
   cGamesC1: ["Ranking de jogadores", "Player ranking", "Ranking de jugadores"],
-  cGamesC2: ["Meu Mundo 3D", "Meu Mundo 3D", "Meu Mundo 3D"],
+  cGamesC2: ["Falling Tails", "Falling Tails", "Falling Tails"],
   cGamesPost: ["Gincana hoje 21h, bora?", "Scavenger hunt tonight 9pm, in?", "Gincana hoy 21h, ¿vamos?"],
   cGamesMeta: ["128 jogando agora", "128 playing now", "128 jugando ahora"],
 
@@ -293,7 +293,7 @@ module.exports = {
   coWin3: ["Recebe na porta, de alguém que mora ali, sem esperar motoboy nem descer até a portaria.", "Get it at your door from someone who lives there, without waiting for a courier or going down to the front desk.", "Lo recibe en la puerta, de alguien que vive ahí, sin esperar al repartidor ni bajar a la portería."],
 
   // ── Meu Mundo ──
-  gEyebrow: ["Meu Mundo 3D", "Meu Mundo 3D", "Meu Mundo 3D"],
+  gEyebrow: ["Falling Tails · Blood & Sun", "Falling Tails · Blood & Sun", "Falling Tails · Blood & Sun"],
   gStatus: ["Em teste fechado · abre em breve", "Closed beta · opening soon", "En prueba cerrada · abre pronto"],
   gTitle: ["Um mundo 3D inteiro, dentro da sua conta.", "A whole 3D world, inside your account.", "Un mundo 3D entero, dentro de tu cuenta."],
   gLead: ["Abre no navegador do celular, sem instalar nada. Mandou o link, a pessoa já está jogando, e com a mesma conta da Freelandoo.", "It opens in your phone's browser, nothing to install. Send the link and they're already playing, with the same Freelandoo account.", "Abre en el navegador del celular, sin instalar nada. Mandaste el enlace y la persona ya está jugando, con la misma cuenta de Freelandoo."],
@@ -323,7 +323,7 @@ module.exports = {
   inEyebrow: ["O que ninguém tem", "What nobody else has", "Lo que nadie tiene"],
   inTitle: ["Coisas que só existem aqui.", "Things that only exist here.", "Cosas que solo existen aquí."],
   in1t: ["O primeiro jogo com afiliados", "The first game with affiliates", "El primer juego con afiliados"],
-  in1: ["Quem traz um jogador para o Meu Mundo 3D ganha 10% de tudo que ele gastar no jogo.", "Bring a player to Meu Mundo 3D and earn 10% of everything they spend in the game.", "Quien trae un jugador a Meu Mundo 3D gana 10% de todo lo que gaste en el juego."],
+  in1: ["Quem traz um jogador para o Falling Tails ganha 10% de tudo que ele gastar no jogo.", "Bring a player to Falling Tails and earn 10% of everything they spend in the game.", "Quien trae un jugador a Falling Tails gana 10% de todo lo que gaste en el juego."],
   in2t: ["Delivery de condomínio", "Condo delivery", "Delivery de condominio"],
   in2: ["O vizinho compra na vitrine do prédio e outro morador diz “eu pego”.", "A neighbor buys in the building's vitrine and another resident says “I'll take it”.", "El vecino compra en la vitrina del edificio y otro residente dice “yo lo llevo”."],
   in3t: ["Delivery de bairro", "Neighborhood delivery", "Delivery de barrio"],

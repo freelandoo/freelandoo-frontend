@@ -17,12 +17,13 @@ import { useHero } from "../opening/hero"
 import type { SceneKind } from "../../engine/scene-switch"
 import { bannersOf } from "./banners"
 import { useSwitchView } from "./use-scene-switch"
+import { FallingTailsLogo } from "../brand/falling-tails-logo"
 import s from "./scene-loading.module.css"
 
 const TIPS = 8
 
 const TITLE_FALLBACK: Record<SceneKind, string> = {
-  inicio: "Meu Mundo",
+  inicio: "Falling Tails",
   bairro: "O bairro",
   centro: "O centro",
   predio: "Por dentro",
@@ -84,9 +85,13 @@ export function SceneLoadingHost() {
       <div className={s.shade} />
       <div className={`${s.text} ${archivo.className}`}>
         <div className={s.eyebrow}>{t("loadEyebrow", "Carregando")}</div>
-        <span className={`${anton.className} ${s.title}`} style={{ fontFamily: anton.style.fontFamily, fontSize: size }}>
-          {v.label ?? title}
-        </span>
+        {v.to === "inicio" && !v.label ? (
+          <FallingTailsLogo size={64} vw={11} align="left" shimmer={false} />
+        ) : (
+          <span className={`${anton.className} ${s.title}`} style={{ fontFamily: anton.style.fontFamily, fontSize: size }}>
+            {v.label ?? title}
+          </span>
+        )}
         {hero && <div className={s.name}>{hero.name}</div>}
         <p className={s.tip}>{tip}</p>
         <span className={s.bar} aria-hidden>

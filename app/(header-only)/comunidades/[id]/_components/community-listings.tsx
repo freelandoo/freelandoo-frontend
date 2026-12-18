@@ -49,6 +49,15 @@ export type Listing = {
   owner_username: string | null
   owner_name: string | null
   owner_avatar: string | null
+  /** A compra passa pela plataforma? `available=false` = "a combinar" com o
+      vizinho (abaixo do mínimo do Pix ou vendedor sem recebimentos). Só vem
+      em anúncio com preço. */
+  checkout?: {
+    available: boolean
+    rail: "legacy" | "asaas_escrow"
+    reason?: "min" | "max" | "seller_receiving"
+    min_cents?: number
+  }
 }
 
 type QuotaBlock = {
@@ -153,6 +162,9 @@ export function CommunityListings({
   const [pickedDelivery, setPickedDelivery] = useState<string>("")
   const [buyBusy, setBuyBusy] = useState(false)
   const [buyMsg, setBuyMsg] = useState<string | null>(null)
+  /** O Pix de quem vende exige o CPF de quem paga: o campo só aparece quando o servidor pede. */
+  const [needDoc, setNeedDoc] = useState(false)
+  const [buyDoc, setBuyDoc] = useState("")
 
   const money = useCallback(
     (cents: number) =>
@@ -353,6 +365,8 @@ export function CommunityListings({
       setBuying(l)
       setPickedDelivery("")
       setBuyMsg(null)
+      setNeedDoc(false)
+      setBuyDoc("")
       try {
         const res = await fetch(`/api/communities/${communityId}/deliveries`, {
           headers: authHeaders(),
@@ -378,10 +392,19 @@ export function CommunityListings({
         {
           method: "POST",
           headers: authHeaders(),
-          body: JSON.stringify({ delivery_kind: pickedDelivery || null }),
+          body: JSON.stringify({
+            delivery_kind: pickedDelivery || null,
+            ...(buyDoc.replace(/\D/g, "") ? { buyer_document: buyDoc.replace(/\D/g, "") } : {}),
+          }),
         }
       )
       const data = await res.json().catch(() => ({}))
+      if (data.code === "buyer_document") {
+        setNeedDoc(true)
+        setBuyMsg(t("buyNeedDoc", "Informe o CPF de quem vai pagar o Pix."))
+        setBuyBusy(false)
+        return
+      }
       if (!res.ok || !data.checkout_url) {
         throw new Error(data.error || t("buyError", "Não foi possível iniciar o pagamento."))
       }
@@ -393,7 +416,9 @@ export function CommunityListings({
   }
 
   const chosenDelivery = deliveryOptions.find((d) => d.kind === pickedDelivery) || null
-  const buyTotal = (buying?.price_cents || 0) + (chosenDelivery?.price_cents || 0)
+  // No trilho de custódia a entrega é paga à parte, quando um vizinho aceita.
+  const deliverySeparate = buying?.checkout?.rail === "asaas_escrow"
+  const buyTotal = (buying?.price_cents || 0) + (deliverySeparate ? 0 : chosenDelivery?.price_cents || 0)
 
   const Icon = kind === "service" ? Wrench : Package
   const emptyText =
@@ -616,7 +641,12 @@ export function CommunityListings({
                       pessoa: sem preço não há o que cobrar (o anúncio é convite
                       para conversar, e o backend recusa), e comprar de si mesmo
                       é um pedido que nasce para ser cancelado. */}
-                  {canBuy && !souDono && l.price_cents != null && l.price_cents > 0 && (
+                  {canBuy && !souDono && l.price_cents != null && l.price_cents > 0 && l.checkout?.available === false && (
+                    <p className="text-[11px] font-bold text-[#9A938A]">
+                      {t("listCombine", "A combinar com o vizinho, pelo contato do anúncio")}
+                    </p>
+                  )}
+                  {canBuy && !souDono && l.price_cents != null && l.price_cents > 0 && l.checkout?.available !== false && (
                     <button
                       type="button"
                       className="inline-flex items-center gap-2 border-2 border-[#0B0B0D] px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#0B0B0D]"
@@ -818,10 +848,15 @@ export function CommunityListings({
                     {t("buyDeliveryTitle", "Precisa que alguém traga?")}
                   </p>
                   <p className="mt-1 text-[11px] text-[#9A938A]">
-                    {t(
-                      "buyDeliveryHint",
-                      "A gente soma ao seu pagamento e abre um chamado aqui na comunidade. Qualquer vizinho pode pegar e receber por isso."
-                    )}
+                    {deliverySeparate
+                      ? t(
+                          "buyDeliverySeparateHint",
+                          "A gente abre um chamado aqui na comunidade. A corrida é paga à parte, quando um vizinho aceitar."
+                        )
+                      : t(
+                          "buyDeliveryHint",
+                          "A gente soma ao seu pagamento e abre um chamado aqui na comunidade. Qualquer vizinho pode pegar e receber por isso."
+                        )}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button
@@ -866,11 +901,33 @@ export function CommunityListings({
 
               {/* A promessa que faz a pessoa clicar: o dinheiro fica retido. */}
               <p className="mt-3 text-[11px] text-[#9A938A]">
-                {t(
-                  "buyHoldbackNote",
-                  "O pagamento fica retido até você confirmar que recebeu. Se algo der errado, dá para contestar."
-                )}
+                {deliverySeparate
+                  ? t(
+                      "buyEscrowNote",
+                      "O pagamento fica 8 dias em garantia antes de chegar ao vizinho. Se algo der errado, dá para contestar nesse prazo."
+                    )
+                  : t(
+                      "buyHoldbackNote",
+                      "O pagamento fica retido até você confirmar que recebeu. Se algo der errado, dá para contestar."
+                    )}
               </p>
+
+              {needDoc && (
+                <label className="mt-3 block">
+                  <span className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#9A938A]">
+                    {t("buyDocLabel", "CPF de quem paga")}
+                  </span>
+                  <input
+                    value={buyDoc}
+                    onChange={(e) => setBuyDoc(e.target.value)}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={18}
+                    placeholder="000.000.000-00"
+                    className="mt-1 w-full border-2 border-[#0B0B0D] bg-[#1D1810] px-3 py-2 text-sm text-[#F5F1E8]"
+                  />
+                </label>
+              )}
 
               {buyMsg && (
                 <p className="mt-3 border-2 border-[#0B0B0D] bg-[#0B0B0D]/40 px-3 py-2 text-xs font-bold">

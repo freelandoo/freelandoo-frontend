@@ -66,6 +66,8 @@ export interface SkillFx {
   dash: (on: boolean, at: Vector3) => void
   dashEnd: (at: Vector3) => void
   shieldOn: (at: Vector3) => void
+  /** 18/12: idade do show (0–1, combat-av/growth.ts): a cúpula sempre; anéis, faíscas e pedras entram com ela. */
+  grow: number
   shieldHit: (at: Vector3) => void
   shieldOff: () => void
   /** Poder máximo: começa a carga (fireAt s até soltar). */
@@ -619,7 +621,14 @@ export function createSkillFx(scene: Scene, low: boolean, vfx: Vfx, bodyTrail: (
   embers.createHemisphericEmitter(0.6, 0)
   const ult = { on: false, t: 0, fireAt: 1, shockT: 1, shockR: 5, at: new Vector3() }
 
+  let growK = 1
   return {
+    get grow() {
+      return growK
+    },
+    set grow(v: number) {
+      growK = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 1))
+    },
     wave(id, at, facing) {
       const w = waves.find((x) => !x.on) ?? waves[0]
       w.id = id
@@ -724,10 +733,12 @@ export function createSkillFx(scene: Scene, low: boolean, vfx: Vfx, bodyTrail: (
       shield.pulse = 1
       dome.position.copyFrom(at)
       dome.setEnabled(true)
+      const g = growK
+      orbits.forEach((o, i) => (o.isVisible = g >= 0.35 + i * 0.2))
       for (const o of orbits) o.setEnabled(true)
-      for (const r of rocks) r.setEnabled(true)
+      for (const r of rocks) r.setEnabled(g >= 0.7)
       motes.createCylinderEmitter(domeW() * 0.9, 0.1, 0.1, 0)
-      motes.emitRate = 70 * k
+      motes.emitRate = g >= 0.2 ? 70 * k * g : 0
       vfx.ground(at, C.shield, domeW() * 1.05, 0.9, false, style === "mage" || !low)
       if (style === "hammer" || style === "stone") vfx.dust(at, low ? 6 : 12)
     },

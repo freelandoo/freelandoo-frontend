@@ -269,7 +269,7 @@ export class CharacterStage {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly reduced: boolean,
-    private readonly frameBox?: StageFrame,
+    private frameBox?: StageFrame,
   ) {
     // premultipliedAlpha: o holograma escreve cor já multiplicada pela
     // transparência e o canvas fica por cima da imagem do palco.
@@ -419,6 +419,13 @@ export class CharacterStage {
   /** Baixa corpos antes (a AvatarLibrary guarda): o "Adulto" de segurar da escolha troca na hora (07/12). */
   preload(bodies: BodyId[]) {
     for (const b of bodies) void this.lib.create(b).then((r) => r.dispose()).catch(() => {})
+  }
+
+  /** Troca o enquadramento (pés e altura) sem recriar o palco: a tela de criação muda com o tamanho da janela (18/12). */
+  reframe(frame: StageFrame) {
+    if (this.disposed) return
+    this.frameBox = frame
+    this.layout()
   }
 
   /** Tira o personagem do palco. */

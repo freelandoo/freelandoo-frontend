@@ -61,7 +61,7 @@ export default function AdminMeuMundoEventosPage() {
       <div className="mx-auto max-w-3xl">
         <PageBackLink href="/admin" className="mb-5" />
         <header className="mb-6 border-b-2 border-[#F1EDE2]/12 pb-4">
-          <h1 className="fl-display text-4xl leading-none text-[#F2B705]">Meu Mundo · eventos</h1>
+          <h1 className="fl-display text-4xl leading-none text-[#F2B705]">Falling Tails · eventos</h1>
           <p className="mt-1 text-[11px] font-black uppercase tracking-[0.16em] text-[#a89f8d]">Ligado: toda atividade paga ficha de evento e a loja do evento abre</p>
         </header>
 

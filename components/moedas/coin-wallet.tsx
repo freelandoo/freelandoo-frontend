@@ -204,7 +204,7 @@ export function CoinWallet({ onChange }: { onChange?: () => void }) {
             <span className="text-sm text-[#8FB3A0]">{t("emeraldUnit", "Esmeraldas")}</span>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-[#8FB3A0]">
-            {t("emeraldHow", "Ganhe curtindo, salvando, comentando e compartilhando, com o alcance dos seus posts, subindo de nível e no Meu Mundo. Vale para manifestações, destaques e itens do jogo. Não vira Gold.")}
+            {t("emeraldHow", "Ganhe curtindo, salvando, comentando e compartilhando, com o alcance dos seus posts, subindo de nível e no Falling Tails. Vale para manifestações, destaques e itens do jogo. Não vira Gold.")}
           </p>
           {eng?.enabled ? (
             <div className="mt-3">

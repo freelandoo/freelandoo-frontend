@@ -27,6 +27,13 @@ export interface PublicCourse {
   owner_user_id: string
   modules_count: number
   lessons_count: number
+  /** Trilho de custódia: `available=false` troca o Comprar por um aviso (o servidor recusa do mesmo jeito). */
+  checkout?: {
+    available: boolean
+    rail?: string
+    reason?: "seller_receiving" | "min" | "max" | "clan_receiving"
+    min_cents?: number
+  }
 }
 
 function formatPrice(cents: number, locale: string): string {
@@ -51,6 +58,9 @@ export default function CourseLandingClient({ course }: { course: PublicCourse }
   const [myUserId, setMyUserId] = useState<string | null>(null)
   const [buying, setBuying] = useState(false)
   const [buyError, setBuyError] = useState<string | null>(null)
+  // O Pix do trilho de custódia exige o CPF de quem paga; a conta sem CPF recebe `code: buyer_document`.
+  const [needDoc, setNeedDoc] = useState(false)
+  const [buyerDoc, setBuyerDoc] = useState("")
   const { ensureConsent } = useActionConsent()
 
   const checkoutStatus = search?.get("course_checkout")
@@ -69,6 +79,15 @@ export default function CourseLandingClient({ course }: { course: PublicCourse }
   }, [])
 
   const isOwner = !!(myUserId && course.owner_user_id === myUserId)
+  const escrowRail = course.checkout?.rail === "asaas_escrow"
+  const unavailable =
+    course.checkout && course.checkout.available === false
+      ? course.checkout.reason === "min" || course.checkout.reason === "max"
+        ? t("buyUnavailableMin", "Este curso ainda não pode ser pago por aqui. Fale com quem vende.")
+        : course.checkout.reason === "clan_receiving"
+          ? t("buyUnavailableClan", "Este curso ainda não recebe pagamento pela plataforma. Fale com quem vende.")
+          : t("buyUnavailableSeller", "Quem vende este curso ainda não configurou os recebimentos. Fale com essa pessoa.")
+      : null
 
   const handleBuy = async () => {
     if (!myUserId) {
@@ -80,13 +99,23 @@ export default function CourseLandingClient({ course }: { course: PublicCourse }
     setBuyError(null)
     try {
       const sharedCoupon = getCapturedCoupon()
+      const doc = buyerDoc.replace(/\D/g, "")
       const res = await fetch(`/api/me/courses/${course.id}/checkout`, {
         method: "POST",
         headers: { ...authHeaders(), "Content-Type": "application/json" },
-        body: JSON.stringify(sharedCoupon?.code ? { coupon_code: sharedCoupon.code } : {}),
+        body: JSON.stringify({
+          ...(sharedCoupon?.code ? { coupon_code: sharedCoupon.code } : {}),
+          ...(needDoc && doc ? { buyer_document: doc } : {}),
+        }),
       })
       const data = await res.json()
       if (!res.ok || !data?.checkout_url) {
+        if (data?.code === "buyer_document") {
+          setNeedDoc(true)
+          setBuyError(t("buyNeedDoc", "Informe o CPF de quem vai pagar o Pix."))
+          setBuying(false)
+          return
+        }
         setBuyError(data?.error || t("checkoutCreateError", "Falha ao criar checkout"))
         setBuying(false)
         return
@@ -190,18 +219,47 @@ export default function CourseLandingClient({ course }: { course: PublicCourse }
                 title={course.title}
                 description={t("shareDescription", "Confira este curso no Freelandoo.")}
               />
+              {unavailable ? (
+                <p className="max-w-xs border-2 border-dashed border-[#0B0B0D]/60 px-3 py-2 text-[11px] font-bold text-[#0B0B0D]">
+                  {unavailable}
+                </p>
+              ) : (
               <button
                 type="button"
                 onClick={handleBuy}
-                disabled={buying}
+                disabled={buying || (needDoc && buyerDoc.replace(/\D/g, "").length !== 11 && buyerDoc.replace(/\D/g, "").length !== 14)}
                 className="inline-flex items-center justify-center gap-2 border-2 border-[#F2B705] bg-[#0B0B0D] px-5 py-2.5 text-[12px] font-black uppercase tracking-[0.12em] text-[#F2B705] shadow-[4px_4px_0_0_#0B0B0D] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-55"
               >
                 <ShoppingCart className="h-4 w-4" />
                 {buying ? t("redirectingButton", "Redirecionando...") : t("buyCourseButton", "Comprar curso")}
               </button>
+              )}
             </div>
           )}
         </div>
+        {needDoc && !isOwner && !unavailable && (
+          <label className="mt-3 block max-w-xs">
+            <span className="text-[10px] font-black uppercase tracking-[0.16em] text-[#9A938A]">
+              {t("buyDocLabel", "CPF de quem paga")}
+            </span>
+            <input
+              inputMode="numeric"
+              autoComplete="off"
+              value={buyerDoc}
+              onChange={(e) => setBuyerDoc(e.target.value.slice(0, 18))}
+              className="mt-1 w-full border-2 border-[#0B0B0D] bg-[#F5F1E8] px-3 py-2 text-sm font-bold text-[#0B0B0D] outline-none focus:border-[#F2B705]"
+              placeholder="000.000.000-00"
+            />
+          </label>
+        )}
+        {escrowRail && !unavailable && !isOwner && (
+          <p className="mt-2 text-[11px] text-[#9A938A]">
+            {t(
+              "buyEscrowNote",
+              "O pagamento fica 8 dias em garantia antes de chegar a quem vende. Se algo der errado, dá para contestar nesse prazo."
+            )}
+          </p>
+        )}
         {buyError && (
           <p className="mt-2 text-xs font-bold text-red-400">{buyError}</p>
         )}

@@ -369,7 +369,7 @@ export default function AdminMeuMundoEconomiaPage() {
       <div className="mx-auto max-w-4xl">
         <PageBackLink href="/admin" className="mb-5" />
         <header className="mb-5 border-b-2 border-[#F1EDE2]/12 pb-4">
-          <h1 className="fl-display text-4xl leading-none text-[#F2B705]">Meu Mundo · economia</h1>
+          <h1 className="fl-display text-4xl leading-none text-[#F2B705]">Falling Tails · economia</h1>
           <p className="mt-1 text-[11px] font-black uppercase tracking-[0.16em] text-[#a89f8d]">População real, moedas e mercado · números de design por versão</p>
         </header>
         <div className="mb-4 flex gap-2">

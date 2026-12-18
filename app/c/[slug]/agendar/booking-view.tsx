@@ -168,6 +168,10 @@ export function SiteBookingView({
   const [slots, setSlots] = useState<ApiSlotMeta[]>([])
   const [loadingSlots, setLoadingSlots] = useState(false)
   const [whatsapp, setWhatsapp] = useState("")
+  // O Pix do sinal, quando sai pela conta de quem atende, pede o CPF de quem
+  // paga: o campo só aparece quando o servidor pede (código buyer_document).
+  const [docNeeded, setDocNeeded] = useState(false)
+  const [payerDoc, setPayerDoc] = useState("")
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -328,6 +332,7 @@ export function SiteBookingView({
           client_whatsapp: whatsappDigits,
           id_community: communityId,
           payment_mode: payMode,
+          ...(payerDoc.replace(/\D/g, "") ? { client_document: payerDoc.replace(/\D/g, "") } : {}),
           // Com sessão, nome e e-mail saem da CONTA, no servidor — mandá-los
           // daqui seria oferecer a quem está logado um jeito de marcar em nome
           // de outra pessoa.
@@ -349,6 +354,7 @@ export function SiteBookingView({
         setDone({ date, time })
         return
       }
+      if (data?.code === "buyer_document") setDocNeeded(true)
       setError(data.error || t("bookError", "Não foi possível concluir o agendamento."))
     } catch {
       setError(t("bookError", "Não foi possível concluir o agendamento."))
@@ -367,6 +373,7 @@ export function SiteBookingView({
     guestReady,
     guestName,
     guestEmailTrim,
+    payerDoc,
     t,
   ])
 
@@ -862,6 +869,29 @@ export function SiteBookingView({
                 }}
               />
             </label>
+            {docNeeded && (
+              <label className="mt-4 block">
+                <span
+                  className="block text-[11px] font-extrabold uppercase tracking-[0.12em]"
+                  style={{ color: theme.textSecondary }}
+                >
+                  {t("payerCpfLabel", "CPF de quem vai pagar o Pix")}
+                </span>
+                <input
+                  value={payerDoc}
+                  onChange={(e) => setPayerDoc(e.target.value)}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="000.000.000-00"
+                  className="mt-2 w-full border-2 px-3 py-3 text-sm outline-none"
+                  style={{
+                    background: theme.background,
+                    borderColor: "#0B0B0D",
+                    color: theme.textPrimary,
+                  }}
+                />
+              </label>
+            )}
 
             {/* ─── Como pagar ──────────────────────────────────────────────
                 ⚠️ VEM DEPOIS DOS DADOS e NADA vem marcado (pedido do Alex,

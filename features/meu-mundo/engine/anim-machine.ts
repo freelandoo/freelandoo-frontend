@@ -66,7 +66,7 @@ export const isFlyer = (body: string) => FLYING_BODIES.has(body)
 
 /** Clipes do voo (nomes no motor; arquivo anim-tripo-voo-<conjunto>). FlyHover é o que liga o voo. */
 // FlyAtk1..4/FlyCombo (08/12): golpes comuns da Brasa no ar, rajada de energia (laminas/combat-av/family/common.ts FLY_FAM)
-export const FLY_CLIPS = ["FlyHover", "FlyForward", "FlyFast", "FlyUp", "FlyDown", "FlyTakeoff", "FlyLand", "FlyAtk1", "FlyAtk2", "FlyAtk3", "FlyAtk4", "FlyCombo"] as const
+export const FLY_CLIPS = ["FlyHover", "FlyUp", "FlyDown", "FlyTakeoff", "FlyLand", "FlyAtk1", "FlyAtk2", "FlyAtk3", "FlyAtk4", "FlyCombo"] as const
 export type FlyClip = (typeof FLY_CLIPS)[number]
 
 /** Altura (m, × escala do esqueleto) em que o voador paira: os pés nunca encostam. */
@@ -76,7 +76,8 @@ export const HOVER_BOB = { amp: 0.06, hz: 0.45 }
 
 /**
  * Pesos do voo (09/12, Alex: "não precisa de animações para andar e correr… como um carro"): andando ou correndo, o
- * voador fica no FlyHover e só INCLINA (FLY_LEAN); no pulo, subindo. FlyForward/FlyFast ficam no arquivo sem uso.
+ * voador fica no FlyHover e só INCLINA (FLY_LEAN); no pulo, subindo. 10/12: FlyForward/FlyFast saíram de vez (arquivo
+ * `-t4` e esta lista; Alex: "isso é um erro" — dobravam o quadril e punham a mão na cabeça).
  */
 export function flyTargets(up: boolean, have: (c: FlyClip) => boolean): Partial<Record<FlyClip, number>> {
   if (up && have("FlyUp")) return { FlyUp: 1 }

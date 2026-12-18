@@ -7,11 +7,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { AnimatePresence, motion } from "framer-motion"
-import { ArrowLeft, ArrowRight, Eye, Loader2, MessageCircle, UserRound } from "lucide-react"
+import { ArrowLeft, ArrowRight, Eye, Loader2, MessageCircle, UserRound, Wallet } from "lucide-react"
 import { toast } from "sonner"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { getToken } from "@/lib/auth"
-import { adsApi, TIER_ORDER, type AdConfig, type AdEstimate, type AdObjective, type AdTier } from "@/lib/ads-api"
+import { adsApi, TIER_ORDER, type AdConfig, type AdEstimate, type AdObjective, type AdTier, type WalletCampaign, type WalletSummary } from "@/lib/ads-api"
 import { AdsShell, CountUp, TierRings, useMoney, useTierLabel } from "@/components/ads/ads-ui"
 
 interface MyPost {
@@ -42,12 +42,14 @@ export default function NewCampaign() {
   const [estErr, setEstErr] = useState<string | null>(null)
   const [audiences, setAudiences] = useState<Partial<Record<AdTier, number>>>({})
   const [paying, setPaying] = useState(false)
+  const [walletCents, setWalletCents] = useState(0)
   const estTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     const token = getToken()
     if (!token) return
     adsApi<AdConfig>("/config").then(setCfg).catch(() => {})
+    adsApi<WalletSummary>("/carteira").then((w) => setWalletCents(w.balance_cents)).catch(() => {})
     fetch("/api/me/portfolio", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setPosts((Array.isArray(d) ? d : d?.items || []).filter((p: MyPost) => p.feed_kind !== "bees")))
@@ -120,6 +122,26 @@ export default function NewCampaign() {
       })
       if (r.checkout_url) window.location.href = r.checkout_url
       else router.push(`/impulsionar/${r.id_campaign}?no-ar=1`)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t("genericError", "Não deu certo"))
+      setPaying(false)
+    }
+  }
+
+  // Carteira em R$ (B5): a campanha nasce em rascunho e já entra no ar
+  // consumindo o saldo; o que não gastar continua na carteira.
+  const payWithWallet = async () => {
+    if (!postId || paying) return
+    setPaying(true)
+    try {
+      const r = await adsApi<{ campaign: WalletCampaign }>("/carteira/campanhas", {
+        method: "POST",
+        body: { post_id: postId, objective, tier, budget_cents: budget, days },
+      })
+      await adsApi(`/${r.campaign.id_campaign}/activate`, { method: "POST" }).catch((e) => {
+        toast.error(e instanceof Error ? e.message : t("genericError", "Não deu certo"))
+      })
+      router.push("/impulsionar/carteira")
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("genericError", "Não deu certo"))
       setPaying(false)
@@ -398,6 +420,12 @@ export default function NewCampaign() {
                     {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                     {toPay.pay > 0 ? t("payAndLaunch", "Pagar e pôr no ar") : t("launch", "Pôr no ar com crédito")}
                   </button>
+                  {walletCents > 0 && (
+                    <button type="button" onClick={payWithWallet} disabled={paying || !est} className="fa-btn fa-btn-ghost mt-3 w-full">
+                      <Wallet className="h-4 w-4" />
+                      {t("useWallet", "Usar a carteira ({valor})").replace("{valor}", brl(walletCents))}
+                    </button>
+                  )}
                   <p className="mt-3 text-[11px]" style={{ color: "var(--fa-faint)" }}>
                     {t("sponsoredNote", "O post aparece com a etiqueta Impulsionado, como manda a lei.")}
                   </p>

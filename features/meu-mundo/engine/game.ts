@@ -532,6 +532,14 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
   const guide = new GuidePath(scene, quality.tier)
   const guideBounds = { x0: -limit - 2, x1: limit + 2, z0: -limit - 2, z1: limit + 2 }
   const guideLot = centerP ? null : (nb!.lots.find((l) => l.number === (payload as NeighborhoodPayload).me.house) ?? null)
+  // 18/12 (Alex): a seta da casa vai à PORTA DA FRENTE (o ponto de entrar de world.ts,
+  // raio 3.0, que acompanha o nível da casa), nunca ao meio do lote — que fica atrás da casa.
+  const homeDoor = () => {
+    if (!guideLot) return null
+    const its = world.interactables.filter((it) => it.kind === "house" && it.lot?.number === guideLot.number)
+    const d = its.find((it) => it.radius === 3.0) ?? its[0]
+    return d ? { x: d.x, z: d.z } : { x: guideLot.position.x, z: guideLot.position.z }
+  }
   /** O ponto do destino nesta cena (fora dela: a saída para a outra). */
   const resolveGuide = (spec: GuideSpec): { x: number; z: number; key: string; r?: number; via: "direct" | "exit" } | null => {
     const here = centerP ? "centro" : "bairro"
@@ -550,7 +558,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       const m = mobs.nearest(local.x, local.z)
       return m ? { x: m.x, z: m.z, key: `mob-${m.id}`, r: 3, via: "direct" } : null
     }
-    if (spec.to === "eat" && !centerP) return guideLot ? { x: guideLot.position.x, z: guideLot.position.z, key: "home", r: 3, via: "direct" } : null
+    if (spec.to === "eat" && !centerP) { const hd = homeDoor(); return hd ? { ...hd, key: "home", r: 3, via: "direct" } : null }
     if (centerP) {
       const c = centerP.center
       if (spec.to === "place" || spec.to === "nearest" || spec.to === "eat") {
@@ -565,10 +573,14 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       }
       if (spec.to === "praca") return { x: 0, z: 0, key: "praca", r: Math.max(4, c.plaza.half * 0.8), via: "direct" }
       if (spec.to === "monument") return { x: c.plaza.monument.x, z: c.plaza.monument.z, key: "monument", r: 6.5, via: "direct" }
+      if (spec.to === "gate") {
+        const g = (c.domainGates ?? []).find((x) => x.domain === spec.domain)
+        return g ? { x: g.x, z: g.z, key: `gate-${g.id}`, r: Math.max(2.5, g.radius), via: "direct" } : null
+      }
       if (spec.to === "portal" && c.portal) return { x: c.portal.x, z: c.portal.z, key: "portal", r: Math.max(2.5, c.portal.radius), via: "direct" }
       return null
     }
-    if ((spec.to === "home" || spec.to === "fridge") && guideLot) return { x: guideLot.position.x, z: guideLot.position.z, key: "home", r: 3, via: "direct" }
+    if (spec.to === "home" || spec.to === "fridge" || spec.to === "bed") { const hd = homeDoor(); if (hd) return { ...hd, key: "home", r: 3, via: "direct" } }
     if (spec.to === "aurion") return { x: 0, z: 0, key: "aurion", r: 5.5, via: "direct" }
     if (spec.to === "exit" && nb!.exit) return { x: nb!.exit.x, z: nb!.exit.z, key: "exit", via: "direct" }
     return null
@@ -1270,6 +1282,9 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       if (disposed) return
       const portal = l.center?.portal ?? l.exit
       world.relabel(centerP ? centerSignNames(centerP.center, l.center ?? { place: (p) => p.id, portal }) : [l.exit])
+      // 10/12: tira o registro anterior; sem isso a pilha do mapa segurava a rua velha inteira
+      // (cena, materiais e WebGL) a cada volta do STATUS ou da luta
+      dropMap()
       dropMap = setCityMap(mapOf(l), whereOnMap)
       labelNpcs(l.npc)
     },

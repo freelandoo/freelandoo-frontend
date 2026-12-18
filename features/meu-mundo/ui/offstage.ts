@@ -9,7 +9,14 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react"
 import type { GameHandle, ParkedGame } from "../engine/game"
+import type { NetClient } from "../engine/net"
 import type { NetStatus } from "../types"
+
+/** Um ambiente que sabe sair da memória deixando a sala viva (rua, centro, casa). */
+interface Detachable<P> {
+  dispose: () => void
+  detach: (cb: { onStatus: (s: NetStatus) => void; onMessage: (type: string, payload: unknown) => void }) => P
+}
 
 /** A sala, com ou sem a rua montada. Vem antes do `useMobEncounter`. */
 export function useRoomLink(gameRef: RefObject<GameHandle | null>) {
@@ -49,7 +56,11 @@ interface StageEvents {
   onMoved: () => void
 }
 
-export function useOffstage(off: boolean, parkedRef: RefObject<ParkedGame | null>, events: StageEvents) {
+export function useOffstage<P extends { net: NetClient } = ParkedGame, H extends Detachable<P> = Detachable<P>>(
+  off: boolean,
+  parkedRef: RefObject<P | null>,
+  events: StageEvents,
+) {
   const offRef = useRef(off)
   const movedLater = useRef(false)
   const ev = useRef(events)
@@ -69,7 +80,7 @@ export function useOffstage(off: boolean, parkedRef: RefObject<ParkedGame | null
 
   /** Limpeza do jogo: a rua sai; a sala só fica se a pessoa foi para outro ambiente. */
   const release = useCallback(
-    (handle: GameHandle) => {
+    (handle: H) => {
       if (!offRef.current) return handle.dispose()
       parkedRef.current = handle.detach({ onStatus: netStatus, onMessage: (type, p) => ev.current.onMessage(type, p) })
     },

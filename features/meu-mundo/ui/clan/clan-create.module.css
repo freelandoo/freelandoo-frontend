@@ -1,0 +1,1119 @@
+/* features/meu-mundo/ui/clan/clan-create.module.css — a tela de criação de personagem (clan-create.tsx).
+   Um componente só: a espécie troca as variáveis (data-clan) e as cores deslizam de uma para a outra. */
+
+@property --main {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #6325a5;
+}
+@property --glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #a77de0;
+}
+@property --bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #17111f;
+}
+@property --gold {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d4b478;
+}
+
+.root {
+  --gold-hi: #f2deac;
+  --gold-lo: #6f5730;
+  --ink: #efe7f5;
+  --muted: #b9adc6;
+  --orn-fill: #1a0f24;
+  --panel-w: clamp(300px, 25.5vw, 440px);
+  --right-w: clamp(310px, 26.5vw, 450px);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: var(--panel-w) minmax(0, 1fr) var(--right-w);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "head stage lang"
+    "left stage right";
+  column-gap: clamp(12px, 2vw, 40px);
+  row-gap: clamp(10px, 2.2vh, 26px);
+  padding: max(16px, env(safe-area-inset-top)) clamp(16px, 2.8vw, 52px) max(18px, env(safe-area-inset-bottom));
+  color: var(--ink);
+  pointer-events: none;
+  font-variant-numeric: lining-nums;
+  transition:
+    --main 450ms ease,
+    --glow 450ms ease,
+    --bg 450ms ease,
+    --gold 450ms ease;
+}
+.root[data-clan="vampiro"] {
+  --bg: #17111f;
+  --main: #6325a5;
+  --glow: #a77de0;
+  --gold: #d4b478;
+  --gold-hi: #f2deac;
+  --gold-lo: #6f5730;
+  --orn-fill: #1a0f24;
+  --muted: #b9adc6;
+}
+.root[data-clan="raposa"] {
+  --bg: #291a12;
+  --main: #ad5a29;
+  --glow: #e8a34a;
+  --gold: #f3d69a;
+  --gold-hi: #fff0c8;
+  --gold-lo: #86663a;
+  --orn-fill: #24140c;
+  --muted: #cbb8a2;
+}
+
+/* ── cabeçalho ── */
+.head {
+  grid-area: head;
+  display: flex;
+  align-items: flex-start;
+  pointer-events: auto;
+  animation: cc-in-left 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.headLeft {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.back {
+  display: grid;
+  width: 52px;
+  height: 40px;
+  flex-shrink: 0;
+  margin-top: 4px;
+  place-items: center;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  color: var(--gold-hi);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  transition:
+    box-shadow 200ms,
+    color 200ms;
+}
+.back svg {
+  width: 22px;
+  height: 22px;
+}
+.title {
+  margin: 0;
+  color: var(--gold-hi);
+  font-size: clamp(28px, 2.6vw, 46px);
+  font-weight: 600;
+  line-height: 1.05;
+  text-shadow:
+    0 2px 0 #000,
+    0 0 18px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+}
+.titleLine {
+  display: block;
+  width: min(100%, 360px);
+  height: 14px;
+  margin-top: 4px;
+  color: var(--gold);
+}
+.lang {
+  grid-area: lang;
+  justify-self: end;
+  pointer-events: auto;
+  animation: cc-in-right 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.lang button {
+  height: 36px !important;
+  padding: 0 14px !important;
+  border: 1px solid var(--gold-lo) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  color: var(--gold-hi) !important;
+  font-size: 13px !important;
+}
+
+/* ── painéis ── */
+.panel {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  background:
+    radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--main) 22%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg) 84%, transparent) 0%, rgba(8, 6, 11, 0.86) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.8),
+    inset 0 0 0 4px color-mix(in srgb, var(--gold) 12%, transparent),
+    inset 0 0 50px color-mix(in srgb, var(--main) 14%, transparent),
+    0 24px 60px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(5px);
+  pointer-events: auto;
+}
+.orn {
+  color: var(--gold);
+}
+.left {
+  grid-area: left;
+  align-self: start;
+  max-height: 100%;
+  animation: cc-in-left 560ms 60ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.right {
+  grid-area: right;
+  align-self: start;
+  max-height: 100%;
+  animation: cc-in-right 560ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sheet {
+  display: none;
+}
+.scroll {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(14px, 2.4vh, 26px) clamp(16px, 1.6vw, 28px) 8px;
+  scrollbar-color: var(--gold-lo) transparent;
+  scrollbar-width: thin;
+}
+.left .scroll {
+  padding-bottom: clamp(14px, 2.4vh, 26px);
+}
+
+/* títulos de seção: ◆ Espécie ───── */
+.section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: clamp(10px, 2vh, 22px) 0 clamp(8px, 1.3vh, 14px);
+  color: var(--gold-hi);
+  font-size: clamp(19px, 1.55vw, 26px);
+  font-weight: 600;
+  line-height: 1;
+}
+.section:first-child {
+  margin-top: 0;
+}
+.speciesRow + .section,
+.lineRow + .section {
+  margin-top: clamp(16px, 2.8vh, 30px);
+}
+.sectionGem {
+  --gem-fill: var(--glow);
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 4px var(--glow));
+}
+.sectionTag {
+  padding: 2px 6px;
+  border: 1px solid var(--gold-lo);
+  border-radius: 4px;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+.sectionLine {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, var(--gold-lo), transparent);
+}
+
+/* ── cards com retrato ── */
+.speciesRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(10px, 1vw, 16px);
+}
+.lineRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 0.8vw, 12px);
+}
+.card {
+  position: relative;
+  overflow: visible;
+  aspect-ratio: 1 / 1.02;
+  padding: 0;
+  border: 1px solid var(--gold-lo);
+  border-radius: 9px;
+  background: #0a070d;
+  color: var(--ink);
+  cursor: pointer;
+  outline: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.7);
+  transition:
+    border-color 220ms,
+    box-shadow 260ms,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 220ms;
+  filter: saturate(0.82) brightness(0.86);
+}
+.cardLine {
+  aspect-ratio: 1 / 1.32;
+}
+.cardImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  object-fit: cover;
+  object-position: 50% 12%;
+  pointer-events: none;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: linear-gradient(180deg, transparent 45%, rgba(6, 4, 9, 0.55) 68%, rgba(6, 4, 9, 0.95) 100%);
+  pointer-events: none;
+}
+.cardName {
+  position: absolute;
+  z-index: 1;
+  right: 4px;
+  bottom: clamp(10px, 1.6vh, 16px);
+  left: 4px;
+  color: var(--ink);
+  font-size: clamp(16px, 1.35vw, 23px);
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 2px 4px #000;
+}
+.cardLine .cardName {
+  font-size: clamp(14px, 1.1vw, 19px);
+}
+.cardGem {
+  --gem-fill: #0a070d;
+  position: absolute;
+  z-index: 2;
+  bottom: -8px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateX(-50%);
+  transition: filter 220ms;
+}
+.card[data-on] {
+  border: 2px solid var(--gold-hi);
+  filter: none;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+    inset 0 -30px 40px color-mix(in srgb, var(--main) 40%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--gold) 50%, transparent),
+    0 0 18px color-mix(in srgb, var(--gold) 45%, transparent),
+    0 0 34px color-mix(in srgb, var(--glow) 30%, transparent);
+}
+.card[data-on] .cardName {
+  color: #fff;
+}
+.card[data-on] .cardGem {
+  --gem-fill: var(--glow);
+  filter: drop-shadow(0 0 5px var(--glow));
+}
+.card[data-pulse] {
+  animation: cc-pulse 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.card:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 2px;
+}
+
+/* ── Menino/Menina e Jovem/Adulto ── */
+.segRow {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 10px;
+}
+.seg {
+  display: grid;
+  min-height: 42px;
+  place-items: center;
+  padding: 0 8px;
+  border: 1px solid var(--gold-lo);
+  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(24, 18, 30, 0.9), rgba(10, 7, 13, 0.92));
+  color: var(--ink);
+  font-size: clamp(16px, 1.2vw, 19px);
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  transition:
+    border-color 200ms,
+    box-shadow 220ms,
+    color 200ms;
+}
+span.seg {
+  cursor: default;
+}
+.seg[data-on] {
+  border: 2px solid var(--gold-hi);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 22%, #120c08), color-mix(in srgb, var(--gold) 8%, #0b0709));
+  color: #fff8e6;
+  box-shadow:
+    inset 0 0 14px color-mix(in srgb, var(--gold) 22%, transparent),
+    0 0 14px color-mix(in srgb, var(--gold) 30%, transparent);
+}
+.seg:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 2px;
+}
+.seg:disabled {
+  opacity: 0.5;
+}
+.hold {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}
+.note {
+  margin: 8px 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* ── centro ── */
+.stage {
+  position: relative;
+  grid-area: stage;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+}
+.hole {
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  margin-top: 1vh;
+}
+.turn {
+  position: absolute;
+  bottom: calc(var(--plate-h, 64px) + 1vh);
+  left: 50%;
+  display: flex;
+  width: min(62%, 380px);
+  justify-content: space-between;
+  color: var(--gold);
+  opacity: 0.75;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.turn svg {
+  width: 40px;
+  height: 24px;
+  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.9));
+}
+.turn .flip {
+  transform: scaleX(-1);
+}
+.plate {
+  --cut: 16px;
+  position: relative;
+  display: inline-flex;
+  height: 50px;
+  min-width: min(300px, 90%);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-top: 14px;
+  padding: 0 38px;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% 50%, calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 50%);
+  background:
+    linear-gradient(180deg, rgba(14, 10, 18, 0.94), rgba(8, 6, 10, 0.94)) padding-box,
+    linear-gradient(180deg, var(--gold-hi), var(--gold-lo));
+  border: 1px solid transparent;
+  color: var(--gold-hi);
+  font-size: clamp(20px, 1.7vw, 28px);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: auto;
+  animation: cc-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.plateOrn {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  width: 90px;
+  height: 12px;
+  color: var(--gold);
+  transform: translateX(-50%);
+}
+.plateAge {
+  color: var(--glow);
+  font-style: normal;
+}
+
+/* ── direita: a classe ── */
+.info {
+  animation: cc-fade 380ms ease both;
+}
+.infoHead {
+  text-align: center;
+}
+.crest {
+  display: block;
+  width: 46px;
+  height: 46px;
+  margin: -6px auto 2px;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--glow) 70%, transparent));
+}
+.crest svg {
+  width: 100%;
+  height: 100%;
+}
+.infoName {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  color: var(--gold-hi);
+  font-size: clamp(34px, 3vw, 54px);
+  font-weight: 600;
+  line-height: 1;
+  text-shadow: 0 2px 0 #000;
+}
+.flourish {
+  width: clamp(24px, 3vw, 56px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.flourishR {
+  transform: scaleX(-1);
+}
+.infoWhat {
+  margin: 8px 0 0;
+  color: var(--ink);
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.4;
+}
+.infoLine {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-style: italic;
+  line-height: 1.35;
+}
+.clip {
+  position: relative;
+  margin-top: clamp(10px, 2vh, 20px);
+  padding: 3px;
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  background: #050307;
+  box-shadow:
+    0 0 0 3px rgba(0, 0, 0, 0.7),
+    0 0 22px color-mix(in srgb, var(--glow) 30%, transparent);
+}
+.clipOrn {
+  --orn-size: 22px;
+  color: var(--gold-hi);
+}
+.clipMedia {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 3px;
+  background: #050307;
+  object-fit: cover;
+}
+
+/* ── nome e botão ── */
+.nameBox {
+  flex-shrink: 0;
+  padding: 4px clamp(16px, 1.6vw, 28px) clamp(16px, 2.6vh, 26px);
+  text-align: center;
+}
+.divider {
+  display: block;
+  width: 60%;
+  height: 12px;
+  margin: 6px auto 10px;
+  color: var(--gold-lo);
+}
+.dividerSm {
+  width: 40%;
+  margin: 10px auto 6px;
+}
+.nameLabel {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--gold-hi);
+  font-size: clamp(20px, 1.6vw, 26px);
+  font-weight: 600;
+  text-align: left;
+}
+.field {
+  display: flex;
+  height: 50px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1px solid var(--gold-lo);
+  border-radius: 7px;
+  background: rgba(6, 4, 9, 0.85);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.6);
+  transition:
+    border-color 200ms,
+    box-shadow 200ms;
+}
+.field:focus-within {
+  border-color: var(--gold);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.6),
+    0 0 12px color-mix(in srgb, var(--glow) 35%, transparent);
+}
+.field[data-ok] {
+  border-color: var(--gold);
+}
+.fieldIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.field input {
+  min-width: 0;
+  height: 100%;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  outline: none;
+}
+.field input::placeholder {
+  color: color-mix(in srgb, var(--muted) 70%, transparent);
+}
+.nameHint {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.nameHint[data-bad] {
+  color: #f2a08f;
+}
+.error {
+  margin: 6px 0 0;
+  color: #ff8f8f;
+  font-size: 12.5px;
+}
+.forever {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: clamp(13px, 1vw, 15px);
+  font-style: italic;
+}
+
+/* o botão principal: moldura de ouro + miolo da espécie + seta (o mesmo do modal de servidores) */
+.go {
+  --cut: 18px;
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 58px;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  overflow: hidden;
+  padding: 0 30px;
+  border: 0;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% 50%, calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 50%);
+  background: linear-gradient(180deg, #f5dfa0, #b48a42 45%, #6e4c1e 100%);
+  color: #fff8ec;
+  font-size: clamp(22px, 1.8vw, 28px);
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 200ms;
+}
+.go::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  clip-path: polygon(calc(var(--cut) - 1px) 0, calc(100% - var(--cut) + 1px) 0, 100% 50%, calc(100% - var(--cut) + 1px) 100%, calc(var(--cut) - 1px) 100%, 0 50%);
+  background:
+    radial-gradient(80% 120% at 50% 0%, color-mix(in srgb, var(--glow) 45%, transparent), transparent 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--main) 88%, #fff) 0%, var(--main) 45%, color-mix(in srgb, var(--main) 55%, #000) 100%);
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--glow) 40%, transparent);
+}
+.goTxt,
+.goArrow,
+.spin {
+  position: relative;
+  z-index: 1;
+}
+.goTxt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 1px 0 #000,
+    0 0 14px color-mix(in srgb, var(--glow) 60%, transparent);
+  white-space: nowrap;
+}
+.goArrow {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  transition: transform 200ms;
+}
+.goShine {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 240, 210, 0.22), transparent);
+  transform: translateX(-140%);
+  pointer-events: none;
+}
+.go:not(:disabled):active {
+  transform: scale(0.97);
+}
+.go:focus-visible {
+  filter: brightness(1.15) drop-shadow(0 0 6px #fff);
+}
+.go:disabled {
+  cursor: not-allowed;
+  filter: saturate(0.45) brightness(0.68);
+}
+.go[aria-busy="true"] {
+  cursor: progress;
+  filter: none;
+}
+.spin {
+  width: 24px;
+  height: 24px;
+  animation: cc-spin 900ms linear infinite;
+}
+
+/* ── abas (celular em pé) ── */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.tab {
+  position: relative;
+  height: 42px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab[data-on] {
+  color: var(--gold-hi);
+}
+.tab[data-on]::after {
+  content: "";
+  position: absolute;
+  right: 18%;
+  bottom: -1px;
+  left: 18%;
+  height: 2px;
+  background: var(--gold-hi);
+  box-shadow: 0 0 10px var(--glow);
+}
+.tabBody {
+  height: clamp(104px, 16vh, 150px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 12px 14px 10px;
+  animation: cc-fade 260ms ease both;
+}
+
+@media (hover: hover) {
+  .card:not([data-on]):hover {
+    border-color: var(--gold);
+    filter: saturate(1) brightness(1);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--glow) 30%, transparent);
+    transform: translateY(-2px);
+  }
+  button.seg:not([data-on]):hover {
+    border-color: var(--gold);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--glow) 28%, transparent);
+  }
+  .back:hover {
+    color: #fff;
+    box-shadow:
+      inset 0 0 0 2px rgba(0, 0, 0, 0.55),
+      0 0 14px color-mix(in srgb, var(--glow) 55%, transparent);
+  }
+  .go:not(:disabled):hover {
+    filter: brightness(1.12) drop-shadow(0 0 10px color-mix(in srgb, var(--glow) 60%, transparent));
+  }
+  .go:not(:disabled):hover .goShine {
+    transform: translateX(320%);
+    transition: transform 650ms cubic-bezier(0.45, 0, 0.2, 1);
+  }
+  .go:not(:disabled):hover .goArrow {
+    transform: translateX(4px);
+  }
+}
+
+/* ── celular deitado / janela baixa: painéis estreitos dos lados ── */
+@media (max-height: 600px) and (orientation: landscape) {
+  .root {
+    --panel-w: clamp(220px, 27vw, 300px);
+    --right-w: clamp(230px, 28vw, 310px);
+    --plate-h: 40px;
+    column-gap: 10px;
+    row-gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  .title {
+    font-size: 22px;
+  }
+  .titleLine {
+    width: 200px;
+    height: 10px;
+    margin-top: 2px;
+  }
+  .back {
+    width: 40px;
+    height: 32px;
+    margin-top: 0;
+  }
+  .headLeft {
+    gap: 8px;
+  }
+  .lang button {
+    height: 30px !important;
+  }
+  .left,
+  .right {
+    max-height: 100%;
+    align-self: stretch;
+  }
+  .scroll {
+    padding: 12px 12px 6px;
+  }
+  .section {
+    margin: 10px 0 8px;
+    font-size: 17px;
+  }
+  .cardName {
+    bottom: 7px;
+    font-size: 15px;
+  }
+  .cardLine .cardName {
+    font-size: 13px;
+  }
+  .card {
+    aspect-ratio: 1 / 0.82;
+  }
+  .cardLine {
+    aspect-ratio: 1 / 1.05;
+  }
+  .seg {
+    min-height: 34px;
+    font-size: 15px;
+  }
+  .crest {
+    width: 32px;
+    height: 32px;
+  }
+  .infoName {
+    font-size: 28px;
+  }
+  .infoWhat {
+    font-size: 12.5px;
+  }
+  .clip {
+    margin-top: 8px;
+  }
+  .nameBox {
+    padding: 0 12px 10px;
+  }
+  .divider {
+    display: none;
+  }
+  .nameLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .right .scroll {
+    min-height: 96px;
+  }
+  .field {
+    height: 40px;
+  }
+  .field input {
+    font-size: 15px;
+  }
+  .nameHint {
+    margin-top: 3px;
+    font-size: 11px;
+  }
+  .forever {
+    margin: 3px 0 6px;
+    font-size: 11px;
+  }
+  .go {
+    --cut: 14px;
+    height: 44px;
+    gap: 8px;
+    padding: 0 18px;
+    font-size: 18px;
+  }
+  .goArrow {
+    width: 20px;
+    height: 20px;
+  }
+  .plate {
+    height: 38px;
+    margin-top: 6px;
+    font-size: 18px;
+  }
+}
+
+/* ── celular em pé / janela estreita: palco em cima, abas embaixo ── */
+@media (max-width: 760px) and (orientation: portrait), (max-width: 620px) {
+  .root {
+    --plate-h: 40px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "head lang"
+      "stage stage"
+      "sheet sheet";
+    row-gap: 6px;
+    padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+  }
+  .left,
+  .right {
+    display: none;
+  }
+  .sheet {
+    display: flex;
+    grid-area: sheet;
+    animation: cc-in-up 520ms 80ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .title {
+    font-size: 25px;
+  }
+  .titleLine {
+    width: 190px;
+    height: 10px;
+  }
+  .back {
+    width: 40px;
+    height: 34px;
+    margin-top: 0;
+  }
+  .headLeft {
+    gap: 10px;
+  }
+  .lang button {
+    height: 32px !important;
+    padding: 0 10px !important;
+  }
+  .plate {
+    height: 38px;
+    margin-top: 4px;
+    font-size: 19px;
+  }
+  .turn {
+    width: min(70%, 300px);
+  }
+  /* cards em fileira com rolagem para o lado */
+  .tabBody .speciesRow,
+  .tabBody .lineRow {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    scroll-snap-type: x mandatory;
+  }
+  .tabBody .card {
+    height: clamp(78px, 11.5vh, 112px);
+    flex: 0 0 auto;
+    aspect-ratio: 1 / 1;
+    scroll-snap-align: start;
+  }
+  .tabBody .cardLine {
+    aspect-ratio: 1 / 1.15;
+  }
+  .tabBody .cardName {
+    bottom: 6px;
+    font-size: 15px;
+  }
+  .tabBody .section {
+    margin: 4px 0 6px;
+    font-size: 17px;
+  }
+  .tabBody .bodyPick {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .tabBody .segRow {
+    gap: 6px;
+  }
+  .tabBody .seg {
+    font-size: 15px;
+  }
+  .tabBody .note {
+    margin-top: 5px;
+    font-size: 10.5px;
+  }
+  .tabBody .seg {
+    min-height: 40px;
+  }
+  .tabBody .info {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: 10px;
+  }
+  .tabBody .infoHead {
+    text-align: left;
+  }
+  .tabBody .crest {
+    display: none;
+  }
+  .tabBody .infoName {
+    justify-content: flex-start;
+    font-size: 28px;
+  }
+  .tabBody .flourish {
+    display: none;
+  }
+  .tabBody .infoWhat {
+    margin-top: 4px;
+    font-size: 12.5px;
+  }
+  .tabBody .clip {
+    margin-top: 0;
+  }
+  .nameBox {
+    padding: 2px 12px 10px;
+  }
+  .tabBody {
+    padding: 10px 12px 6px;
+  }
+  .tab {
+    height: 38px;
+  }
+  .divider {
+    display: none;
+  }
+  .nameLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .field {
+    height: 44px;
+  }
+  .nameHint {
+    margin-top: 2px;
+    font-size: 11px;
+  }
+  .forever {
+    margin: 1px 0 6px;
+    font-size: 11px;
+  }
+  .go {
+    height: 50px;
+    font-size: 22px;
+  }
+}
+
+/* o círculo mágico sob os pés (desenhado em clan-choice.tsx) */
+.magic {
+  animation: cc-spin 70s linear infinite;
+}
+
+@keyframes cc-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@keyframes cc-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes cc-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes cc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes cc-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cc-pulse {
+  0% {
+    transform: scale(0.95);
+  }
+  60% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes cc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .head,
+  .lang,
+  .left,
+  .right,
+  .sheet,
+  .plate,
+  .info,
+  .tabBody,
+  .magic,
+  .card[data-pulse] {
+    animation: none;
+  }
+  .root {
+    transition: none;
+  }
+}

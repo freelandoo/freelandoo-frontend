@@ -21,9 +21,10 @@
 // direto — é por isso que a aba daqui não se chama `aba`.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import Link from "next/link"
 import { motion } from "framer-motion"
 import { toast } from "sonner"
-import { AlertCircle, Building2, ChevronDown, Home, MapPin, Search } from "lucide-react"
+import { AlertCircle, Building2, CalendarDays, ChevronDown, Clapperboard, Home, KeyRound, MapPin, Search } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { useFeature } from "@/components/feature-flags/FeatureFlagsProvider"
 import { PageBackLink } from "@/components/tabloide"
@@ -33,7 +34,17 @@ import { CommunityDetail } from "@/app/(header-only)/comunidades/[id]/community-
 import { NeighborhoodView } from "@/app/(header-only)/bairro/_components/neighborhood-view"
 import { HousingPicker } from "./housing-picker"
 import { CondoFinder } from "./condo-finder"
-import { TAB_OF_HOUSING, readCityUrl, type CityData, type CityTab, type HousingKind } from "./city-types"
+import { EventsBrowser } from "@/features/eventos/ui/events-browser"
+import { CinemaBrowser } from "@/features/eventos/ui/cinema-browser"
+import {
+  TAB_OF_HOUSING,
+  isHousingTab,
+  readCityUrl,
+  type CityData,
+  type CityTab,
+  type CityViewTab,
+  type HousingKind,
+} from "./city-types"
 
 const GOLD = "#F2B705"
 
@@ -45,7 +56,7 @@ function authHeaders(): HeadersInit {
 }
 
 /** Troca a URL sem recarregar. `push` = entra no histórico (voltar/avançar). */
-function writeCityUrl(lugar: CityTab | null, c: string | null, push: boolean) {
+function writeCityUrl(lugar: CityViewTab | null, c: string | null, push: boolean) {
   const sp = new URLSearchParams()
   if (lugar) sp.set("lugar", lugar)
   if (c) sp.set("c", c)
@@ -60,10 +71,11 @@ export function CityView() {
   const t = useTranslations("City")
   const hoodFlag = useFeature("bairro")
   const condoFlag = useFeature("condominio")
+  const eventsFlag = useFeature("eventos")
 
   const [data, setData] = useState<CityData | null>(null)
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error" | "anon">("loading")
-  const [url, setUrl] = useState<{ lugar: CityTab | null; c: string | null }>({ lugar: null, c: null })
+  const [url, setUrl] = useState<{ lugar: CityViewTab | null; c: string | null }>({ lugar: null, c: null })
   const [savingHousing, setSavingHousing] = useState<HousingKind | null>(null)
   const [switchOpen, setSwitchOpen] = useState(false)
   const [residenceOpen, setResidenceOpen] = useState(false)
@@ -142,9 +154,22 @@ export function CityView() {
   // e se é a moradia escolhida ou onde ela já está.
   const showHood = (hoodFlag || bairros.length > 0) && (housing === "house" || bairros.length > 0)
   const showCondo = (condoFlag || condos.length > 0) && (housing === "condo" || condos.length > 0)
-  const tabs: CityTab[] = [...(showHood ? (["bairro"] as const) : []), ...(showCondo ? (["condominio"] as const) : [])]
+  const housingTabs: CityViewTab[] = [
+    ...(showHood ? (["bairro"] as const) : []),
+    ...(showCondo ? (["condominio"] as const) : []),
+  ]
+  // EVENTOS (fatia E2): a agenda da cidade é de todo mundo, more onde morar.
+  // Sem moradia ainda, a escolha de casa/condomínio vira a aba "moradia" ao
+  // lado — antes ela era a tela inteira, e a aba de Eventos a esconderia.
+  const tabs: CityViewTab[] = eventsFlag
+    ? [
+        ...(housingTabs.length ? housingTabs : hoodFlag || condoFlag ? (["moradia"] as const) : []),
+        "eventos",
+        "cinema",
+      ]
+    : housingTabs
 
-  const active: CityTab | null = (() => {
+  const active: CityViewTab | null = (() => {
     if (url.lugar && tabs.includes(url.lugar)) return url.lugar
     if (url.c && condos.some((c) => c.id_profile === url.c) && tabs.includes("condominio")) return "condominio"
     if (url.c && hoodMembers.some((b) => b.id_profile === url.c) && tabs.includes("bairro")) return "bairro"
@@ -161,18 +186,18 @@ export function CityView() {
   const activeCondoId = ownCondoId || preview
 
   // ─── ações ─────────────────────────────────────────────────────────────────
-  const goTab = (next: CityTab) => {
+  const goTab = (next: CityViewTab) => {
     if (next === active) return
     setUrl({ lugar: next, c: null })
     setResidenceOpen(false)
     setSwitchOpen(false)
     writeCityUrl(next, null, true)
     // Preferência de INTERFACE: falhar aqui só faz a próxima visita abrir na
-    // aba padrão — não vale um aviso.
-    void savePref({ last_tab: next }).catch(() => {})
+    // aba padrão — não vale um aviso. "eventos"/"cinema"/"moradia" não se gravam.
+    if (isHousingTab(next)) void savePref({ last_tab: next }).catch(() => {})
   }
 
-  const goCommunity = (lugar: CityTab, id: string) => {
+  const goCommunity = (lugar: CityViewTab, id: string) => {
     setUrl({ lugar, c: id })
     writeCityUrl(lugar, id, true)
   }
@@ -202,9 +227,12 @@ export function CityView() {
         ? t("livesInCondo", "Moro em condomínio")
         : t("chooseHousing", "Escolher moradia")
 
-  const tabMeta: Record<CityTab, { label: string; icon: typeof Home }> = {
+  const tabMeta: Record<CityViewTab, { label: string; icon: typeof Home }> = {
     bairro: { label: t("tabHood", "Meu bairro"), icon: Home },
     condominio: { label: t("tabCondo", "Meu condomínio"), icon: Building2 },
+    moradia: { label: t("tabHousing", "Moradia"), icon: KeyRound },
+    eventos: { label: t("tabEvents", "Eventos"), icon: CalendarDays },
+    cinema: { label: t("tabCinema", "Cinema"), icon: Clapperboard },
   }
 
   // Mais de uma comunidade na aba (conta antiga com dois bairros, síndico de
@@ -406,7 +434,31 @@ export function CityView() {
   if (!hoodFlag && !condoFlag && tabs.length === 0) {
     return shell(<StateCard title={t("disabledTitle", "Recurso indisponível no momento.")} desc="" />)
   }
-  if (tabs.length === 0 || !active) {
+  if (active === "eventos") {
+    return shell(
+      <div className="w-full">
+        <EventsBrowser embedded />
+        <p className="mt-4 px-3 md:px-0">
+          <Link href="/eventos" className="text-[11px] font-black uppercase tracking-[0.12em] text-[#F2B705] hover:underline">
+            {t("openEventsPage", "Abrir a agenda em tela cheia")}
+          </Link>
+        </p>
+      </div>
+    )
+  }
+  if (active === "cinema") {
+    return shell(
+      <div className="w-full">
+        <CinemaBrowser embedded />
+        <p className="mt-4 px-3 md:px-0">
+          <Link href="/eventos?aba=cinema" className="text-[11px] font-black uppercase tracking-[0.12em] text-[#F2B705] hover:underline">
+            {t("openCinemaPage", "Abrir o cinema em tela cheia")}
+          </Link>
+        </p>
+      </div>
+    )
+  }
+  if (tabs.length === 0 || !active || active === "moradia") {
     return shell(
       <HousingPicker
         current={housing}

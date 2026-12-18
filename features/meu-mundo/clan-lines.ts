@@ -51,10 +51,32 @@ export const lineBorrowOf = (b: LineBody): ClanBody | null => (LINE_OWN_GLB.has(
  * 09/12 `a1`: Brasa adultos regerados em A-pose (braços a ~35° do corpo, asas longe do ombro) — o bíceps esticava.
  */
 const LINE_FILE_TAG: Partial<Record<LineBody, string>> = { vampiro_brasa: "a1", vampira_brasa: "a1" }
+/**
+ * Versão só do GLB, quando o corpo muda sem mudar a pele (a textura continua a do LINE_FILE_TAG).
+ * 10/12 `t1`: Brasa adulto com ossos de rabo (Tail1…Tail6, pipeline/rigging/add_tail_chain.py) para o rabo vivo
+ * (engine/tail-sway.ts); malha e pesos fora do rabo iguais ao `-a1`.
+ * 10/12 `t2`: + 3 ossos em cada asa (WingL1…3 / WingR1…3, pipeline/rigging/add_wing_chain.py) para as asas batendo
+ * (engine/wing-flap.ts); a asa sai do ombro/braço e fica no Spine2; fora das asas igual ao `-t1`.
+ */
+const LINE_GLB_TAG: Partial<Record<LineBody, string>> = {
+  vampiro_brasa: "t2",
+  // 10/12 `w1`: os mesmos ossos de asa nos outros Brasa (pipeline/rigging/add_wing_chain.py; fora das asas igual)
+  // 10/12 `wt1`: + ossos de rabo Tail1…6 por cima do `w1` (add_tail_chain.py --tip longe --root-geo auto)
+  // `wt1e1`: + ossos de orelha (orelha de morcego dos jovens; add_ear_bone.py, engine/ear-twitch.ts)
+  vampira_brasa: "wt1", vampiro_brasa_jovem: "wt1e1", vampira_brasa_jovem: "wt1e1",
+  vampiro_rochedo_jovem: "w1", vampira_rochedo_jovem: "w1", vampiro_rochedo: "w1", vampira_rochedo: "w1",
+  // 10/12 `t1` (sem asa): ossos de rabo Tail1…6 (add_tail_chain.py --tip longe --root-geo auto) para o rabo vivo;
+  // `…e1` = + ossos de orelha EarL1/2, EarR1/2 (add_ear_bone.py) para as orelhas mexendo (engine/ear-twitch.ts)
+  // 11/12 `t1e1m1` (Alex: "as manoplas estão todas distorcidas", "o canhão do Manopla adulto"): manopla/canhão
+  // inteiros no osso da mão (Rig Doctor receita `maos`: costuras + mãos rígidas); mão nos clipes 170→6 (canhão do
+  // adulto), 247→6 (adulta), 362→22 (fêmea jovem); fora das mãos igual ao `-t1e1`
+  raposa_manopla: "t1e1m1", raposa_manopla_f: "t1e1m1", raposa_manopla_jovem: "t1e1m1", raposa_manopla_f_jovem: "t1e1m1",
+  raposa_bruxa: "t1e1", raposa_bruxa_f: "t1e1", raposa_bruxa_jovem: "t1e1", raposa_bruxa_f_jovem: "t1e1",
+}
 /** `avatar-<corpo>-p4.glb` / `avatar-<corpo>-basecolor-1024.jpg`, ou com a versão nova (`-a1`). */
 export const lineOwnFile = (b: LineBody, kind: "glb" | "basecolor"): string => {
   const tag = LINE_FILE_TAG[b]
-  if (kind === "glb") return `avatar-${b}-${tag ?? "p4"}.glb`
+  if (kind === "glb") return `avatar-${b}-${LINE_GLB_TAG[b] ?? tag ?? "p4"}.glb`
   return `avatar-${b}${tag ? `-${tag}` : ""}-basecolor-1024.jpg`
 }
 

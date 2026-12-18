@@ -70,7 +70,7 @@ export const BUSINESS = {
    * A coordenada exata da Av. Vitória não foi informada, e São Bernardo do
    * Campo é uma cidade grande: usar o centro dela poria o alfinete a cerca
    * de 8 km do Alvarenga, que é o lado oposto do município. O tema do
-   * Ricardo usa "centro aproximado" porque Aguaí é pequena e o centro é uma
+   * Outro tema usou "centro aproximado" porque Aguaí é pequena e o centro é uma
    * aproximação honesta; aqui não seria.
    *
    * Campo vazio não vira campo: o `prune` do JSON-LD tira o bloco, e o

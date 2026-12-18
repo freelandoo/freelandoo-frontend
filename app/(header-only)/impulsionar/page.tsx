@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { Loader2, Plus, Sparkles } from "lucide-react"
+import { Loader2, Plus, Sparkles, Wallet } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { getToken } from "@/lib/auth"
 import { adsApi, type AdCampaign } from "@/lib/ads-api"
@@ -70,6 +70,10 @@ export default function AdsHome() {
           <Link href="/impulsionar/novo" className="fa-btn">
             <Plus className="h-4 w-4" />
             {t("newCampaign", "Nova campanha")}
+          </Link>
+          <Link href="/impulsionar/carteira" className="fa-btn fa-btn-ghost">
+            <Wallet className="h-4 w-4" />
+            {t("walletLink", "Carteira de anúncios")}
           </Link>
           {data && data.credit_cents > 0 && (
             <span className="fa-sticker">

@@ -16,7 +16,7 @@
 // Sem reconexão no meio da corrida: caiu = fora (a sala marca "não terminou").
 
 import { Client, type Room } from "@colyseus/sdk"
-import { getPublicBackendUrl } from "@/lib/backend-public"
+import { gameWsEndpoint } from "@/features/meu-mundo/game-server"
 import type { CorridaSession } from "../../types"
 import type { RemoteCar } from "../sim/race"
 
@@ -120,7 +120,7 @@ export class CorridaNet {
   }
 
   private async connect(session: CorridaSession) {
-    const client = new Client(getPublicBackendUrl().replace(/^http/, "ws") + session.multiplayer.wsPath)
+    const client = new Client(gameWsEndpoint(session.multiplayer))
     let room: Room<unknown, SState>
     try {
       room = (await client.consumeSeatReservation(session.multiplayer.reservation as never)) as unknown as Room<unknown, SState>

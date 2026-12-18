@@ -29,3 +29,6 @@ env.download
 next-env.d.ts
 
 .vercel
+/mundo/.next/
+/politica/.next/
+/esportes/.next/

@@ -61,7 +61,7 @@ import { RateProfile } from "@/components/profile/rate-profile"
 import { ProfileHeadCard } from "@/components/profile/profile-head-card"
 import { profileIsActivated } from "@/lib/profile/activation"
 import { ShareIconButton } from "@/components/share/share-icon-button"
-import { useFeature } from "@/components/feature-flags/FeatureFlagsProvider"
+import { useFeature, useFeatureStrict } from "@/components/feature-flags/FeatureFlagsProvider"
 import { useUserFeature } from "@/components/feature-flags/UserFeaturesProvider"
 import { buildProfileUrl } from "@/lib/slug"
 import type { ComposerMode } from "@/lib/composer/types"
@@ -78,6 +78,15 @@ const sectionSkeleton = () => (
 // Timeline de Curtos: chunk próprio — a maioria das visitas não abre vídeo.
 const ShortsViewer = dynamic(
   () => import("@/components/portfolio/shorts-viewer").then((m) => m.ShortsViewer),
+  { ssr: false }
+)
+// Simulador de Governo (flag global `politics_sim_3d`): seção da carreira, baixada à parte
+const CareerProfileSection = dynamic(
+  () => import("@/features/simulador-3d/ui/CareerProfileSection").then((m) => m.CareerProfileSection),
+  { ssr: false },
+)
+const ExperiencesProfileSection = dynamic(
+  () => import("@/features/eventos/ui/experiences-showcase").then((m) => m.ExperiencesProfileSection),
   { ssr: false }
 )
 const ProfilePublicServicesSection = dynamic(
@@ -165,8 +174,19 @@ export default function FreelancerProfileView({
   const t = useTranslations("Profile")
   const router = useRouter()
   const pathname = usePathname()
-  const { profile, portfolioItems, setPortfolioItems, members, loading, error, isOwnProfile } =
-    useCreatorPublicProfile(profileId, { kind })
+  const {
+    profile,
+    portfolioItems,
+    setPortfolioItems,
+    portfolioNextCursor,
+    portfolioLoadingMore,
+    loadMorePortfolio,
+    reloadPortfolio,
+    members,
+    loading,
+    error,
+    isOwnProfile,
+  } = useCreatorPublicProfile(profileId, { kind })
   /** Índice do Curto aberto na timeline (null = fechada). */
   const [shortsAt, setShortsAt] = useState<number | null>(null)
   /** Tile de Curto com as ações do dono abertas (id do item) — ver o "⋮". */
@@ -257,6 +277,8 @@ export default function FreelancerProfileView({
   // senão quem não comprou "Loja" não conseguiria nem VER a loja do vendedor.
   // Hooks chamados incondicionalmente (rules-of-hooks).
   const storeFlagOn = useFeature("store")
+  const sim3dFlagOn = useFeatureStrict("politics_sim_3d")
+  const eventosFlagOn = useFeatureStrict("eventos")
   const storePrefOn = useUserFeature("store")
   const servicesFlagOn = useFeature("services")
   const servicesPrefOn = useUserFeature("services")
@@ -292,21 +314,8 @@ export default function FreelancerProfileView({
   const portfolioSectionRef = useRef<HTMLElement | null>(null)
   const abaDeepLinkDone = useRef(false)
 
-  const refetchPortfolio = async () => {
-    try {
-      const token = localStorage.getItem("token")
-      const res = await fetch(`/api/profile/${profileId}/portfolio`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      })
-      if (res.ok) {
-        const data = await res.json()
-        const items = Array.isArray(data) ? data : (data.items ?? data.portfolio ?? [])
-        setPortfolioItems(items)
-      }
-    } catch {
-      // silencioso
-    }
-  }
+  // Volta para a primeira página (o hook pagina por cursor; "Carregar mais" emenda o resto).
+  const refetchPortfolio = reloadPortfolio
 
   // Deep-link: ?portfolio=<id> abre modal automaticamente
   useEffect(() => {
@@ -994,6 +1003,12 @@ export default function FreelancerProfileView({
           </div>
         )}
 
+        {/* Simulador de Governo: carreira pública (só com a flag global; privada = nada) */}
+        {sim3dFlagOn && profile.username && <CareerProfileSection username={profile.username} />}
+
+        {/* Eventos E5: vitrine "Experiências" (desligada por padrão; o back decide quem vê) */}
+        {eventosFlagOn && profile.username && <ExperiencesProfileSection username={profile.username} />}
+
         {/* PORTFOLIO SECTION — abas retangulares, grudadas no headcard */}
         <section ref={portfolioSectionRef} className="-mt-px mb-16">
           <div className="-mx-4 flex items-stretch justify-between border-b border-[#F5F1E8]/12 bg-[#1d1810]/50 md:mx-0">
@@ -1387,6 +1402,19 @@ export default function FreelancerProfileView({
             </div>
           )
           })()}
+          {(portfolioTab === "feed" || portfolioTab === "bees") && portfolioNextCursor && (
+            <div className="mt-4 flex justify-center">
+              <button
+                type="button"
+                onClick={() => void loadMorePortfolio()}
+                disabled={portfolioLoadingMore}
+                className="fl-sharp inline-flex items-center gap-2 border-2 border-[#0B0B0D] bg-[#F2B705] px-5 py-2 text-xs font-bold uppercase tracking-wide text-[#0B0B0D] shadow-[3px_3px_0_0_#0B0B0D] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_#0B0B0D] disabled:opacity-60"
+              >
+                {portfolioLoadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {t("loadMorePortfolio", "Carregar mais")}
+              </button>
+            </div>
+          )}
           </div>
         </section>
 

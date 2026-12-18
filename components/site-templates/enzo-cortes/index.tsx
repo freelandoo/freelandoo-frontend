@@ -108,7 +108,7 @@ export async function enzoMetadata({
   // o `metadataBase` do layout DA PLATAFORMA. No domínio do cliente isso fazia
   // cada página declarar-se cópia de uma URL da freelandoo.com.br — e o
   // buscador obedece a essa declaração: ele tira a página do cliente do índice
-  // e fica com a nossa. Foi o que manteve `ricardofogoes.com.br` inteiro fora
+  // e fica com a nossa. Foi o que manteve `cliente.com.br` inteiro fora
   // do Google. O comentário acima já dizia "sai de `links`"; faltava sair
   // INTEIRO, com a origem na frente.
   const url = `${links.origin}${path}`;

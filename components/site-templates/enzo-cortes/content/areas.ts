@@ -2,7 +2,7 @@
  * OS BAIRROS — as páginas que respondem em busca local.
  *
  * ── POR QUE BAIRRO E NÃO CIDADE ──────────────────────────────────────────
- * O site do Ricardo tem uma página por CIDADE porque ele se desloca: Aguaí,
+ * Um site autoral anterior tem uma página por CIDADE porque ele se desloca: Aguaí,
  * São João, Casa Branca, Mogi Guaçu são onde ele vai. Uma barbearia não vai
  * a lugar nenhum — quem se desloca é o cliente. E São Bernardo do Campo é
  * uma cidade de ~800 mil habitantes: disputar "barbearia em São Bernardo do

@@ -17,11 +17,13 @@
 
 import { useEffect, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { Brain, Crosshair, Feather, Heart, Shield, Sprout, Swords, Target, Zap } from "lucide-react"
+import { Brain, Crosshair, Feather, Heart, Shield, Swords, Target, Zap } from "lucide-react"
 import type { LifeFull } from "../../types"
 import type { GearBag } from "../../data"
 import { useLocale } from "@/components/i18n/I18nProvider"
 import { heroSheet } from "../../laminas/sim/fight"
+import { rankedStats } from "../../characters/rules"
+import { lifeRank } from "../../characters/life-rank"
 import { anton } from "../hud/fight-plate"
 import { archivo, EVO, teko } from "./evo-skin"
 import { currentUiFx } from "../kit/steam/fx-tier"
@@ -85,14 +87,14 @@ function SlantBar({ f, color, h, ticks = 11 }: { f: number; color: string; h: nu
 }
 
 /** "720 / 1000" em itálico (Anton). */
-function Value({ v, max, size, pct = false }: { v: number; max: number; size: number; pct?: boolean }) {
+function Value({ v, max, size }: { v: number; max: number; size: number }) {
   return (
     <span
       className={`${anton.className} inline-block shrink-0 whitespace-nowrap tabular-nums leading-none`}
       style={{ fontFamily: anton.style.fontFamily, fontSize: size, color: "#f5f1ed", transform: "skewX(-9deg)", textShadow: "0 2px 0 #000" }}
     >
       {v}
-      {pct ? "%" : <span style={{ fontSize: size * 0.78, color: "#d9dce4" }}> / {max}</span>}
+      <span style={{ fontSize: size * 0.78, color: "#d9dce4" }}> / {max}</span>
     </span>
   )
 }
@@ -104,30 +106,32 @@ export interface StatRow {
   value: number
   /** O valor de verdade quando não é ponto (o % da defesa/ataque). */
   note?: string
-  /** Barra de 0 a 100 mostrada em % (a fertilidade), no lugar das faixas de 1000. */
-  pct?: boolean
 }
 
-// hp = o rosa da barra de vida da luta (fight-plate); fert = rosa-claro da fertilidade
-const COLORS = { hp: "#FF168A", fert: "#FF6FB0", def: "#2F8BFF", atk: "#FF2E55", str: "#FF9A1F", int: "#B04DFF", dex: "#2EE85A", spd: "#FFD21F" } as const
+// hp = o rosa da barra de vida da luta (fight-plate)
+const COLORS = { hp: "#FF168A", def: "#2F8BFF", atk: "#FF2E55", str: "#FF9A1F", int: "#B04DFF", dex: "#2EE85A", spd: "#FFD21F" } as const
 
 /**
  * Status FINAL da ficha, o mesmo que a luta nova usa (2026-11-17): (personagem + nível + número das peças)
  * × (1 + equipamento) × (1 + % da classe). Sem a mochila carregada = sem peça.
  */
 export function finalSheet(life: LifeFull, level: number | undefined, bag?: GearBag | null) {
-  return heroSheet(life.avatar, level ?? 1, life.character.attributes, bag?.bonus, undefined, bag?.classGear ?? { flat: {}, pct: {} })
+  return heroSheet(life.avatar, level ?? 1, rankedAttrs(life), bag?.bonus, undefined, bag?.classGear ?? { flat: {}, pct: {} })
+}
+
+/** Os atributos com o bônus da CLASSE do personagem (10/12/2026: o mesmo rankedStats do servidor na luta e no Poder). */
+export function rankedAttrs(life: LifeFull): LifeFull["character"]["attributes"] {
+  return rankedStats(life.character.attributes, lifeRank(life.character))
 }
 
 /** As 6 linhas, na ordem pedida. `level` = nível de aventura (sem = nível 1). `bag` = a mochila (peças vestidas). */
 export function useStatRows(life: LifeFull, level: number | undefined, t: Tr, bag?: GearBag | null): StatRow[] {
-  const at = life.character.attributes
+  const at = rankedAttrs(life)
   const h = finalSheet(life, level, bag)
   return [
     // pedido do Alex (11/11): o HP mora aqui, com defesa e ataque (saiu do cabeçalho)
     { key: "hp", icon: <Heart />, label: t("stHp", "HP"), value: Math.round(h.hp) },
-    // pedido do Alex (25/11): a fertilidade saiu da página Alma e virou barra, logo abaixo do HP
-    { key: "fert", icon: <Sprout />, label: t("atFertility", "Fertilidade"), value: Math.round(at.fertility ?? 0), pct: true },
+    // 10/12/2026 (Alex): a fertilidade saiu do jogo — a barra que ficava aqui foi junto.
     { key: "def", icon: <Shield />, label: t("stDefense", "Defesa"), value: Math.round(h.def) },
     // nomes iguais aos das armas (Alex, 2026-11-17): Força, Acerto, Esquiva
     { key: "atk", icon: <Swords />, label: t("gearStatAtk", "Força"), value: Math.round(h.atk) },
@@ -150,7 +154,7 @@ function Glyph({ color, size, children }: { color: string; size: number; childre
 /** Uma linha do desenho do Alex: moldura, ícone, nome, barra e "N / 1000". */
 function StatLine({ row, small }: { row: StatRow; small: boolean }) {
   const v = Math.round(Math.max(0, row.value))
-  const top = row.pct ? 100 : statTop(v)
+  const top = statTop(v)
   const color = COLORS[row.key]
   return (
     <div
@@ -183,7 +187,7 @@ function StatLine({ row, small }: { row: StatRow; small: boolean }) {
         <SlantBar f={Math.min(v, top) / top} color={color} h={small ? 15 : 24} ticks={small ? 7 : 11} />
       </div>
       <div className="flex shrink-0 justify-end" style={{ width: small ? 70 : 118 }}>
-        <Value v={v} max={top} size={small ? 16 : 26} pct={row.pct} />
+        <Value v={v} max={top} size={small ? 16 : 26} />
       </div>
     </div>
   )
@@ -212,8 +216,6 @@ export function StatBars({ life, level, t, small = false, onPick, bag }: { life:
 /** Onde vale e como sobe, por atributo (o texto que antes ficava todo no fim da Visão geral). */
 export function statGuideText(k: StatRow["key"], t: Tr): { where: string; how: string } {
   switch (k) {
-    case "fert":
-      return { where: t("sgFertWhere", "A chance de ter um filho: é ela que decide se a próxima geração vem."), how: t("atFertilityText", "Cai com anabolizante, obesidade, estresse, doença e toxicidade.") }
     case "hp":
       return { where: t("sgHpWhere", "É a vida na luta: cada golpe que passa pela defesa tira daqui. Zerou, a luta acaba."), how: t("sgHpHow", "Começa no valor do personagem e sobe a cada nível de aventura.") }
     case "def":

@@ -115,6 +115,8 @@ export function AfiliadoPanel() {
   const [mmRows, setMmRows] = useState<MmConversion[]>([])
   const [loading, setLoading] = useState(true)
 
+  // Regra fiscal (master §12): com CNPJ recebe em R$ com nota; sem CNPJ, em Gold.
+  const [fiscal, setFiscal] = useState<{ rule_on: boolean; mode: "pix_legacy" | "pix_nfse" | "gold" } | null>(null)
   const [pixForm, setPixForm] = useState({ pix_key: "", pix_key_type: "", legal_name: "", tax_id: "" })
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -134,6 +136,7 @@ export function AfiliadoPanel() {
       const data = await res.json()
       setAffiliate(data.affiliate || null)
       setRule(data.default_rule || null)
+      setFiscal(data.fiscal || null)
       if (data.affiliate) {
         setPixForm({
           pix_key: data.affiliate.pix_key || "",
@@ -248,6 +251,30 @@ export function AfiliadoPanel() {
         </span>
       )}
 
+      {affiliate && fiscal?.rule_on && (
+        <div className="flex items-start gap-3 border-2 border-[#F1EDE2]/25 bg-[#1D1810] p-4" data-testid="affiliate-fiscal-mode">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" style={{ color: GREEN }} />
+          <div className="text-[13px] text-[#C9C2B6]">
+            <p className="font-bold text-[#F1EDE2]">
+              {fiscal.mode === "gold"
+                ? tr("affFiscalGoldTitle", "Sua comissão é paga em Gold")
+                : tr("affFiscalPixTitle", "Sua comissão é paga em R$ com nota fiscal")}
+            </p>
+            <p>
+              {fiscal.mode === "gold"
+                ? tr(
+                    "affFiscalGoldBody",
+                    "Sem CNPJ (MEI ou empresa) nos dados de recebimento, a comissão entra como Gold na sua carteira (1 Gold = R$ 1) e não pode ser sacada. Para receber em R$, cadastre o CNPJ do seu MEI abaixo."
+                  )
+                : tr(
+                    "affFiscalPixBody",
+                    "Com CNPJ cadastrado, o Pix sai depois que você emitir a NFS-e da comissão para a Freelandoo. A equipe passa o valor e os dados da nota."
+                  )}
+            </p>
+          </div>
+        </div>
+      )}
+
       {!affiliate && (
         <div className="flex items-start gap-3 border-2 border-dashed border-[#F1EDE2]/25 bg-[#1D1810] p-4">
           <Info className="mt-0.5 h-4 w-4 shrink-0" style={{ color: GREEN }} />
@@ -327,16 +354,16 @@ export function AfiliadoPanel() {
 
       {/* A8: o que o Meu Mundo rendeu — 10% do dinheiro real que os convidados
           gastam no jogo (Gold comprado lá dentro). */}
-      <Panel title={tr("mmTitle", "Meu Mundo")}>
+      <Panel title={tr("mmTitle", "Falling Tails")}>
         <p className="mb-4 text-[12px] leading-relaxed text-[#6B6457]">
           {tr(
             "mmDesc",
-            "Quem entra pelo seu link do botão Compartilhar do jogo e gasta dinheiro de verdade no Meu Mundo rende 10% para você. Esmeralda não conta; compra estornada é desfeita."
+            "Quem entra pelo seu link do botão Compartilhar do jogo e gasta dinheiro de verdade no Falling Tails rende 10% para você. Esmeralda não conta; compra estornada é desfeita."
           )}
         </p>
         {mmRows.length === 0 ? (
           <div className="border-2 border-dashed border-[#0B0B0D]/20 p-5 text-center text-[13px] text-[#6B6457]">
-            {tr("mmEmpty", "Nenhuma compra pelo seu link do Meu Mundo ainda.")}
+            {tr("mmEmpty", "Nenhuma compra pelo seu link do Falling Tails ainda.")}
           </div>
         ) : (
           <div className="space-y-4">

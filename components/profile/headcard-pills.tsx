@@ -380,6 +380,7 @@ export function HeadcardPills({
     city: "/minha-cidade",
     children: "/account/parental",
     politica: "/politica",
+    eventos: "/eventos",
   }
 
   const pills: PillSpec[] = (chosen ?? DEFAULT_QUICK_PILLS)

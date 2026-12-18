@@ -62,3 +62,13 @@ export function useFeature(key: string): boolean {
   const flags = useContext(FeatureFlagsContext)
   return flags[key] !== false
 }
+
+/**
+ * Fail-closed: `true` só quando o backend disse explicitamente que está ligada.
+ * Para telas novas atrás de flag (ex.: `politics_sim_3d`), que ficam escondidas
+ * até a flag existir e ser ligada.
+ */
+export function useFeatureStrict(key: string): boolean {
+  const flags = useContext(FeatureFlagsContext)
+  return flags[key] === true
+}

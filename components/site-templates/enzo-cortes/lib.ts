@@ -5,7 +5,7 @@
 // próprio do cliente. Um `/servicos/x` literal acerta em UMA e dá 404 nas
 // outras duas.
 //
-// ⚠️ E É POR ISSO QUE ESTE PROJETO JÁ NASCE FALANDO `links`. O site do Ricardo
+// ⚠️ E É POR ISSO QUE ESTE PROJETO JÁ NASCE FALANDO `links`. Um site autoral anterior
 // foi escrito com caminhos literais e teve que ser reescrito inteiro na hora
 // de portar; aqui o tipo abaixo é cópia fiel de `types/site-template.ts` da
 // plataforma, então portar é copiar a pasta, não traduzir endereço por

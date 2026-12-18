@@ -40,7 +40,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import {
-  AlertCircle, BarChart3, ChevronDown, Inbox, Loader2, PiggyBank,
+  AlertCircle, BarChart3, ChevronDown, ChevronRight, FileText, Inbox, Loader2, PiggyBank,
 } from "lucide-react"
 import { useMeProfile } from "@/hooks/use-me-profile"
 import { clientFetchWithTimeout } from "@/lib/fetch-with-timeout"
@@ -313,6 +313,17 @@ export default function WalletMoneyPage() {
           <div className="mt-3">
             <MeiCard />
           </div>
+
+          {/* Minhas notas fiscais (Projeto B, B12): as NFS-e das compras da pessoa. */}
+          <Link
+            href="/wallet/carteira/notas-fiscais"
+            className="mt-3 flex items-center justify-between gap-3 border-2 border-[#0B0B0D] bg-[#F1EDE2] px-4 py-3 text-[#0B0B0D] shadow-[5px_5px_0_0_#0B0B0D] transition-transform hover:-translate-y-0.5"
+          >
+            <span className="flex items-center gap-2 text-sm font-extrabold">
+              <FileText className="h-4 w-4" /> {tr("myInvoices", "Minhas notas fiscais")}
+            </span>
+            <ChevronRight className="h-4 w-4" />
+          </Link>
 
           {/* Gráfico */}
           <div className="mt-3 border-2 border-[#0B0B0D] bg-[#F1EDE2] p-4 shadow-[5px_5px_0_0_#0B0B0D] sm:p-5">

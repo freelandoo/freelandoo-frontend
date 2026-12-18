@@ -200,6 +200,7 @@
 .flh .game-head{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:end}
 .flh .game-hero{margin-top:50px;aspect-ratio:16/7;overflow:hidden;position:relative;border:2px solid var(--ink);box-shadow:14px 14px 0 var(--ink)}
 .flh .gh-img{position:absolute;inset:-14% 0;background:center/cover}
+.flh .gh-logo{position:absolute;left:0;right:0;bottom:0;padding:clamp(14px,3vw,34px) clamp(16px,3.4vw,40px) clamp(10px,2vw,22px);background:linear-gradient(0deg,rgba(12,4,26,.88) 0%,rgba(12,4,26,.55) 55%,transparent 100%)}
 .flh .game-pts{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:50px}
 .flh .game-pts div{border-top:3px solid var(--y);padding-top:14px}
 .flh .game-pts b{font:400 22px var(--display);text-transform:uppercase}

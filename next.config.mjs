@@ -33,7 +33,7 @@ const cspReportOnly = [
   "font-src 'self' data:",
   `connect-src 'self' ${BACKEND_PUBLIC} wss://freelandoo-backend-production.up.railway.app https://*.r2.cloudflarestorage.com ${R2_PUBLIC} https://*.r2.dev https://cdn.jsdelivr.net https://storage.googleapis.com https://accounts.google.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://*.adtrafficquality.google wss:`,
   "worker-src 'self' blob:",
-  `frame-src https://accounts.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://vercel.live https://gsrefrigeracao.tec.br https://hidrovap.com.br https://excelencia.tec.br https://xn--vivaarclimatizao-snb5e.com.br https://xn--rhclimatizao-dcb9c.com.br https://www.mfrefrigeracao.tec.br`,
+  `frame-src https://accounts.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://www.youtube-nocookie.com https://vercel.live https://gsrefrigeracao.tec.br https://hidrovap.com.br https://excelencia.tec.br https://xn--vivaarclimatizao-snb5e.com.br https://xn--rhclimatizao-dcb9c.com.br https://www.mfrefrigeracao.tec.br`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -79,6 +79,8 @@ const previewHeaders = securityHeaders.map((h) =>
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Fora do experimental desde o Next 16 (o log da Vercel avisou).
+  enablePrerenderSourceMaps: false,
   async headers() {
     return [
       // ⚠️ TUDO, MENOS a pré-visualização. A exclusão é feita no PADRÃO (e não
@@ -104,6 +106,14 @@ const nextConfig = {
       "date-fns",
       "lucide-react",
     ],
+    // Mapas de código só servem para depurar; no build custam memória (medido 2026-12-15: o
+    // pico caiu de 5,9 para 5,4 GB). O build da Vercel estourava os 8 GB.
+    serverSourceMaps: false,
+    turbopackSourceMaps: false,
+    turbopackInputSourceMaps: false,
+    // Sem o cache em disco do Turbopack no build: a Vercel restaura o de builds anteriores e,
+    // desde 14/12, todo build com ele ficava 20+ min compilando até estourar os 8 GB.
+    turbopackFileSystemCacheForBuild: false,
   },
   // Remove console.* do output de produção (exceto error) — menos JS no cliente
   // e menos ruído/custo de log em serverless.
@@ -152,20 +162,54 @@ const nextConfig = {
       // RH no domínio próprio rhclimatização.com.br (2026-11-13): o projeto deixou de ter basePath.
       { source: "/rh", destination: "https://xn--rhclimatizao-dcb9c.com.br", permanent: true },
       { source: "/rh/:path*", destination: "https://xn--rhclimatizao-dcb9c.com.br/:path*", permanent: true },
-      // MF Refrigeração no domínio próprio www.mfrefrigeracao.tec.br (2026-12-07): o serviço do Railway
-      // deixou de ter basePath. O domínio sem www aponta para a Vercel (registro.br não aceita CNAME
-      // na raiz e o Railway não tem IP fixo) e daqui segue para o www.
+      // MF Refrigeração no domínio próprio www.mfrefrigeracao.tec.br: o caminho antigo só redireciona. O site
+      // é o projeto próprio mf-refrigeracao na Vercel (16/12), que também atende o domínio sem www.
       { source: "/mf", destination: "https://www.mfrefrigeracao.tec.br", permanent: true },
       { source: "/mf/:path*", destination: "https://www.mfrefrigeracao.tec.br/:path*", permanent: true },
-      { source: "/:path*", has: [{ type: "host", value: "mfrefrigeracao.tec.br" }], destination: "https://www.mfrefrigeracao.tec.br/:path*", permanent: true },
     ]
   },
   async rewrites() {
     const backend =
       process.env.BACKEND_API_URL?.trim() ||
       "https://freelandoo-backend-production.up.railway.app"
+    // Meu Mundo 3D é outro app (pasta mundo/, basePath /meu-mundo), publicado à parte para não
+    // pesar no build daqui. Em afterFiles de propósito: os arquivos de public/meu-mundo/* (modelos,
+    // texturas, sons) continuam saindo daqui; só páginas e /meu-mundo/_next vão para a zona.
+    // Mesmo domínio, então login, chat e /api/* seguem iguais. Sem a env, /meu-mundo/admin dá 404.
+    const meuMundo = process.env.MEU_MUNDO_ORIGIN?.trim().replace(/\/$/, "")
+    const meuMundoRewrites = meuMundo
+      ? [
+          { source: "/meu-mundo", destination: `${meuMundo}/meu-mundo` },
+          { source: "/meu-mundo/:path*", destination: `${meuMundo}/meu-mundo/:path*` },
+        ]
+      : []
+    // Política é outro app (pasta politica/, rotas /politica/*, arquivos do Next em /politica-static),
+    // publicado à parte para não pesar no build daqui (separação PF6). Desde a PF11 as páginas moram
+    // só na zona (politica/app/politica/*): sem a env, /politica dá 404 aqui. Voltar atrás = git revert
+    // do commit da PF11.
+    const politica = process.env.POLITICA_ORIGIN?.trim().replace(/\/$/, "")
+    const politicaRewrites = politica
+      ? [
+          { source: "/politica", destination: `${politica}/politica` },
+          { source: "/politica/:path*", destination: `${politica}/politica/:path*` },
+          { source: "/politica-static/:path*", destination: `${politica}/politica-static/:path*` },
+        ]
+      : []
+    // Esportes (Fitness + academias) é outro app (pasta esportes/, rotas /esportes, /academias e
+    // /academia com o endereço de hoje, arquivos do Next em /esportes-static), publicado à parte
+    // pelo mesmo motivo e do mesmo jeito da Política (separação PF7). Desde a PF11 as páginas moram só
+    // na zona (esportes/app/*): sem a env essas rotas dão 404 aqui.
+    const esportes = process.env.ESPORTES_ORIGIN?.trim().replace(/\/$/, "")
+    const esportesRewrites = esportes
+      ? ["esportes", "academias", "academia"].flatMap((r) => [
+          { source: `/${r}`, destination: `${esportes}/${r}` },
+          { source: `/${r}/:path*`, destination: `${esportes}/${r}/:path*` },
+        ]).concat([{ source: "/esportes-static/:path*", destination: `${esportes}/esportes-static/:path*` }])
+      : []
     return {
+      beforeFiles: [...politicaRewrites, ...esportesRewrites],
       afterFiles: [
+        ...meuMundoRewrites,
         { source: "/api/:path*", destination: `${backend.replace(/\/$/, "")}/:path*` },
         // Deck de investidores: HTML estatico em public/, servido em URL limpa.
         // Fica fora do chrome da plataforma de proposito (e um documento, nao uma tela).

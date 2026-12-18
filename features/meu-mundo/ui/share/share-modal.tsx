@@ -60,7 +60,7 @@ export default function ShareModal({ onClose }: { onClose: () => void }) {
   const nativeShare = async () => {
     if (!url || typeof navigator.share !== "function") return copy()
     try {
-      await navigator.share({ title: "Meu Mundo", text: t("shareText", "Vem jogar o Meu Mundo comigo!"), url })
+      await navigator.share({ title: "Falling Tails", text: t("shareText", "Vem jogar o Falling Tails comigo!"), url })
     } catch {
       /* cancelou */
     }
@@ -72,7 +72,7 @@ export default function ShareModal({ onClose }: { onClose: () => void }) {
       z="z-[86]"
       labelId="mm-share"
       eyebrow={t("shareEyebrow", "Convide e ganhe")}
-      title={t("shareTitle", "Compartilhar o Meu Mundo")}
+      title={t("shareTitle", "Compartilhar o Falling Tails")}
       onClose={onClose}
       footer={
         <div className="flex w-full flex-wrap justify-end gap-2">
@@ -89,7 +89,7 @@ export default function ShareModal({ onClose }: { onClose: () => void }) {
         <p>
           {t(
             "shareRule",
-            "Quem entrar pelo seu link e gastar dinheiro de verdade no Meu Mundo rende {p} para você, na área de afiliados da Carteira.",
+            "Quem entrar pelo seu link e gastar dinheiro de verdade no Falling Tails rende {p} para você, na área de afiliados da Carteira.",
           ).replace("{p}", percent)}
         </p>
         <ul className="list-disc space-y-1 pl-5 text-[13px]" style={{ color: MM.muted }}>
@@ -175,7 +175,7 @@ function InviteGame({ t }: { t: (k: string, f: string) => string }) {
         <Gift className="h-4 w-4" /> {t("invTitle", "Convites do jogo")}
       </div>
       <p className="mt-1 text-[13px]" style={{ color: MM.muted }}>
-        {t("invRule", "Quem entra no Meu Mundo pela primeira vez com o seu link e joga {m} minutos em até {d} dias rende {n} fragmentos de um personagem que você escolhe. Não repete até passar pelos 12; depois a lista recomeça.")
+        {t("invRule", "Quem entra no Falling Tails pela primeira vez com o seu link e joga {m} minutos em até {d} dias rende {n} fragmentos de um personagem que você escolhe. Não repete até passar pelos 12; depois a lista recomeça.")
           .replace("{m}", String(Math.round(st.rules.activationMs / 60000)))
           .replace("{d}", String(st.rules.activationDays))
           .replace("{n}", String(st.rules.qty))}

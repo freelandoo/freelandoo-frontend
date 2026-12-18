@@ -371,7 +371,6 @@ const OVERRIDE_06 = {
   "soulFoodBurger": "Torta de carne",
   "soulFoodPizza": "Pão de caldeira",
   "soulFoodNoodles": "Caldo de caldeira",
-  "atFertilityText": "Cai com Elixir de Ferro, obesidade, estresse, doença e Corrosão.",
   "bedStimulated": "Com Pó de Faísca no corpo ele não consegue dormir",
   "lkFxCreatine": "Treino rende 10% mais força. Com o Elixir das sete ervas, a saúde volta mais rápido.",
   "lkFxMultivit": "A saúde volta 30% mais rápido (70% com o pó de pedra).",
@@ -523,7 +522,6 @@ const OVERRIDE_06 = {
   "soulFoodBurger": "Meat pie",
   "soulFoodPizza": "Boiler bread",
   "soulFoodNoodles": "Boiler broth",
-  "atFertilityText": "Drops with the Iron Elixir, obesity, stress, illness and Corrosion.",
   "bedStimulated": "With Spark Dust in his body he can't sleep",
   "lkFxCreatine": "Training yields 10% more strength. With the Seven-herb elixir, health comes back faster.",
   "lkFxMultivit": "Health comes back 30% faster (70% with stone powder).",
@@ -675,7 +673,6 @@ const OVERRIDE_06 = {
   "soulFoodBurger": "Pastel de carne",
   "soulFoodPizza": "Pan de caldera",
   "soulFoodNoodles": "Caldo de caldera",
-  "atFertilityText": "Baja con el Elixir de Hierro, la obesidad, el estrés, la enfermedad y la Corrosión.",
   "bedStimulated": "Con Polvo de Chispa en el cuerpo no puede dormir",
   "lkFxCreatine": "El entrenamiento rinde 10% más fuerza. Con el Elixir de las siete hierbas, la salud vuelve más rápido.",
   "lkFxMultivit": "La salud vuelve 30% más rápido (70% con polvo de piedra).",
@@ -784,28 +781,25 @@ const OVERRIDE_05 = {
   "causeInfarct": "Coração vencido pelo Desgaste", "causeOverdose": "Corrosão por tônico demais",
   "evHeartAttack": "O coração cedeu ao Desgaste.", "ntHeartAttack": "O coração dele cedeu ao Desgaste!",
   "stVitalityText": "É o teto da saúde. Cada internação deixa uma sequela (−8) e o coração cedendo ao Desgaste, −20. Volta devagar com a saúde acima de 80. Internado com vitalidade 20 ou menos, ele não resiste.",
-  "atFertilityText": "Cai com Elixir de Ferro, obesidade, estresse, saúde baixa e Corrosão.",
   "lkFxPreworkout": "Treino rende 15% mais força e velocidade; a energia cai mais devagar.",
   "lkFxStim": "Estudo rende 15% mais; não deixa dormir. Pesa no Desgaste.",
-  "lkFxAnabolic": "Força no treino em dobro e cresce mais rápido. A fertilidade cai e pesa no Desgaste."
+  "lkFxAnabolic": "Força no treino em dobro e cresce mais rápido. Pesa no Desgaste."
  },
  en: {
   "causeInfarct": "Heart worn out by Wear", "causeOverdose": "Corrosion from too many tonics",
   "evHeartAttack": "His heart gave in to Wear.", "ntHeartAttack": "His heart gave in to Wear!",
   "stVitalityText": "It is the health ceiling. Each Infirmary stay leaves a scar (−8), and the heart giving in to Wear, −20. It slowly comes back while health is above 80. In the Infirmary with vitality 20 or less, he does not make it.",
-  "atFertilityText": "Drops with the Iron Elixir, obesity, stress, low health and Corrosion.",
   "lkFxPreworkout": "Training yields 15% more strength and speed; energy drops more slowly.",
   "lkFxStim": "Studying yields 15% more; can't sleep. Adds to Wear.",
-  "lkFxAnabolic": "Double strength from training and faster growth. Fertility drops and it adds to Wear."
+  "lkFxAnabolic": "Double strength from training and faster growth. Adds to Wear."
  },
  es: {
   "causeInfarct": "Corazón vencido por el Desgaste", "causeOverdose": "Corrosión por exceso de tónicos",
   "evHeartAttack": "El corazón cedió al Desgaste.", "ntHeartAttack": "¡Su corazón cedió al Desgaste!",
   "stVitalityText": "Es el techo de la salud. Cada internación deja una secuela (−8) y el corazón cediendo al Desgaste, −20. Vuelve despacio con la salud por encima de 80. Internado con vitalidad 20 o menos, no resiste.",
-  "atFertilityText": "Baja con el Elixir de Hierro, la obesidad, el estrés, la salud baja y la Corrosión.",
   "lkFxPreworkout": "El entrenamiento rinde 15% más fuerza y velocidad; la energía baja más despacio.",
   "lkFxStim": "El estudio rinde 15% más; no deja dormir. Suma Desgaste.",
-  "lkFxAnabolic": "Fuerza del entrenamiento al doble y crece más rápido. Baja la fertilidad y suma Desgaste."
+  "lkFxAnabolic": "Fuerza del entrenamiento al doble y crece más rápido. Suma Desgaste."
  }
 }
 const OVERRIDE = { "pt-BR": { ...OVERRIDE_06["pt-BR"], ...OVERRIDE_06B["pt-BR"], ...OVERRIDE_05["pt-BR"] }, en: { ...OVERRIDE_06.en, ...OVERRIDE_06B.en, ...OVERRIDE_05.en }, es: { ...OVERRIDE_06.es, ...OVERRIDE_06B.es, ...OVERRIDE_05.es } }

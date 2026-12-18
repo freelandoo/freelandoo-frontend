@@ -64,7 +64,7 @@ export const ARTS: BillboardArt[] = [
     g.shadowColor = "#ffb347"
     g.shadowBlur = 28
     g.fillStyle = "#ffe8c0"
-    g.fillText("MEU MUNDO", w / 2, h / 2 + 6, w - 60)
+    g.fillText("FALLING TAILS", w / 2, h / 2 + 6, w - 60)
     g.shadowBlur = 0
     g.strokeStyle = "#c69a37"
     g.lineWidth = 10

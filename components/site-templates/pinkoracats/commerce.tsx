@@ -260,7 +260,7 @@ function useDialog(open: boolean, close: () => void, panel: React.RefObject<HTML
 type Step = "cart" | "form" | "sending"
 
 /** O que a API devolve no checkout. */
-type CheckoutApi = { checkout_url?: string; error?: string }
+type CheckoutApi = { checkout_url?: string; error?: string; code?: string }
 
 export function CaseDrawer() {
   const { links, catalog, lines, subtotal, cartOpen, openCart, setQty, remove } = useStore()
@@ -270,7 +270,9 @@ export function CaseDrawer() {
   useDialog(cartOpen, close, panel)
   const [step, setStep] = useState<Step>("cart")
   const [error, setError] = useState<string | null>(null)
-  const [buyer, setBuyer] = useState({ name: "", email: "", whatsapp: "" })
+  const [buyer, setBuyer] = useState({ name: "", email: "", whatsapp: "", document: "" })
+  // Pagamento por Pix emitido pela loja pede o CPF de quem paga: o campo aparece quando o servidor pede.
+  const [docNeeded, setDocNeeded] = useState(false)
   const drop = dropCollection(catalog)
 
   // Fechar e reabrir volta para a lista: um formulário pela metade, aberto do
@@ -315,7 +317,7 @@ export function CaseDrawer() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id_community: links.communityId,
-          buyer,
+          buyer: { ...buyer, document: buyer.document.replace(/\D/g, "") || undefined },
           note: note.slice(0, 500),
           items: [...items.entries()].map(([id, quantity]) => ({ id_profile_product: Number(id), quantity })),
           // A volta do pagamento: esta mesma página. O backend confere que a
@@ -325,6 +327,7 @@ export function CaseDrawer() {
       })
       const data = (await res.json().catch(() => ({}))) as CheckoutApi
       if (!res.ok || !data.checkout_url) {
+        if (data.code === "buyer_document") setDocNeeded(true)
         setError(data.error || "Não foi possível abrir o pagamento. Tente de novo.")
         setStep("form")
         return
@@ -479,6 +482,19 @@ export function CaseDrawer() {
                 onChange={(e) => setBuyer((b) => ({ ...b, whatsapp: e.target.value }))}
               />
             </label>
+            {docNeeded ? (
+              <label className="pk-field">
+                <span>CPF de quem vai pagar o Pix</span>
+                <input
+                  required
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="000.000.000-00"
+                  value={buyer.document}
+                  onChange={(e) => setBuyer((b) => ({ ...b, document: e.target.value }))}
+                />
+              </label>
+            ) : null}
             <p className="pk-drawer__hint">
               É por ele que a Taiz combina a retirada em {BRAND.city}/{BRAND.state}. Não precisa criar conta.
             </p>
@@ -488,7 +504,7 @@ export function CaseDrawer() {
               </p>
             ) : null}
             <button type="submit" className="pk-btn pk-btn--hot" disabled={step === "sending"}>
-              {step === "sending" ? "Abrindo o pagamento…" : "Pagar com Mercado Pago"}
+              {step === "sending" ? "Abrindo o pagamento…" : "Ir para o pagamento"}
             </button>
             <button type="button" className="pk-link" onClick={() => setStep("cart")} disabled={step === "sending"}>
               ← Voltar ao Case

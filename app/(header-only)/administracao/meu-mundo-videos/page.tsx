@@ -159,7 +159,7 @@ export default function AdminMeuMundoVideosPage() {
       <div className="mx-auto max-w-5xl">
         <PageBackLink href="/admin" className="mb-5" />
         <header className="mb-6 border-b-2 border-[#F1EDE2]/12 pb-4">
-          <h1 className="fl-display text-4xl leading-none text-[#F2B705]">Meu Mundo · vídeos</h1>
+          <h1 className="fl-display text-4xl leading-none text-[#F2B705]">Falling Tails · vídeos</h1>
           <p className="mt-1 text-[11px] font-black uppercase tracking-[0.16em] text-[#a89f8d]">Um por capítulo e um por personagem · MP4/WebM até 100 MB · capa WebP/PNG/JPEG</p>
         </header>
 

@@ -11,6 +11,7 @@ import {
   MapPin,
   PawPrint,
   Star,
+  Ticket,
   type LucideIcon,
 } from "lucide-react"
 import { useFeature } from "@/components/feature-flags/FeatureFlagsProvider"
@@ -45,6 +46,8 @@ export type QuickKey =
   | "children"
   // Política (mig 474): a plataforma nacional; da pessoa, só a porta.
   | "politica"
+  // Eventos (fatia E4): a plataforma de eventos, cinema e experiências.
+  | "eventos"
 
 export type QuickEntry = {
   key: QuickKey
@@ -80,11 +83,13 @@ export const QUICK_ENTRIES: Record<QuickKey, QuickEntry> = {
   children: { key: "children", icon: Baby, labelKey: "myChildren", fallback: "Meus filhos", bg: "#0E6B72", bgHover: "#0B5359", fg: CREAM },
   // Azul-aço da plataforma Política (`politica-ui.ts`): cor de nenhum partido.
   politica: { key: "politica", icon: Landmark, labelKey: "qpPolitica", fallback: "Política", bg: "#1E3A5F", bgHover: "#16304F", fg: CREAM },
+  // Rosa-vinho de ingresso: não colide com o rosa do Business nem com o vermelho do carro.
+  eventos: { key: "eventos", icon: Ticket, labelKey: "qpEventos", fallback: "Eventos", bg: "#7E22CE", bgHover: "#6B21A8", fg: CREAM },
 }
 
 /** Ordem de exibição no gerenciador. */
 export const QUICK_ORDER: QuickKey[] = [
-  "business", "wallet", "fitness", "games", "pet", "car", "city", "children", "politica",
+  "business", "wallet", "fitness", "games", "pet", "car", "city", "children", "politica", "eventos",
 ]
 
 /** Chaves gravadas antes de Minha cidade que hoje abrem outro pill. */
@@ -127,6 +132,7 @@ export function useQuickAvailability(): Record<QuickKey, boolean> {
   const condoFlag = useFeature("condominio")
   const hoodFlag = useFeature("bairro")
   const politicaFlag = useFeature("politica")
+  const eventosFlag = useFeature("eventos")
   return {
     business: communitiesOn,
     wallet: walletOn,
@@ -137,6 +143,7 @@ export function useQuickAvailability(): Record<QuickKey, boolean> {
     city: condoFlag || hoodFlag,
     children: true,
     politica: politicaFlag,
+    eventos: eventosFlag,
   }
 }
 

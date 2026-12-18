@@ -25,7 +25,13 @@ function pts(kind: Kind, w: number, h: number, c: number, i: number) {
   return [P(x0 + cc, y0), P(x1 - cc, y0), P(x1, y0 + cc), P(x1, y1 - cc), P(x1 - cc, y1), P(x0 + cc, y1), P(x0, y1 - cc), P(x0, y0 + cc)].join(" ")
 }
 
-export function Shape({ kind = "oct", c = 14, className }: { kind?: Kind; c?: number; className?: string }) {
+// aro de ouro (padrão) ou roxo (tela de título e modal de servidores)
+const RIM = {
+  ouro: ["#FFE3A3", "#E8B65B", "#9A6424", "#C8913F", "#5E3B12"],
+  roxo: ["#F5E1FF", "#C77DFF", "#6A1FB0", "#B15CFF", "#2E0854"],
+}
+
+export function Shape({ kind = "oct", c = 14, className, tone = "ouro" }: { kind?: Kind; c?: number; className?: string; tone?: keyof typeof RIM }) {
   const ref = useRef<SVGSVGElement | null>(null)
   const [s, setS] = useState({ w: 0, h: 0 })
   const id = useId().replace(/:/g, "")
@@ -43,11 +49,9 @@ export function Shape({ kind = "oct", c = 14, className }: { kind?: Kind; c?: nu
     <svg ref={ref} className={className} width={w || 1} height={h || 1} aria-hidden style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
       <defs>
         <linearGradient id={`g${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFE3A3" />
-          <stop offset="0.25" stopColor="#E8B65B" />
-          <stop offset="0.55" stopColor="#9A6424" />
-          <stop offset="0.8" stopColor="#C8913F" />
-          <stop offset="1" stopColor="#5E3B12" />
+          {[0, 0.25, 0.55, 0.8, 1].map((o, k) => (
+            <stop key={o} offset={o} stopColor={RIM[tone][k]} />
+          ))}
         </linearGradient>
       </defs>
       {w > 0 && (

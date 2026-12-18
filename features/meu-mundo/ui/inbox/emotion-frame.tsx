@@ -15,7 +15,7 @@
 // Ajustes: emotion-frame.module.css (.root: --glow-gold, --glow-red, --shadow,
 // --portrait-h, --w). Geometria: as constantes SHIELD/PANEL abaixo (viewBox 1110 × 380).
 
-import { useEffect, useId } from "react"
+import { useEffect, useId, useRef } from "react"
 import { speak, stopVoice } from "../../engine/audio/voice"
 import { X } from "lucide-react"
 import s from "./emotion-frame.module.css"
@@ -33,6 +33,8 @@ export interface EmotionFrameProps {
   message: string
   /** 08/12: a fala falada (ids de engine/audio/voice.ts, o primeiro que existir); some = cala */
   voice?: string | readonly string[] | null
+  /** 10/12: a moldura sai e a fala continua até o fim (quem usa cala no X, se quiser) */
+  letVoiceFinish?: boolean
   extra?: string | null
   action?: { label: string; run: () => void } | null
   onClose: () => void
@@ -50,15 +52,21 @@ export interface EmotionFrameProps {
   className?: string
 }
 
-export function EmotionFrame({ voice, message, extra, action, onClose, closeLabel, art, mark, badge, leaving, timerMs, paused, urgent, className }: EmotionFrameProps) {
+export function EmotionFrame({ voice, letVoiceFinish, message, extra, action, onClose, closeLabel, art, mark, badge, leaving, timerMs, paused, urgent, className }: EmotionFrameProps) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "")
   const u = (k: string) => `${k}-${id}`
   const voiceKey = voice ? (typeof voice === "string" ? voice : voice.join("|")) : ""
+  const finishRef = useRef(!!letVoiceFinish)
+  useEffect(() => {
+    finishRef.current = !!letVoiceFinish
+  }, [letVoiceFinish])
   useEffect(() => {
     if (!voiceKey) return
     const ids = voiceKey.split("|")
     void speak(ids)
-    return () => stopVoice(ids)
+    return () => {
+      if (!finishRef.current) stopVoice(ids)
+    }
   }, [voiceKey])
   return (
     <div className={`${s.root} ${leaving ? s.leaving : ""} ${className ?? ""}`}>

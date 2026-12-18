@@ -18,6 +18,7 @@ import { useTranslations } from "@/components/i18n/I18nProvider"
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher"
 import COPY from "./copy.cjs"
 import { useHomeMotion } from "./use-home-motion"
+import { FallingTailsLogo } from "@/features/meu-mundo/ui/brand/falling-tails-logo"
 import "./home-v2.css"
 
 type Key = keyof typeof COPY
@@ -414,7 +415,7 @@ export function HomeV2() {
           </div>
         </section>
 
-        {/* MEU MUNDO */}
+        {/* FALLING TAILS (o jogo; id #meumundo fica por causa dos links) */}
         <section className="game" id="meumundo">
           <div className="wrap">
             <div className="game-head">
@@ -425,7 +426,7 @@ export function HomeV2() {
               </div>
               <p className="lead">{tr("gLead")}</p>
             </div>
-            <figure className="game-hero" data-reveal><div className="gh-img" data-speed="0.18" style={bg("familia-jogando")} /></figure>
+            <figure className="game-hero" data-reveal><div className="gh-img" data-speed="0.18" style={bg("familia-jogando")} /><div className="gh-logo"><FallingTailsLogo size={76} vw={8.5} align="left" /></div></figure>
             <div className="game-pts">
               <div data-reveal><b>{tr("g1t")}</b><p>{tr("g1")}</p></div>
               <div data-reveal><b>{tr("g2t")}</b><p>{tr("g2")}</p></div>
