@@ -18202,7 +18202,14 @@
     "ilL46": "Drain the statues (wake the sleeper now)",
     "ilL47": "I woke up in the ice of Capsule Three",
     "ilL48": "Now I'm dragging your heaven down to its knees",
-    "ilL49": "Bow to me"
+    "ilL49": "Bow to me",
+    "svContinue": "Continue your journey",
+    "svLastServerShort": "Last server",
+    "svAvailable": "Available servers",
+    "svSelected": "{nome} selected",
+    "svNoneSelected": "Choose a server",
+    "svEnterServer": "Enter server",
+    "svConnecting": "Connecting…"
   },
   "Sports": {
     "eyebrow": "Sports",

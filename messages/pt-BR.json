@@ -17616,7 +17616,14 @@
     "ilL46": "Drene as estátuas (acorde quem dorme, agora)",
     "ilL47": "Acordei no gelo da Cápsula Três",
     "ilL48": "Agora estou arrastando o seu céu de joelhos ao chão",
-    "ilL49": "Curvem-se a mim"
+    "ilL49": "Curvem-se a mim",
+    "svContinue": "Continue sua jornada",
+    "svLastServerShort": "Último servidor",
+    "svAvailable": "Servidores disponíveis",
+    "svSelected": "{nome} selecionado",
+    "svNoneSelected": "Escolha um servidor",
+    "svEnterServer": "Entrar no servidor",
+    "svConnecting": "Conectando…"
   },
   "Sports": {
     "eyebrow": "Esportes",

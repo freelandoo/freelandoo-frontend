@@ -18182,7 +18182,14 @@
     "ilL46": "Drena las estatuas (despierta al durmiente ya)",
     "ilL47": "Desperté en el hielo de la Cápsula Tres",
     "ilL48": "Ahora arrastro tu cielo hasta ponerlo de rodillas",
-    "ilL49": "Inclínense ante mí"
+    "ilL49": "Inclínense ante mí",
+    "svContinue": "Continúa tu viaje",
+    "svLastServerShort": "Último servidor",
+    "svAvailable": "Servidores disponibles",
+    "svSelected": "{nome} seleccionado",
+    "svNoneSelected": "Elige un servidor",
+    "svEnterServer": "Entrar al servidor",
+    "svConnecting": "Conectando…"
   },
   "Sports": {
     "eyebrow": "Deportes",
