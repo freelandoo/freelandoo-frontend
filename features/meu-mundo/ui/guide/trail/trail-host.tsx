@@ -21,6 +21,8 @@ import { GuideCard } from "../guide-card"
 import { claimSpeech, useGuideStatus, useSpeaking } from "../guide-hooks"
 import { TourRunner } from "../tour"
 import { maybeQueueDemo } from "./demo"
+import { TRAIL_LESSONS } from "./lessons"
+import { installTrailLessons } from "./progress"
 import { finishLesson, takeNextLesson, useTrailState } from "./store"
 import type { T, TrailLesson, TrailStep } from "./types"
 import s from "./trail.module.css"
@@ -55,6 +57,8 @@ export function TrailHost({ body, ready, held }: { body: BodyId; ready: boolean;
   // ?mmtrail=demo: a lição de demonstração (prova no harness)
   useEffect(() => {
     maybeQueueDemo()
+    // G5: as lições da tabela (disparos e progresso no servidor)
+    installTrailLessons(TRAIL_LESSONS)
   }, [])
 
   // começa a próxima da fila com a cena livre (espera assentar um instante)

@@ -55,6 +55,13 @@ export function celebrate(r: Receipt | null | undefined) {
   if (seen.has(r.eventId)) return
   seen.add(r.eventId)
   persist()
+  for (const tap of taps) {
+    try {
+      tap(r)
+    } catch {
+      /* quem espia não derruba a celebração */
+    }
+  }
   queue.push(r)
   flush()
 }
@@ -63,6 +70,13 @@ export function celebrate(r: Receipt | null | undefined) {
 export function hold(on: boolean) {
   held = Math.max(0, held + (on ? 1 : -1))
   flush()
+}
+
+/** G5 (18/12): espia cada recibo novo (sem consumir a fila) — a lição da 1ª vez de cada família. */
+const taps = new Set<Listener>()
+export function tapReceipts(l: Listener): () => void {
+  taps.add(l)
+  return () => taps.delete(l)
 }
 
 export function onCelebrate(l: Listener): () => void {

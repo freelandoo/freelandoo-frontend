@@ -51,6 +51,8 @@ import { QuestTracker } from "./quest/quest-ui"
 import { TourHost, gtx } from "./guide/tour"
 import { LessonHost } from "./guide/lesson-host"
 import { TrailHost } from "./guide/trail/trail-host"
+import { TRAIL_TRAIN_FIGHT } from "./guide/trail/lessons"
+import { hitSignal } from "./guide/trail/progress"
 import { useSpeaking } from "./guide/guide-hooks"
 import { GUIDE_TOUR, setGuideFridge, setGuideUser } from "../guide"
 import { CharHud, type HudVitals } from "./hud/char-hud"
@@ -152,6 +154,10 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
   const [needs, setNeeds] = useState<LifeNeed[]>(() => initial.life?.character.needs ?? [])
   const [needsTick, setNeedsTick] = useState(0)
   const [asleep, setAsleep] = useState(() => initial.life?.character.activity.kind === "sleeping")
+  // G5: deitou e dormiu (a sala confirmou) → o passo "fazer" da lição de dormir
+  useEffect(() => {
+    if (asleep) hitSignal("sleep")
+  }, [asleep])
   const [avatar, setAvatar] = useState<BodyId>(() => initial.life?.avatar ?? initial.me.body)
   // HUD do personagem (mm3d-60d): saúde/energia/estresse do login e de cada "life" da sala
   const [vitals, setVitals] = useState<HudVitals | null>(() => {
@@ -235,6 +241,12 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
   const [tutorialFight, setTutorialFight] = useState(false)
   // (2026-11-08: o Hall das Lâminas saiu da gaveta — virou o Hall da Fama da própria Arena)
   const fightUp = tutorialFight
+  // G5: a lição da arma (nível 4) pede a luta de treino
+  useEffect(() => {
+    const on = () => setTutorialFight(true)
+    window.addEventListener(TRAIL_TRAIN_FIGHT, on)
+    return () => window.removeEventListener(TRAIL_TRAIN_FIGHT, on)
+  }, [])
   const [questTick, setQuestTick] = useState(0)
   const bumpQuest = useCallback(() => setQuestTick((n) => n + 1), [])
   // lore v2 F4: a conversa com um NPC fechou (talk:<npc> pode ter cumprido o passo)

@@ -143,6 +143,27 @@ export async function fetchSession(token: string): Promise<(MultiplayerSession &
 // ═══ mm3d-09: casa e visitas ════════════════════════════════════════════════
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string; code?: string; server?: unknown }
 
+/** G5 (18/12): quem escuta as respostas da API do jogo (as lições travadas: "o servidor confirmou"). */
+export interface ApiTapEvent {
+  method: "GET" | "POST"
+  path: string
+  body: unknown
+  ok: boolean
+  data: unknown
+  token: string
+}
+let apiTap: ((e: ApiTapEvent) => void) | null = null
+export function setApiTap(fn: ((e: ApiTapEvent) => void) | null) {
+  apiTap = fn
+}
+function tapApi(e: ApiTapEvent) {
+  try {
+    apiTap?.(e)
+  } catch {
+    /* quem escuta nunca derruba a chamada */
+  }
+}
+
 async function call<T>(token: string, method: "GET" | "POST", path: string, body?: unknown): Promise<ApiResult<T>> {
   let res: Response
   try {
@@ -156,10 +177,13 @@ async function call<T>(token: string, method: "GET" | "POST", path: string, body
     return { ok: false, status: 0, error: "network" }
   }
   const data = (await res.json().catch(() => null)) as (T & { error?: string; code?: string }) | null
-  if (!res.ok || !data)
+  if (!res.ok || !data) {
+    tapApi({ method, path, body, ok: false, data, token })
     return { ok: false, status: res.status, error: serverErrorText(data?.error || `http ${res.status}`), code: data?.code, server: (data as { server?: unknown } | null)?.server }
+  }
   // 01/12 (guia): a geladeira que volta nas respostas da vida diz se já tem comida em casa
   if (path.startsWith("/life")) setGuideFridge((data as { fridge?: Record<string, number> }).fridge)
+  tapApi({ method, path, body, ok: true, data, token })
   return { ok: true, data }
 }
 
@@ -955,6 +979,14 @@ export interface QuestState {
   clan: "raposa" | "vampiro" | null
 }
 export const getQuest = (token: string) => call<QuestState>(token, "GET", "/quest")
+/** G2/G5: progresso das lições travadas no servidor e as famílias de drop que a conta já recebeu. */
+export type LessonMark = "seen" | "done"
+export interface LessonsState {
+  lessons: Record<string, LessonMark>
+  families: string[]
+}
+export const getLessons = (token: string) => call<LessonsState>(token, "GET", "/lessons")
+export const markLesson = (token: string, lesson: string, state: LessonMark) => call<LessonsState>(token, "POST", "/lessons", { lesson, state })
 export const advanceQuest = (token: string, action: "ack" | "visit_armory" = "ack") =>
   call<QuestState & { receipt?: Receipt; replay?: boolean }>(token, "POST", "/quest/advance", { action })
 /**

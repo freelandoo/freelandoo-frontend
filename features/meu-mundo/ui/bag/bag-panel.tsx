@@ -207,6 +207,7 @@ export default function BagPanel({
             return (
               <button
                 key={id}
+                data-tour={`bag-tab-${id}`}
                 type="button"
                 role="tab"
                 aria-selected={on}
@@ -252,6 +253,7 @@ export default function BagPanel({
                         <button
                           key={id}
                           type="button"
+                          data-tour={`bag-frag-${id}`}
                           aria-pressed={on}
                           onClick={() => {
                             setFragKind(id)
@@ -284,7 +286,7 @@ export default function BagPanel({
                         </li>
                       )
                     return (
-                      <li key={c.key}>
+                      <li key={c.key} data-tour={i === 0 ? "bag-cell-first" : undefined}>
                         <CellButton
                           cell={c}
                           active={pick === c.key}

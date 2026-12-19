@@ -3,3 +3,5 @@ export { registerLesson, queueLesson, dropLesson, emitTrailSignal, waitTrailSign
 export type { TrailLesson, TrailStep } from "./types"
 export { TrailHost, TRAIL_STUCK_MS } from "./trail-host"
 export { CORRIDOR_W, corridorLocked, currentGuidePath } from "../../../engine/guide-corridor"
+export { TRAIL_LESSONS, TRAIL_TRAIN_FIGHT } from "./lessons"
+export { hitSignal, installTrailLessons, FAMILY_LESSON, LEVEL_LESSON } from "./progress"
