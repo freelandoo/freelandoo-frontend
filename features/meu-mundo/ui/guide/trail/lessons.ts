@@ -198,6 +198,7 @@ const ARMORY: TrailLesson = {
   build: (t) => {
     const t0 = now()
     const bought = () => signalSince("buy", t0)
+    let goneSince = 0
     return [
       {
         kind: "card",
@@ -221,6 +222,12 @@ const ARMORY: TrailLesson = {
         waitFor: (sg) =>
           Promise.race([
             waitAny(["buy", "fail:buy"], t0, sg),
+            // fechou o balcão (ou saiu do prédio) sem comprar: não prende, a lição segue
+            waitUntil(() => {
+              if (document.querySelector(`${tour("card-active")},${tour("shop-buy")},${tour("shop-confirm")}`)) goneSince = 0
+              else if (!goneSince) goneSince = now()
+              return !!goneSince && now() - goneSince > 2500
+            }, sg),
             // sem moeda para nenhuma peça: segue
             new Promise<void>((resolve) => {
               const done = doneOrBlocked([], t0, tour("shop-buy"))
