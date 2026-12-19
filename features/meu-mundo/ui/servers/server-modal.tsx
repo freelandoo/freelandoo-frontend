@@ -10,7 +10,7 @@
 // Artes: public/meu-mundo/servidores/*.webp (trocar só o arquivo). Ícone de cada servidor em SVG.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { ArrowRight, Check, ChevronDown, History, Loader2, RefreshCw, Repeat, Sparkle, Users, X } from "lucide-react"
+import { ArrowRight, Check, ChevronDown, Gamepad2, History, Loader2, RefreshCw, Repeat, Sparkle, Users, X } from "lucide-react"
 import { Cormorant_Garamond } from "next/font/google"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import type { GameServerInfo, ServerList, ServerSituation } from "../../servers"
@@ -37,6 +37,8 @@ export interface ServerModalProps {
   onPick: (s: GameServerInfo) => void
   onClose: () => void
   onRefresh: () => void
+  /** Arcade (18/12): minijogos com amigos, fora do RPG. Sem isto, o card não aparece. */
+  onArcade?: () => void
 }
 
 function when(iso: string | null): string {
@@ -46,7 +48,7 @@ function when(iso: string | null): string {
   return d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" })
 }
 
-export function ServerModal({ list, currentId, error, busyId, title, onPick, onClose, onRefresh }: ServerModalProps) {
+export function ServerModal({ list, currentId, error, busyId, title, onPick, onClose, onRefresh, onArcade }: ServerModalProps) {
   const t = useTranslations("MeuMundo")
   const [swapFor, setSwapFor] = useState<GameServerInfo | null>(null)
   const [histOpen, setHistOpen] = useState(false)
@@ -182,6 +184,22 @@ export function ServerModal({ list, currentId, error, busyId, title, onPick, onC
                 </span>
                 <span className={st.journeyLabel}>{hereIsTab ? t("svYouAreIn", "Você está em") : t("svLastServerShort", "Último servidor")}</span>
               </span>
+            </button>
+          )}
+
+          {/* ── Arcade (18/12): minijogos com amigos, sem o RPG ── */}
+          {onArcade && (
+            <button type="button" className={st.journey} data-arcade="" onClick={onArcade}>
+              <span className={st.journeyArt} style={{ backgroundImage: "url(/meu-mundo/paint/mapas-v2/cidade.webp)" }} aria-hidden />
+              <span className={st.journeyText}>
+                <span className={`${serif.className} ${st.journeyKicker}`}>{t("arcKicker", "Só os minijogos")}</span>
+                <span className={st.journeyRow}>
+                  <Gamepad2 aria-hidden className={st.sectionStar} />
+                  <span className={`${serif.className} ${st.journeyName}`}>{t("arcTitle", "Arcade")}</span>
+                </span>
+                <span className={st.journeyLabel}>{t("arcCardHint", "Vampiro ou Raposa, um minijogo e uma sala para chamar alguém. Sem RPG, sem progresso.")}</span>
+              </span>
+              <ArrowRight aria-hidden className={st.goArrow} style={{ alignSelf: "center", marginRight: 12 }} />
             </button>
           )}
 

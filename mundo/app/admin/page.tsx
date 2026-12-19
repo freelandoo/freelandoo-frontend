@@ -39,12 +39,18 @@ import {
 } from "@/features/meu-mundo/servers"
 import { ServerModal } from "@/features/meu-mundo/ui/servers/server-modal"
 import { IntroFilm, introPending } from "@/features/meu-mundo/ui/opening/intro-film"
+import { takeArcadeParam, type ArcadeInvite } from "@/features/meu-mundo/arcade"
 
 // apresentação 13: o mesmo import que a tela de título dispara para baixar o motor por trás
 const loadShell = () => import("@/features/meu-mundo/ui/meu-mundo-shell")
 const MeuMundoShell = dynamic(loadShell, {
   ssr: false,
   loading: () => <Loading />,
+})
+// Arcade (18/12): minijogos com amigos, fora do RPG (os views dos minijogos trazem o Babylon só ao jogar).
+const ArcadeScreen = dynamic(() => import("@/features/meu-mundo/ui/arcade/arcade-screen"), {
+  ssr: false,
+  loading: () => <Splash />,
 })
 // mm3d-58: escolha da classe, antes do jogo (sem Babylon).
 const ClanChoice = dynamic(() => import("@/features/meu-mundo/ui/clan/clan-choice"), {
@@ -127,6 +133,26 @@ export default function MeuMundoAdminPage() {
   // 18/12: a intro grande (com a letra da música) passa só para quem joga pela 1ª vez (sem personagem),
   // depois do servidor e logo antes da escolha do personagem; uma vez no aparelho
   const [introOk, setIntroOk] = useState(false)
+  // Arcade (18/12): aberto pelo card do modal de servidores ou pelo link `?arcade=` (null = fechado)
+  const [arcade, setArcade] = useState<{ invite: ArcadeInvite | null } | null>(null)
+  const [arcadeSrv, setArcadeSrv] = useState<{ id: string; nome: string } | null>(null)
+  useEffect(() => {
+    const inv = takeArcadeParam()
+    if (inv) setArcade({ invite: inv })
+  }, [])
+  // o Arcade fala com um servidor do jogo: o do convite, o desta aba, o recomendado ou o primeiro
+  useEffect(() => {
+    if (!arcade || !servers) return
+    const cur = getGameServer()
+    const list = servers.servers
+    const pick =
+      list.find((s) => s.id === arcade.invite?.serverId) ??
+      (cur ? list.find((s) => s.id === cur.id) : undefined) ??
+      list.find((s) => s.id === servers.recomendado) ??
+      list[0]
+    if (pick) setGameServer(toRef(pick))
+    setArcadeSrv(pick ? { id: pick.id, nome: pick.nome || pick.id } : null)
+  }, [arcade, servers])
   /** Escolheu o servidor (ou trocou): ao ficar pronto, entra sem passar pela tela de início. */
   const autoEnter = useRef(false)
   const payload = phase.kind === "ready" || phase.kind === "nickname" ? phase.payload : null
@@ -354,8 +380,14 @@ export default function MeuMundoAdminPage() {
         onPick={pickServer}
         onClose={() => setPicking(false)}
         onRefresh={refreshList}
+        onArcade={() => {
+          setPicking(false)
+          setArcade({ invite: null })
+        }}
       />
     ) : null
+  if (arcade && phase.kind !== "forbidden")
+    return <ArcadeScreen invite={arcade.invite} serverId={arcadeSrv?.id ?? null} serverName={arcadeSrv?.nome ?? null} onClose={() => setArcade(null)} />
   if (!started && phase.kind !== "forbidden" && phase.kind !== "error")
     return (
       <StartScreen

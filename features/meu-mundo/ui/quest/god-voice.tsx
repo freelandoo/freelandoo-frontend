@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { getToken } from "@/lib/auth"
 import { getQuest } from "../../data"
+import { isArcadeMode } from "../../arcade-mode"
 import { speak, stopVoice } from "../../engine/audio/voice"
 import { BASTOR_NAME_KEY, BRUTE_NAME_KEY, ECO_NAME_KEY, GOLEM_ARMED, GOLEM_CLOSE, GOLEM_LINES, GOLEM_NAME_KEY, VOICE_MS, bastorLines, bruteLine, clawAfterWin, clawWritings, ecoLine, voiceKeyFor, voiceNameKey, voiceOpen, type FightQuest, type VoiceGod } from "../../god-voice"
 import { AE, chamfer } from "../kit/aether-tokens"
@@ -28,7 +29,7 @@ type Heard = { open: boolean; q: { chapter: number; locked: unknown } | null }
 let cache: { at: number; got: Heard } | null = null
 async function heard(): Promise<Heard> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.got
-  const tk = getToken()
+  const tk = isArcadeMode() ? null : getToken() // Arcade: nada de ler o RPG
   if (!tk) return { open: false, q: null }
   const r = await getQuest(tk)
   const got: Heard = r.ok ? { open: voiceOpen(r.data.quest), q: r.data.quest } : { open: false, q: null }
@@ -92,7 +93,7 @@ export function BastorVoice({ show }: { show: boolean }) {
     }
     if (spoke.current) return
     spoke.current = true
-    const tk = getToken()
+    const tk = isArcadeMode() ? null : getToken() // Arcade: nada de ler o RPG
     void (tk ? getQuest(tk) : Promise.resolve(null)).then((r) => {
       setI(0)
       setLines(bastorLines(r && r.ok ? r.data.quest : null))
@@ -142,7 +143,7 @@ export function GodVoice({ god, show }: { god: VoiceGod; show: boolean }) {
 
 /** O capítulo e a classe de quem luta (uma consulta por luta; falhou = ninguém fala). */
 async function fightQuest(): Promise<{ q: FightQuest | null; clan: "raposa" | "vampiro" | null }> {
-  const tk = getToken()
+  const tk = isArcadeMode() ? null : getToken() // Arcade: nada de ler o RPG
   const r = tk ? await getQuest(tk) : null
   return r && r.ok ? { q: r.data.quest, clan: r.data.clan } : { q: null, clan: null }
 }

@@ -226,6 +226,9 @@ export const postCorridaJoin = (token: string, ship?: string, track?: string) =>
 export const postNoturnoJoin = (token: string, ride: string, body: string, phase?: string) => call<NoturnoSession>(token, "POST", "/center/noturno", { ride, body, phase })
 /** Gincana em grupo (mm3d-47): espera até 1 minuto; o computador completa as 8 vagas. */
 export const postGincanaJoin = (token: string, body: string, phase?: string) => call<GincanaSession>(token, "POST", "/center/gincana", { body, phase })
+/** Arcade (18/12): lugar numa sala de minijogo pelo CÓDIGO, fora do RPG (sem centro, energia nem prêmio). */
+export const postArcadeJoin = (token: string, input: { game: string; code: string; body: string } & Record<string, string | undefined | null>) =>
+  call<{ multiplayer: MultiplayerSession; code: string; mode?: PaintSession["mode"] }>(token, "POST", "/arcade/join", input)
 export const getVisits = (token: string) => call<VisitState>(token, "GET", "/visits")
 export const getInviteCandidates = (token: string) =>
   call<{ candidates: { name: string; available: boolean; reason: string | null }[] }>(token, "GET", "/visits/candidates")

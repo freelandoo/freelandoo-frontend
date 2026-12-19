@@ -62,7 +62,7 @@ export function WaitingRoom({
         <div className="mt-2 flex items-end justify-between gap-3">
           <h2 className="text-[22px] font-black italic leading-tight">{title}</h2>
           <span className="text-[34px] font-black italic tabular-nums leading-none" style={{ color: accent }} aria-live="polite">
-            {left === null ? <Loader2 className="h-7 w-7 animate-spin" /> : `0:${String(left).padStart(2, "0")}`}
+            {left === null ? <Loader2 className="h-7 w-7 animate-spin" /> : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}
           </span>
         </div>
         {text && (

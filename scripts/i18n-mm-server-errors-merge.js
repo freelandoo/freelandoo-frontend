@@ -152,6 +152,11 @@ const ROWS = [
   ["Chegue perto da porta do jetpack", "Get close to the jetpack door", "Acércate a la puerta del jetpack"],
   ["O jetpack não abriu agora.", "The jetpack didn't open just now.", "El jetpack no abrió ahora."],
   ["Modo inválido", "Invalid mode", "Modo no válido"],
+  // Arcade (18/12): sala de minijogo por código, fora do RPG
+  ["Minijogo inválido", "Invalid minigame", "Minijuego no válido"],
+  ["Código da sala inválido", "Invalid room code", "Código de sala no válido"],
+  ["Personagem inválido", "Invalid character", "Personaje no válido"],
+  ["A sala do Arcade não abriu agora.", "The Arcade room didn't open right now.", "La sala del Arcade no abrió ahora."],
   ["Chegue perto da porta do Paint", "Get close to the Paint door", "Acércate a la puerta de Paint"],
   ["O Paint não abriu agora.", "Paint didn't open just now.", "Paint no abrió ahora."],
   ["Chegue perto da porta da corrida", "Get close to the race door", "Acércate a la puerta de la carrera"],
