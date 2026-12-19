@@ -3,7 +3,6 @@
  * desta pasta (mesmo cuidado da zona mundo/). */
 @import "../../app/globals.css";
 @source "../../app/(header-only)/politica";
-@source "../../features/simulador-3d";
 @source "../../components";
 @source "../../hooks";
 @source "../../lib";

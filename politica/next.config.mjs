@@ -1,6 +1,6 @@
 // Zona da Política: um app Next próprio, montado (e, depois da PF10, publicado) à parte do site principal.
 //
-// Por quê: a Política (portal + simulador 3D, ~21 mil linhas) pesa no build do principal. Mesmo molde
+// Por quê: a Política (hoje Brasil de Todos) pesa no build do principal. Mesmo molde
 // da zona mundo/, com UMA diferença de propósito: aqui não há `basePath`. As páginas desta zona
 // (só aqui desde a PF11; antes moravam em app/(header-only)/politica/*) usam <Link href="/politica/...">
 // e router.push("/politica/..."); com basePath "/politica" esses links virariam
@@ -10,7 +10,7 @@
 // Como continua parecendo um site só: o principal repassa `/politica`, `/politica/*` e
 // `/politica-static/*` para cá (rewrite beforeFiles em next.config.mjs da raiz, env POLITICA_ORIGIN).
 // Sem a env essas rotas dão 404 no principal (as páginas só existem aqui). Mesmo domínio: login
-// (localStorage), `/api/*`, `/_next/image` e os arquivos de public/ (simulador-3d, ícones) seguem
+// (localStorage), `/api/*`, `/_next/image` e os arquivos de public/ (ícones) seguem
 // saindo do principal.
 //
 // Código compartilhado: alias `@/` = raiz do repositório (tsconfig desta pasta) e os mesmos
@@ -38,7 +38,12 @@ const nextConfig = {
   },
   // Quem fora daqui entra em /politica sem nada depois (ou pela raiz da zona) cai no portal.
   async redirects() {
-    return [{ source: "/", destination: "/politica", permanent: false }]
+    return [
+      { source: "/", destination: "/politica", permanent: false },
+      // O simulador saiu do produto: link antigo cai na comunidade.
+      { source: "/politica/simulador", destination: "/politica", permanent: false },
+      { source: "/politica/simulador/:path*", destination: "/politica", permanent: false },
+    ]
   },
   experimental: {
     optimizePackageImports: ["framer-motion", "date-fns", "lucide-react"],

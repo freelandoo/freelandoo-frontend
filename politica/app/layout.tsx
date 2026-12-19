@@ -25,8 +25,17 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.freelandoo.com.br"),
   applicationName: "Freelandoo",
   title: {
-    default: "Política — Freelandoo",
+    default: "Brasil de Todos — Freelandoo",
     template: "%s | Freelandoo",
+  },
+  description: "Diferentes histórias. Um país em comum.",
+  openGraph: {
+    title: "Brasil de Todos — Freelandoo",
+    description: "Diferentes histórias. Um país em comum.",
+    url: "/politica",
+    siteName: "Freelandoo",
+    locale: "pt_BR",
+    type: "website",
   },
   icons: {
     icon: [

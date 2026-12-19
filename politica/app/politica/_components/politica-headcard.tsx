@@ -5,8 +5,7 @@
 // mordendo a borda com os pills escapando por trás, título ao lado).
 //
 // ⚠️ A PILHA TEM QUATRO LUGARES: 4 × 36 + 3 × 6 = 162px contra a foto de
-// 192px (216 no md). Status da Cidade, Municípios, Ranking, Simulador. Um
-// QUINTO não cabe — refazer a conta antes.
+// 192px (216 no md). Três em uso: Minha Cidade, Municípios, Ranking.
 //
 // ⚠️ O STATUS DA CIDADE É VERDE E VEM PRIMEIRO (pedido: "pill pequeno e
 // verde"). O verde é o do pill, não o da cidade: a cor da cidade só aparece
@@ -16,20 +15,19 @@
 // plataforma (a lista de `platform-avatar` é fechada em finance/games).
 
 import Link from "next/link"
-import { ArrowLeft, Gamepad, Landmark, MapPinned, Search, Trophy } from "lucide-react"
+import { ArrowLeft, Landmark, MapPinned, Search, Trophy } from "lucide-react"
 import { useMemo, type ReactNode } from "react"
 import type { PerfilCompleto } from "@/lib/types/account"
 import { PillStack, type PillSpec } from "@/components/profile/headcard-pills"
 import { useTranslations } from "@/components/i18n/I18nProvider"
-import { GOLD, STATUS_GREEN, STEEL, STEEL_GLOW, initialsOf } from "./politica-ui"
+import { STATUS_GREEN, STEEL, STEEL_GLOW, initialsOf } from "./politica-ui"
 
-export type PoliticaPillKey = "cidade" | "municipios" | "ranking" | "simulador"
+export type PoliticaPillKey = "cidade" | "municipios" | "ranking"
 
 export const POLITICA_ROUTES: Record<PoliticaPillKey, string> = {
   cidade: "/politica/cidade",
   municipios: "/politica/municipios",
   ranking: "/politica/ranking",
-  simulador: "/politica/simulador",
 }
 
 export function PoliticaHeadcard({
@@ -52,7 +50,7 @@ export function PoliticaHeadcard({
       {
         key: "cidade",
         icon: MapPinned,
-        label: tr("pillCidade", "Status da Cidade"),
+        label: tr("pillCidade", "Minha Cidade"),
         ariaLabel: tr("pillCidadeAria", "O status da sua cidade: indicadores públicos em verde, amarelo e vermelho"),
         bg: STATUS_GREEN,
         bgHover: "#0F5F2E",
@@ -78,17 +76,6 @@ export function PoliticaHeadcard({
         bgHover: "#5F220E",
         href: POLITICA_ROUTES.ranking,
         active: active === "ranking",
-      },
-      {
-        key: "simulador",
-        icon: Gamepad,
-        label: tr("pillSimulador", "Simulador"),
-        ariaLabel: tr("pillSimuladorAria", "Simulador de Governo: governe uma cópia da sua cidade"),
-        bg: GOLD,
-        bgHover: "#D9A200",
-        fg: "#0B0B0D",
-        href: POLITICA_ROUTES.simulador,
-        active: active === "simulador",
       },
     ],
     [active, tr]
@@ -143,10 +130,10 @@ export function PoliticaHeadcard({
               style={{ background: "linear-gradient(180deg, transparent 40%, #0A1018cc 100%)" }}
             />
             <span className="absolute left-4 top-4 z-20 -rotate-2 border-2 border-[#0B0B0D] bg-[#F2B705] px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#0B0B0D]">
-              {tr("platformTitle", "Política")}
+              {tr("platformTitle", "Brasil de Todos")}
             </span>
             <span className="absolute right-4 top-4 z-20 flex h-14 min-w-14 flex-col items-center justify-center border-2 border-[#0B0B0D] bg-[#111A26] px-2">
-              <span className="text-[8px] font-bold uppercase text-[#9AA6B5]">{tr("platformLabel", "Plataforma")}</span>
+              <span className="text-[8px] font-bold uppercase text-[#9AA6B5]">{tr("platformLabel", "Comunidade")}</span>
               <Landmark className="h-6 w-6" style={{ color: STEEL_GLOW }} />
             </span>
           </div>

@@ -80,11 +80,6 @@ const ShortsViewer = dynamic(
   () => import("@/components/portfolio/shorts-viewer").then((m) => m.ShortsViewer),
   { ssr: false }
 )
-// Simulador de Governo (flag global `politics_sim_3d`): seção da carreira, baixada à parte
-const CareerProfileSection = dynamic(
-  () => import("@/features/simulador-3d/ui/CareerProfileSection").then((m) => m.CareerProfileSection),
-  { ssr: false },
-)
 const ExperiencesProfileSection = dynamic(
   () => import("@/features/eventos/ui/experiences-showcase").then((m) => m.ExperiencesProfileSection),
   { ssr: false }
@@ -277,7 +272,6 @@ export default function FreelancerProfileView({
   // senão quem não comprou "Loja" não conseguiria nem VER a loja do vendedor.
   // Hooks chamados incondicionalmente (rules-of-hooks).
   const storeFlagOn = useFeature("store")
-  const sim3dFlagOn = useFeatureStrict("politics_sim_3d")
   const eventosFlagOn = useFeatureStrict("eventos")
   const storePrefOn = useUserFeature("store")
   const servicesFlagOn = useFeature("services")
@@ -1002,9 +996,6 @@ export default function FreelancerProfileView({
             <ClassificacaoBadge username={profile.username} />
           </div>
         )}
-
-        {/* Simulador de Governo: carreira pública (só com a flag global; privada = nada) */}
-        {sim3dFlagOn && profile.username && <CareerProfileSection username={profile.username} />}
 
         {/* Eventos E5: vitrine "Experiências" (desligada por padrão; o back decide quem vê) */}
         {eventosFlagOn && profile.username && <ExperiencesProfileSection username={profile.username} />}

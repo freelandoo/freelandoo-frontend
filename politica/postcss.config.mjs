@@ -1,4 +1,4 @@
-// Tailwind procura as classes a partir da raiz do repositório: a Política mora em ../app/(header-only)/politica e ../features/simulador-3d.
+// Tailwind procura as classes a partir da raiz do repositório: as páginas usam components/, hooks/ e lib/, fora desta pasta.
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 

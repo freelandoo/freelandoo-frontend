@@ -51,14 +51,14 @@ export default function PoliticaCidadePage() {
 
   return (
     <PoliticaShell>
-      <PoliticaHeadcard perfil={perfil} title={tr("pillCidade", "Status da Cidade")} backHref="/politica" active="cidade" />
+      <PoliticaHeadcard perfil={perfil} title={tr("pillCidade", "Minha Cidade")} backHref="/politica" active="cidade" />
       <section className="mx-auto mt-8 w-full max-w-5xl space-y-4 px-3 md:px-10">
         {loading ? (
           <div className="h-40 animate-pulse border-2 border-[#F5F1E8]/10 bg-[#111A26]" />
         ) : !logged ? (
           <StateBox
             icon={<MapPinned className="h-6 w-6" />}
-            title={tr("needLogin", "Entre na sua conta para abrir a Política.")}
+            title={tr("needLogin", "Entre na sua conta para abrir o Brasil de Todos.")}
             desc={tr("cityLoginDescProfile", "A sua cidade é a que está no seu perfil.")}
             accent={STEEL}
             action={

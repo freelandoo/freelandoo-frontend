@@ -1,7 +1,7 @@
 "use client"
 
 // Perfil sem município (ou com um nome que não casou com o IBGE): a cidade da
-// Política é a do PERFIL, então a saída é sempre o Editar perfil.
+// comunidade é a do PERFIL, então a saída é sempre o Editar perfil.
 
 import Link from "next/link"
 import { MapPinned } from "lucide-react"
@@ -26,7 +26,7 @@ export function NoCityBox({ state }: { state: ResidenceState | null }) {
       }
       desc={tr(
         "needsCityProfileDesc",
-        "A sua cidade na Política é a do seu perfil. Escolha o Estado e o Município em Editar perfil."
+        "A sua cidade no Brasil de Todos é a do seu perfil. Escolha o Estado e o Município em Editar perfil."
       )}
       accent={STEEL}
       action={

@@ -81,8 +81,8 @@ export const QUICK_ENTRIES: Record<QuickKey, QuickEntry> = {
   city: { key: "city", icon: MapPin, labelKey: "myCity", fallback: "Minha cidade", bg: "#2982CC", bgHover: "#1F6DB0", fg: CREAM },
   // O verde-petróleo do painel parental.
   children: { key: "children", icon: Baby, labelKey: "myChildren", fallback: "Meus filhos", bg: "#0E6B72", bgHover: "#0B5359", fg: CREAM },
-  // Azul-aço da plataforma Política (`politica-ui.ts`): cor de nenhum partido.
-  politica: { key: "politica", icon: Landmark, labelKey: "qpPolitica", fallback: "Política", bg: "#1E3A5F", bgHover: "#16304F", fg: CREAM },
+  // Azul-aço do Brasil de Todos (`politica-ui.ts`): cor de nenhum partido.
+  politica: { key: "politica", icon: Landmark, labelKey: "qpPolitica", fallback: "Brasil de Todos", bg: "#1E3A5F", bgHover: "#16304F", fg: CREAM },
   // Rosa-vinho de ingresso: não colide com o rosa do Business nem com o vermelho do carro.
   eventos: { key: "eventos", icon: Ticket, labelKey: "qpEventos", fallback: "Eventos", bg: "#7E22CE", bgHover: "#6B21A8", fg: CREAM },
 }

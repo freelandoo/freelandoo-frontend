@@ -148,6 +148,9 @@ const nextConfig = {
     return [
       { source: "/fitness", destination: "/esportes", permanent: true },
       { source: "/fitness/:path*", destination: "/esportes/:path*", permanent: true },
+      // Endereço com o nome novo da comunidade; as páginas continuam em /politica (links antigos valem).
+      { source: "/brasil-de-todos", destination: "/politica", permanent: false },
+      { source: "/brasil-de-todos/:path*", destination: "/politica/:path*", permanent: false },
       // GS, Hidrovap e Excelência ganharam domínio próprio (2026-11-12): os projetos da Vercel
       // deixaram de ter basePath, então o caminho antigo só redireciona.
       { source: "/gs", destination: "https://gsrefrigeracao.tec.br", permanent: true },

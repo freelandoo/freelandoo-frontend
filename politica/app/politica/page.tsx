@@ -1,6 +1,6 @@
 "use client"
 
-// /politica — A PLATAFORMA POLÍTICA da Freelandoo (mig 474).
+// /politica — BRASIL DE TODOS, a comunidade nacional da Freelandoo (migs 474/787; nasceu Política).
 //
 // ⚠️ PLATAFORMA, NÃO COMUNIDADE (moldes do Games): linha única, ninguém entra,
 // ninguém é dono. Todo usuário logado lê e publica. O feed é o `feed-posts`
@@ -113,7 +113,7 @@ export default function PoliticaPage() {
   useEffect(() => {
     if (!getToken()) {
       setLoadingPlatform(false)
-      setError(tr("needLogin", "Entre na sua conta para abrir a Política."))
+      setError(tr("needLogin", "Entre na sua conta para abrir o Brasil de Todos."))
       return
     }
     let cancelled = false
@@ -195,7 +195,7 @@ export default function PoliticaPage() {
           ? tr("tabServicos", "Serviços")
           : tr("tabProdutos", "Produtos")
 
-  const publishText = tr("publishCta", "Publicar na Política")
+  const publishText = tr("publishCta", "Publicar no Brasil de Todos")
   const publishMenu = (variant?: "block" | "bar") => (
     <PublishMenuButton
       variant={variant}
@@ -211,14 +211,14 @@ export default function PoliticaPage() {
     <PoliticaShell>
       <PoliticaHeadcard
         perfil={perfil}
-        title={tr("platformTitle", "Política")}
+        title={tr("platformTitle", "Brasil de Todos")}
         backHref="/account"
         action={feedTab ? publishMenu() : null}
       />
 
       {/* As abas — a mesma grade do Esportes: colunas iguais que quebram em
           linhas, sem rolagem horizontal; o marcador é UM bloco que desliza. */}
-      <nav className="mx-auto mt-6 w-full max-w-5xl px-3 md:px-10" aria-label={tr("tabsAria", "Seções da Política")}>
+      <nav className="mx-auto mt-6 w-full max-w-5xl px-3 md:px-10" aria-label={tr("tabsAria", "Seções do Brasil de Todos")}>
         <div
           className="grid grid-cols-[repeat(auto-fit,minmax(104px,1fr))] border-2 border-[#0B0B0D]"
           style={{ boxShadow: "3px 3px 0 0 #0B0B0D" }}
@@ -302,7 +302,7 @@ export default function PoliticaPage() {
                   className="border-2 border-[#0B0B0D] px-3 py-2 text-[10px] font-extrabold uppercase tracking-[0.14em]"
                   style={{ background: GOLD, color: "#0B0B0D", boxShadow: "3px 3px 0 0 #0B0B0D" }}
                 >
-                  {tr("pillCidade", "Status da Cidade")}
+                  {tr("pillCidade", "Minha Cidade")}
                 </Link>
                 <Link
                   href={EDIT_PROFILE_HREF}
@@ -379,7 +379,7 @@ export default function PoliticaPage() {
           open
           mode={composerKind}
           communityId={platform.id_profile}
-          communityName={platform.display_name || tr("platformTitle", "Política")}
+          communityName={platform.display_name || tr("platformTitle", "Brasil de Todos")}
           onClose={() => setComposerOpen(false)}
           onPosted={() => {
             setComposerOpen(false)
