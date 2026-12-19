@@ -116,6 +116,7 @@ export default function LabPanel({ t, mode, onMode, onClose }: LabPanelProps) {
   return (
     <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/60 p-3" onClick={onClose}>
       <div
+        data-tour="lab-panel"
         className={`${archivo.className} relative max-h-[92dvh] w-full max-w-[720px] overflow-y-auto p-4`}
         style={{ background: `linear-gradient(180deg, ${ICE.panel}, ${ICE.deep})`, border: `1px solid ${ICE.line}`, borderRadius: MM.radius.card, boxShadow: `0 0 28px rgba(115,224,255,.18)` }}
         onClick={(e) => e.stopPropagation()}
@@ -139,19 +140,19 @@ export default function LabPanel({ t, mode, onMode, onClose }: LabPanelProps) {
               “{t(line[0], line[1])}”
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <EvoButton size="sm" icon={<Snowflake className="h-4 w-4" />} onClick={() => onMode("cryo")}>
+              <EvoButton size="sm" data-tour="lab-cryo" icon={<Snowflake className="h-4 w-4" />} onClick={() => onMode("cryo")}>
                 {t("pvFreezer", "Freezer")}
               </EvoButton>
-              <EvoButton size="sm" variant="ghost" icon={<FlaskConical className="h-4 w-4" />} onClick={() => onMode("mix")}>
+              <EvoButton size="sm" variant="ghost" data-tour="lab-mix" icon={<FlaskConical className="h-4 w-4" />} onClick={() => onMode("mix")}>
                 {t("pvMix", "Misturar personagens")}
               </EvoButton>
-              <EvoButton size="sm" variant="ghost" icon={<Sparkles className="h-4 w-4" />} onClick={() => onMode("summon")}>
+              <EvoButton size="sm" variant="ghost" data-tour="lab-summon" icon={<Sparkles className="h-4 w-4" />} onClick={() => onMode("summon")}>
                 {t("pvSummon", "Usar fragmentos")}
               </EvoButton>
-              <EvoButton size="sm" variant="ghost" icon={<Gem className="h-4 w-4" />} onClick={() => onMode("fragments")}>
+              <EvoButton size="sm" variant="ghost" data-tour="lab-fragments" icon={<Gem className="h-4 w-4" />} onClick={() => onMode("fragments")}>
                 {t("pvFragments", "Loja de fragmentos")}
               </EvoButton>
-              <EvoButton size="sm" variant="ghost" icon={<Store className="h-4 w-4" />} onClick={() => onMode("market")}>
+              <EvoButton size="sm" variant="ghost" data-tour="lab-market" icon={<Store className="h-4 w-4" />} onClick={() => onMode("market")}>
                 {t("mktTitle", "Mercado de personagens")}
               </EvoButton>
             </div>
@@ -204,7 +205,7 @@ export default function LabPanel({ t, mode, onMode, onClose }: LabPanelProps) {
                         </div>
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {ready ? (
-                            <EvoButton size="sm" variant="gold" icon={<Sparkles className="h-4 w-4" />} onClick={() => onMode("summon")}>
+                            <EvoButton size="sm" variant="gold" data-tour="lab-frag-summon" icon={<Sparkles className="h-4 w-4" />} onClick={() => onMode("summon")}>
                               {t("pvSummon", "Usar fragmentos")}
                             </EvoButton>
                           ) : (

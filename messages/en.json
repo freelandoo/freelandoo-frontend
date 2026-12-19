@@ -18250,7 +18250,10 @@
     "trDemoWalk": "Follow the glowing path to your house. You can only walk on it!",
     "trDemoTap": "Now open the menu: tap where the little arrow points.",
     "trDemoLearnedTitle": "Follow the arrow",
-    "trDemoLearned": "Now you know: when the arrow shows up, the glowing path takes you where you need to go."
+    "trDemoLearned": "Now you know: when the arrow shows up, the glowing path takes you where you need to go.",
+    "item_carne_seca": "Jerky",
+    "item_sangue_velho": "Stale blood",
+    "item_migalhas_banquete": "Banquet crumbs"
   },
   "Sports": {
     "eyebrow": "Sports",

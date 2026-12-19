@@ -17664,7 +17664,10 @@
     "trDemoWalk": "Siga o caminho que brilha até a sua casa. Só dá para andar nele!",
     "trDemoTap": "Agora abra o menu: toque onde a setinha aponta.",
     "trDemoLearnedTitle": "Seguir a seta",
-    "trDemoLearned": "Agora você sabe: quando a seta aparece, o caminho que brilha leva aonde você precisa ir."
+    "trDemoLearned": "Agora você sabe: quando a seta aparece, o caminho que brilha leva aonde você precisa ir.",
+    "item_carne_seca": "Carne seca",
+    "item_sangue_velho": "Sangue velho",
+    "item_migalhas_banquete": "Migalhas do banquete"
   },
   "Sports": {
     "eyebrow": "Esportes",

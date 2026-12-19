@@ -22,7 +22,7 @@ export function ExchangePanel({ catalog, bag, t, act, busy }: { catalog: GearCat
   const label = (id: string) => (byId.has(id) ? nameOf(byId.get(id) as GearItem, t) : id)
   return (
     <div className="grid gap-3">
-      <AetherTabs<string> label={t("exchangeTitle", "Loja de troca")} value={current} onChange={setToken}
+      <AetherTabs<string> label={t("exchangeTitle", "Loja de troca")} value={current} onChange={setToken} tour="exchange-token"
         tabs={tokens.map((id) => ({ id, label: label(id) }))} />
       <p className="text-[13px] font-bold" style={{ color: AE.goldSoft }}>{t("exchangeBalance", "Você tem {n} fichas").replace("{n}", String(have))}</p>
       <p className="text-[12px]" style={{ color: AE.muted }}>{t("exchangeHint", "Ficha por partida: minutos ativos ÷ 2, mais 1 se venceu.")}</p>
@@ -36,7 +36,7 @@ export function ExchangePanel({ catalog, bag, t, act, busy }: { catalog: GearCat
                   <span key={id} style={{ color: byId.has(id) ? RANK[rankOf(byId.get(id) as GearItem)].color : AE.text }}>{n}× {label(id)} </span>
                 ))}
               </span>
-              <AetherButton disabled={busy || !can} onClick={() => void act("exchange-" + o.id, (tk, key) => exchangeGear(tk, o.id, 1, key), t("exchangeDone", "Troca feita."))}>
+              <AetherButton tour="exchange-go" disabled={busy || !can} onClick={() => void act("exchange-" + o.id, (tk, key) => exchangeGear(tk, o.id, 1, key), t("exchangeDone", "Troca feita."))}>
                 {can ? t("exchangeGo", "Trocar · {n} fichas").replace("{n}", String(o.cost)) : t("exchangeShort", "Faltam fichas ({n})").replace("{n}", String(o.cost))}
               </AetherButton>
             </li>

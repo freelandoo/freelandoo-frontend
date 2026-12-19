@@ -830,7 +830,7 @@ function SummonPanel({ t, data, busy, onSummon, onClose }: { t: Tr; data: Charac
                 {t("labFragHave", "{have}/{need} fragmentos").replace("{have}", String(Math.min(o.have, 9999))).replace("{need}", String(o.need))}
               </div>
               <div className="mt-1.5">
-                <EvoButton size="sm" variant={ready ? "gold" : "ghost"} icon={<Sparkles className="h-4 w-4" />} disabled={busy || !ready} onClick={() => onSummon(o)}>
+                <EvoButton size="sm" data-tour="lab-awaken" variant={ready ? "gold" : "ghost"} icon={<Sparkles className="h-4 w-4" />} disabled={busy || !ready} onClick={() => onSummon(o)}>
                   {t("crySummonGo", "Despertar")}
                 </EvoButton>
               </div>

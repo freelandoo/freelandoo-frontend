@@ -142,7 +142,8 @@ export function AetherCarousel({
 }
 
 /** Abas do kit (categorias): botões retos, a ativa em dourado. Rolagem horizontal própria, fora do carrossel. */
-export function AetherTabs<T extends string>({ tabs, value, onChange, label }: { tabs: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {
+/** G4: `tour` = prefixo das âncoras do guia (cada aba ganha `data-tour="<tour>-<id>"`). */
+export function AetherTabs<T extends string>({ tabs, value, onChange, label, tour }: { tabs: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; tour?: string }) {
   return (
     <div role="tablist" aria-label={label} className="mb-3 flex gap-1.5 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
       {tabs.map((tb) => {
@@ -153,6 +154,7 @@ export function AetherTabs<T extends string>({ tabs, value, onChange, label }: {
             type="button"
             role="tab"
             aria-selected={on}
+            data-tour={tour ? `${tour}-${tb.id}` : undefined}
             onClick={() => onChange(tb.id)}
             className={`${teko.className} min-h-11 shrink-0 px-4 text-[18px] font-semibold uppercase tracking-wide outline-none focus-visible:ring-2`}
             style={{ background: on ? AE.goldPlate : AE.steel, color: on ? AE.ink : AE.muted, clipPath: chamfer(AE.cut.chip) }}

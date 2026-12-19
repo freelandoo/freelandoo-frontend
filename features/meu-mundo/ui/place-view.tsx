@@ -97,6 +97,8 @@ export const placeUseOf = (s: PlaceState): PlaceUse | null => (s.kind === "spot"
 
 export interface PlaceViewProps {
   interior: InteriorDef
+  /** G4: id do prédio do centro (a seta da lição acha o ponto de uso). */
+  placeId?: string
   body: BodyId
   /** Cores do personagem (mm3d-36). */
   look?: string
@@ -129,7 +131,7 @@ export interface PlaceViewProps {
   onOpenStatus?: () => void
 }
 
-export function PlaceView({ interior, body, look = "", mode, bed, placeName, onExit, onUse, extra, onState, pose = null, poseAt = null, blocked = false, hideUse = false, discharged, onOpenStatus }: PlaceViewProps) {
+export function PlaceView({ interior, placeId, body, look = "", mode, bed, placeName, onExit, onUse, extra, onState, pose = null, poseAt = null, blocked = false, hideUse = false, discharged, onOpenStatus }: PlaceViewProps) {
   const t = useTranslations("MeuMundo")
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const gameRef = useRef<PlaceGameHandle | null>(null)
@@ -185,6 +187,7 @@ export function PlaceView({ interior, body, look = "", mode, bed, placeName, onE
       handle = createPlaceGame({
         canvas,
         interior,
+        placeId,
         body,
         look,
         mode: sceneMode,
@@ -212,7 +215,7 @@ export function PlaceView({ interior, body, look = "", mode, bed, placeName, onE
       handle?.dispose()
       gameRef.current = null
     }
-  }, [interior, body, look, sceneMode, bed, attempt])
+  }, [interior, placeId, body, look, sceneMode, bed, attempt])
 
   useEffect(() => {
     gameRef.current?.setPose(pose, poseAt ?? undefined)

@@ -50,6 +50,9 @@ import { ResolutionGovernor, resolveQuality } from "./quality"
 import { createFootsteps, interiorFloor, interiorSound, sceneSound } from "./audio"
 import type { BodyId, InteriorBed, InteriorDef, InteriorNpc, InteriorSeat, InteriorSpot, Interactable, PlaceUse } from "../types"
 import { releaseEngine, tuneEngine } from "./gpu-life"
+import { GuidePath } from "./guide-path"
+import { corridorIntent } from "./guide-corridor"
+import { clearGuideStatus, getGuide, reportGuide, type GuideSpec } from "./guide-target"
 
 export type PlaceMode = "visit" | "patient" | "prisoner"
 /** Nome antigo (mm3d-26). */
@@ -65,6 +68,8 @@ export type PlaceState =
 export interface PlaceGameOptions {
   canvas: HTMLCanvasElement
   interior: InteriorDef
+  /** G4: id do prédio do centro (forja, criolab…) — a seta da lição acha o ponto de uso daqui. */
+  placeId?: string
   body: BodyId
   /** Cores do personagem (mm3d-36). */
   look?: string
@@ -278,6 +283,30 @@ export function createPlaceGame(opts: PlaceGameOptions): PlaceGameHandle {
   const input = createInputState()
   const detachInput = attachInput(canvas, input)
 
+  // G4 (18/12): a seta e o corredor da lição DENTRO do prédio. Destino `use` deste prédio = o ponto de
+  // uso mais perto (balcão, bigorna, Refinar, bancada…); destino deste prédio sem ponto = já chegou;
+  // qualquer outro destino = a porta (via "exit"). Só no térreo (como a casa); internado/preso sem seta.
+  const guide = new GuidePath(scene, resolveQuality().tier)
+  const guideBounds = { x0: def.bounds.minX - 2, x1: def.bounds.maxX + 2, z0: def.bounds.minZ - 2, z1: def.bounds.maxZ + 2 }
+  let guideReportAt = 0
+  const here = (spec: GuideSpec) => (spec.to === "place" && spec.id === opts.placeId) || (spec.to === "use" && spec.place === opts.placeId)
+  const guideGoal = (spec: GuideSpec | null) => {
+    if (!spec || opts.mode !== "visit" || input.blocked || state.kind !== "free") return null
+    if (def.floors[body.floor].y > 0.2) return null
+    if (spec.to === "use" && spec.place === opts.placeId) {
+      let best: { x: number; z: number; d: number } | null = null
+      for (const sp of spots) {
+        if (sp.use !== spec.use || sp.floor !== body.floor) continue
+        const d = Math.hypot(sp.x - body.x, sp.z - body.z)
+        if (!best || d < best.d) best = { x: sp.x, z: sp.z, d }
+      }
+      return best ? { x: best.x, z: best.z, key: `use-${spec.use}`, r: 1.2, via: "direct" as const } : null
+    }
+    if (here(spec)) return null
+    if (def.exit.floor !== body.floor) return null
+    return { x: def.exit.x, z: def.exit.z, key: "exit", r: Math.max(1.2, def.exit.radius), via: "exit" as const }
+  }
+
   let nearby: Interactable | null = null
   const door: Interactable = { kind: "door", id: "door", x: def.exit.x, z: def.exit.z, radius: def.exit.radius }
   const findNearby = (): Interactable | null => {
@@ -340,6 +369,8 @@ export function createPlaceGame(opts: PlaceGameOptions): PlaceGameHandle {
       const f = follow.forward()
       intent = { x: f.x * axis.y + f.z * axis.x, z: f.z * axis.y - f.x * axis.x, run: wantsRun(input) }
       if (Math.hypot(intent.x, intent.z) < 0.05) intent = { x: 0, z: 0, run: intent.run }
+      // G3/G4: lição travada — só anda dentro do corredor do caminho da seta (joystick e teclado)
+      intent = corridorIntent({ x: body.x, z: body.z }, intent)
     }
     if (state.kind !== "free") {
       // Andar = levantar / sair do ponto (como na casa). Internado fica: a alta é da vida.
@@ -358,6 +389,19 @@ export function createPlaceGame(opts: PlaceGameOptions): PlaceGameHandle {
     for (const n of npcs) {
       n.char.animate(dt, n.npc.pose === "sit" ? 3 : 0, 0)
       n.idle.update(dt, n.npc.pose === "stand" && n.npc.floor === body.floor ? body : null)
+    }
+    {
+      const spec = getGuide()?.spec ?? null
+      // já no ponto (sentado/no balcão) ou no prédio-destino sem ponto: chegou
+      const atSpot = !!spec && spec.to === "use" && state.kind === "spot" && state.spot.use === spec.use && spec.place === opts.placeId
+      const done = atSpot || (!!spec && here(spec) && spec.to === "place")
+      const goal = guideGoal(spec)
+      const r = guide.update(dt, { x: body.x, z: body.z }, goal, viewBoxes(), guideBounds)
+      guideReportAt -= dt
+      if (guideReportAt <= 0) {
+        guideReportAt = 0.25
+        reportGuide({ d: done ? 0 : r ? r.d : null, arrived: done || !!r?.arrived, via: goal?.via ?? "direct", mob: null })
+      }
     }
     follow.update(dt, body.x, body.z, viewBoxes(), body.y)
     governor.tick(engine.getDeltaTime())
@@ -446,6 +490,8 @@ export function createPlaceGame(opts: PlaceGameOptions): PlaceGameHandle {
       engine.onContextLostObservable.remove(lost)
       dropAnchor()
       gainFx()
+      guide.dispose()
+      clearGuideStatus()
       gainPillar.dispose()
       select.dispose()
       barbells.dispose()

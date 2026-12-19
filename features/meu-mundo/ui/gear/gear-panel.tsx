@@ -60,18 +60,19 @@ export default function GearPanel({ onClose, initialTab = "forge", onReceipt }: 
 
   return (
     <AetherModal title={title} eyebrow={bag ? t("gearHeader", "Nível {lv} · {c} moedas").replace("{lv}", String(bag.level)).replace("{c}", String(bag.coins)) : undefined} onClose={onClose} width={680}>
-      <AetherTabs label={t("gearTitle", "Equipamento")} value={tab} onChange={changeTab} tabs={[
+      <AetherTabs label={t("gearTitle", "Equipamento")} tour="forge-tab" value={tab} onChange={changeTab} tabs={[
         { id: "shop" as const, label: t("forgeShopTab", "Proteções") },
         { id: "refine" as const, label: t("refineTab", "Refinar") },
         { id: "forge" as const, label: t("gearTabForge", "Forja") },
         { id: "care" as const, label: t("careTab", "Manutenção") },
       ]} />
-      {tab === "forge" && <AetherTabs<ForgeMode> label={t("forgeKinds", "Bancadas da forja")} value={mode} onChange={(m) => { setMode(m); setMessage(null) }} tabs={[
+      {tab === "forge" && <AetherTabs<ForgeMode> label={t("forgeKinds", "Bancadas da forja")} tour="forge-mode" value={mode} onChange={(m) => { setMode(m); setMessage(null) }} tabs={[
         { id: "assemble", label: t("wfAssembleTitle", "Montar arma") },
         { id: "stars", label: t("wfStarsTitle", "Subir estrela") },
         { id: "recipes", label: t("wfRecipesTab", "Receitas") },
       ]} />}
-      {body}
+      {/* G4: âncora do guia — o corpo da aba (forja, refinar, proteções, manutenção) */}
+      <div data-tour={`forge-body-${tab}`}>{body}</div>
       {message && <p role="status" className="mt-3 text-center text-[13px]" style={{ color: AE.goldSoft }}>{message}</p>}
     </AetherModal>
   )

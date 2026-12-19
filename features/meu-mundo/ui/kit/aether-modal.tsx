@@ -181,6 +181,7 @@ export function AetherButton({
   disabled,
   busy,
   className = "",
+  tour,
 }: {
   children: ReactNode
   onClick?: () => void
@@ -188,6 +189,8 @@ export function AetherButton({
   disabled?: boolean
   busy?: boolean
   className?: string
+  /** G4: âncora do guia (`data-tour`) — o holofote da lição acha o botão por ela. */
+  tour?: string
 }) {
   const bg = tone === "primary" ? AE.goldPlate : tone === "danger" ? "linear-gradient(180deg,#7a1f1f,#4a1010)" : AE.brassPlate
   const fg = tone === "primary" ? AE.ink : AE.text
@@ -197,6 +200,7 @@ export function AetherButton({
       onClick={onClick}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
+      data-tour={tour}
       className={`${teko.className} min-h-11 px-5 text-[20px] font-semibold uppercase tracking-wide outline-none transition-transform duration-100 focus-visible:ring-2 active:translate-y-[1px] disabled:cursor-not-allowed ${className}`}
       style={{
         background: disabled ? AE.steel : bg,

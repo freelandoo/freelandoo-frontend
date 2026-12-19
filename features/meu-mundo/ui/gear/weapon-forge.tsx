@@ -151,8 +151,8 @@ function PendingResult({ xp, need, roll, tier, t, busy, onDecide }: {
       <XpBar xp={xp} need={need} delta={roll} t={t} />
       <p className="text-[12px]" style={{ color: AE.muted }}>{t("wfPendingHow", "Aceite para somar à barra ou recuse para descartar. O pó já foi gasto.")}</p>
       <div className="mt-auto grid grid-cols-2 gap-2">
-        <AetherButton tone="secondary" busy={busy} disabled={busy} onClick={() => onDecide("reject")}>{t("wfReject", "Recusar")}</AetherButton>
-        <AetherButton busy={busy} disabled={busy} onClick={() => onDecide("accept")}>{t("wfAccept", "Aceitar")}</AetherButton>
+        <AetherButton tour="refine-reject" tone="secondary" busy={busy} disabled={busy} onClick={() => onDecide("reject")}>{t("wfReject", "Recusar")}</AetherButton>
+        <AetherButton tour="refine-accept" busy={busy} disabled={busy} onClick={() => onDecide("accept")}>{t("wfAccept", "Aceitar")}</AetherButton>
       </div>
     </div>
   )
@@ -217,7 +217,7 @@ function RefineInspector({ item, inst, bag, byId, t, busy, act, maxLevel, rulesV
           <div className="mt-auto grid gap-2">
             {have < 1 && <p className="text-[12px]" style={{ color: AE.bad }}>{t("wfNoPowderClass", "Falta o pó da classe {r}. Ele cai nos Domínios, nas lutas e nas partidas, e sai na loja de troca.").replace("{r}", rankName)}</p>}
             <div className="grid gap-2">
-              <AetherButton busy={busy} disabled={have < 1 || busy} onClick={() => void run(1)}>{tried ? t("wfRefineMore", "Refinar mais uma vez") : t("wfRefineButton", "Refinar")}</AetherButton>
+              <AetherButton tour="refine-go" busy={busy} disabled={have < 1 || busy} onClick={() => void run(1)}>{tried ? t("wfRefineMore", "Refinar mais uma vez") : t("wfRefineButton", "Refinar")}</AetherButton>
               <AetherButton tone="secondary" busy={busy} disabled={have < 1 || busy} onClick={() => void run(batch)}>{t("wfRefineTen", "Refinar {n} vezes").replace("{n}", String(batch))}</AetherButton>
             </div>
           </div>
@@ -262,7 +262,7 @@ function StarsInspector({ item, inst, bag, t, busy, act, maxStars }: Props & { i
             </p>
           )}
           <div className="mt-auto">
-            <AetherButton busy={busy} disabled={!chosen || busy} onClick={() => chosen && void act("stars-" + inst.id + "-" + chosen, (tk, key) => starWeapon(tk, inst.id, chosen, key, inst.version), t("wfStarsOk", "Estrela acesa!"))}>
+            <AetherButton tour="forge-stars-go" busy={busy} disabled={!chosen || busy} onClick={() => chosen && void act("stars-" + inst.id + "-" + chosen, (tk, key) => starWeapon(tk, inst.id, chosen, key, inst.version), t("wfStarsOk", "Estrela acesa!"))}>
               {t("wfStarsButton", "Subir estrela")}
             </AetherButton>
           </div>
@@ -291,7 +291,7 @@ function AssembleInspector({ item, bag, t, busy, act, need, fragment }: Props & 
       {copies > 0 && <p className="text-[12px] font-semibold" style={{ color: AE.goldSoft }}>{t("wfCopiesOwned", "Você já tem {n} — a nova pode virar estrela.").replace("{n}", String(copies))}</p>}
       {lock && <p className="text-[12px]" style={{ color: AE.bad }}>{lock}</p>}
       <div className="mt-auto">
-        <AetherButton busy={busy} disabled={have < need || busy} onClick={() => void act("assemble-" + item.id, (tk, key) => assembleWeapon(tk, item.id, key), t("wfAssembleOk", "Arma montada! Ela está na mochila."))}>
+        <AetherButton tour="forge-assemble-go" busy={busy} disabled={have < need || busy} onClick={() => void act("assemble-" + item.id, (tk, key) => assembleWeapon(tk, item.id, key), t("wfAssembleOk", "Arma montada! Ela está na mochila."))}>
           {t("wfAssembleButton", "Montar arma")}
         </AetherButton>
       </div>

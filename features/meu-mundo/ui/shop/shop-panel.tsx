@@ -249,7 +249,8 @@ export default function ShopPanel({
     // 03/12: aberto por um caixa, mostra a comida daquele caixa (e a de todos); o que não é da sua dieta não compra.
     const diet = dietOfLife(life)
     return life.catalog.items
-      .filter((it) => foodGroup(it) === food && (counter ? !it.diet || it.diet === counter : canEatItem(it, diet)))
+      // G2: a comida fraca (Carne seca / Sangue velho) só cai — nenhuma loja vende
+      .filter((it) => it.shop !== false && foodGroup(it) === food && (counter ? !it.diet || it.diet === counter : canEatItem(it, diet)))
       .map((it) => {
         const poor = life.wallet.coins < it.price
         const notMine = !canEatItem(it, diet)
@@ -274,7 +275,7 @@ export default function ShopPanel({
               {atMarket &&
                 (confirm === it.id ? (
                   <>
-                    <AetherButton disabled={poor} busy={foodBusy} onClick={() => void buyFood(it)}>
+                    <AetherButton tour="shop-confirm" disabled={poor} busy={foodBusy} onClick={() => void buyFood(it)}>
                       {t("gearConfirm", "Confirmar")}
                     </AetherButton>
                     <AetherButton tone="secondary" disabled={foodBusy} onClick={() => setConfirm(null)}>
@@ -282,7 +283,7 @@ export default function ShopPanel({
                     </AetherButton>
                   </>
                 ) : (
-                  <AetherButton disabled={foodBusy || poor || notMine || life.character.status !== "alive"} onClick={() => setConfirm(it.id)}>
+                  <AetherButton tour="shop-buy" disabled={foodBusy || poor || notMine || life.character.status !== "alive"} onClick={() => setConfirm(it.id)}>
                     {notMine
                       ? t("mkNotYourDiet", "Não é da dieta do seu personagem")
                       : poor
@@ -338,10 +339,11 @@ export default function ShopPanel({
       onClose={onClose}
       width={720}
     >
-      {!only && <AetherTabs label={t("shopTitle", "Loja")} tabs={tabs} value={tab} onChange={changeTab} />}
+      {!only && <AetherTabs label={t("shopTitle", "Loja")} tabs={tabs} value={tab} onChange={changeTab} tour="shop-tab" />}
       {tab === "gear" && !only && (
         <AetherTabs<GearShelf>
           label={t("weaponsShopTitle", "Loja de Armas")}
+          tour="shop-shelf"
           value={shelf}
           onChange={(s) => {
             setShelf(s)
@@ -353,6 +355,7 @@ export default function ShopPanel({
       {tab === "food" && (
         <AetherTabs<FoodGroup>
           label={t("shopTabFood", "Comidas e itens")}
+          tour="shop-food"
           value={food}
           onChange={(g) => {
             setFood(g)
@@ -386,9 +389,13 @@ export default function ShopPanel({
           {bldTx(t, "bldArmoryLocked").replace("{n}", String(armoryLock))}
         </p>
       ) : tab === "exchange" && catalog && bag ? (
-        <ExchangePanel catalog={catalog} bag={bag} t={t} act={act} busy={!!busy} />
+        <div data-tour="exchange-panel">
+          <ExchangePanel catalog={catalog} bag={bag} t={t} act={act} busy={!!busy} />
+        </div>
       ) : (
+        <div data-tour="shop-list">
         <AetherCarousel key={tab + "-" + shelf + "-" + food} title={onlyLabel ?? tabs.find((x) => x.id === tab)?.label} items={items} cardWidth={tab === "gear" || tab === "food" ? 250 : 340} cardHeight={tab === "gear" || tab === "food" ? 375 : 500} empty={empty} />
+        </div>
       )}
       {message && (
         <p role="status" className="mt-3 text-center text-[13px]" style={{ color: AE.goldSoft }}>

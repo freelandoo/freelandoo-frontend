@@ -84,6 +84,7 @@ export function useGearShelf({ catalog, bag, shelf, busy, act, t, on = true }: {
                     {t("forgeBuyConfirm", "Confirmar compra por {n} moedas?").replace("{n}", String(price))}
                   </p>
                   <AetherButton
+                    tour="shop-confirm"
                     disabled={poor}
                     busy={busy}
                     onClick={() => {
@@ -98,7 +99,7 @@ export function useGearShelf({ catalog, bag, shelf, busy, act, t, on = true }: {
                   </AetherButton>
                 </>
               ) : (
-                <AetherButton disabled={busy || poor} onClick={() => setConfirm(item.id)}>
+                <AetherButton tour="shop-buy" disabled={busy || poor} onClick={() => setConfirm(item.id)}>
                   {poor ? t("gearPoor", "Moedas insuficientes") : t("gearBuy", "Comprar")}
                 </AetherButton>
               )}

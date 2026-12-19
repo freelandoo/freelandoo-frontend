@@ -251,6 +251,7 @@ export function PlaceScreen({ placeId, placeName, interior, body, look = "", onE
     <>
       <PlaceView
         interior={interior}
+        placeId={placeId}
         body={body}
         look={look}
         mode="visit"

@@ -61,9 +61,9 @@ export function ForgeCard({ item, recipe, bag, byId, t, busy, act }: {
       {owned && <p className="text-[12px]" style={{ color: ok }}>{t("gearOwned", "Já é seu")}</p>}
       {confirm ? <>
         <p className="text-[12px]" style={{ color: AE.goldSoft }}>{t("forgeConfirmFrag", "Gastar {n} fragmentos e {c} moedas?").replace("{n}", num(frag.need)).replace("{c}", num(recipe.coins))}</p>
-        <AetherButton disabled={!canForge} busy={busy} onClick={() => void act("forge-" + recipe.id, (tk, key) => forgeGear(tk, recipe.id, key), t("gearForged", "Forjado!"))}>{t("gearConfirm", "Confirmar")}</AetherButton>
+        <AetherButton tour="forge-recipe-confirm" disabled={!canForge} busy={busy} onClick={() => void act("forge-" + recipe.id, (tk, key) => forgeGear(tk, recipe.id, key), t("gearForged", "Forjado!"))}>{t("gearConfirm", "Confirmar")}</AetherButton>
         <AetherButton tone="secondary" disabled={busy} onClick={() => setConfirm(false)}>{t("gearCancel", "Voltar")}</AetherButton>
-      </> : <AetherButton disabled={!canForge || busy} onClick={() => setConfirm(true)}>{t("gearForge", "Forjar")}</AetherButton>}
+      </> : <AetherButton tour="forge-recipe-go" disabled={!canForge || busy} onClick={() => setConfirm(true)}>{t("gearForge", "Forjar")}</AetherButton>}
     </GearItemCard>
   )
 }

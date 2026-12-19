@@ -18230,7 +18230,10 @@
     "trDemoWalk": "Sigue el camino que brilla hasta tu casa. ¡Solo se puede andar por él!",
     "trDemoTap": "Ahora abre el menú: toca donde apunta la flechita.",
     "trDemoLearnedTitle": "Seguir la flecha",
-    "trDemoLearned": "Ahora lo sabes: cuando aparece la flecha, el camino que brilla te lleva adonde necesitas ir."
+    "trDemoLearned": "Ahora lo sabes: cuando aparece la flecha, el camino que brilla te lleva adonde necesitas ir.",
+    "item_carne_seca": "Cecina",
+    "item_sangue_velho": "Sangre rancia",
+    "item_migalhas_banquete": "Migajas del banquete"
   },
   "Sports": {
     "eyebrow": "Deportes",

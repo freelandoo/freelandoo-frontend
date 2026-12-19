@@ -512,6 +512,10 @@ export interface LifeItem {
   diet?: Diet | null
   /** 17/11: classe de raridade (E…S), mesma escala das armas. Servidor antigo não manda. */
   rank?: "E" | "D" | "C" | "B" | "A" | "S" | "SS" | "SSR" | "legendary" | "divine"
+  /** G2 (18/12): false = nenhuma loja vende (a comida fraca só cai). */
+  shop?: boolean
+  /** G2: comida fraca (Carne seca / Sangue velho / Migalhas do banquete). */
+  weak?: boolean
 }
 
 export interface LifeDay {

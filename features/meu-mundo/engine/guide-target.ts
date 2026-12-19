@@ -6,6 +6,8 @@
 // devolve a distância. Nada vai à rede e nada roda por quadro aqui: a cena lê o
 // destino quando ele muda e escreve o estado no máximo 4×/s.
 
+import type { PlaceUse } from "../types"
+
 /** Onde o destino mora (fora dela, a seta leva até a saída: portão do bairro ou portal do centro). */
 export type GuideScene = "centro" | "bairro"
 
@@ -28,6 +30,11 @@ export type GuideSpec =
   | { to: "bed" }
   /** 18/12: o portão de um Domínio no muro do centro (a cena do Domínio é outra tela). */
   | { to: "gate"; domain: string }
+  /**
+   * G4 (18/12): um ponto de uso DENTRO de um prédio do centro (balcão da Loja, bigorna da Forja,
+   * Refinar, bancada do Laboratório, Troca…). Na rua a seta leva à porta do prédio; lá dentro, ao ponto.
+   */
+  | { to: "use"; place: string; use: PlaceUse }
   /** 03/12: um ponto que a pessoa tocou no mapa (ou um pino sem destino próprio), na cena dele. */
   | { to: "point"; x: number; z: number; scene: GuideScene; key: string }
 

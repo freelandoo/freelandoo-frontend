@@ -562,8 +562,9 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     if (spec.to === "eat" && !centerP) { const hd = homeDoor(); return hd ? { ...hd, key: "home", r: 3, via: "direct" } : null }
     if (centerP) {
       const c = centerP.center
-      if (spec.to === "place" || spec.to === "nearest" || spec.to === "eat") {
-        const ids: readonly string[] = spec.to === "place" ? [spec.id] : spec.to === "eat" ? FOOD_PLACES : spec.ids
+      // G4: o ponto de uso dentro de um prédio — na rua, a seta leva à porta dele
+      if (spec.to === "place" || spec.to === "use" || spec.to === "nearest" || spec.to === "eat") {
+        const ids: readonly string[] = spec.to === "place" ? [spec.id] : spec.to === "use" ? [spec.place] : spec.to === "eat" ? FOOD_PLACES : spec.ids
         let best: { x: number; z: number; key: string; r: number; d: number } | null = null
         for (const p of c.places) {
           if (!ids.includes(p.id)) continue
