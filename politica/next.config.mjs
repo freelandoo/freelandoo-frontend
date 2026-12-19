@@ -38,12 +38,7 @@ const nextConfig = {
   },
   // Quem fora daqui entra em /politica sem nada depois (ou pela raiz da zona) cai no portal.
   async redirects() {
-    return [
-      { source: "/", destination: "/politica", permanent: false },
-      // O simulador saiu do produto: link antigo cai na comunidade.
-      { source: "/politica/simulador", destination: "/politica", permanent: false },
-      { source: "/politica/simulador/:path*", destination: "/politica", permanent: false },
-    ]
+    return [{ source: "/", destination: "/politica", permanent: false }]
   },
   experimental: {
     optimizePackageImports: ["framer-motion", "date-fns", "lucide-react"],

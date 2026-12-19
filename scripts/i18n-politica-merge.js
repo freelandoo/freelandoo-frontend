@@ -224,11 +224,6 @@ const POLITICA = {
   residenceSaved: ["Município salvo.", "Municipality saved.", "Municipio guardado."],
   changeTitle: ["Trocar o município", "Change municipality", "Cambiar el municipio"],
   pickTitle: ["Onde você mora?", "Where do you live?", "¿Dónde vives?"],
-  pickDesc: [
-    "É a sua cidade no feed (\"Minha cidade\") e no Simulador. Pode trocar uma vez a cada 180 dias, para ninguém mudar de cidade só para inflar uma discussão.",
-    "It's your city in the feed (\"My city\") and in the Simulator. You can change it once every 180 days, so nobody switches cities just to inflate a discussion.",
-    "Es tu ciudad en el feed (\"Mi ciudad\") y en el Simulador. Puedes cambiarla una vez cada 180 días, para que nadie cambie de ciudad solo para inflar una discusión.",
-  ],
   pickCta: ["Moro aqui", "I live here", "Vivo aquí"],
   cancel: ["Cancelar", "Cancel", "Cancelar"],
   youLiveIn: ["Você mora em", "You live in", "Vives en"],
@@ -251,7 +246,6 @@ const POLITICA = {
     "It's not a judgment of officials: it's the count of public rules applied to official data.",
     "No es un juicio sobre gestores: es el conteo de reglas públicas aplicadas a datos oficiales.",
   ],
-  // ─── Simulador, fatia 4: a tela de jogo ───
 };
 
 const SPACES = {

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-// Brasil de Todos (mig 787): renomeia a antiga Política nos três idiomas e
-// tira as chaves do simulador, que saiu do produto. Idempotente.
+// Brasil de Todos (mig 787): renomeia a antiga Política nos três idiomas.
+// Idempotente.
 //
 // Uso: node scripts/i18n-brasil-de-todos-merge.js
 // ⚠️ Rodar DEPOIS do i18n-politica-merge.js (aqui os valores são OVERRIDE).
@@ -35,20 +35,10 @@ const OVERRIDE = {
   },
 };
 
-const REMOVE = { Politica: /^(sim|pillSimulador|topic_simulador)/ };
-
 let changed = 0;
 for (const [i, locale] of LOCALES.entries()) {
   const file = path.join(DIR, `${locale}.json`);
   const dict = JSON.parse(fs.readFileSync(file, "utf8"));
-  for (const [ns, re] of Object.entries(REMOVE)) {
-    for (const key of Object.keys(dict[ns] || {})) {
-      if (re.test(key)) {
-        delete dict[ns][key];
-        changed++;
-      }
-    }
-  }
   for (const [ns, keys] of Object.entries(OVERRIDE)) {
     dict[ns] ||= {};
     for (const [key, values] of Object.entries(keys)) {
