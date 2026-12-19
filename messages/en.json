@@ -18377,7 +18377,8 @@
     "arcLeave": "Leave Arcade",
     "arcBack": "Back",
     "arcPlay": "Play",
-    "arcNext": "Continue"
+    "arcNext": "Continue",
+    "opServers": "Servers"
   },
   "Sports": {
     "eyebrow": "Sports",

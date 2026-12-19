@@ -118,8 +118,17 @@
   transform: translateX(-50%);
   animation: ot-choose 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+.choose {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .choose > button {
   min-height: 66px;
+}
+/* as placas de cima (Configurações, Arcade) um pouco menores que a de Servidores */
+.choose > button:not(:last-child) {
+  min-height: 54px;
 }
 /* brilho neon roxo em volta da placa (fora do recorte do botão) */
 .choose {

@@ -1,5 +1,6 @@
 // Falling Tails (18/12/2026): ARCADE — minijogos com amigos, fora do RPG (features/meu-mundo/arcade.ts,
 // ui/arcade/arcade-screen.tsx e o card do ui/servers/server-modal.tsx).
+// 18/12 (pedido do Alex): o título tem Servidores / Arcade / Configurações (ui/opening/opening-title.tsx): opServers.
 // Idempotente (fill-if-absent). node <script> [pasta dos dicionários]
 const fs = require("fs")
 const path = require("path")
@@ -49,6 +50,7 @@ const T = {
     arcBack: "Voltar",
     arcPlay: "Jogar",
     arcNext: "Continuar",
+    opServers: "Servidores",
   },
   en: {
     arcTitle: "Arcade",
@@ -93,6 +95,7 @@ const T = {
     arcBack: "Back",
     arcPlay: "Play",
     arcNext: "Continue",
+    opServers: "Servers",
   },
   es: {
     arcTitle: "Arcade",
@@ -137,6 +140,7 @@ const T = {
     arcBack: "Volver",
     arcPlay: "Jugar",
     arcNext: "Continuar",
+    opServers: "Servidores",
   },
 }
 

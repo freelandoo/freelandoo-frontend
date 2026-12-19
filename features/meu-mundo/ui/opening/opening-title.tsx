@@ -11,6 +11,8 @@
 // aparece o botão "Escolher servidor" (placa do menu do bairro, MenuItem), que abre o modal de servidores
 // (onChooseServer); sem servidores/flag desligada o mesmo botão é "Entrar no jogo" (onEnter). Laboratório,
 // Configurações e Sair ficam nos cantos.
+// 18/12 (3º pedido): o toque/tecla mostra TRÊS placas, de baixo para cima: Servidores, Arcade e Configurações
+// (as configurações da tela de início, inclusive o zerar de admin). Nos cantos ficam Laboratório e Sair.
 // Filme: arte/cinematicas/abertura/tools/montar_abertura.py (MEU MUNDO 3D) → public/meu-mundo/abertura/.
 // Som: o navegador pode barrar o áudio sem gesto; aí o filme segue mudo e aparece o botão de som.
 // Movimento reduzido ou economia de dados: vai direto ao título.
@@ -18,6 +20,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   FlaskConical,
+  Gamepad2,
   Globe2,
   LogOut,
   Play,
@@ -66,6 +69,8 @@ export interface OpeningTitleProps {
   onEnter: () => void;
   /** Há servidores: o botão é "Escolher servidor" e abre o modal (sem cortina preta). */
   onChooseServer?: () => void;
+  /** Arcade (minijogos com amigos, fora do RPG); sem isto a placa não aparece. */
+  onArcade?: () => void;
   onLab: () => void;
   onSettings: () => void;
   onExit: () => void;
@@ -77,6 +82,7 @@ export interface OpeningTitleProps {
 export function OpeningTitle({
   onEnter,
   onChooseServer,
+  onArcade,
   onLab,
   onSettings,
   onExit,
@@ -132,10 +138,10 @@ export function OpeningTitle({
     else enter();
   };
 
-  // o botão nasce com o foco: Enter/Espaço apertam ele
+  // a placa de Servidores (a última) nasce com o foco: Enter/Espaço apertam ela
   useEffect(() => {
     if (armed && !blocked)
-      chooseRef.current?.querySelector("button")?.focus();
+      chooseRef.current?.querySelector<HTMLButtonElement>("button:last-of-type")?.focus();
   }, [armed, blocked]);
 
   // o filme tenta tocar com som; barrado, segue mudo e mostra o botão de som
@@ -251,10 +257,26 @@ export function OpeningTitle({
               <MenuItem
                 kind="nav"
                 tone="roxo"
+                icon={<Settings />}
+                label={t("stSettings", "Configurações")}
+                onSelect={() => !blocked && onSettings()}
+              />
+              {onArcade && (
+                <MenuItem
+                  kind="nav"
+                  tone="roxo"
+                  icon={<Gamepad2 />}
+                  label={t("arcTitle", "Arcade")}
+                  onSelect={() => !blocked && onArcade()}
+                />
+              )}
+              <MenuItem
+                kind="nav"
+                tone="roxo"
                 icon={onChooseServer ? <Globe2 /> : <Play />}
                 label={
                   onChooseServer
-                    ? t("opChooseServer", "Escolher servidor")
+                    ? t("opServers", "Servidores")
                     : t("stEnter", "Entrar no jogo")
                 }
                 onSelect={choose}
@@ -281,15 +303,6 @@ export function OpeningTitle({
               title={t("stLab", "Laboratório")}
             >
               <FlaskConical />
-            </button>
-            <button
-              type="button"
-              className={s.icon}
-              onClick={stop(onSettings)}
-              aria-label={t("stSettings", "Configurações")}
-              title={t("stSettings", "Configurações")}
-            >
-              <Settings />
             </button>
             <button
               type="button"

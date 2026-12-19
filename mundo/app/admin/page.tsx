@@ -380,10 +380,6 @@ export default function MeuMundoAdminPage() {
         onPick={pickServer}
         onClose={() => setPicking(false)}
         onRefresh={refreshList}
-        onArcade={() => {
-          setPicking(false)
-          setArcade({ invite: null })
-        }}
       />
     ) : null
   if (arcade && phase.kind !== "forbidden")
@@ -403,6 +399,8 @@ export default function MeuMundoAdminPage() {
         banner={bannerOf(hero?.body)}
         title={title}
         onChooseServer={servers ? openServers : undefined}
+        // 18/12 (pedido do Alex): o Arcade é uma das três placas do título (Servidores / Arcade / Configurações)
+        onArcade={() => setArcade({ invite: null })}
         modal={serverModal}
       />
     )
