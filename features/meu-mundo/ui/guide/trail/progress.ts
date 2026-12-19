@@ -165,8 +165,9 @@ function onApi(e: ApiTapEvent) {
   if (!e.ok || !e.data || typeof e.data !== "object") return
   const d = e.data as { trainer?: unknown; gift?: unknown; receipt?: Receipt | null }
   if ((e.path === "/quest" || e.path === "/quest/advance") && typeof d.trainer === "number") noteLevel(d.trainer)
-  // G2: o passo "fome" do Cap. 1 dá 1 comida fraca → a lição leva até a geladeira
-  if (e.path === "/quest" && d.gift) trigger("tr_food")
+  // G2: o passo "fome" do Cap. 1 dá 1 comida fraca → a lição leva até a geladeira. O presente vem UMA vez,
+  // na resposta que abre o passo: quase sempre a da entrega anterior (/quest/advance), não um GET /quest.
+  if ((e.path === "/quest" || e.path === "/quest/advance") && d.gift) trigger("tr_food")
   if (d.receipt) onReceipt(d.receipt)
 }
 
