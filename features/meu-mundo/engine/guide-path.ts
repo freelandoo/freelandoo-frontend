@@ -33,6 +33,7 @@ import "@babylonjs/core/Particles/particleSystemComponent"
 import { Constants } from "@babylonjs/core/Engines/constants"
 import type { Box2 } from "./collision"
 import type { QualityTier } from "./quality"
+import { publishGuidePath } from "./guide-corridor"
 
 const GOLD = new Color3(1, 0.78, 0.3)
 const GOLD_HOT = new Color3(1, 0.92, 0.62)
@@ -133,11 +134,16 @@ export class NavGrid {
   }
 }
 
+/** G3 (18/12): o último findPath achou caminho de verdade? (false = devolveu a reta de queda). */
+export const lastPath = { ok: true }
+
 /** Caminho de `from` a `to` (polilinha alisada). Sem caminho: a reta (melhor que nada). */
 export function findPath(g: NavGrid, from: XZ, to: XZ): XZ[] {
+  lastPath.ok = false
   const s = g.nearestFree(g.cellOf(from))
   const e = g.nearestFree(g.cellOf(to))
   if (s < 0 || e < 0) return [from, to]
+  lastPath.ok = true
   if (s === e || g.sight(from, to)) return [from, to]
   const N = g.w * g.h
   const gs = new Float32Array(N).fill(Infinity)
@@ -216,7 +222,10 @@ export function findPath(g: NavGrid, from: XZ, to: XZ): XZ[] {
         }
       }
   }
-  if (!found) return [from, to]
+  if (!found) {
+    lastPath.ok = false
+    return [from, to]
+  }
   const cells: XZ[] = []
   for (let k = e; k !== -1; k = came[k]) cells.push(g.center(k))
   cells.reverse()
@@ -407,6 +416,7 @@ export class GuidePath {
   private gridKey = ""
   private path: XZ[] = []
   private pathFor = ""
+  private pathOk = true
   private pathFrom: XZ = { x: 0, z: 0 }
   private replanAt = 0
   private t = 0
@@ -559,6 +569,7 @@ export class GuidePath {
   /** Sem destino (ou painel aberto): some tudo; o caminho guardado é esquecido. */
   hide() {
     this.show(false)
+    if (this.pathFor) publishGuidePath(null)
     this.pathFor = ""
   }
 
@@ -588,10 +599,14 @@ export class GuidePath {
     const stale = this.pathFor !== goal.key || off > 3.5 || Math.hypot(me.x - this.pathFrom.x, me.z - this.pathFrom.z) > 30
     if ((stale && this.t >= this.replanAt) || !this.path.length) {
       this.path = this.grid ? findPath(this.grid, me, goal) : [me, goal]
+      this.pathOk = this.grid ? lastPath.ok : false
       this.pathFor = goal.key
       this.pathFrom = { x: me.x, z: me.z }
       this.replanAt = this.t + 0.4
     }
+
+    // G3: o corredor da lição travada segue este caminho (o inteiro, não só o trecho na frente)
+    publishGuidePath(this.path, this.pathOk)
 
     // trecho na frente: do ponto do caminho mais perto de mim até o fim
     const ahead = trimAhead(this.path, me)
@@ -714,6 +729,7 @@ export class GuidePath {
   }
 
   dispose() {
+    publishGuidePath(null)
     if (!this.built) return
     for (const o of this.built.owned) o.dispose()
     this.built = null

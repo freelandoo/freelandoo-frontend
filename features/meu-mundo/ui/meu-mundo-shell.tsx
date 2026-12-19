@@ -50,6 +50,7 @@ import ShopPanel, { type ShopTab, type GearShelf } from "./shop/shop-panel"
 import { QuestTracker } from "./quest/quest-ui"
 import { TourHost, gtx } from "./guide/tour"
 import { LessonHost } from "./guide/lesson-host"
+import { TrailHost } from "./guide/trail/trail-host"
 import { useSpeaking } from "./guide/guide-hooks"
 import { GUIDE_TOUR, setGuideFridge, setGuideUser } from "../guide"
 import { CharHud, type HudVitals } from "./hud/char-hud"
@@ -1112,6 +1113,8 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
       {/* 01/12: o tour do guia (1ª entrada / "Rever o tour") e o "tem um monstro ali" */}
       <TourHost body={avatar} name={soul?.nickname || (scene.me.name || "").split(" ")[0]} ready={!overlayOpen && !asleep && !fightUp && !gameCovered} fighting={fightUp || gameCovered} />
       <LessonHost body={avatar} ready={!overlayOpen && !asleep && !fightUp && !gameCovered} held={fightUp || asleep} />
+      {/* G3 (18/12): a lição travada — card, andar no corredor, tocar no holofote, fazer, aprendeu */}
+      <TrailHost body={avatar} ready={!overlayOpen && !asleep && !fightUp && !gameCovered} held={fightUp || asleep || gameCovered} />
       {tutorialFight && (
         <LaminasView
           body={avatar}

@@ -65,6 +65,7 @@ import { GainPillar, setGainFx } from "./gain-pillar"
 import { emitBanter } from "../banter"
 import { MUSIC, createFootsteps, interiorFloor, sceneSound } from "./audio"
 import { GuidePath } from "./guide-path"
+import { corridorIntent } from "./guide-corridor"
 import { clearGuideStatus, getGuide, reportGuide } from "./guide-target"
 import { releaseEngine, tuneEngine } from "./gpu-life"
 
@@ -661,6 +662,8 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
       const f = follow.forward()
       intent = { x: f.x * axis.y + f.z * axis.x, z: f.z * axis.y - f.x * axis.x, run: wantsRun(input) }
       if (Math.hypot(intent.x, intent.z) < 0.05) intent = { x: 0, z: 0, run: intent.run }
+      // G3: lição travada — só anda dentro do corredor do caminho da seta (joystick e teclado)
+      intent = corridorIntent({ x: body.x, z: body.z }, intent)
     }
     if (fridgeOpen) {
       // Geladeira aberta: parado, olhando para ela (a sala também não anda).

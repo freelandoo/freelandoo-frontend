@@ -17649,7 +17649,22 @@
     "bldTrainFight": "Lutar no treino",
     "qs_cap5_forja_what": "Faça algo na Forja",
     "qs_cap5_forja_where": "Forja",
-    "qs_cap5_forja_done": "Num canto da Forja, peças de bronze que não são de arma: juntas, parafusos de osso, placas numeradas. O forjador diz que quem encomenda é o laboratório."
+    "qs_cap5_forja_done": "Num canto da Forja, peças de bronze que não são de arma: juntas, parafusos de osso, placas numeradas. O forjador diz que quem encomenda é o laboratório.",
+    "trEyebrow": "Lição",
+    "trLearned": "Agora você sabe",
+    "trGotIt": "Entendi",
+    "trContinue": "Continuar",
+    "trWalkDist": "{d} m pelo caminho",
+    "trWalkExit": "Pela saída · {d} m",
+    "trFreed": "Pode andar livre — siga a seta.",
+    "trDoWait": "Faça agora — eu espero.",
+    "trDemoHouse": "Sua casa",
+    "trDemoCard": "Esta é a sua casa. É lá que você come, dorme e guarda as suas coisas.",
+    "trDemoCardSub": "Vamos até lá juntos.",
+    "trDemoWalk": "Siga o caminho que brilha até a sua casa. Só dá para andar nele!",
+    "trDemoTap": "Agora abra o menu: toque onde a setinha aponta.",
+    "trDemoLearnedTitle": "Seguir a seta",
+    "trDemoLearned": "Agora você sabe: quando a seta aparece, o caminho que brilha leva aonde você precisa ir."
   },
   "Sports": {
     "eyebrow": "Esportes",

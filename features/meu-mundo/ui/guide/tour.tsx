@@ -41,8 +41,10 @@ export interface TourStep {
   target?: string
   /** Passo de toque: segue sozinho quando vira true (o elemento recebe o toque). */
   done?: () => boolean
-  /** O elemento não apareceu em 1,5 s: pula o passo. */
+  /** O elemento não apareceu em 1,5 s (ou `missMs`): pula o passo. */
   optional?: boolean
+  /** G3: espera do passo opcional antes de pular (ms; padrão 1500). */
+  missMs?: number
   emotion?: Emotion
   /** Escurece quase nada (para ver o mundo: a seta no chão). */
   light?: boolean
@@ -67,7 +69,11 @@ function rectOf(sel?: string): Rect | null {
 
 const SPARKS = [0, 60, 120, 180, 240, 300].map((a, i) => ({ a, d: 2.6 + (i % 3) * 0.5 }))
 
-export function TourRunner({ steps, body, eyebrow, onEnd }: { steps: TourStep[]; body: BodyId; eyebrow: string; onEnd: (skipped: boolean) => void }) {
+/**
+ * `locked` (G3, lição travada): sem "Pular" e sem Esc — só o buraco do holofote responde.
+ * `count` = mostrar "i/n" no rótulo (a lição mostra o próprio progresso).
+ */
+export function TourRunner({ steps, body, eyebrow, onEnd, locked, count = true }: { steps: TourStep[]; body: BodyId; eyebrow: string; onEnd: (skipped: boolean) => void; locked?: boolean; count?: boolean }) {
   const t = useTranslations("MeuMundo") as T
   const [i, setI] = useState(0)
   const [rect, setRect] = useState<Rect | null>(null)
@@ -97,7 +103,7 @@ export function TourRunner({ steps, body, eyebrow, onEnd }: { steps: TourStep[];
     const read = () => {
       const r = rectOf(step.target)
       setRect((o) => (r && o && Math.abs(o.x - r.x) < 1 && Math.abs(o.y - r.y) < 1 && Math.abs(o.w - r.w) < 1 && Math.abs(o.h - r.h) < 1 ? o : r))
-      if (!r && step.target && step.optional && performance.now() - t0 > 1500) next()
+      if (!r && step.target && step.optional && performance.now() - t0 > (step.missMs ?? 1500)) next()
       if (step.done?.()) next()
     }
     read()
@@ -110,12 +116,13 @@ export function TourRunner({ steps, body, eyebrow, onEnd }: { steps: TourStep[];
       if (e.key === "Escape") {
         e.preventDefault()
         e.stopPropagation()
-        end(true)
+        // travado: o Esc é engolido (nem fecha a gaveta por baixo do holofote)
+        if (!locked) end(true)
       }
     }
     window.addEventListener("keydown", onKey, true)
     return () => window.removeEventListener("keydown", onKey, true)
-  }, [end])
+  }, [end, locked])
 
   const vw = typeof window !== "undefined" ? window.innerWidth : 1280
   const vh = typeof window !== "undefined" ? window.innerHeight : 720
@@ -163,12 +170,12 @@ export function TourRunner({ steps, body, eyebrow, onEnd }: { steps: TourStep[];
         <GuideCard
           key={step.id}
           art={emotionArt(body, step.emotion ?? "happy")}
-          eyebrow={`${eyebrow} · ${i + 1}/${steps.length}`}
+          eyebrow={count ? `${eyebrow} · ${i + 1}/${steps.length}` : eyebrow}
           text={step.text}
           voice={step.say ? heroVoiceId(step.say, currentSoul()?.temper) : null}
           sub={step.sub ? { text: step.sub } : null}
           actions={[
-            ...(last ? [] : [{ label: gtx(t, "gdSkip"), run: () => end(true) }]),
+            ...(last || locked ? [] : [{ label: gtx(t, "gdSkip"), run: () => end(true) }]),
             ...(tap ? [] : [{ label: step.cta ?? (last ? gtx(t, "gdDone") : gtx(t, "gdNext")), primary: true, run: next }]),
           ]}
         />

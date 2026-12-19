@@ -68,6 +68,7 @@ import { setScreenAnchor } from "./screen-anchor"
 import { GainPillar, setGainFx } from "./gain-pillar"
 import { bairroMapModel, centerMapModel, setCityMap } from "./city-map"
 import { GuidePath } from "./guide-path"
+import { corridorIntent } from "./guide-corridor"
 import { needsTalk, onNpcMarks } from "../npc-marks"
 import { FOOD_PLACES } from "../guide"
 import { clearGuideStatus, getGuide, reportGuide, sceneOf, type GuideSpec } from "./guide-target"
@@ -981,6 +982,8 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
         run: wantsRun(input),
       }
       if (Math.hypot(intent.x, intent.z) < 0.05) intent = { x: 0, z: 0, run: intent.run }
+      // G3: lição travada — só anda dentro do corredor do caminho da seta (joystick e teclado)
+      intent = corridorIntent({ x: local.x, z: local.z }, intent)
     }
     const carBoxes = fleet.boxes(driving, net.sessionId)
     const boxes = carBoxes.length ? world.boxes.concat(carBoxes) : world.boxes

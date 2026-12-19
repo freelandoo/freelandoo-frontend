@@ -34,7 +34,7 @@ export type GuideSpec =
 export interface GuideTarget {
   spec: GuideSpec
   /** Quem pediu (a seta da missão cede para a do tour/monstro e volta depois; o mapa = a pessoa escolheu). */
-  by: "quest" | "tour" | "mob" | "map"
+  by: "quest" | "tour" | "mob" | "map" | "trail"
 }
 
 export interface GuideStatus {
@@ -50,9 +50,10 @@ export interface GuideStatus {
 
 const IDLE: GuideStatus = { d: null, arrived: false, via: "direct", mob: null }
 
-// camadas: o destino escolhido no mapa passa na frente de tudo (03/12); depois o monstro, o tour e a missão
-const layers: Record<GuideTarget["by"], GuideSpec | null> = { quest: null, tour: null, mob: null, map: null }
-const ORDER: GuideTarget["by"][] = ["map", "mob", "tour", "quest"]
+// camadas: a lição travada (G3, 18/12) passa na frente de tudo e não esconde; depois o destino
+// escolhido no mapa (03/12), o monstro, o tour e a missão
+const layers: Record<GuideTarget["by"], GuideSpec | null> = { quest: null, tour: null, mob: null, map: null, trail: null }
+const ORDER: GuideTarget["by"][] = ["trail", "map", "mob", "tour", "quest"]
 let hidden = false
 let status: GuideStatus = IDLE
 const targetListeners = new Set<() => void>()
@@ -75,6 +76,7 @@ export function setGuide(by: GuideTarget["by"], spec: GuideSpec | null) {
 
 /** O destino que vale agora (a camada de cima), ou null com a seta escondida. */
 export function getGuide(): GuideTarget | null {
+  if (layers.trail) return { spec: layers.trail, by: "trail" }
   if (hidden) return null
   for (const by of ORDER) {
     const spec = layers[by]

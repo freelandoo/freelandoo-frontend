@@ -18235,7 +18235,22 @@
     "bldTrainFight": "Training fight",
     "qs_cap5_forja_what": "Craft something at the Forge",
     "qs_cap5_forja_where": "Forge",
-    "qs_cap5_forja_done": "In a corner of the Forge, bronze parts that are not weapons: joints, bone screws, numbered plates. The smith says the lab is the one ordering them."
+    "qs_cap5_forja_done": "In a corner of the Forge, bronze parts that are not weapons: joints, bone screws, numbered plates. The smith says the lab is the one ordering them.",
+    "trEyebrow": "Lesson",
+    "trLearned": "Now you know",
+    "trGotIt": "Got it",
+    "trContinue": "Continue",
+    "trWalkDist": "{d} m along the path",
+    "trWalkExit": "Through the exit · {d} m",
+    "trFreed": "You can walk freely — follow the arrow.",
+    "trDoWait": "Do it now — I'll wait.",
+    "trDemoHouse": "Your house",
+    "trDemoCard": "This is your house. It's where you eat, sleep and keep your things.",
+    "trDemoCardSub": "Let's go there together.",
+    "trDemoWalk": "Follow the glowing path to your house. You can only walk on it!",
+    "trDemoTap": "Now open the menu: tap where the little arrow points.",
+    "trDemoLearnedTitle": "Follow the arrow",
+    "trDemoLearned": "Now you know: when the arrow shows up, the glowing path takes you where you need to go."
   },
   "Sports": {
     "eyebrow": "Sports",

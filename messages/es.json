@@ -18215,7 +18215,22 @@
     "bldTrainFight": "Luchar en el entrenamiento",
     "qs_cap5_forja_what": "Haz algo en la Forja",
     "qs_cap5_forja_where": "Forja",
-    "qs_cap5_forja_done": "En un rincón de la Forja, piezas de bronce que no son de armas: articulaciones, tornillos de hueso, placas numeradas. El herrero dice que quien las encarga es el laboratorio."
+    "qs_cap5_forja_done": "En un rincón de la Forja, piezas de bronce que no son de armas: articulaciones, tornillos de hueso, placas numeradas. El herrero dice que quien las encarga es el laboratorio.",
+    "trEyebrow": "Lección",
+    "trLearned": "Ahora lo sabes",
+    "trGotIt": "Entendido",
+    "trContinue": "Continuar",
+    "trWalkDist": "{d} m por el camino",
+    "trWalkExit": "Por la salida · {d} m",
+    "trFreed": "Puedes andar libre — sigue la flecha.",
+    "trDoWait": "Hazlo ahora — te espero.",
+    "trDemoHouse": "Tu casa",
+    "trDemoCard": "Esta es tu casa. Ahí comes, duermes y guardas tus cosas.",
+    "trDemoCardSub": "Vamos juntos hasta allá.",
+    "trDemoWalk": "Sigue el camino que brilla hasta tu casa. ¡Solo se puede andar por él!",
+    "trDemoTap": "Ahora abre el menú: toca donde apunta la flechita.",
+    "trDemoLearnedTitle": "Seguir la flecha",
+    "trDemoLearned": "Ahora lo sabes: cuando aparece la flecha, el camino que brilla te lleva adonde necesitas ir."
   },
   "Sports": {
     "eyebrow": "Deportes",
