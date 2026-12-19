@@ -9,7 +9,7 @@
 //  • abriu a forja/refino pela primeira vez (place-screen);
 //  • caiu o primeiro drop e o que o nível de aventura destravou (reward-overlay).
 
-import { BUILDING_LEVELS, FEATURE_LEVELS } from "../../buildings"
+import { BUILDING_LEVELS, FEATURE_LEVELS, type Feature } from "../../buildings"
 import type { GuideSpec } from "../../engine/guide-target"
 import { STUDY_PLACES, guideMemory, rememberGuide } from "../../guide"
 import type { Emotion } from "../portraits"
@@ -61,12 +61,17 @@ export const PLACE_LESSON: Record<string, string> = {
   igreja: "place_igreja",
 }
 
-/** O que o nível de AVENTURA destrava (`unlock_<x>` do LevelUp) → lição. */
-export const UNLOCK_LESSON: Record<string, string> = {
-  armeiro: "unlock_armeiro",
-  forja: "place_forja",
-  acessorio_2: "unlock_acessorio",
-  receitas_raras: "unlock_receitas",
+/**
+ * O que o nível de AVENTURA destrava (`unlock_<x>` do LevelUp) → lição. G1 (18/12): o nível de
+ * aventura não abre mais nada (o servidor manda `unlocks` vazio); fica para recibo antigo.
+ */
+export const UNLOCK_LESSON: Record<string, string> = {}
+
+/** Parte do jogo que abre pelo nível do TREINADOR (FEATURE_LEVELS) → lição. */
+export const FEATURE_LESSON: Partial<Record<Feature, string>> = {
+  lab_full: "feat_lab",
+  accessory_2: "unlock_acessorio",
+  refine: "unlock_receitas",
 }
 
 // ── a fila (uma lição por vez; quem mostra é o LessonHost) ──────────────────
@@ -123,6 +128,6 @@ export function noteTrainer(level: number | null | undefined) {
   if (typeof before !== "number" || level < before) return
   const ids: string[] = []
   for (const [bid, lv] of Object.entries(BUILDING_LEVELS)) if (lv > before && lv <= level && PLACE_LESSON[bid]) ids.push(PLACE_LESSON[bid])
-  if (Object.values(FEATURE_LEVELS).some((lv) => lv > before && lv <= level)) ids.push("feat_lab")
+  for (const [f, lv] of Object.entries(FEATURE_LEVELS) as [Feature, number][]) if (lv > before && lv <= level && FEATURE_LESSON[f]) ids.push(FEATURE_LESSON[f]!)
   for (const id of ids) queueLesson(id)
 }

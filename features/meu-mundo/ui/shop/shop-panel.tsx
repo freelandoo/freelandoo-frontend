@@ -36,6 +36,8 @@ import { speciesName } from "../../characters/names"
 import { ShopCard, type ShopLine } from "./shop-card"
 import { ExchangePanel } from "./exchange-panel"
 import { buySound, useGearShelf, type GearShelf } from "./gear-shelf"
+import { lockOf } from "../../buildings"
+import { bldTx, useBuildings } from "../buildings/use-buildings"
 
 export type ShopTab = "gear" | "monsters" | "characters" | "food" | "exchange"
 export type { GearShelf } from "./gear-shelf"
@@ -141,6 +143,12 @@ export default function ShopPanel({
     void loadTab("food")
   }, [loadTab])
 
+  // G1 (18/12): o Armeiro (aba de equipamento) abre com o Arsenal, nível 6 do treinador
+  const [bld] = useBuildings()
+  const armoryLock = only ? null : lockOf("arsenal", bld)
+  useEffect(() => {
+    if (armoryLock !== null && tab === "gear") setTab("food")
+  }, [armoryLock, tab])
   const changeTab = (next: ShopTab | "forge" | "refine") => {
     if (next === "forge" || next === "refine") return onOpenWorkshop?.(next)
     setTab(next)
@@ -373,6 +381,10 @@ export default function ShopPanel({
             <Loader2 className="h-6 w-6 animate-spin" aria-label={t("gearLoading", "Carregando…")} />
           )}
         </div>
+      ) : tab === "gear" && armoryLock !== null ? (
+        <p role="status" className="py-10 text-center text-[13px]" style={{ color: AE.muted }}>
+          {bldTx(t, "bldArmoryLocked").replace("{n}", String(armoryLock))}
+        </p>
       ) : tab === "exchange" && catalog && bag ? (
         <ExchangePanel catalog={catalog} bag={bag} t={t} act={act} busy={!!busy} />
       ) : (

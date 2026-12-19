@@ -41,6 +41,8 @@ import GachaReveal, { TIER_RANK, type RevealItemInfo } from "./gacha-reveal"
 import { CharacterShowcase, ShowcaseStrip } from "./character-showcase"
 import { CollectionView } from "./collection-view"
 import { CHARACTER_ARTS, SET_ARTS, WEAPON_ARTS, characterArt, pieceSetArt, type GachaArt } from "./gacha-art"
+import { featureLockOf } from "../../buildings"
+import { bldTx, useBuildings } from "../buildings/use-buildings"
 
 type Tr = (key: string, fallback: string) => string
 type Tab = GachaBanner | "history" | "collection"
@@ -83,7 +85,21 @@ const BANNER_TEXT: Record<GachaBanner, [string, string]> = {
 const withRuneIds = (p: GachaPullResult): GachaPullResult =>
   p.banner === "runes" ? { ...p, results: p.results.map((r) => (r.item === "rune" ? { ...r, item: runeRevealId(r) } : r)) } : p
 
-export default function GachaPanel({ t, onClose, onOpenForge }: { t: Tr; onClose: () => void; onOpenForge?: () => void }) {
+/** G1 (18/12): as Convocações abrem no nível 7 do treinador (o servidor recusa o giro antes). */
+export default function GachaPanel(props: { t: Tr; onClose: () => void; onOpenForge?: () => void }) {
+  const [bld] = useBuildings()
+  const lock = featureLockOf("gacha", bld)
+  if (lock === null) return <GachaPanelOpen {...props} />
+  return (
+    <AetherModal title={props.t("gaTitle", "Convocações")} onClose={props.onClose} width={520}>
+      <p role="status" className="py-8 text-center text-[13px]" style={{ color: AE.muted }}>
+        {bldTx(props.t, "bldGachaLocked").replace("{n}", String(lock))}
+      </p>
+    </AetherModal>
+  )
+}
+
+function GachaPanelOpen({ t, onClose, onOpenForge }: { t: Tr; onClose: () => void; onOpenForge?: () => void }) {
   const [tab, setTab] = useState<Tab>("weapons")
   const [rules, setRules] = useState<GachaRules | null>(null)
   const [states, setStates] = useState<Record<GachaBanner, GachaState> | null>(null)

@@ -23,6 +23,8 @@ import { onRealtime } from "@/lib/realtime"
 import { startFight, type FightTicket, type GodWire } from "../data"
 import { godIdOf, type GodId } from "../laminas/sim/fight"
 import { GOD_NAME } from "../engine/god-view"
+import { featureLockOf } from "../buildings"
+import { bldTx, useBuildings } from "./buildings/use-buildings"
 
 const LaminasView = dynamic(() => import("../laminas/ui/laminas-view").then((m) => m.LaminasView), { ssr: false })
 
@@ -87,7 +89,11 @@ export function useMobEncounter({ gameRef, busy, body, look, place = "bairro" }:
   // 21/11: a sala sabe quando você está ocupado (menu, minijogo, tela por cima, luta do
   // deus): o monstro da rua não persegue quem não pode lutar agora. A cada 20 s de novo
   // enquanto ocupado (a sala pode ter reconectado e esquecido).
-  const roomBusy = busy || !!godFight
+  // G1 (18/12): sem arma ainda (lutas abrem no nível 4 do treinador) = ocupado para a sala
+  const [bld] = useBuildings()
+  const fightLock = featureLockOf("fight", bld)
+  const lockedText = bldTx(t, "bldFightLocked")
+  const roomBusy = busy || !!godFight || fightLock !== null
   useEffect(() => {
     gameRef.current?.mobBusy(roomBusy)
     if (!roomBusy) return
@@ -208,6 +214,10 @@ export function useMobEncounter({ gameRef, busy, body, look, place = "bairro" }:
   const fight = useCallback(
     (it: Interactable) => {
       if (it.kind !== "monster" || live.current.encounter) return
+      if (fightLock !== null) {
+        setNews({ text: lockedText.replace("{n}", String(fightLock)), id: Date.now() })
+        return
+      }
       if (cowardRefuses(currentSoul())) {
         setNews({ text: labels.current.refuseText, id: Date.now() })
         return
@@ -215,7 +225,7 @@ export function useMobEncounter({ gameRef, busy, body, look, place = "bairro" }:
       gameRef.current?.engageMob(it.mobId)
       start(it.mobId, it.mobKind)
     },
-    [gameRef, start],
+    [gameRef, start, lockedText, fightLock],
   )
 
   /**

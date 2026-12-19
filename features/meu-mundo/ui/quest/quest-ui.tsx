@@ -587,6 +587,16 @@ export function QuestTracker({
                           {bldTx(t, `bm_${m.id}_what`)}
                         </span>
                       </span>
+                      {m.check === "tutorialFight" && !m.ready && (
+                        <AetherButton
+                          onClick={() => {
+                            setOpen(false)
+                            onTutorialFight()
+                          }}
+                        >
+                          {bldTx(t, "bldTrainFight")}
+                        </AetherButton>
+                      )}
                       <AetherButton disabled={!m.ready} busy={bldBusy === m.id} onClick={() => void deliverBld(m.id)}>
                         {bldTx(t, "bldDeliver")}
                       </AetherButton>
