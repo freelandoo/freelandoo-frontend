@@ -110,6 +110,20 @@ export async function listServers(token: string): Promise<Result<ServerList>> {
   return { ok: true, data: list }
 }
 
+/**
+ * Endereço do servidor de jogo para um pedido feito na TELA DE TÍTULO, antes de a pessoa escolher
+ * um (o site não monta as rotas do jogo: daria 404). Vale o desta aba, o recomendado, o último ou o
+ * primeiro da lista. Não muda a escolha da pessoa. `null` = sem lista (vai pelo caminho de sempre).
+ */
+export async function titleServerUrl(token: string): Promise<string | null> {
+  const cur = getGameServer()
+  if (cur) return cur.url
+  const r = await listServers(token)
+  if (!r.ok) return null
+  const { servers, recomendado, ultimo } = r.data
+  return (servers.find((s) => s.id === recomendado) ?? servers.find((s) => s.id === ultimo) ?? servers[0])?.url.replace(/\/+$/, "") ?? null
+}
+
 export const toRef = (s: { id: string; url: string; nome?: string | null }): GameServerRef => ({ id: s.id, url: s.url, ...(s.nome ? { nome: s.nome } : {}) })
 
 /** Endereço HTTP a partir do `endpoint` do WebSocket (`wss://host/mm-ws` → `https://host`). */

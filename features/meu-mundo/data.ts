@@ -164,10 +164,11 @@ function tapApi(e: ApiTapEvent) {
   }
 }
 
-async function call<T>(token: string, method: "GET" | "POST", path: string, body?: unknown): Promise<ApiResult<T>> {
+/** `base`: servidor de jogo desta chamada (a tela de título ainda não tem um escolhido); sem ele, o de sempre. */
+async function call<T>(token: string, method: "GET" | "POST", path: string, body?: unknown, base?: string | null): Promise<ApiResult<T>> {
   let res: Response
   try {
-    res = await fetch(gameApiUrl(`/meu-mundo/admin${path}`), {
+    res = await fetch(base ? `${base}/meu-mundo/admin${path}` : gameApiUrl(`/meu-mundo/admin${path}`), {
       method,
       headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -1210,8 +1211,8 @@ export const postCharacterFuse = (token: string, a: string, b: string, species: 
 export const postCharacterTestGrant = (token: string, species: string, sex?: "m" | "f", play?: boolean) =>
   call<CharactersResult>(token, "POST", "/characters/test-grant", { species, ...(sex ? { sex } : {}), ...(play ? { play: true } : {}) })
 /** 09/12 (só admin): zera o PRÓPRIO progresso do Meu Mundo (o servidor pede a palavra "ZERAR"). */
-export const postResetMyProgress = (token: string) =>
-  call<{ ok: true; rows: number; tables: Record<string, number>; housesFreed: number }>(token, "POST", "/progress/reset", { confirm: "ZERAR" })
+export const postResetMyProgress = (token: string, base?: string | null) =>
+  call<{ ok: true; rows: number; tables: Record<string, number>; housesFreed: number }>(token, "POST", "/progress/reset", { confirm: "ZERAR" }, base)
 /** 07/12 (só admin): o personagem ativo fica jovem ou adulto na hora, para testar os corpos. */
 export const postCharacterAdminStage = (token: string, stage: "young" | "adult") =>
   changedActive(call<CharactersResult>(token, "POST", "/characters/admin-stage", { stage }))

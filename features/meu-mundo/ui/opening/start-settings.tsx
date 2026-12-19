@@ -14,6 +14,7 @@ import { useEffect, useState } from "react"
 import { Gamepad2, Gauge, Languages, ShieldAlert, Volume2, VolumeX, X } from "lucide-react"
 import { getToken } from "@/lib/auth"
 import { postResetMyProgress } from "../../data"
+import { titleServerUrl } from "../../servers"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { useLocaleSwitch } from "@/components/i18n/use-locale-switch"
 import { LOCALE_FLAGS, LOCALE_LABELS, SUPPORTED_LOCALES } from "@/lib/i18n/config"
@@ -73,7 +74,8 @@ export function StartSettings({ onClose, admin = false }: { onClose: () => void;
     if (!token || word.trim().toUpperCase() !== confirmWord.toUpperCase() || resetting) return
     setResetting(true)
     setResetMsg(null)
-    const r = await postResetMyProgress(token)
+    // aqui a pessoa ainda pode não ter escolhido servidor: o pedido vai a um do jogo, nunca ao site
+    const r = await postResetMyProgress(token, await titleServerUrl(token))
     if (!r.ok) {
       setResetting(false)
       setResetMsg(t("stResetFail", "Não deu para zerar: {err}").replace("{err}", r.error))
