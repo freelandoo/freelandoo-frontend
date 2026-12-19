@@ -29,6 +29,7 @@ import { CircuitSelect } from "./circuit-select"
 import { DEFAULT_TRACK, TRACK_DEFS } from "../sim/circuits"
 import type { CorridaNet, CorridaNetStatus, CorridaStart } from "../engine/net"
 import { emitMinigame } from "../../banter"
+import { isArcadeGuest, useAutoPlay, type ArcadeAuto } from "../../arcade-mode"
 import { MinigameBanter } from "../../ui/inbox/minigame-banter"
 import { GodVoice } from "../../ui/quest/god-voice"
 import { useSceneSwitch } from "../../ui/loading/use-scene-switch"
@@ -50,6 +51,8 @@ export interface RaceViewProps {
   onExit: () => void
   /** Multiplayer (sem isto, só sozinho e contra o relógio). */
   join?: CorridaJoin
+  /** Convidado do Arcade: entra direto na partida do anfitrião (sem menu); sair = voltar a esperar. */
+  auto?: ArcadeAuto
 }
 
 /** A largada em grupo. */
@@ -126,16 +129,26 @@ export function fmtRace(s: number): string {
   return `${String(m).padStart(2, "0")}:${r.toFixed(3).padStart(6, "0")}`
 }
 
-export function RaceView({ name, onExit, join }: RaceViewProps) {
+export function RaceView({ name, onExit, join, auto }: RaceViewProps) {
   const t = useTranslations("MeuMundo")
   const [stage, setStage] = useState<Stage>({ kind: "garage" })
-  const [ship, setShip] = useState(DEFAULT_SHIP)
-  useEffect(() => setShip(loadShip()), [])
+  // convidado do Arcade: a nave é a do anfitrião
+  const autoShip = auto ? (SHIPS.find((s) => s.id === auto.ship)?.id ?? DEFAULT_SHIP) : null
+  const [ship, setShip] = useState(autoShip ?? DEFAULT_SHIP)
+  useEffect(() => {
+    if (!autoShip) setShip(loadShip())
+  }, [autoShip])
   const [track, setTrack] = useState(DEFAULT_TRACK)
   useEffect(() => setTrack(loadTrack()), [])
   const [lobby, setLobby] = useState<{ names: string[]; until: number }>({ names: [], until: 0 })
   const [error, setError] = useState<string | null>(null)
   const seq = useRef(0)
+  const toMenu = () => (auto ? onExit() : setStage({ kind: "circuit" }))
+  const toMenuRef = useRef(toMenu)
+  useEffect(() => {
+    toMenuRef.current = toMenu
+  })
+  const waiting = useRef<AbortController | null>(null)
 
   const play = useCallback(
     async (mode: RaceMode, trackId: string) => {
@@ -146,11 +159,12 @@ export function RaceView({ name, onExit, join }: RaceViewProps) {
       }
       if (!join) return
       const ac = new AbortController()
+      waiting.current = ac
       setLobby({ names: [], until: 0 })
       setStage({ kind: "lobby", ac })
       const fail = () => {
         setError(t("corridaJoinFail", "A corrida em grupo não abriu agora. Tente de novo ou corra sozinho."))
-        setStage({ kind: "circuit" })
+        toMenuRef.current()
       }
       try {
         const got = await join({ signal: ac.signal, onLobby: (names, until) => setLobby({ names, until }), onStatus: () => {}, ship, track: trackId })
@@ -166,6 +180,7 @@ export function RaceView({ name, onExit, join }: RaceViewProps) {
     },
     [join, t, ship],
   )
+  useAutoPlay(auto, (a) => void play("multi", a.track ?? DEFAULT_TRACK), waiting)
 
   return (
     <div className={`fixed inset-0 z-[70] touch-none select-none overflow-hidden ${archivo.className}`} style={{ background: "#0d1117" }}>
@@ -178,7 +193,7 @@ export function RaceView({ name, onExit, join }: RaceViewProps) {
           track={stage.track}
           mp={stage.mp}
           onAgain={() => void play(stage.mode, stage.track)}
-          onMenu={() => setStage({ kind: "circuit" })}
+          onMenu={toMenu}
         />
       ) : stage.kind === "circuit" ? (
         <CircuitSelect
@@ -201,10 +216,10 @@ export function RaceView({ name, onExit, join }: RaceViewProps) {
           until={lobby.until}
           onCancel={() => {
             stage.ac.abort()
-            setStage({ kind: "circuit" })
+            toMenu()
           }}
         />
-      ) : (
+      ) : auto ? null : (
         <GarageView
           current={ship}
           onChoose={(id) => {
@@ -659,12 +674,12 @@ function Results({ hud, mode, newRecord, onAgain, onMenu }: { hud: RaceHud; mode
             ))}
           </ol>
         )}
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onAgain} className="rounded-none px-3 py-3 text-[15px] font-bold text-white" style={{ background: MM.rubyFill, border: `1px solid ${MM.rubyBorder}` }}>
+        <div className={`mt-4 grid gap-2 ${isArcadeGuest() ? "" : "grid-cols-2"}`}>
+          <button type="button" hidden={isArcadeGuest()} onClick={onAgain} className="rounded-none px-3 py-3 text-[15px] font-bold text-white" style={{ background: MM.rubyFill, border: `1px solid ${MM.rubyBorder}` }}>
             {group ? t("corridaAgainMulti", "Nova largada") : t("corridaAgain", "Correr de novo")}
           </button>
           <button type="button" onClick={onMenu} className="rounded-none px-3 py-3 text-[15px] font-bold" style={{ background: MM.card, border: `1px solid ${MM.border}` }}>
-            {t("corridaBackMenu", "Voltar ao menu")}
+            {isArcadeGuest() ? t("arcGuestWaitNext", "Esperar o anfitrião") : t("corridaBackMenu", "Voltar ao menu")}
           </button>
         </div>
       </div>

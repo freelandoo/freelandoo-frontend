@@ -7,6 +7,7 @@
 
 import { Dumbbell } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
+import { isArcadeMode } from "../../arcade-mode"
 
 export const TRAIN_PINK = "#FF5FA8"
 
@@ -24,6 +25,8 @@ export function TrainButton({
   big?: boolean
 }) {
   const t = useTranslations("MeuMundo")
+  // Arcade: o anfitrião comanda os dois; começar sozinho deixaria o convidado de fora
+  if (isArcadeMode()) return null
   return (
     <button
       type="button"

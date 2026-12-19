@@ -12,6 +12,7 @@
 import { useMemo, useState } from "react"
 import { Swords, Users, Vote, X } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
+import { isArcadeGuest, isArcadeMode } from "../../arcade-mode"
 import { TrainButton } from "../../ui/kit/train-button"
 import { StageSelect, StageButton, type StageCardData } from "../../ui/kit/stage-select"
 import { WaitingRoom } from "../../ui/kit/waiting-room"
@@ -173,7 +174,7 @@ export function PaintMapSelect({
       error={error}
       footerHidden={waiting && !!lobby}
       padBottom={waiting && lobby ? 360 : undefined}
-      actionCols={joining ? 1 : versus ? 4 : 1}
+      actionCols={joining ? 1 : versus ? (isArcadeMode() ? 3 : 4) : 1}
       actions={
         joining ? (
           <StageButton icon={<X className="h-5 w-5" />} title={t("paintCancel", "Cancelar")} onClick={onCancel} />
@@ -191,7 +192,7 @@ export function PaintMapSelect({
             <WaitingRoom
               docked
               title={t("paintLobbyTitle", "Esperando jogadores…")}
-              text={t("paintLobbyHow", "Vote no mapa enquanto espera: o mais votado é o da partida.")}
+              text={(isArcadeGuest() ? t("arcGuestMap", "O anfitrião escolhe o mapa") : t("paintLobbyHow", "Vote no mapa enquanto espera: o mais votado é o da partida."))}
               seats={Array.from({ length: Math.max(1, lobby.n) }, (_, i) => ({ name: i === 0 ? t("paintLobbyYou", "Você") : t("paintLobbyPlayer", "Jogador {k}").replace("{k}", String(i + 1)) }))}
               cap={lobby.cap}
               until={lobby.until ?? 0}

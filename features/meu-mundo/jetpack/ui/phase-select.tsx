@@ -9,6 +9,7 @@
 
 import { useMemo, useState } from "react"
 import { Play, Star } from "lucide-react"
+import { isArcadeMode } from "../../arcade-mode"
 import { TrainButton } from "../../ui/kit/train-button"
 import { StageSelect, StageButton, type StageCardData } from "../../ui/kit/stage-select"
 import { useTranslations } from "@/components/i18n/I18nProvider"
@@ -89,7 +90,7 @@ export function PhaseSelect({
   })
   // 2026-11-08 (regra do Alex): sempre a largada em grupo de 4 (computadores completam)
   const go = (id: PhaseId) => onPlay(false, id)
-  const showTrain = !!onTrain && multi
+  const showTrain = !!onTrain && multi && !isArcadeMode()
   return (
     <StageSelect
       rankGame="jetpack"

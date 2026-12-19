@@ -31,6 +31,7 @@ import { phaseArt, starsFor } from "../engine/phase-art"
 import { phaseRule, type PhaseId } from "../sim/phases"
 import { PhaseSelect, type PhaseRecord } from "./phase-select"
 import { emitMinigame } from "../../banter"
+import { isArcadeGuest, useAutoPlay, type ArcadeAuto } from "../../arcade-mode"
 import { MinigameBanter } from "../../ui/inbox/minigame-banter"
 import { GodVoice } from "../../ui/quest/god-voice"
 import { useSceneSwitch } from "../../ui/loading/use-scene-switch"
@@ -49,6 +50,8 @@ export interface JetpackViewProps {
   name?: string
   onExit: () => void
   join?: JetpackJoin
+  /** Convidado do Arcade: entra direto na partida do anfitrião (sem menu); sair = voltar a esperar. */
+  auto?: ArcadeAuto
 }
 
 // 2026-11-08: sempre 4 no túnel (você e mais 3)
@@ -93,7 +96,7 @@ function loadLast(): PhaseId {
   }
 }
 
-export function JetpackView({ body, look, name, onExit, join }: JetpackViewProps) {
+export function JetpackView({ body, look, name, onExit, join, auto }: JetpackViewProps) {
   const t = useTranslations("MeuMundo")
   const [stage, setStage] = useState<Stage>({ kind: "menu" })
   const [lobby, setLobby] = useState<{ list: string[]; until: number }>({ list: [], until: 0 })
@@ -102,6 +105,12 @@ export function JetpackView({ body, look, name, onExit, join }: JetpackViewProps
   const [recs, setRecs] = useState(0)
   useEffect(() => setPhase(loadLast()), [])
   const seq = useRef(0)
+  const toMenu = () => (auto ? onExit() : setStage({ kind: "menu" }))
+  const toMenuRef = useRef(toMenu)
+  useEffect(() => {
+    toMenuRef.current = toMenu
+  })
+  const waiting = useRef<AbortController | null>(null)
   const play = useCallback(
     async (solo: boolean, ph: PhaseId) => {
       setError(null)
@@ -116,6 +125,7 @@ export function JetpackView({ body, look, name, onExit, join }: JetpackViewProps
         return
       }
       const ac = new AbortController()
+      waiting.current = ac
       setLobby({ list: [], until: 0 })
       setStage({ kind: "joining", solo, ac })
       let got: Mp | null = null
@@ -132,11 +142,12 @@ export function JetpackView({ body, look, name, onExit, join }: JetpackViewProps
       else if (solo) setStage({ kind: "game", key: ++seq.current, solo: true }) // sem sala: voa no aparelho
       else {
         setError(t("jetJoinFail2", "O voo não abriu agora. Tente de novo."))
-        setStage({ kind: "menu" })
+        toMenuRef.current()
       }
     },
     [join, body, t],
   )
+  useAutoPlay(auto, (a) => void play(false, phaseRule(a.phase ?? null).id), waiting)
   return (
     <div className={`fixed inset-0 z-[70] touch-none select-none overflow-hidden ${archivo.className}`} style={{ background: "#080504" }}>
       {stage.kind === "game" ? (
@@ -155,7 +166,7 @@ export function JetpackView({ body, look, name, onExit, join }: JetpackViewProps
           }}
           onMenu={() => {
             setRecs((n) => n + 1)
-            setStage({ kind: "menu" })
+            toMenu()
           }}
         />
       ) : stage.kind === "joining" ? (
@@ -165,10 +176,10 @@ export function JetpackView({ body, look, name, onExit, join }: JetpackViewProps
           until={lobby.until}
           onCancel={() => {
             stage.ac.abort()
-            setStage({ kind: "menu" })
+            toMenu()
           }}
         />
-      ) : (
+      ) : auto ? null : (
         <PhaseSelect
           key={recs}
           current={phase}
@@ -699,12 +710,12 @@ function Results({
               </div>
             ))}
           </dl>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <button type="button" onClick={onAgain} className="px-3 py-3 text-[15px] font-bold" style={{ background: ST.goldPlate, color: ST.ink, border: `1px solid ${ST.goldHi}` }}>
+          <div className={`mt-4 grid gap-2 ${isArcadeGuest() ? "" : "grid-cols-2"}`}>
+            <button type="button" hidden={isArcadeGuest()} onClick={onAgain} className="px-3 py-3 text-[15px] font-bold" style={{ background: ST.goldPlate, color: ST.ink, border: `1px solid ${ST.goldHi}` }}>
               {t("jetAgain", "De novo")}
             </button>
             <button type="button" onClick={onMenu} className="px-3 py-3 text-[15px] font-bold" style={{ background: MM.card, border: `1px solid ${MM.border}`, color: ST.text }}>
-              {t("jetBackMenu", "Voltar ao menu")}
+              {isArcadeGuest() ? t("arcGuestWaitNext", "Esperar o anfitrião") : t("jetBackMenu", "Voltar ao menu")}
             </button>
           </div>
         </div>

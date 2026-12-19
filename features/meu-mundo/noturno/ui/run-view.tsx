@@ -38,6 +38,7 @@ import { CRASH_TEXT } from "../engine/route-art"
 import { createRunGame, type FieldRow, type RunGameHandle, type RunHud, type RunNotice, type RunResult } from "../engine/run-game"
 import type { NoturnoLobbyEntry, NoturnoNet, NoturnoNetStatus, NoturnoResultRow, NoturnoStart } from "../engine/net"
 import { emitMinigame } from "../../banter"
+import { isArcadeGuest, useAutoPlay, type ArcadeAuto } from "../../arcade-mode"
 import { MinigameBanter } from "../../ui/inbox/minigame-banter"
 import { GodVoice } from "../../ui/quest/god-voice"
 import { useSceneSwitch } from "../../ui/loading/use-scene-switch"
@@ -61,6 +62,8 @@ export interface RunViewProps {
   onExit: () => void
   /** Multiplayer (sem isto, só sozinho). */
   join?: NoturnoJoin
+  /** Convidado do Arcade: entra direto na partida do anfitrião (sem menu); sair = voltar a esperar. */
+  auto?: ArcadeAuto
 }
 
 /** Vagas da largada em grupo. */
@@ -194,7 +197,7 @@ function useRideNames() {
   } satisfies Record<RideKind, string>
 }
 
-export function RunView({ body, look, name, onExit, join }: RunViewProps) {
+export function RunView({ body, look, name, onExit, join, auto }: RunViewProps) {
   const t = useTranslations("MeuMundo")
   const [stage, setStage] = useState<Stage>({ kind: "menu" })
   const [lobby, setLobby] = useState<{ list: NoturnoLobbyEntry[]; until: number }>({ list: [], until: 0 })
@@ -202,6 +205,12 @@ export function RunView({ body, look, name, onExit, join }: RunViewProps) {
   const [pref, setPref] = useState<{ ride: RideKind; phase: RunPhase } | null>(null)
   useEffect(() => setPref({ ride: loadRide(), phase: loadRoute() }), [])
   const seq = useRef(0)
+  const toMenu = () => (auto ? onExit() : setStage({ kind: "menu" }))
+  const toMenuRef = useRef(toMenu)
+  useEffect(() => {
+    toMenuRef.current = toMenu
+  })
+  const waiting = useRef<AbortController | null>(null)
   const play = useCallback(
     async (ride: RideKind, multi = false, phase: RunPhase = "classica") => {
       saveRide(ride)
@@ -213,11 +222,12 @@ export function RunView({ body, look, name, onExit, join }: RunViewProps) {
         return
       }
       const ac = new AbortController()
+      waiting.current = ac
       setLobby({ list: [], until: 0 })
       setStage({ kind: "lobby", ride, ac })
       const fail = (why?: string) => {
         setError(why || t("noturnoJoinFail2", "O rolê não abriu agora. Tente de novo."))
-        setStage({ kind: "menu" })
+        toMenuRef.current()
       }
       try {
         const got = await join(ride, body, { signal: ac.signal, onLobby: (list, until) => setLobby({ list, until }), onStatus: () => {} }, phase)
@@ -236,6 +246,7 @@ export function RunView({ body, look, name, onExit, join }: RunViewProps) {
     },
     [join, body, t],
   )
+  useAutoPlay(auto, (a) => void play(RIDE_ORDER.find((r) => r === a.ride) ?? "skate", true, isRunPhase(a.phase) ? a.phase : "classica"), waiting)
   return (
     <div className={`fixed inset-0 z-[70] touch-none select-none overflow-hidden ${archivo.className}`} style={{ background: "#07060d" }}>
       {stage.kind === "game" ? (
@@ -248,7 +259,7 @@ export function RunView({ body, look, name, onExit, join }: RunViewProps) {
           name={name}
           mp={stage.mp}
           onAgain={() => void play(stage.ride, !!stage.mp, stage.phase)}
-          onMenu={() => setStage({ kind: "menu" })}
+          onMenu={toMenu}
         />
       ) : stage.kind === "lobby" ? (
         <RunLobby
@@ -256,10 +267,11 @@ export function RunView({ body, look, name, onExit, join }: RunViewProps) {
           until={lobby.until}
           onCancel={() => {
             stage.ac.abort()
-            setStage({ kind: "menu" })
+            toMenu()
           }}
         />
       ) : (
+        !auto &&
         pref && (
           <RouteSelect
             phase={pref.phase}
@@ -704,12 +716,12 @@ function Results({
             </div>
           ))}
         </dl>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onAgain} className="rounded-none px-3 py-3 text-[15px] font-bold text-white" style={{ background: MM.rubyFill, border: `1px solid ${MM.rubyBorder}` }}>
+        <div className={`mt-4 grid gap-2 ${isArcadeGuest() ? "" : "grid-cols-2"}`}>
+          <button type="button" hidden={isArcadeGuest()} onClick={onAgain} className="rounded-none px-3 py-3 text-[15px] font-bold text-white" style={{ background: MM.rubyFill, border: `1px solid ${MM.rubyBorder}` }}>
             {t("noturnoAgain", "De novo")}
           </button>
           <button type="button" onClick={onMenu} className="rounded-none px-3 py-3 text-[15px] font-bold" style={{ background: MM.card, border: `1px solid ${MM.border}` }}>
-            {group ? t("noturnoBackMenu", "Voltar ao menu") : t("rnChange", "Trocar rota ou veículo")}
+            {isArcadeGuest() ? t("arcGuestWaitNext", "Esperar o anfitrião") : group ? t("noturnoBackMenu", "Voltar ao menu") : t("rnChange", "Trocar rota ou veículo")}
           </button>
         </div>
       </div>

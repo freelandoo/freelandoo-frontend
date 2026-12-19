@@ -39,7 +39,7 @@ import {
 } from "@/features/meu-mundo/servers"
 import { ServerModal } from "@/features/meu-mundo/ui/servers/server-modal"
 import { IntroFilm, introPending } from "@/features/meu-mundo/ui/opening/intro-film"
-import { takeArcadeParam, type ArcadeInvite } from "@/features/meu-mundo/arcade"
+import { oldInviteTarget } from "@/features/meu-mundo/arcade"
 
 // apresentação 13: o mesmo import que a tela de título dispara para baixar o motor por trás
 const loadShell = () => import("@/features/meu-mundo/ui/meu-mundo-shell")
@@ -133,25 +133,18 @@ export default function MeuMundoAdminPage() {
   // 18/12: a intro grande (com a letra da música) passa só para quem joga pela 1ª vez (sem personagem),
   // depois do servidor e logo antes da escolha do personagem; uma vez no aparelho
   const [introOk, setIntroOk] = useState(false)
-  // Arcade (18/12): aberto pelo card do modal de servidores ou pelo link `?arcade=` (null = fechado)
-  const [arcade, setArcade] = useState<{ invite: ArcadeInvite | null } | null>(null)
-  const [arcadeSrv, setArcadeSrv] = useState<{ id: string; nome: string } | null>(null)
-  useEffect(() => {
-    const inv = takeArcadeParam()
-    if (inv) setArcade({ invite: inv })
-  }, [])
-  // o Arcade fala com um servidor do jogo: o do convite, o desta aba, o recomendado ou o primeiro
+  // Arcade (18/12): aberto pela placa do título; quem foi convidado entra por /meu-mundo/convite
+  const [arcade, setArcade] = useState(false)
+  // o Arcade fala com um servidor do jogo: o desta aba, o recomendado ou o primeiro
   useEffect(() => {
     if (!arcade || !servers) return
     const cur = getGameServer()
     const list = servers.servers
     const pick =
-      list.find((s) => s.id === arcade.invite?.serverId) ??
       (cur ? list.find((s) => s.id === cur.id) : undefined) ??
       list.find((s) => s.id === servers.recomendado) ??
       list[0]
     if (pick) setGameServer(toRef(pick))
-    setArcadeSrv(pick ? { id: pick.id, nome: pick.nome || pick.id } : null)
   }, [arcade, servers])
   /** Escolheu o servidor (ou trocou): ao ficar pronto, entra sem passar pela tela de início. */
   const autoEnter = useRef(false)
@@ -180,6 +173,8 @@ export default function MeuMundoAdminPage() {
   }, [payload])
 
   useEffect(() => {
+    const guest = oldInviteTarget()
+    if (guest) return window.location.replace(guest)
     const token = getToken()
     if (!token) {
       window.location.replace(`/login?next=${encodeURIComponent("/meu-mundo/admin")}`)
@@ -383,7 +378,7 @@ export default function MeuMundoAdminPage() {
       />
     ) : null
   if (arcade && phase.kind !== "forbidden")
-    return <ArcadeScreen invite={arcade.invite} serverId={arcadeSrv?.id ?? null} serverName={arcadeSrv?.nome ?? null} onClose={() => setArcade(null)} />
+    return <ArcadeScreen onClose={() => setArcade(false)} />
   if (!started && phase.kind !== "forbidden" && phase.kind !== "error")
     return (
       <StartScreen
@@ -400,7 +395,7 @@ export default function MeuMundoAdminPage() {
         title={title}
         onChooseServer={servers ? openServers : undefined}
         // 18/12 (pedido do Alex): o Arcade é uma das três placas do título (Servidores / Arcade / Configurações)
-        onArcade={() => setArcade({ invite: null })}
+        onArcade={() => setArcade(true)}
         modal={serverModal}
       />
     )

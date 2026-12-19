@@ -8,6 +8,7 @@
 import { serverErrorText } from "./server-errors"
 import { gameApiUrl } from "./game-server"
 import { setMyDiet } from "./classes"
+import type { ArcadeParty } from "./arcade"
 import { setGuideFridge } from "./guide"
 import type { BuildingsState } from "./buildings"
 import { meuMundoCheckoutCoupon } from "@/lib/share-coupon"
@@ -229,7 +230,12 @@ export const postNoturnoJoin = (token: string, ride: string, body: string, phase
 export const postGincanaJoin = (token: string, body: string, phase?: string) => call<GincanaSession>(token, "POST", "/center/gincana", { body, phase })
 /** Arcade (18/12): lugar numa sala de minijogo pelo CÓDIGO, fora do RPG (sem centro, energia nem prêmio). */
 export const postArcadeJoin = (token: string, input: { game: string; code: string; body: string } & Record<string, string | undefined | null>) =>
-  call<{ multiplayer: MultiplayerSession; code: string; mode?: PaintSession["mode"] }>(token, "POST", "/arcade/join", input)
+  call<{ multiplayer: MultiplayerSession; code: string; mode?: PaintSession["mode"]; launch?: number }>(token, "POST", "/arcade/join", input)
+/** Dupla do Arcade (19/12): abre (ou reabre) a sala do anfitrião; `fresh` = código novo. */
+export const postArcadeParty = (token: string, body: string, fresh = false) => call<{ party: ArcadeParty }>(token, "POST", "/arcade/party", { body, fresh })
+export const getArcadeParty = (token: string) => call<{ party: ArcadeParty }>(token, "GET", "/arcade/party")
+/** O anfitrião saiu da espera: o convidado volta a aguardar. */
+export const postArcadeCancel = (token: string, seq: number) => call<{ ok: boolean }>(token, "POST", "/arcade/party/cancel", { seq })
 export const getVisits = (token: string) => call<VisitState>(token, "GET", "/visits")
 export const getInviteCandidates = (token: string) =>
   call<{ candidates: { name: string; available: boolean; reason: string | null }[] }>(token, "GET", "/visits/candidates")

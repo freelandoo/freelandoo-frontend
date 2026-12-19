@@ -30,6 +30,7 @@ import type { BodyId } from "../../types"
 import { createGincanaGame, type BoardRow, type GincanaGameHandle, type GincanaHud, type GincanaNotice, type GincanaResult } from "../engine/gincana-game"
 import type { GincanaLobbyEntry, GincanaNet, GincanaNetStatus, GincanaResultRow, GincanaStart } from "../engine/net"
 import { emitMinigame } from "../../banter"
+import { isArcadeGuest, useAutoPlay, type ArcadeAuto } from "../../arcade-mode"
 import { MinigameBanter } from "../../ui/inbox/minigame-banter"
 import { GodVoice } from "../../ui/quest/god-voice"
 import { GINCANA_THEMES, themeOf, type GincanaTheme } from "../engine/phase-themes"
@@ -50,6 +51,8 @@ export interface GincanaViewProps {
   name?: string
   onExit: () => void
   join?: GincanaJoin
+  /** Convidado do Arcade: entra direto na partida do anfitrião (sem menu); sair = voltar a esperar. */
+  auto?: ArcadeAuto
 }
 
 const SEATS = 8
@@ -126,14 +129,24 @@ function useSections(theme: GincanaTheme) {
   return theme.sections.map(([k, v]) => t(k, v))
 }
 
-export function GincanaView({ body, look, name, onExit, join }: GincanaViewProps) {
+export function GincanaView({ body, look, name, onExit, join, auto }: GincanaViewProps) {
   const t = useTranslations("MeuMundo")
   const [stage, setStage] = useState<Stage>({ kind: "menu" })
   const [lobby, setLobby] = useState<{ list: GincanaLobbyEntry[]; until: number }>({ list: [], until: 0 })
   const [error, setError] = useState<string | null>(null)
-  const [phase, setPhase] = useState("cidade")
-  useEffect(() => setPhase(loadPhase()), [])
+  // convidado do Arcade: a fase é a do anfitrião
+  const autoPhase = auto ? (auto.phase ?? "cidade") : null
+  const [phase, setPhase] = useState(autoPhase ?? "cidade")
+  useEffect(() => {
+    if (!autoPhase) setPhase(loadPhase())
+  }, [autoPhase])
   const seq = useRef(0)
+  const toMenu = () => (auto ? onExit() : setStage({ kind: "menu" }))
+  const toMenuRef = useRef(toMenu)
+  useEffect(() => {
+    toMenuRef.current = toMenu
+  })
+  const waiting = useRef<AbortController | null>(null)
   const startShow = useCallback((show: Show) => {
     setError(null)
     setStage({ kind: "game", key: ++seq.current, phase: show.phases[show.round], show })
@@ -147,11 +160,12 @@ export function GincanaView({ body, look, name, onExit, join }: GincanaViewProps
         return
       }
       const ac = new AbortController()
+      waiting.current = ac
       setLobby({ list: [], until: 0 })
       setStage({ kind: "lobby", ac })
       const fail = () => {
         setError(t("gincanaJoinFail", "A gincana em grupo não abriu agora. Tente de novo ou jogue sozinho."))
-        setStage({ kind: "menu" })
+        toMenuRef.current()
       }
       try {
         const got = await join(body, { signal: ac.signal, onLobby: (list, until) => setLobby({ list, until }), onStatus: () => {} }, phase)
@@ -167,6 +181,7 @@ export function GincanaView({ body, look, name, onExit, join }: GincanaViewProps
     },
     [join, body, t, phase],
   )
+  useAutoPlay(auto, () => void play(true), waiting)
   return (
     <div className={`fixed inset-0 z-[70] touch-none select-none overflow-hidden ${archivo.className}`} style={{ background: "#3a1d6e" }}>
       {stage.kind === "game" ? (
@@ -180,7 +195,7 @@ export function GincanaView({ body, look, name, onExit, join }: GincanaViewProps
           show={stage.show}
           onAgain={() => (stage.show ? startShow({ phases: drawShow(), round: 0 }) : void play(!!stage.mp))}
           onNext={stage.show && stage.show.round < stage.show.phases.length - 1 ? () => startShow({ phases: stage.show!.phases, round: stage.show!.round + 1 }) : undefined}
-          onMenu={() => setStage({ kind: "menu" })}
+          onMenu={toMenu}
         />
       ) : stage.kind === "lobby" ? (
         <Lobby
@@ -188,10 +203,10 @@ export function GincanaView({ body, look, name, onExit, join }: GincanaViewProps
           until={lobby.until}
           onCancel={() => {
             stage.ac.abort()
-            setStage({ kind: "menu" })
+            toMenu()
           }}
         />
-      ) : (
+      ) : auto ? null : (
         <Menu phase={phase} onPhase={setPhase} onPlay={(m) => void play(m)} onShow={() => startShow({ phases: drawShow(), round: 0 })} onExit={onExit} multi={!!join} error={error} />
       )}
     </div>
@@ -848,18 +863,18 @@ function Results({
             ))}
           </ol>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className={`mt-4 grid gap-2 ${isArcadeGuest() ? "" : "grid-cols-2"}`}>
           {show && result.qualified && onNext ? (
             <button type="button" onClick={onNext} className="rounded-none px-3 py-3 text-[15px] font-bold" style={{ background: `linear-gradient(180deg, #FFE58A, ${YELLOW})`, color: "#3a1d6e" }}>
               {t("gincanaShowNext", "Próxima rodada")}
             </button>
           ) : (
-            <button type="button" onClick={onAgain} className="rounded-none px-3 py-3 text-[15px] font-bold text-white" style={{ background: `linear-gradient(180deg, ${PINK}, #d93a86)` }}>
+            <button type="button" hidden={isArcadeGuest()} onClick={onAgain} className="rounded-none px-3 py-3 text-[15px] font-bold text-white" style={{ background: `linear-gradient(180deg, ${PINK}, #d93a86)` }}>
               {t("gincanaAgain", "De novo")}
             </button>
           )}
           <button type="button" onClick={onMenu} className="rounded-none px-3 py-3 text-[15px] font-bold" style={{ background: MM.card, border: `1px solid ${MM.border}` }}>
-            {t("gincanaBackMenu", "Voltar ao menu")}
+            {isArcadeGuest() ? t("arcGuestWaitNext", "Esperar o anfitrião") : t("gincanaBackMenu", "Voltar ao menu")}
           </button>
         </div>
       </div>

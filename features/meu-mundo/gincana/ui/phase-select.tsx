@@ -10,6 +10,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Crown, Users } from "lucide-react"
+import { isArcadeMode } from "../../arcade-mode"
 import { TrainButton } from "../../ui/kit/train-button"
 import { StageSelect, StageButton, type StageCardData } from "../../ui/kit/stage-select"
 import { useTranslations } from "@/components/i18n/I18nProvider"
@@ -105,7 +106,7 @@ export function GincanaPhaseSelect({
       </p>
     </div>
   )
-  const cols = 1 + (multi ? 1 : 0) + (onShow ? 1 : 0)
+  const cols = isArcadeMode() ? 1 : 1 + (multi ? 1 : 0) + (onShow ? 1 : 0)
   return (
     <StageSelect
       rankGame="gincana"
@@ -129,7 +130,7 @@ export function GincanaPhaseSelect({
       actions={
         <>
           <TrainButton onTrain={() => onPlay(false)} sub={t("mmTrainSubBots", "Contra o computador · sem esperar")} className="min-w-[150px] max-[759px]:min-w-0" />
-          {onShow && <StageButton icon={<Crown className="h-5 w-5" />} title={t("gincanaShow", "Programa completo")} sub={t("gincanaShowSub", "4 rodadas sorteadas até a final da coroa · contra o computador")} onClick={onShow} />}
+          {onShow && !isArcadeMode() && <StageButton icon={<Crown className="h-5 w-5" />} title={t("gincanaShow", "Programa completo")} sub={t("gincanaShowSub", "4 rodadas sorteadas até a final da coroa · contra o computador")} onClick={onShow} />}
           {multi && <StageButton primary icon={<Users className="h-5 w-5" />} title={t("gincanaModeMulti", "Multiplayer")} sub={t("gincanaModeMultiSub", "Espera até 1 minuto · até 8")} onClick={() => onPlay(true)} />}
         </>
       }

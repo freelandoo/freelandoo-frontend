@@ -9,6 +9,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Bike, Play } from "lucide-react"
+import { isArcadeMode } from "../../arcade-mode"
 import { TrainButton } from "../../ui/kit/train-button"
 import { StageSelect, StageButton, type StageCardData } from "../../ui/kit/stage-select"
 import { useTranslations } from "@/components/i18n/I18nProvider"
@@ -121,7 +122,7 @@ export function RouteSelect({
       },
     }
   })
-  const showTrain = !!onTrain && multi
+  const showTrain = !!onTrain && multi && !isArcadeMode()
   return (
     <StageSelect
       rankGame="noturno"

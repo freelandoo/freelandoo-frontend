@@ -11,6 +11,7 @@
 
 import { useMemo, useState } from "react"
 import { Flag, Users } from "lucide-react"
+import { isArcadeMode } from "../../arcade-mode"
 import { TrainButton } from "../../ui/kit/train-button"
 import { StageSelect, StageButton, STAGE_CYAN, type StageCardData } from "../../ui/kit/stage-select"
 import { useTranslations } from "@/components/i18n/I18nProvider"
@@ -75,8 +76,10 @@ export function CircuitSelect({
   const [sel, setSel] = useState(() => (list.some((c) => c.id === current) ? current : list[0].id))
   const chosen = list.find((c) => c.id === sel) ?? list[0]
   const art = shipArt(ship)
+  const arcade = isArcadeMode() && multi
   const modes: { mode: RaceMode; icon: React.ReactNode; title: string; sub: string }[] = [
-    { mode: "race", icon: <Flag className="h-5 w-5" />, title: t("corridaSelectRun", "Correr"), sub: t("corridaModeRaceSub", "Você contra 5 computadores · 3 voltas") },
+    // Arcade: só a largada que leva o convidado junto
+    ...(arcade ? [] : [{ mode: "race" as const, icon: <Flag className="h-5 w-5" />, title: t("corridaSelectRun", "Correr"), sub: t("corridaModeRaceSub", "Você contra 5 computadores · 3 voltas") }]),
     ...(multi
       ? [{ mode: "multi" as const, icon: <Users className="h-5 w-5" />, title: t("corridaModeMulti", "Multiplayer"), sub: t("corridaModeMultiSub", "Espera até 1 minuto · o resto é computador") }]
       : []),
@@ -118,7 +121,7 @@ export function CircuitSelect({
       cards={cards}
       selected={sel}
       onSelect={setSel}
-      onRun={(id) => onPlay("race", id)}
+      onRun={(id) => onPlay(arcade ? "multi" : "race", id)}
       onBack={onGarage}
       onExit={onExit}
       headerExtra={
@@ -142,7 +145,7 @@ export function CircuitSelect({
       }
       footerLine={t("corridaKeys", "Setas ou WASD dirigem · Espaço ou Shift = turbo")}
       error={error}
-      actionCols={modes.length + 1}
+      actionCols={arcade ? 1 : modes.length + 1}
       actions={
         <>
           {/* Treinar: sozinho na pista, contra o relógio (era o modo "Contra o relógio") */}

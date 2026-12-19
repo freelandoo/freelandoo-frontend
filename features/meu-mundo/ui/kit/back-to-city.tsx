@@ -9,10 +9,12 @@ import { ArrowLeft } from "lucide-react"
 import { useTranslations } from "@/components/i18n/I18nProvider"
 import { SP as ST } from "./steam/steam-tokens"
 import { MM } from "../hud/tokens"
+import { isArcadeMode } from "../../arcade-mode"
 
 export function BackToCity({ onExit, className = "" }: { onExit: () => void; className?: string }) {
   const t = useTranslations("MeuMundo")
-  const label = t("mmBackToCity", "Voltar à cidade")
+  // Arcade: não há cidade para onde voltar (a saída é a tela do Arcade)
+  const label = isArcadeMode() ? t("arcBackTo", "Voltar ao Arcade") : t("mmBackToCity", "Voltar à cidade")
   return (
     <button
       type="button"

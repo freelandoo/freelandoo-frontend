@@ -110,8 +110,9 @@ export class JetpackNet {
       signal?.addEventListener("abort", fail, { once: true })
       const t0 = Date.now()
       const watch = setInterval(() => {
-        // sem largada em START_WAIT_MS (a espera do grupo é de 20 s): desiste em vez de prender a tela
-        if (this.disposed || this.status === "offline" || this.status === "replaced" || Date.now() - t0 > START_WAIT_MS) {
+        // sem largada em START_WAIT_MS (a espera do grupo é de 20 s): desiste em vez de prender a tela.
+        // A conta começa no fim da espera: a do Arcade é de 2 min
+        if (this.disposed || this.status === "offline" || this.status === "replaced" || Date.now() > Math.max(t0, this.lobbyUntil) + START_WAIT_MS) {
           clearInterval(watch)
           fail()
         } else if (this.start) clearInterval(watch)

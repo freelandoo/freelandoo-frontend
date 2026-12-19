@@ -37,6 +37,7 @@ import { CAT_ASSETS } from "../engine/cat-herd"
 import { PAINT, PAINT_COLORS, TUNING, type PaintColor, type PaintMode } from "../sim/tuning"
 import { capsuleGive } from "../sim/match"
 import { emitMinigame } from "../../banter"
+import { isArcadeGuest, useAutoPlay, type ArcadeAuto } from "../../arcade-mode"
 import { MinigameBanter } from "../../ui/inbox/minigame-banter"
 import { BastorVoice, GodVoice } from "../../ui/quest/god-voice"
 
@@ -62,6 +63,8 @@ export interface PaintViewProps {
   onExit: () => void
   /** Sala multiplayer (S4). Sem ela, só o treino. */
   join?: PaintJoin
+  /** Convidado do Arcade: entra direto na partida do anfitrião (sem menu); sair = voltar a esperar. */
+  auto?: ArcadeAuto
 }
 
 type Stage =
@@ -73,7 +76,7 @@ const COLOR_KEYS = ["paintColorBridge", "paintColorHarm", "paintColorStep", "pai
 const COLOR_FALLBACK = ["Ponte", "Dano", "Cama elástica", "Muro"]
 const ALL_COLORS: PaintColor[] = [0, 1, 2, 3]
 
-export function PaintView({ body, look = "", onExit, join }: PaintViewProps) {
+export function PaintView({ body, look = "", onExit, join, auto }: PaintViewProps) {
   const t = useTranslations("MeuMundo")
   const [stage, setStage] = useState<Stage>({ kind: "maps" })
   const [error, setError] = useState<string | null>(null)
@@ -82,6 +85,12 @@ export function PaintView({ body, look = "", onExit, join }: PaintViewProps) {
   const [net, setNet] = useState<PaintNetStatus>("online")
   const seq = useRef(0)
   const roomApi = useRef<{ vote: (map: string) => void } | null>(null)
+  const toMenu = () => (auto ? onExit() : setStage({ kind: "maps" }))
+  const toMenuRef = useRef(toMenu)
+  useEffect(() => {
+    toMenuRef.current = toMenu
+  })
+  const waiting = useRef<AbortController | null>(null)
 
   const play = useCallback(
     async (mode: PaintMode, map: string) => {
@@ -92,6 +101,7 @@ export function PaintView({ body, look = "", onExit, join }: PaintViewProps) {
       }
       if (!join) return
       const ac = new AbortController()
+      waiting.current = ac
       setStage({ kind: "joining", mode, map, ac })
       setLobby(null)
       setVotes({ [map]: 1 })
@@ -116,24 +126,25 @@ export function PaintView({ body, look = "", onExit, join }: PaintViewProps) {
         }
         if (!port) {
           setError(t("paintJoinFail2", "A sala não abriu agora. Tente de novo."))
-          setStage({ kind: "maps" })
+          toMenuRef.current()
           return
         }
         setStage({ kind: "game", port, key: ++seq.current, mode })
       } catch {
         if (ac.signal.aborted) return
         setError(t("paintJoinFail2", "A sala não abriu agora. Tente de novo."))
-        setStage({ kind: "maps" })
+        toMenuRef.current()
       }
     },
     [join, t],
   )
+  useAutoPlay(auto, (a) => void play(a.mode === "2v2" || a.mode === "3v3" ? a.mode : "1v1", a.map ?? ""), waiting)
 
   return (
     <div className={`fixed inset-0 z-[70] touch-none select-none overflow-hidden ${archivo.className}`} style={{ background: "#e6edf3" }}>
       {stage.kind === "game" ? (
-        <PaintGameScreen key={stage.key} port={stage.port} body={body} look={look} net={stage.port.mode === "solo" ? "online" : net} onLeave={() => setStage({ kind: "maps" })} />
-      ) : (
+        <PaintGameScreen key={stage.key} port={stage.port} body={body} look={look} net={stage.port.mode === "solo" ? "online" : net} onLeave={toMenu} />
+      ) : auto && stage.kind !== "joining" ? null : (
         <PaintMapSelect
           joiningMode={stage.kind === "joining" ? stage.mode : null}
           joining={stage.kind === "joining" ? stage.map : null}
@@ -144,11 +155,14 @@ export function PaintView({ body, look = "", onExit, join }: PaintViewProps) {
           error={error}
           help={<PaintHelp />}
           onPlay={(mode, map) => void play(mode, map)}
-          onVote={(map) => roomApi.current?.vote(map)}
+          onVote={(map) => {
+            // convidado do Arcade: o mapa é o do anfitrião
+            if (!auto) roomApi.current?.vote(map)
+          }}
           onCancel={() => {
             if (stage.kind !== "joining") return
             stage.ac.abort()
-            setStage({ kind: "maps" })
+            toMenu()
           }}
           onExit={onExit}
         />
@@ -782,7 +796,7 @@ function Results({ hud, port, onAgain }: { hud: PaintHud; port: PaintPort; onAga
           ))}
         </ul>
         <button type="button" onClick={onAgain} className="mt-4 w-full rounded-none py-3 text-[15px] font-bold text-white" style={{ background: MM.rubyFill, border: `1px solid ${MM.rubyBorder}` }}>
-          {t("paintBackMenu", "Voltar ao menu")}
+          {isArcadeGuest() ? t("arcGuestWaitNext", "Esperar o anfitrião") : t("paintBackMenu", "Voltar ao menu")}
         </button>
       </div>
     </div>

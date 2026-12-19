@@ -8,6 +8,12 @@ const fs = require("fs")
 const path = require("path")
 const DIR = process.argv[2] || path.join(__dirname, "..", "messages")
 const ROWS = [
+  // Arcade em dupla (19/12)
+  ["Código não encontrado. Confira com quem convidou você.", "Code not found. Check with whoever invited you.", "Código no encontrado. Confírmalo con quien te invitó."],
+  ["Você saiu desta dupla. Entre de novo com o código.", "You left this room. Join again with the code.", "Saliste de esta sala. Entra de nuevo con el código."],
+  ["Este código é o seu. Mande para quem você quer chamar.", "This code is yours. Send it to whoever you want to invite.", "Este código es tuyo. Envíalo a quien quieras invitar."],
+  ["Já tem alguém jogando com este código.", "Someone is already playing with this code.", "Ya hay alguien jugando con este código."],
+  ["Esta partida já começou. Espere a próxima.", "This match already started. Wait for the next one.", "Esta partida ya empezó. Espera la próxima."],
   // VS5 (2026-11-15): cada classe come o seu
   ["Isso não alimenta a sua classe", "That doesn't feed your class", "Eso no alimenta a tu clase"],
   // Status premium S4 (2026-12-10): frutos ancestrais
