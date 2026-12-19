@@ -26,6 +26,16 @@ const tour = (id: string) => `[data-tour="${id}"]`
 /** Abrir o menu (a gaveta). */
 const tapMenu = (t: T): TrailStep => ({ kind: "tap", id: "menu", target: tour("menu"), text: t("trTapMenu", "Abra o menu: toque onde a setinha aponta."), done: drawerOpen })
 
+const menuThere = () => !!document.querySelector(tour("menu"))
+/** Dentro de um prédio não há menu: primeiro sair pela porta. `skip` = nada a fazer lá fora. */
+const leavePlace = (t: T, skip?: () => boolean): TrailStep => ({
+  kind: "walk",
+  id: "leave",
+  to: { to: "praca" },
+  text: t("trLeave", "Agora saia pela porta: o menu fica lá fora."),
+  until: () => menuThere() || !!skip?.(),
+})
+
 // ── Comida (nível 1: presente do Cap. 1 ou 1ª comida que cai) ────────────────
 const FOOD: TrailLesson = {
   id: "tr_food",
@@ -96,6 +106,7 @@ const TOKENS: TrailLesson = {
         text: t("trTokensCard", "Você ganhou uma ficha! Fichas caem nos minijogos."),
         sub: t("trTokensCardSub", "Na Loja, as fichas viram prêmios."),
       },
+      ...(menuThere() ? [] : [leavePlace(t)]),
       tapMenu(t),
       { kind: "tap", id: "shop", target: tour("menu-shop"), text: t("trTapShop", "Toque na Loja.") },
       { kind: "tap", id: "tab", target: tour("shop-tab-exchange"), text: t("trTokensTab", "Abra a aba Troca.") },
@@ -127,8 +138,8 @@ const WEAPON: TrailLesson = {
       {
         kind: "card",
         id: "card",
-        title: t("trWeaponTitle", "Sua primeira arma"),
-        text: t("trWeaponCard", "Nível 4! Agora você pode lutar: a sua arma está na mochila."),
+        title: t("trWeaponTitle", "Sua primeira luta"),
+        text: t("trWeaponCard", "Nível 4! Agora você pode lutar."),
         sub: t("trWeaponCardSub", "Primeiro um treino, sem perigo."),
         emotion: "angry",
       },
@@ -227,8 +238,9 @@ const ARMORY: TrailLesson = {
         kind: "do",
         id: "close",
         text: t("trArmoryClose", "Comprou! Agora feche o balcão."),
-        waitFor: (sg) => (bought() ? waitGone(tour("shop-buy"), sg) : Promise.resolve()),
+        waitFor: (sg) => (bought() ? waitGone(`${tour("shop-buy")},${tour("shop-confirm")},${tour("card-active")}`, sg) : Promise.resolve()),
       },
+      leavePlace(t, () => !bought()),
       { kind: "tap", id: "menu", target: tour("menu"), text: t("trTapMenu", "Abra o menu: toque onde a setinha aponta."), done: () => !bought() || drawerOpen() },
       { kind: "tap", id: "bag", target: tour("menu-bag"), text: t("trTapBag", "Toque na mochila."), done: () => !bought() || !!document.querySelector('[data-tour^="bag-tab-"]') },
       { kind: "tap", id: "armor", target: tour("bag-tab-weapons"), text: t("trArmoryTab", "Abra a aba Armas."), done: orTapped(() => !bought(), tour("bag-tab-weapons")) },
@@ -259,10 +271,11 @@ const FRAGMENTS: TrailLesson = {
       text: t("trFragCard", "Você ganhou um fragmento! Juntando vários, você monta uma arma ou uma proteção nova."),
       sub: t("trFragCardSub", "Eles ficam na mochila."),
     },
+    ...(menuThere() ? [] : [leavePlace(t)]),
     tapMenu(t),
     { kind: "tap", id: "bag", target: tour("menu-bag"), text: t("trTapBag", "Toque na mochila.") },
     { kind: "tap", id: "tab", target: tour("bag-tab-fragments"), text: t("trFragTab", "Abra a aba Fragmentos.") },
-    { kind: "tap", id: "cell", target: tour("bag-cell-first"), text: t("trFragCell", "Toque no fragmento para ver quantos faltam.") },
+    { kind: "tap", id: "cell", target: tour("bag-cell-first"), text: t("trFragCell", "Toque no fragmento para ver quantos faltam. Depois feche a mochila.") },
     {
       kind: "walk",
       id: "walk",

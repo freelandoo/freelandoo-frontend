@@ -6,6 +6,7 @@ const path = require("path")
 
 const root = path.join(__dirname, "..")
 const TEXT = {
+  trLeave: ["Agora saia pela porta: o menu fica lá fora.", "Now go out the door: the menu is outside.", "Ahora sal por la puerta: el menú está afuera."],
   trArmoryOpen: ["Fale com quem está no balcão para ver as armas.", "Talk to whoever is at the counter to see the weapons.", "Habla con quien está en el mostrador para ver las armas."],
   trForgePick: ["Escolha a arma: toque na carta.", "Pick the weapon: tap the card.", "Elige el arma: toca la carta."],
   trRefinePick: ["Escolha a sua arma: toque na carta.", "Pick your weapon: tap the card.", "Elige tu arma: toca la carta."],

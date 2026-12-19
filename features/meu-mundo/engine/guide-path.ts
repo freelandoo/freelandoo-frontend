@@ -687,7 +687,10 @@ export class GuidePath {
     b.beamTex.vOffset -= dt * 0.35
     b.beamTex.uOffset += dt * 0.05
     b.beamMat.emissiveColor.copyFrom(arrived ? GREEN : GOLD)
-    b.beamMat.alpha = (arrived ? 0.55 : 0.4) + 0.08 * Math.sin(this.t * 2.4)
+    // G6: câmera perto ou dentro da coluna (a porta de casa fica atrás de quem joga): some, senão cobre meia tela
+    const cam = this.scene.activeCamera?.globalPosition
+    const near = cam ? Math.max(0, Math.min(1, (Math.hypot(cam.x - goal.x, cam.z - goal.z) - 5) / 6)) : 1
+    b.beamMat.alpha = ((arrived ? 0.55 : 0.4) + 0.08 * Math.sin(this.t * 2.4)) * near
     const rs = arriveR * 2 * (1 + 0.06 * Math.sin(this.t * 3))
     b.ring.position.set(goal.x, RIBBON_Y + 0.02, goal.z)
     b.ring.scaling.set(rs, 1, rs)
