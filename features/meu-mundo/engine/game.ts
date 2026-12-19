@@ -583,6 +583,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       return null
     }
     if (spec.to === "home" || spec.to === "fridge" || spec.to === "bed") { const hd = homeDoor(); if (hd) return { ...hd, key: "home", r: 3, via: "direct" } }
+    if (spec.to === "fountain" && nb!.dims?.fountain) { const f = nb!.dims.fountain; return { x: f.x, z: f.z, key: "fountain", r: f.radius, via: "direct" } }
     if (spec.to === "aurion") return { x: 0, z: 0, key: "aurion", r: 5.5, via: "direct" }
     if (spec.to === "exit" && nb!.exit) return { x: nb!.exit.x, z: nb!.exit.z, key: "exit", via: "direct" }
     return null
@@ -1046,7 +1047,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
     {
       const spec = input.blocked ? null : getGuide()?.spec ?? null
       const goal = spec ? resolveGuide(spec) : null
-      const r = guide.update(dt, { x: local.x, z: local.z }, goal, world.boxes, guideBounds)
+      const r = guide.update(dt, { x: local.x, z: local.z }, goal, world.boxes, guideBounds, carBoxes)
       const gx = goal ? Math.round(goal.x * 2) / 2 : null
       const gz = goal ? Math.round(goal.z * 2) / 2 : null
       if (gx === null || gz === null) guideAt = null
@@ -1055,7 +1056,7 @@ export function createMeuMundoGame(opts: GameOptions): GameHandle {
       if (guideReportAt <= 0) {
         guideReportAt = 0.25
         const m = mobs.nearest(local.x, local.z)
-        reportGuide({ d: r ? r.d : null, arrived: !!r?.arrived, via: goal?.via ?? "direct", mob: m ? m.d : null })
+        reportGuide({ d: r ? r.d : null, arrived: !!r?.arrived, via: goal?.via ?? "direct", mob: m ? m.d : null, door: !!spec && (spec.to === "fridge" || spec.to === "bed" || spec.to === "use") })
       }
     }
     shadows.update(shadowWho)

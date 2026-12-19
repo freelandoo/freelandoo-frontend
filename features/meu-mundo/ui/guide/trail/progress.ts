@@ -70,6 +70,18 @@ export function waitElement(selector: string, signal: AbortSignal): Promise<void
   })
 }
 
+/** Resolve quando a condição fica verdadeira (confere 2× por segundo). */
+export function waitUntil(test: () => boolean, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const id = window.setInterval(() => {
+      if (!test()) return
+      window.clearInterval(id)
+      resolve()
+    }, 500)
+    signal.addEventListener("abort", () => window.clearInterval(id), { once: true })
+  })
+}
+
 /** Resolve quando o elemento some da tela (o painel fechou). */
 export function waitGone(selector: string, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {

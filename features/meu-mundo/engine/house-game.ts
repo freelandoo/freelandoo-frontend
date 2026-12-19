@@ -286,7 +286,7 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
   let fridgeAsked: string | null = null
   let winded = false
   // 01/12 (guia, Alex): em casa a seta leva à geladeira (passo "comer") ou à porta (destino lá fora)
-  const guide = new GuidePath(scene, resolveQuality().tier)
+  const guide = new GuidePath(scene, resolveQuality().tier, 0.5)
   const guideBounds = { x0: -40, x1: 40, z0: -40, z1: 40 }
   let guideReportAt = 0
   const guideGoal = () => {
@@ -312,7 +312,7 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
         const d = Math.hypot(f.x - body.x, f.z - body.z)
         if (!best || d < best.d) best = { x: f.x, z: f.z, d }
       }
-      return best ? { x: best.x, z: best.z, key: "fridge", r: 1.4, via: "direct" as const } : null
+      return best ? { x: best.x, z: best.z, key: "fridge", r: 0.8, via: "direct" as const } : null
     }
     if (def.exit.floor !== body.floor) return null
     return { x: def.exit.x, z: def.exit.z, key: "exit", r: Math.max(1.2, def.exit.radius), via: "exit" as const }
@@ -739,7 +739,9 @@ export function createHouseGame(opts: HouseGameOptions): HouseGameHandle {
       guideReportAt -= dt
       if (guideReportAt <= 0) {
         guideReportAt = 0.25
-        reportGuide({ d: home ? 0 : r ? r.d : null, arrived: home || !!r?.arrived, via: goal?.via ?? "direct", mob: null })
+        // geladeira e cama: chegou = o botão é dela (a porta pode estar mais perto que a geladeira na casa pequena)
+        const at = goal?.key === "fridge" || goal?.key === "bed" ? nearby?.kind === goal.key : !!r?.arrived
+        reportGuide({ d: home ? 0 : r ? r.d : null, arrived: home || at, via: goal?.via ?? "direct", mob: null })
       }
     }
     const frameYaw = select.frameStep(dt)

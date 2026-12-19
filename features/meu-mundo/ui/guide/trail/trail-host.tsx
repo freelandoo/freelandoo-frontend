@@ -17,6 +17,7 @@ import { currentGuidePath, setCorridorLock } from "../../../engine/guide-corrido
 import { guideStatus, setGuide } from "../../../engine/guide-target"
 import type { BodyId } from "../../../types"
 import { emotionArt } from "../../portraits"
+import { useSwitchView } from "../../loading/use-scene-switch"
 import { GuideCard } from "../guide-card"
 import { claimSpeech, useGuideStatus, useSpeaking } from "../guide-hooks"
 import { TourRunner } from "../tour"
@@ -48,7 +49,10 @@ interface Run {
   i: number
 }
 
-export function TrailHost({ body, ready, held }: { body: BodyId; ready: boolean; held: boolean }) {
+export function TrailHost({ body, ready: free, held }: { body: BodyId; ready: boolean; held: boolean }) {
+  // a tela de carregamento entre cenas cobre tudo: a lição não começa nem fala por cima dela
+  const loading = useSwitchView().phase === "loading"
+  const ready = free && !loading
   const t = useTranslations("MeuMundo") as T
   const { queued } = useTrailState()
   const speaking = useSpeaking()
@@ -119,7 +123,7 @@ export function TrailHost({ body, ready, held }: { body: BodyId; ready: boolean;
   return (
     <>
       {lockCss}
-      {step.kind === "card" || step.kind === "learned" ? (
+      {step.kind === "card" || step.kind === "learned" ? loading ? null : (
         <BigCard key={step.id} body={body} step={step} eyebrow={eyebrow} onNext={next} t={t} />
       ) : step.kind === "walk" ? (
         <WalkStep key={step.id} body={body} step={step} eyebrow={eyebrow} onNext={next} show={ready} t={t} />
@@ -193,12 +197,14 @@ function WalkStep({ body, step, eyebrow, onNext, show, t }: StepProps<"walk"> & 
     setGuide("trail", step.to)
     setCorridorLock(true)
     let best = Infinity
+    let lastD = Infinity
     let lastGain = performance.now()
     let badSince = 0
     const id = window.setInterval(() => {
       const now = performance.now()
       const st = guideStatus()
-      if ((st.arrived && st.via === "direct") || step.until?.()) return finish()
+      // na porta ainda não chegou: o destino é lá dentro (a seta continua depois de entrar)
+      if ((st.arrived && st.via === "direct" && !st.door) || step.until?.()) return finish()
       // caminho impossível (o A* devolveu só a reta): solta depois de 1 s assim
       const p = currentGuidePath()
       if (p && !p.ok) {
@@ -208,6 +214,14 @@ function WalkStep({ body, step, eyebrow, onNext, show, t }: StepProps<"walk"> & 
           setFreed((f) => f ?? "path")
         }
       } else badSince = 0
+      // trocou de cena (a distância pula para o próximo trecho): a conta recomeça
+      if (st.d != null) {
+        if (st.d > lastD + 5) {
+          best = st.d
+          lastGain = now
+        }
+        lastD = st.d
+      }
       // preso: 60 s sem chegar 1 m mais perto
       if (st.d != null && st.d < best - 1) {
         best = st.d
@@ -227,7 +241,9 @@ function WalkStep({ body, step, eyebrow, onNext, show, t }: StepProps<"walk"> & 
 
   if (!show) return null
   const sub =
-    gs.d != null && !gs.arrived
+    gs.door && gs.arrived
+      ? { text: t("trWalkEnter", "Chegou na porta: entre.") }
+      : gs.d != null && !gs.arrived
       ? { text: (gs.via === "exit" ? t("trWalkExit", "Pela saída · {d} m") : t("trWalkDist", "{d} m pelo caminho")).replace("{d}", String(gs.d)) }
       : freed
         ? { text: t("trFreed", "Pode andar livre — siga a seta.") }

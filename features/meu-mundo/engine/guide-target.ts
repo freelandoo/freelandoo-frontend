@@ -28,6 +28,8 @@ export type GuideSpec =
   | { to: "fridge" }
   /** 18/12: dormir — na rua a porta de casa, dentro de casa a cama mais perto. */
   | { to: "bed" }
+  /** G6: a Fonte do Éter, na pracinha do bairro (é nela que as Convocações abrem). */
+  | { to: "fountain" }
   /** 18/12: o portão de um Domínio no muro do centro (a cena do Domínio é outra tela). */
   | { to: "gate"; domain: string }
   /**
@@ -53,6 +55,8 @@ export interface GuideStatus {
   via: "direct" | "exit"
   /** Monstro mais perto na cena (m), para o "tem um monstro ali". */
   mob: number | null
+  /** A rua só leva até a PORTA: o destino (geladeira, cama, balcão) fica lá dentro. */
+  door?: boolean
 }
 
 const IDLE: GuideStatus = { d: null, arrived: false, via: "direct", mob: null }
@@ -69,7 +73,7 @@ const statusListeners = new Set<() => void>()
 /** A cena onde cada destino mora. */
 export function sceneOf(spec: GuideSpec): GuideScene | null {
   if (spec.to === "point") return spec.scene
-  if (spec.to === "home" || spec.to === "aurion" || spec.to === "exit" || spec.to === "fridge" || spec.to === "bed") return "bairro"
+  if (spec.to === "home" || spec.to === "aurion" || spec.to === "exit" || spec.to === "fridge" || spec.to === "bed" || spec.to === "fountain") return "bairro"
   if (spec.to === "mob" || spec.to === "eat") return null
   return "centro"
 }
@@ -116,7 +120,7 @@ export function onGuide(l: () => void): () => void {
 /** A cena escreve (só quando muda o bastante: metro inteiro, chegada, via, monstro). */
 export function reportGuide(s: GuideStatus) {
   const round = (v: number | null) => (v == null ? null : Math.round(v))
-  if (round(s.d) === round(status.d) && s.arrived === status.arrived && s.via === status.via && round(s.mob) === round(status.mob)) return
+  if (round(s.d) === round(status.d) && s.arrived === status.arrived && s.via === status.via && !!s.door === !!status.door && round(s.mob) === round(status.mob)) return
   status = { ...s, d: round(s.d), mob: round(s.mob) }
   for (const l of statusListeners) l()
 }

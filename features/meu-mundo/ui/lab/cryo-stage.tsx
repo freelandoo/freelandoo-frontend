@@ -479,6 +479,7 @@ export default function CryoStage({ t, initial = "cryo", onClose }: { t: Tr; ini
           </div>
         </IcePanel>
       )}
+      {data && view === "summon" && <span hidden data-tour="lab-summon-panel" />}
       {data && view === "mix" && (iced || admin) && <MixPanel t={t} data={data} busy={busy} onMix={(a, b, s) => void mix(a, b, s)} onClose={() => setView("freezer")} />}
       {data && view === "summon" && (iced || admin) && <SummonPanel t={t} data={data} busy={busy} onSummon={(o) => void summon(o)} onClose={() => setView("freezer")} />}
 

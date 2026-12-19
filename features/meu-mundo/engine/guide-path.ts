@@ -71,22 +71,24 @@ export class NavGrid {
   constructor(
     readonly b: Bounds,
     boxes: readonly Box2[],
+    /** Lado da célula (m): 1 na rua; menor dentro de casa e prédio, onde o vão tem menos de 2 m. */
+    readonly cell = CELL,
   ) {
-    this.w = Math.max(1, Math.ceil((b.x1 - b.x0) / CELL))
-    this.h = Math.max(1, Math.ceil((b.z1 - b.z0) / CELL))
+    this.w = Math.max(1, Math.ceil((b.x1 - b.x0) / this.cell))
+    this.h = Math.max(1, Math.ceil((b.z1 - b.z0) / this.cell))
     this.blocked = new Uint8Array(this.w * this.h)
     for (const box of boxes) {
       const reach = Math.hypot(box.hx, box.hz) + PAD
       const c = Math.cos(box.rot)
       const s = Math.sin(box.rot)
-      const i0 = Math.max(0, Math.floor((box.x - reach - b.x0) / CELL))
-      const i1 = Math.min(this.w - 1, Math.floor((box.x + reach - b.x0) / CELL))
-      const j0 = Math.max(0, Math.floor((box.z - reach - b.z0) / CELL))
-      const j1 = Math.min(this.h - 1, Math.floor((box.z + reach - b.z0) / CELL))
+      const i0 = Math.max(0, Math.floor((box.x - reach - b.x0) / this.cell))
+      const i1 = Math.min(this.w - 1, Math.floor((box.x + reach - b.x0) / this.cell))
+      const j0 = Math.max(0, Math.floor((box.z - reach - b.z0) / this.cell))
+      const j1 = Math.min(this.h - 1, Math.floor((box.z + reach - b.z0) / this.cell))
       for (let j = j0; j <= j1; j++)
         for (let i = i0; i <= i1; i++) {
-          const dx = b.x0 + (i + 0.5) * CELL - box.x
-          const dz = b.z0 + (j + 0.5) * CELL - box.z
+          const dx = b.x0 + (i + 0.5) * this.cell - box.x
+          const dz = b.z0 + (j + 0.5) * this.cell - box.z
           // mesma conta do collision.ts (local da caixa)
           const lx = dx * c - dz * s
           const lz = dx * s + dz * c
@@ -95,12 +97,12 @@ export class NavGrid {
     }
   }
   cellOf(p: XZ) {
-    const i = Math.max(0, Math.min(this.w - 1, Math.floor((p.x - this.b.x0) / CELL)))
-    const j = Math.max(0, Math.min(this.h - 1, Math.floor((p.z - this.b.z0) / CELL)))
+    const i = Math.max(0, Math.min(this.w - 1, Math.floor((p.x - this.b.x0) / this.cell)))
+    const j = Math.max(0, Math.min(this.h - 1, Math.floor((p.z - this.b.z0) / this.cell)))
     return j * this.w + i
   }
   center(k: number): XZ {
-    return { x: this.b.x0 + ((k % this.w) + 0.5) * CELL, z: this.b.z0 + (Math.floor(k / this.w) + 0.5) * CELL }
+    return { x: this.b.x0 + ((k % this.w) + 0.5) * this.cell, z: this.b.z0 + (Math.floor(k / this.w) + 0.5) * this.cell }
   }
   free(k: number) {
     return this.blocked[k] === 0
@@ -125,7 +127,7 @@ export class NavGrid {
   /** Linha livre entre dois pontos (amostra a cada meia célula). */
   sight(a: XZ, b: XZ) {
     const d = Math.hypot(b.x - a.x, b.z - a.z)
-    const n = Math.max(1, Math.ceil(d / (CELL * 0.5)))
+    const n = Math.max(1, Math.ceil(d / (this.cell * 0.5)))
     for (let k = 1; k < n; k++) {
       const t = k / n
       if (!this.free(this.cellOf({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }))) return false
@@ -222,12 +224,22 @@ export function findPath(g: NavGrid, from: XZ, to: XZ): XZ[] {
         }
       }
   }
+  let end = e
   if (!found) {
-    lastPath.ok = false
-    return [from, to]
+    // G6: o destino fica dentro de um cerco (a fonte com bancos em volta): vai até a célula alcançada mais perto
+    let best = Infinity
+    for (let k = 0; k < N; k++) if (closed[k] && hOf(k) < best) {
+      best = hOf(k)
+      end = k
+    }
+    if (best * g.cell > 5) {
+      lastPath.ok = false
+      return [from, to]
+    }
+    to = g.center(end)
   }
   const cells: XZ[] = []
-  for (let k = e; k !== -1; k = came[k]) cells.push(g.center(k))
+  for (let k = end; k !== -1; k = came[k]) cells.push(g.center(k))
   cells.reverse()
   cells[0] = from
   cells[cells.length - 1] = to
@@ -413,6 +425,8 @@ interface Built {
 export class GuidePath {
   private built: Built | null = null
   private grid: NavGrid | null = null
+  private moversKey = ""
+  private moversAt = 0
   private gridKey = ""
   private path: XZ[] = []
   private pathFor = ""
@@ -431,6 +445,7 @@ export class GuidePath {
   constructor(
     private readonly scene: Scene,
     private tier: QualityTier,
+    private readonly cell = CELL,
   ) {}
 
   setTier(t: QualityTier) {
@@ -578,7 +593,7 @@ export class GuidePath {
    * `boxes`/`bounds` = colisão da cena (a grade só é refeita quando mudam).
    * Devolve a distância pelo caminho.
    */
-  update(dt: number, me: XZ, goal: (XZ & { key: string; r?: number }) | null, boxes: readonly Box2[], bounds: Bounds): { d: number; arrived: boolean } | null {
+  update(dt: number, me: XZ, goal: (XZ & { key: string; r?: number }) | null, boxes: readonly Box2[], bounds: Bounds, movers: readonly Box2[] = []): { d: number; arrived: boolean } | null {
     if (!goal) {
       this.hide()
       return null
@@ -589,9 +604,15 @@ export class GuidePath {
     const direct = Math.hypot(goal.x - me.x, goal.z - me.z)
 
     // grade (caixas + limites) e caminho
+    // G6: veículos na rua também barram (a seta passava por dentro do carro e o corredor prendia a pessoa nele);
+    // eles mudam de lugar: a grade se refaz quando algum anda 1 m, no máximo uma vez por segundo
+    const mk = movers.map((b) => `${Math.round(b.x)},${Math.round(b.z)}`).join(";")
+    const moved = mk !== this.moversKey && this.t >= this.moversAt
     const gk = `${boxes.length}:${bounds.x0},${bounds.x1},${bounds.z0},${bounds.z1}`
-    if (gk !== this.gridKey) {
-      this.grid = new NavGrid(bounds, boxes)
+    if (gk !== this.gridKey || moved) {
+      this.moversKey = mk
+      this.moversAt = this.t + 1
+      this.grid = new NavGrid(bounds, movers.length ? boxes.concat(movers) : boxes, this.cell)
       this.gridKey = gk
       this.pathFor = ""
     }

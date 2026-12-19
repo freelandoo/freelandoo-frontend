@@ -39,7 +39,7 @@ import { AmbulanceCurtain, useHospitalStay } from "./hospital-stay"
 import { JailTimer, useJailStay } from "./jail-stay"
 import NoticeStack from "./inbox/notice-stack"
 import HudInbox from "./inbox/hud-inbox"
-import { useGameCovered } from "./hud/game-cover"
+import { useGameCovered, useInsidePlace } from "./hud/game-cover"
 import InboxPanel, { type InboxView } from "./inbox/inbox-panel"
 import ItemsPanel from "./items/items-panel"
 import BagPanel from "./bag/bag-panel"
@@ -262,6 +262,8 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
   // Chat (mm3d-32): linhas do Global (teto em chat-logic), não lidas e a vista aberta.
   const [chatView, setChatView] = useState<ChatView | null>(null)
   const gameCovered = useGameCovered()
+  // G6: dentro de um prédio do centro a lição continua (seta, card e holofote)
+  const trailCovered = useInsidePlace() ? false : gameCovered
   // 01/12: o guia lembra o que cada CONTA já viu (antes de os filhos lerem a memória)
   useState(() => {
     setGuideUser(getStoredUser()?.id_user)
@@ -1071,14 +1073,16 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
       {rankingOpen && <RankingPanel onClose={() => setRankingOpen(false)} />}
       {shareOpen && <ShareModal onClose={() => setShareOpen(false)} />}
       {gachaOpen && (
-        <GachaPanel
-          t={t}
-          onClose={() => setGachaOpen(false)}
-          onOpenForge={() => {
-            setGachaOpen(false)
-            setGearTab("forge")
-          }}
-        />
+        <div data-tour="gacha-panel" style={{ display: "contents" }}>
+          <GachaPanel
+            t={t}
+            onClose={() => setGachaOpen(false)}
+            onOpenForge={() => {
+              setGachaOpen(false)
+              setGearTab("forge")
+            }}
+          />
+        </div>
       )}
       {gearTab && (
         <GearPanel
@@ -1126,7 +1130,7 @@ export default function MeuMundoShell({ initial }: { initial: ScenePayload }) {
       <TourHost body={avatar} name={soul?.nickname || (scene.me.name || "").split(" ")[0]} ready={!overlayOpen && !asleep && !fightUp && !gameCovered} fighting={fightUp || gameCovered} />
       <LessonHost body={avatar} ready={!overlayOpen && !asleep && !fightUp && !gameCovered} held={fightUp || asleep} />
       {/* G3 (18/12): a lição travada — card, andar no corredor, tocar no holofote, fazer, aprendeu */}
-      <TrailHost body={avatar} ready={!overlayOpen && !asleep && !fightUp && !gameCovered} held={fightUp || asleep || gameCovered} />
+      <TrailHost body={avatar} ready={!overlayOpen && !asleep && !fightUp && !trailCovered} held={fightUp || asleep || trailCovered} />
       {tutorialFight && (
         <LaminasView
           body={avatar}

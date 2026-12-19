@@ -33,6 +33,7 @@ import { itemName } from "./status/status-pages"
 import FridgePanel from "./fridge/fridge-panel"
 import { newEatKey } from "./fridge/fridge-logic"
 import { setGuideFridge } from "../guide"
+import { hitSignal } from "./guide/trail/progress"
 import { useSceneSwitch } from "./loading/use-scene-switch"
 
 interface FridgeView {
@@ -270,6 +271,8 @@ export default function HouseView({ payload, visits, onExit, onOpenInvite, onMov
       eatingRef.current = null
       setEating(null)
       if (!m.ok) return sayFridge(fridgeReason(m.reason))
+      // em casa se come pela sala (não pela rota /life/consume): avisa a lição de comer
+      hitSignal("eat")
       setGuideFridge(m.stock)
       setFridge((f) => (f ? { ...f, stock: m.stock ?? f.stock, character: m.character ?? f.character } : f))
       const it = fridge?.items.find((x) => x.id === (m.ate?.item ?? cur.item))

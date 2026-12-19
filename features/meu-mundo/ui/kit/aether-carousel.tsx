@@ -121,6 +121,7 @@ export function AetherCarousel({
           return (
             <div
               role="group"
+              data-tour={active ? "card-active" : undefined}
               aria-roledescription="slide"
               aria-label={`${it.label} — ${t("carouselPos", "{i} de {n}").replace("{i}", String(i + 1)).replace("{n}", String(n))}`}
               aria-hidden={active ? undefined : true}

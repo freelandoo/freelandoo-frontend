@@ -9,7 +9,7 @@
 // atravessar a fachada), e o portal "Bairros" (ou o menu) volta para casa.
 // Quem decide a sala, o bairro de casa e o veículo é o SERVIDOR.
 
-import { setGameCover } from "./hud/game-cover"
+import { setGameCover, setInsidePlace } from "./hud/game-cover"
 import dynamic from "next/dynamic"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ScenePlayerProps } from "./player-card/player-card"
@@ -495,6 +495,11 @@ export default function CenterView({ payload, onGoHome, onMoved, onServerMessage
     setGameCover("center", covered)
   }, [covered])
   useEffect(() => () => setGameCover("center", false), [])
+  const insidePlaceOnly = minigame === "interior" && !mob.encounter && !duelFight.active
+  useEffect(() => {
+    setInsidePlace(insidePlaceOnly)
+    return () => setInsidePlace(false)
+  }, [insidePlaceOnly])
 
   useEffect(() => {
     if (!open) return

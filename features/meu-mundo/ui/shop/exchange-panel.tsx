@@ -16,7 +16,10 @@ export function ExchangePanel({ catalog, bag, t, act, busy }: { catalog: GearCat
   const offers = useMemo(() => (catalog.exchange?.offers || []).filter((o) => !o.event || (bag.events || []).includes(o.event)), [catalog, bag.events])
   const tokens = useMemo(() => [...new Set(offers.map((o) => o.token))], [offers])
   const [token, setToken] = useState<string>("")
-  const current = tokens.includes(token) ? token : tokens[0] || ""
+  // abre na ficha que a pessoa mais tem (na 1ª da lista, tudo aparecia apagado para quem só tinha outra)
+  const most = tokens.reduce((a, b) => ((bag.owned[b]?.qty || 0) > (bag.owned[a]?.qty || 0) ? b : a), tokens[0] || "")
+  const [first] = useState(most)
+  const current = tokens.includes(token) ? token : tokens.includes(first) ? first : tokens[0] || ""
   if (!tokens.length) return <p className="py-6 text-center text-[13px]" style={{ color: AE.muted }}>{t("gearNothing", "Nada por aqui ainda.")}</p>
   const have = bag.owned[current]?.qty || 0
   const label = (id: string) => (byId.has(id) ? nameOf(byId.get(id) as GearItem, t) : id)

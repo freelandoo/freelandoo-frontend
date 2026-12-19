@@ -12,7 +12,8 @@
 import { myClan } from "../../../classes"
 import { isNightHour } from "../../../engine/audio/themes"
 import { brasiliaHour } from "../../../engine/steampunk/atmosphere"
-import { doneOrBlocked, orTapped, signalSince, waitAny, waitElement, waitGone } from "./progress"
+import { guideStatus } from "../../../engine/guide-target"
+import { doneOrBlocked, orTapped, signalSince, waitAny, waitElement, waitGone, waitUntil } from "./progress"
 import type { T, TrailLesson, TrailStep } from "./types"
 
 /** O shell abre a luta de treino quando ouve este evento (passo "fazer" da lição da arma). */
@@ -147,6 +148,15 @@ const WEAPON: TrailLesson = {
     ]
     if (night) {
       const t1 = now()
+      // os monstros nascem a cada 4–10 min: sem nenhum na rua por 15 s, a lição termina sem prender
+      let noMobSince = 0
+      let gaveUp = false
+      const noMob = () => {
+        if (guideStatus().mob != null || document.hidden) noMobSince = 0
+        else if (!noMobSince) noMobSince = now()
+        else if (now() - noMobSince > 15_000) gaveUp = true
+        return gaveUp
+      }
       steps.push(
         {
           kind: "walk",
@@ -154,9 +164,9 @@ const WEAPON: TrailLesson = {
           to: { to: "mob" },
           text: t("trWeaponMob", "Agora um monstro de verdade: siga o caminho até ele."),
           emotion: "angry",
-          until: () => signalSince("fight:mob", t1),
+          until: () => signalSince("fight:mob", t1) || noMob(),
         },
-        { kind: "do", id: "mobfight", text: t("trWeaponMobDo", "Lute com o monstro!"), emotion: "angry", waitFor: (sg) => waitAny(["fight:mob"], t1, sg) },
+        { kind: "do", id: "mobfight", text: t("trWeaponMobDo", "Lute com o monstro!"), emotion: "angry", waitFor: (sg) => (gaveUp ? Promise.resolve() : Promise.race([waitAny(["fight:mob"], t1, sg), waitUntil(noMob, sg)])) },
       )
     }
     steps.push({
@@ -182,19 +192,21 @@ const ARMORY: TrailLesson = {
         kind: "card",
         id: "card",
         title: t("trArmoryTitle", "Arsenal"),
-        text: t("trArmoryCard", "O Arsenal abriu! Lá o Armeiro vende proteção para você aguentar mais nas lutas."),
+        text: t("trArmoryCard", "O Arsenal abriu! Lá você compra armas para bater mais forte nas lutas."),
       },
       {
         kind: "walk",
         id: "walk",
-        to: { to: "use", place: "arsenal", use: "armory" },
-        text: t("trArmoryWalk", "Siga o caminho que brilha até o balcão do Armeiro."),
-        until: () => !!document.querySelector(tour("shop-buy")),
+        // Raposa = cajados (Davi, balcão "weapons"); Vampiro = espadas (Dora, balcão "armory")
+        to: { to: "use", place: "arsenal", use: myClan() === "vampiro" ? "armory" : "weapons" },
+        text: t("trArmoryWalk", "Siga o caminho que brilha até o balcão das suas armas."),
+        until: () => !!document.querySelector(tour("card-active")),
       },
+      { kind: "do", id: "open", text: t("trArmoryOpen", "Fale com quem está no balcão para ver as armas."), waitFor: (sg) => waitElement(tour("card-active"), sg) },
       {
         kind: "do",
         id: "buy",
-        text: t("trArmoryBuy", "Abra o balcão e compre 1 peça: toque em Comprar e confirme."),
+        text: t("trArmoryBuy", "Escolha uma arma, toque em Comprar e confirme."),
         waitFor: (sg) =>
           Promise.race([
             waitAny(["buy", "fail:buy"], t0, sg),
@@ -219,18 +231,18 @@ const ARMORY: TrailLesson = {
       },
       { kind: "tap", id: "menu", target: tour("menu"), text: t("trTapMenu", "Abra o menu: toque onde a setinha aponta."), done: () => !bought() || drawerOpen() },
       { kind: "tap", id: "bag", target: tour("menu-bag"), text: t("trTapBag", "Toque na mochila."), done: () => !bought() || !!document.querySelector('[data-tour^="bag-tab-"]') },
-      { kind: "tap", id: "armor", target: tour("bag-tab-armor"), text: t("trArmoryTab", "Abra a aba Proteção."), done: orTapped(() => !bought(), tour("bag-tab-armor")) },
+      { kind: "tap", id: "armor", target: tour("bag-tab-weapons"), text: t("trArmoryTab", "Abra a aba Armas."), done: orTapped(() => !bought(), tour("bag-tab-weapons")) },
       {
         kind: "do",
         id: "equip",
-        text: t("trArmoryEquip", "Agora vista a peça: toque nela e em Equipar."),
+        text: t("trArmoryEquip", "Agora equipe: toque na arma e em Equipar."),
         waitFor: (sg) => (bought() ? waitAny(["equip", "fail:equip"], t0, sg) : Promise.resolve()),
       },
       {
         kind: "learned",
         id: "learned",
         title: t("trArmoryLearnedTitle", "Armeiro"),
-        text: t("trArmoryLearned", "Agora você sabe: compre proteção no Arsenal e vista pela mochila. Peça vestida deixa você mais forte."),
+        text: t("trArmoryLearned", "Agora você sabe: compre armas no Arsenal e equipe pela mochila. Arma melhor, golpe mais forte."),
       },
     ]
   },
@@ -276,7 +288,7 @@ const FORGE: TrailLesson = {
         kind: "card",
         id: "card",
         title: t("trForgeTitle", "Forja"),
-        text: t("trForgeCard", "A Forja abriu! Com fragmentos suficientes, você monta armas e proteções novas."),
+        text: t("trForgeCard", "A Forja abriu! Com fragmentos suficientes, você monta armas novas."),
       },
       {
         kind: "walk",
@@ -288,6 +300,7 @@ const FORGE: TrailLesson = {
       { kind: "do", id: "open", text: t("trForgeOpen", "Use a bigorna para abrir a Forja."), waitFor: (sg) => waitElement('[data-tour^="forge-tab-"]', sg) },
       { kind: "tap", id: "tab", target: tour("forge-tab-forge"), text: t("trForgeTab", "Toque na aba Forja.") },
       { kind: "tap", id: "mode", target: tour("forge-mode-assemble"), text: t("trForgeMode", "Agora em Montar.") },
+      { kind: "tap", id: "pick", target: tour("card-active"), text: t("trForgePick", "Escolha a arma: toque na carta."), done: () => !!document.querySelector(tour("forge-assemble-go")) },
       {
         kind: "tap",
         id: "go",
@@ -299,7 +312,7 @@ const FORGE: TrailLesson = {
         kind: "learned",
         id: "learned",
         title: t("trForgeLearnedTitle", "Montar"),
-        text: t("trForgeLearned", "Agora você sabe: quando a barra do fragmento enche, venha à Forja e monte a peça."),
+        text: t("trForgeLearned", "Agora você sabe: quando a barra do fragmento enche, venha à Forja, escolha a arma e monte."),
       },
     ]
   },
@@ -352,6 +365,7 @@ const REFINE: TrailLesson = {
       },
       { kind: "do", id: "open", text: t("trRefineOpen", "Use a bancada para abrir o Refinar."), waitFor: (sg) => waitElement('[data-tour^="forge-tab-"]', sg) },
       { kind: "tap", id: "tab", target: tour("forge-tab-refine"), text: t("trRefineTab", "Toque na aba Refinar.") },
+      { kind: "tap", id: "pick", target: tour("card-active"), text: t("trRefinePick", "Escolha a sua arma: toque na carta."), done: () => !!document.querySelector(tour("refine-go")) },
       {
         kind: "tap",
         id: "go",
@@ -380,35 +394,27 @@ const REFINE: TrailLesson = {
 const CHARACTER: TrailLesson = {
   id: "tr_character",
   build: (t) => {
-    const t0 = now()
     return [
       {
         kind: "card",
         id: "card",
-        title: t("trCharTitle", "Personagem novo"),
-        text: t("trCharCard", "Você achou um personagem nos Domínios! Ele dorme numa cápsula até você despertá-lo."),
+        title: t("trCharTitle", "Fragmento de personagem"),
+        text: t("trCharCard", "Você ganhou um fragmento de personagem! Juntando todos, um personagem novo acorda."),
         emotion: "loving",
       },
       {
         kind: "walk",
         id: "walk",
-        to: { to: "use", place: "criolab", use: "cryo" },
-        text: t("trCharWalk", "Siga o caminho até o console das cápsulas, no Laboratório."),
-        until: () => !!document.querySelector(tour("lab-awaken")),
+        to: { to: "use", place: "criolab", use: "summon" },
+        text: t("trCharWalk", "Siga o caminho até o tanque dos fragmentos, no Laboratório."),
+        until: () => !!document.querySelector(tour("lab-summon-panel")),
       },
-      { kind: "do", id: "open", text: t("trCharOpen", "Use o console para ver as cápsulas."), waitFor: (sg) => waitElement(tour("lab-awaken"), sg) },
-      {
-        kind: "tap",
-        id: "awaken",
-        target: tour("lab-awaken"),
-        text: t("trCharAwaken", "Toque em Despertar."),
-        done: doneOrBlocked(["summon", "fail:summon"], t0, tour("lab-awaken")),
-      },
+      { kind: "do", id: "open", text: t("trCharOpen", "Use o tanque para abrir Usar fragmentos."), waitFor: (sg) => waitElement(tour("lab-summon-panel"), sg) },
       {
         kind: "learned",
         id: "learned",
         title: t("trCharLearnedTitle", "Despertar"),
-        text: t("trCharLearned", "Agora você sabe: os personagens dos Domínios despertam no Laboratório. Depois é só trocar de personagem."),
+        text: t("trCharLearned", "Agora você sabe: junte os fragmentos nos Domínios. Com a barra cheia, congele quem anda com você e toque em Despertar."),
       },
     ]
   },
@@ -425,13 +431,20 @@ const SPARK: TrailLesson = {
       text: t("trSparkCard", "Você ganhou Faísca! Ela serve para convocar nas Convocações."),
       emotion: "loving",
     },
-    tapMenu(t),
-    { kind: "tap", id: "gacha", target: tour("menu-gacha"), text: t("trSparkTap", "Toque em Convocações.") },
+    // as Convocações não ficam no menu: abrem na Fonte do Éter, na pracinha do bairro
+    {
+      kind: "walk",
+      id: "walk",
+      to: { to: "fountain" },
+      text: t("trSparkWalk", "Siga o caminho que brilha até a Fonte do Éter, na pracinha do bairro."),
+      until: () => !!document.querySelector(tour("gacha-panel")),
+    },
+    { kind: "do", id: "open", text: t("trSparkDo", "Toque em Convocar, na Fonte."), waitFor: (sg) => waitElement(tour("gacha-panel"), sg) },
     {
       kind: "learned",
       id: "learned",
       title: t("trSparkLearnedTitle", "Convocar"),
-      text: t("trSparkLearned", "Agora você sabe: use as Faíscas nas Convocações para chamar personagens e itens."),
+      text: t("trSparkLearned", "Agora você sabe: junte Faíscas e use na Fonte do Éter para convocar personagens e itens."),
     },
   ],
 }

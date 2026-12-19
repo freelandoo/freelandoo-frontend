@@ -76,7 +76,7 @@ export function useGearShelf({ catalog, bag, shelf, busy, act, t, on = true }: {
                   <p className="text-[12px] font-semibold" style={{ color: AE.goldSoft }}>
                     {lock}
                   </p>
-                  <AetherButton disabled>{t("gearBuy", "Comprar")}</AetherButton>
+                  <AetherButton tour="shop-buy" disabled>{t("gearBuy", "Comprar")}</AetherButton>
                 </>
               ) : confirm === item.id ? (
                 <>

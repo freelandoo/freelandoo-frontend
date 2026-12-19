@@ -56,9 +56,35 @@ type Rect = { x: number; y: number; w: number; h: number }
 const PAD = 8
 const coarse = () => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches
 
+/** O elemento apontado: com vários iguais (uma lista de "Trocar"), o primeiro que dá para tocar. */
+function targetOf(sel: string): HTMLElement | null {
+  const els = [...document.querySelectorAll<HTMLElement>(sel)]
+  return els.find((el) => !(el as HTMLButtonElement).disabled && el.getAttribute("aria-disabled") !== "true") ?? els[0] ?? null
+}
+
+/**
+ * G6: com a tela travada a pessoa não rola; se o elemento ficou escondido numa lista que rola
+ * (o "Montar" da Forja fica abaixo da dobra), o holofote rola até ele.
+ */
+function reveal(sel?: string) {
+  const el = sel ? targetOf(sel) : null
+  if (!el) return
+  const r = el.getBoundingClientRect()
+  if (r.width < 2 || r.height < 2) return
+  let hidden = r.top < 0 || r.left < 0 || r.bottom > window.innerHeight || r.right > window.innerWidth
+  for (let p = el.parentElement; p && !hidden; p = p.parentElement) {
+    const o = getComputedStyle(p)
+    if (!/(auto|scroll|hidden)/.test(o.overflowX + o.overflowY)) continue
+    const q = p.getBoundingClientRect()
+    if (/(auto|scroll)/.test(o.overflowY) && (r.top < q.top - 1 || r.bottom > q.bottom + 1)) hidden = true
+    if (/(auto|scroll)/.test(o.overflowX) && (r.left < q.left - 1 || r.right > q.right + 1)) hidden = true
+  }
+  if (hidden) el.scrollIntoView({ block: "center", inline: "center" })
+}
+
 function rectOf(sel?: string): Rect | null {
   if (!sel) return null
-  const el = document.querySelector(sel)
+  const el = targetOf(sel)
   if (!el) return null
   const r = el.getBoundingClientRect()
   if (r.width < 2 || r.height < 2) return null
@@ -100,7 +126,12 @@ export function TourRunner({ steps, body, eyebrow, onEnd, locked, count = true }
   // o holofote segue o elemento (ele anima, a gaveta desliza); o passo opcional sem elemento pula
   useEffect(() => {
     const t0 = performance.now()
+    let revealAt = 0
     const read = () => {
+      if (locked && performance.now() >= revealAt) {
+        revealAt = performance.now() + 500
+        reveal(step.target)
+      }
       const r = rectOf(step.target)
       setRect((o) => (r && o && Math.abs(o.x - r.x) < 1 && Math.abs(o.y - r.y) < 1 && Math.abs(o.w - r.w) < 1 && Math.abs(o.h - r.h) < 1 ? o : r))
       if (!r && step.target && step.optional && performance.now() - t0 > (step.missMs ?? 1500)) next()
@@ -109,7 +140,7 @@ export function TourRunner({ steps, body, eyebrow, onEnd, locked, count = true }
     read()
     const id = window.setInterval(read, 110)
     return () => window.clearInterval(id)
-  }, [step, next])
+  }, [step, next, locked])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

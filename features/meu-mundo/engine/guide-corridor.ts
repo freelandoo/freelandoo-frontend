@@ -110,6 +110,12 @@ export function clampIntent(p: readonly XZ[], me: XZ, it: Intent, w = CORRIDOR_W
 
 /** O que a cena chama a cada quadro: sem trava (ou sem caminho achado), a intenção passa igual. */
 export function corridorIntent(me: XZ, it: Intent): Intent {
+  seen = { me: { x: me.x, z: me.z }, raw: { x: it.x, z: it.z } }
   if (!locked || !path || !pathOk) return it
   return clampIntent(path, me, it)
 }
+
+// Conferência (harness, só em desenvolvimento): onde estou, a intenção crua e o caminho da seta.
+let seen: { me: XZ; raw: XZ } | null = null
+if (typeof window !== "undefined" && process.env.NODE_ENV !== "production")
+  (window as unknown as Record<string, unknown>).__mmGuide = () => ({ ...seen, path, ok: pathOk, locked })

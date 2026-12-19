@@ -286,7 +286,7 @@ export function createPlaceGame(opts: PlaceGameOptions): PlaceGameHandle {
   // G4 (18/12): a seta e o corredor da lição DENTRO do prédio. Destino `use` deste prédio = o ponto de
   // uso mais perto (balcão, bigorna, Refinar, bancada…); destino deste prédio sem ponto = já chegou;
   // qualquer outro destino = a porta (via "exit"). Só no térreo (como a casa); internado/preso sem seta.
-  const guide = new GuidePath(scene, resolveQuality().tier)
+  const guide = new GuidePath(scene, resolveQuality().tier, 0.5)
   const guideBounds = { x0: def.bounds.minX - 2, x1: def.bounds.maxX + 2, z0: def.bounds.minZ - 2, z1: def.bounds.maxZ + 2 }
   let guideReportAt = 0
   const here = (spec: GuideSpec) => (spec.to === "place" && spec.id === opts.placeId) || (spec.to === "use" && spec.place === opts.placeId)
